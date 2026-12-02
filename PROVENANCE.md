@@ -13,3 +13,5 @@ Every component of this repository is recorded here.
 
 ## AI involvement
 All code is written by AI agents (Anthropic Claude) under the owner's direction, from specifications the owner commissions and approves. The human contributions (requirements, decisions, reviews, edits) are recorded in the specification repository's `PROVENANCE.md`. See the legal-risk register, LR-01.
+
+| `specs/approved/SPEC-001-score-data-model.md` | jubelle-next-specs commit 4766025 | v0.2, Reviewed (agent), **not yet approved by the owner** | SHA-256 aa1d27b85d776f5c17e8a3955e002faf44d792a891defca8069ab424a345f1a5 |
