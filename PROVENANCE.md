@@ -11,6 +11,7 @@ Every component of this repository is recorded here.
 | `specs/approved/SPEC-021-editing-operations.md` | SPEC-021 v0.3, Reviewed (agent) after R5, **not yet approved by the owner**; SHA-256 e44dabddf083b36b96c61385eff12cfaff60ea429dd7eb800a6b3f5f7a656921 | copied by ENV-C2 from jubelle-next-specs commit 9dd1f99 | — | proprietary (spec text) | — | — | imported 4 Dec 2026 |
 | `specs/approved/SPEC-002-engine-runtime.md` | SPEC-002 v0.2, Reviewed (agent) after R6, **not yet approved by the owner**; SHA-256 2ca9f27837319a6bf9ebe2f6d282d112df89170ef3706a56d676e50c61de4875 | copied by ENV-C2 from jubelle-next-specs commit befc823 | — | proprietary (spec text) | — | — | imported 4 Dec 2026 |
 | `specs/approved/SPEC-901-test-strategy.md` | SPEC-901 v0.2, Reviewed (agent) after R7, **not yet approved by the owner**; SHA-256 5eca76474503aa4163f0c2c319cf33d893327a4b670b5b98b738cbe9159959e3 | copied by ENV-C2 from jubelle-next-specs commit 1339af0 | — | proprietary (spec text) | — | — | imported 5 Dec 2026 |
+| `specs/approved/SPEC-900-performance-budgets.md` | SPEC-900 v0.2, Reviewed (agent) after R8, **not yet approved by the owner**; SHA-256 25ffb548bc1296c4c2631ba73bfc0e736460307508b4a2acce099522180712a5 | copied by ENV-C2 from jubelle-next-specs commit 1f958c6 | — | proprietary (spec text) | — | — | imported 5 Dec 2026 |
 
 ## Environments
 - **ENV-C:** coordinator session. Contaminated (it read MuseScore source before 1 Dec 2026). Writes process and tooling only.
