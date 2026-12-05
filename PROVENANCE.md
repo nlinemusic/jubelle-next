@@ -9,6 +9,7 @@ Every component of this repository is recorded here.
 | `specs/approved/SPEC-020-undo-journal-recovery.md` | SPEC-020 v0.3, Reviewed (agent) after R4, **not yet approved by the owner**; SHA-256 57f5abed78101758421f20254f3dedd11eeadaa6ba0497367c3e86a36a9869f3 | copied by ENV-C2 from jubelle-next-specs commit c0b89d5 | — | proprietary (spec text) | — | — | imported 4 Dec 2026 |
 | `specs/approved/SPEC-010-native-project-format.md` | SPEC-010 v0.3, Reviewed (agent) after R3, **not yet approved by the owner**; SHA-256 88de77c9e190d9c2251655252f84ffe534eb2dcbc39e26f359559875ccfaf9c6 | copied by ENV-C2 from jubelle-next-specs commit 2b6ba5b | — | proprietary (spec text) | — | — | imported 4 Dec 2026 |
 | `specs/approved/SPEC-021-editing-operations.md` | SPEC-021 v0.3, Reviewed (agent) after R5, **not yet approved by the owner**; SHA-256 e44dabddf083b36b96c61385eff12cfaff60ea429dd7eb800a6b3f5f7a656921 | copied by ENV-C2 from jubelle-next-specs commit 9dd1f99 | — | proprietary (spec text) | — | — | imported 4 Dec 2026 |
+| `specs/approved/SPEC-002-engine-runtime.md` | SPEC-002 v0.2, Reviewed (agent) after R6, **not yet approved by the owner**; SHA-256 2ca9f27837319a6bf9ebe2f6d282d112df89170ef3706a56d676e50c61de4875 | copied by ENV-C2 from jubelle-next-specs commit befc823 | — | proprietary (spec text) | — | — | imported 4 Dec 2026 |
 
 ## Environments
 - **ENV-C:** coordinator session. Contaminated (it read MuseScore source before 1 Dec 2026). Writes process and tooling only.
