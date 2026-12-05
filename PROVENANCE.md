@@ -13,6 +13,7 @@ Every component of this repository is recorded here.
 | `specs/approved/SPEC-901-test-strategy.md` | SPEC-901 v0.2, Reviewed (agent) after R7, **not yet approved by the owner**; SHA-256 5eca76474503aa4163f0c2c319cf33d893327a4b670b5b98b738cbe9159959e3 | copied by ENV-C2 from jubelle-next-specs commit 1339af0 | — | proprietary (spec text) | — | — | imported 5 Dec 2026 |
 | `specs/approved/SPEC-900-performance-budgets.md` | SPEC-900 v0.2, Reviewed (agent) after R8, **not yet approved by the owner**; SHA-256 25ffb548bc1296c4c2631ba73bfc0e736460307508b4a2acce099522180712a5 | copied by ENV-C2 from jubelle-next-specs commit 1f958c6 | — | proprietary (spec text) | — | — | imported 5 Dec 2026 |
 | `specs/approved/SPEC-141-linked-passages.md` | SPEC-141 v0.2, Reviewed (agent) after R10, **not yet approved by the owner**; SHA-256 4ecad1b8b02df21ee6a137cae34fb5208190bf9f7f35c5feebcc8329aa2b61f5 | copied by ENV-C2 from jubelle-next-specs commit 7afc91e | — | proprietary (spec text) | — | — | imported 5 Dec 2026 |
+| `specs/approved/SPEC-023-selection-clipboard-find.md` | SPEC-023 v0.2, Reviewed (agent) after R9, **not yet approved by the owner**; SHA-256 47cb7271f92d64074cccf030b34e48ba4a64fb512678877eb7a01e165dcdea26 | copied by ENV-C2 from jubelle-next-specs commit 77dfe54 | — | proprietary (spec text) | — | — | imported 5 Dec 2026 |
 
 ## Environments
 - **ENV-C:** coordinator session. Contaminated (it read MuseScore source before 1 Dec 2026). Writes process and tooling only.
