@@ -7,6 +7,7 @@ Every component of this repository is recorded here.
 | `CLEANROOM.md`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `tools/cleanroom_guard.py` | SPEC-000 (process) | ENV-C coordinator, 1 Dec 2026 (process and tooling only, no product code) | none (Python 3 standard library) | proprietary | guard self-test (a deliberately bad sample file is rejected), run 1 Dec 2026 | none | initial commit |
 | `specs/approved/SPEC-001-score-data-model.md` | SPEC-001 v0.2, Reviewed (agent), **not yet approved by the owner**; SHA-256 aa1d27b85d776f5c17e8a3955e002faf44d792a891defca8069ab424a345f1a5 | copied by ENV-C from jubelle-next-specs commit 4766025 | — | proprietary (spec text) | — | — | imported 1 Dec 2026 |
 | `specs/approved/SPEC-020-undo-journal-recovery.md` | SPEC-020 v0.3, Reviewed (agent) after R4, **not yet approved by the owner**; SHA-256 57f5abed78101758421f20254f3dedd11eeadaa6ba0497367c3e86a36a9869f3 | copied by ENV-C2 from jubelle-next-specs commit c0b89d5 | — | proprietary (spec text) | — | — | imported 4 Dec 2026 |
+| `specs/approved/SPEC-010-native-project-format.md` | SPEC-010 v0.3, Reviewed (agent) after R3, **not yet approved by the owner**; SHA-256 88de77c9e190d9c2251655252f84ffe534eb2dcbc39e26f359559875ccfaf9c6 | copied by ENV-C2 from jubelle-next-specs commit 2b6ba5b | — | proprietary (spec text) | — | — | imported 4 Dec 2026 |
 
 ## Environments
 - **ENV-C:** coordinator session. Contaminated (it read MuseScore source before 1 Dec 2026). Writes process and tooling only.
