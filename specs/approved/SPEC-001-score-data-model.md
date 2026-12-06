@@ -5,8 +5,8 @@
 | ID | SPEC-001 |
 | Title | Score data model |
 | Status | **Reviewed (agent)** (not yet approved by the owner) |
-| Version | 0.2 |
-| Date | 1 Dec 2026 |
+| Version | 0.3 |
+| Date | 1 Dec 2026 (0.3: 5 Dec 2026) |
 | Authoring session | A3 (`sessions/2026-12-01-A3-SPEC-001-score-model.prompt.md`), fresh specification agent, environment ENV-A |
 | Reviewers | R1 (`sessions/2026-12-01-R1-review-SPEC-001.prompt.md`), fresh agent; review in `reviews/SPEC-001-review-R1.md`. Blocker and Major findings applied in version 0.2; Minor findings open. |
 | Inventory items covered | Re-checked in review R1 against the final `FEATURE_INVENTORY.md` (draft 1, session A1b), closing Q-19. "(data)" = this specification defines only the stored data; the behaviour belongs to a later specification. **Core:** NOT-082; NOT-083 and NOT-028 (data: transactions, undo model, selection addressing, copy semantics); NOT-057 (open, Q-01). **Notation:** NOT-004 to NOT-013, NOT-015 to NOT-026, NOT-029, NOT-036 to NOT-047 (NOT-045 partial: figured-bass host only), NOT-050 (data), NOT-051, NOT-052 (partial: feathered beams only), NOT-053 (partial), NOT-054, NOT-055, NOT-056 (data: written-spelling overrides), NOT-058, NOT-059, NOT-061, NOT-066 (data), NOT-073, NOT-076 (partial: flow-level tacet), NOT-084 (aligned local meters; non-aligned reserved), NOT-085 (partial). **Engraving and layout (data):** ENG-003, ENG-004 (staff-distance overrides), ENG-010, ENG-011, ENG-013, ENG-014, ENG-020, ENG-023 (applied-preset provenance), ENG-026 to ENG-030, ENG-033, ENG-034, ENG-035, ENG-036, ENG-042 to ENG-045, ENG-052, ENG-053, ENG-058, ENG-060 to ENG-065, ENG-067, ENG-068 to ENG-073 (frame-item data), ENG-074, ENG-075, ENG-078, ENG-092, ENG-104. **Condensing (data):** ENG-017 to ENG-019, CND-006, CND-008, CND-014, CND-033 to CND-044, CND-054, CND-056, CND-064. **Playback (data):** PLY-011 to PLY-015, PLY-017, PLY-024, PLY-036, PLY-037, PLY-040 to PLY-042, PLY-044, PLY-045, PLY-050, PLY-051, PLY-054, PLY-059 to PLY-061, PLY-068 to PLY-070, PLY-074, PLY-075, PLY-079 to PLY-081, PLY-084, PLY-086, PLY-089, PLY-091, PLY-092, PLY-099, PLY-131 to PLY-133, PLY-140. **Files:** FIL-026 (schema version), FIL-029, FIL-049 (validator on load). **Application (data):** APP-009, APP-084, APP-086, APP-088, APP-090 (timeline); APP-035, APP-056, APP-092 (New Score and project metadata); APP-050 (dismissals); APP-143 (value and its source); APP-144. **Arranging (data):** NOT-001, NOT-031, ARR-001, ARR-003, ARR-007, ARR-011 (generation records and tags); NOT-014, ARR-057 (chord-symbol provenance and conventions); NOT-030, ARR-059 to ARR-061, ARR-065, ARR-067 (linked passages). **Removed from the draft-0 list:** NOT-002, NOT-003, NOT-027 (interface and editing features: SPEC-02x, SPEC-09x); PLY-016 (a listening-quality requirement, no model data); PLY-031 (audio export of instrument parts has no model data; the drum-component data is PLY-061, PLY-074, PLY-075). NOT-001, NOT-014, NOT-030 and NOT-031 keep their IDs but are listed under ARR in the final inventory. Known coverage gaps are listed in the review (finding m14). Every feature named in the A3 prompt is traced in Appendix A. |
@@ -50,7 +50,8 @@ This specification defines:
 | Rendering and PDF | SPEC-050 to 059 |
 | Playback interpretation (what swing, articulations, dynamics and tempo sound like), plug-in hosting | SPEC-060 to 079 (this specification only stores the settings) |
 | The condensing algorithm and condensed presentation | SPEC-080 to 089 (this specification stores condensing settings and manual changes) |
-| Project folders, categories, project pictures, templates as files, user presets libraries | SPEC-090 to 119 |
+| Project folders, categories and project pictures on disk, and the project library *(0.3: SPEC-010 under D-009; was "SPEC-090 to 119")* | SPEC-010 (library interface: SPEC-095) |
+| Templates as files, user presets libraries | SPEC-090 to 119 |
 | Real-time collaborative editing, multi-user merge | Not planned; the identity scheme (§6) does not preclude it |
 | Non-aligned polymeter (staves whose barlines fall at different times) | A data hook only (§5.6.6); see Q-02 |
 
@@ -107,7 +108,7 @@ These principles were derived from the owner's requirements; each is cited.
 |---|---|
 | **Document** | The complete in-memory state of one Jubelle Next score file: one Score with everything it owns. |
 | **Score** | The root object. Owns metadata, players, flows, layouts, style, and Jubelle-specific settings. |
-| **Project** | The folder on disk containing the score file, backups and exports [REQ Project Organization]. A disk-level concept (SPEC-09x). The data model holds only project metadata that must travel inside the score file (§5.3). |
+| **Project** | The folder on disk containing the score file, backups and exports [REQ Project Organization]. A disk-level concept (SPEC-010, which covers project folders and the library under D-009; *0.3, was "SPEC-09x"*). The data model holds only project metadata that must travel inside the score file (§5.3). |
 | **Flow** | A continuous span of music with its own bars, meters, keys, tempo and structure: a movement, song or section that starts fresh. A score has one or more flows. |
 | **Player** | A performer (or a desk of performers sharing a part) in the ensemble, e.g. "Trumpet 1", "Piano", "Percussion 1". Parts are made per player. |
 | **Instrument** | An instrument that a player holds, e.g. "B♭ Trumpet", "Flugelhorn". A player holds one or more instruments (doublings). |
@@ -198,9 +199,9 @@ Conventions: "MUST", "SHOULD", "MAY" as in RFC 2119. Field lists are normative f
 
 ### 5.3 Score and project metadata
 
-**SPEC-001-R-007** The Score MUST store these metadata fields, each an optional plain-text string: title, subtitle, composer, arranger, lyricist, orchestrator/transcriber, copyright, publisher, opus/catalogue number, work number, dedication, instructions/notes, creation date (ISO 8601), last-modified date, the application version that last saved it, and an ordered list of **custom fields** (name, value). [REQ New Score Setup "title, subtitle, composer, and other metadata"; INV0 FIL-029.]
+**SPEC-001-R-007** The Score MUST store these metadata fields, each an optional plain-text string: title, subtitle, composer, arranger, lyricist, orchestrator/transcriber, copyright, publisher, opus/catalogue number, work number, dedication, instructions/notes, creation date (ISO 8601), last-modified date, the application version that last saved it, and an ordered list of **custom fields** (name, value). [REQ New Score Setup "title, subtitle, composer, and other metadata"; INV0 FIL-029.] *(0.3, A-XREF-1; review R1 m13, SPEC-010 C-16, SPEC-020 C-12.)* The last-modified date and the application version that last saved are **save stamps**, as are the values of SPEC-001-R-008 refreshed at save and the new document identifier given by Save As (SPEC-001-R-217): a save sets them as SPEC-010-R-25 defines (the file holds `stamp(S, w)`, and the open document adopts *w*), **outside the undo history**, as SPEC-020-R-115 defines (no undo step, no dirtying, never reverted by undo, redo or a history jump, recorded in the journal's save records so that recovery restores them). They are the only document values changed other than by an undoable change set (SPEC-001-R-171), and the equality of undo and redo results (SPEC-001-R-172) excludes them (SPEC-020-R-08). They stay document data (not file-level metadata).
 
-**SPEC-001-R-008** The Score MUST store **project metadata** that has to travel with the file: the composition name (used for the project folder name, [REQ §3 Additional Project Setup "Composition Name"]), and a list of user tags. It MUST NOT store the project picture ("stored beside the project, never inside the score file" [FB X]) or the folder location. The project category MAY be stored as a hint for re-filing a file brought in from outside, but the project library (SPEC-09x) is authoritative `[confirm]`.
+**SPEC-001-R-008** The Score MUST store **project metadata** that has to travel with the file: the composition name (used for the project folder name, [REQ §3 Additional Project Setup "Composition Name"]), and a list of user tags. It MUST NOT store the project picture ("stored beside the project, never inside the score file" [FB X]) or the folder location. The project category MAY be stored as a hint for re-filing a file brought in from outside, but the project library (~~SPEC-09x~~ SPEC-010, D-009; SPEC-010-R-26) is authoritative. *(0.3, A-XREF-1: the former `[confirm]` is settled by SPEC-010-R-26: for a project's main score, the composition name, tags and category hint are refreshed from the project at each save as save stamps, SPEC-001-R-007.)*
 
 **SPEC-001-R-009** Each flow MUST have its own optional title, subtitle and number, and the text items of title pages MAY refer to score or flow metadata by token (e.g. `{title}`, `{flow.title}`, `{composer}`, `{part.name}`) so that editing metadata updates every page (§5.13.8).
 
@@ -340,6 +341,8 @@ Conventions: "MUST", "SHOULD", "MAY" as in RFC 2119. Field lists are normative f
 - **chord**: one or more notes (SPEC-001-R-054) sharing a notated value, stem and tuplet membership;
 - **rest**: a rest with a notated value; or a **bar rest** (`isBarRest = true`, logical duration = bar duration, displayed as a whole-bar rest regardless of meter);
 - **space** (SPEC-001-R-050).
+
+*(0.3, A-XREF-1; SPEC-021 C-21-15.)* The variant (chord, rest or space) is a **property of the event**, not part of its identity: a command MAY change an event between chord, rest and space keeping its ID, and under `ReplaceItems` such a change is a modification of the same object (SPEC-001-R-209 (a)), not a delete and create. The command MUST, in the same transaction, delete the notes and attachments that the new variant cannot hold or host (so that SPEC-001-INV-029 holds); the on-delete policies of references to them apply as usual (SPEC-001-R-161).
 
 Every event MUST have: stable ID; notated value; optional grace data (SPEC-001-R-052); attachments list; layout-independent flags: `visible` (default true), `cue` size flag, stem direction (auto, up, down), **beam mode** (SPEC-001-R-051), **staff shift** for cross-staff notation (−1, 0, +1, … to an adjacent staff of the same instrument; the event remains owned by its home cell) [INV0 NOT-042], and an optional **generation tag** (SPEC-001-R-149).
 
@@ -486,7 +489,7 @@ Every event MUST have: stable ID; notated value; optional grace data (SPEC-001-R
 | volta | time (system), bar-aligned | SPEC-001-R-091 |
 | slash region | time (staff) | SPEC-001-R-022 |
 | playback passage | time (instrument) | SPEC-001-R-136 |
-| linked passage | time (staff, voice set) | SPEC-001-R-132 |
+| linked passage | time (staff, voice list); *(0.3, SPEC-141-R-06)* **range semantics only**: passages are owned by their link group (SPEC-001-R-131) and are not in the flow's spanner list | SPEC-001-R-132 |
 | ossia | time (staff), bar-aligned | holds its own cells (SPEC-001-R-088) |
 | cue | time (staff) | SPEC-001-R-089 |
 | bar repeat | time (staff), bar-aligned | group size n ∈ {1, 2, 4}, count label (SPEC-001-R-094) |
@@ -633,12 +636,16 @@ Every event MUST have: stable ID; notated value; optional grace data (SPEC-001-R
 
 #### 5.15.1 Linked passages
 **SPEC-001-R-131** A flow MUST store **linked-passage groups** (object). A group MUST have:
-- a **leader** passage and one or more **follower** passages. A passage (object) is (staff, voice set, start Position, end Position) on one instrument;
-- **sync categories** per group, overridable per follower: note positions and rhythms; note durations; articulations; dynamics and expression markings; slurs, ties and other markings [REQ Linked passages]; plus "all" as shorthand;
-- per follower: a **pitch relation** (`independent` pitches, `transpose by spelled interval`, or `diatonic shift by n steps in key`), the default being `independent` (only rhythm and markings follow) [REQ example "preserving their individual pitches and octave differences"];
+- a **leader** passage and one or more **follower** passages. A passage (object) is (staff, ~~voice set~~ **ordered voice list**, start Position, end Position) on one instrument *(0.3, SPEC-141-R-04, R-05: ordered, so that leader and follower voices correspond by list index)*;
+- **sync categories** per group, overridable per follower: note positions and rhythms; note durations; articulations; dynamics and expression markings; slurs, ties and other markings [REQ Linked passages]; plus "all" as shorthand; *(0.3, SPEC-141-R-05)* a follower's categories MAY be `inherit` (use the group's set, the default);
+- per follower: a **pitch relation** (`independent` pitches, `transpose by spelled interval`, ~~or~~ `diatonic shift by n steps in key`, *(0.3, SPEC-141-R-11)* or `transpose by written interval`, which keeps the written interval when an instrument's transposition changes), the default being `independent` (only rhythm and markings follow) [REQ example "preserving their individual pitches and octave differences"];
 - a **correspondence map**: for each leader event ID, the follower event ID(s) that correspond (maintained by editing operations);
-- per follower, a set of **own-edit marks**: element IDs (events, notes, attachments) that the user has edited by hand in the follower, which propagation MUST NOT overwrite until re-synced [REQ "Changes … should not unexpectedly overwrite independent musical differences"; FB Y "'your own' notes marked with a small dot"];
-- per follower: **linked** or **unlinked** state (unlinking one follower keeps the others [REQ]).
+- per follower, a set of **own-edit marks**: element IDs (events, notes, attachments) that the user has edited by hand in the follower, which propagation MUST NOT overwrite until re-synced [REQ "Changes … should not unexpectedly overwrite independent musical differences"; FB Y "'your own' notes marked with a small dot"]; *(0.3, SPEC-141-R-13)* each mark carries the set of **protected categories** for that element;
+- *(0.3, SPEC-141-R-05, R-36; SPEC-021 C-21-03)* per follower, a set of **guessed notes**: IDs of follower notes whose pitch the program supplied and that are shown "please check" until the user confirms or edits them;
+- *(0.3, SPEC-141-R-03, R-56)* per group, an optional **restored-from** group ID: the ID of the group that a Cut removed and that this group restores on paste;
+- ~~per follower: **linked** or **unlinked** state (unlinking one follower keeps the others [REQ]).~~ *(0.3, SPEC-141-R-07)* No linked/unlinked state is stored: unlinking a follower removes its follower object (the link record) from the group, keeping its music and the other followers [REQ]; per follower, an optional **paused** flag (default false) is stored only if the owner adopts SPEC-141's optional "Pause following" (Q-141-04).
+
+*(0.3)* The exact fields, their on-delete and copy policies (SPEC-141-R-08) and the invariants SPEC-141-INV-01 to INV-07 that refine SPEC-001-INV-047 are specified in SPEC-141 §6.
 
 **SPEC-001-R-132** Passage ranges are time-anchored (SPEC-001-R-038) and follow bar insertion and deletion (SPEC-001-R-161). Passages of one group MUST have equal durations at creation; after bars are inserted inside one passage only, the editing spec defines whether the others grow (Q-05).
 
@@ -726,6 +733,8 @@ Every event MUST have: stable ID; notated value; optional grace data (SPEC-001-R
 | `retarget-nearest` | move the anchor to the nearest surviving equivalent | spanner end note/event (to the nearest event in the same voice within the original span; if none, `cascade`); time anchors in deleted bars (see below) |
 | `clip` | shrink a range | time-anchored ranges partly in deleted bars: linked passages, playback passages, voltas, slash regions, ossias, cues, condensing changes with ranges, recorded-tempo takes, system locks |
 | `forbid` | the deletion is refused (error `E-REFERENCED`) unless the command first removes the referrers | a **navigation marker referenced by a jump** (the command must delete or retarget the jump in the same transaction); a **drum-kit component used by notes** (the command must remap or delete those notes); a **swing feel or text style in use** |
+
+*(0.3)* The policies of the linked-passage reference fields are those of SPEC-141-R-08.
 
 **SPEC-001-R-162** When bars are deleted:
 1. cells of those bars and every staff- or system-position attachment hosted in them are deleted (`cascade`), including rehearsal marks, **except state-carrying objects**, which follow SPEC-001-R-211 *(amended in review R1: version 0.1 also deleted tempo marks here, which silently changed the tempo of the music after the cut)*;
@@ -834,7 +843,7 @@ Every committed revision MUST satisfy every invariant below. Operations that wou
 - **SPEC-001-INV-046** The document stores none of the data listed as derived in §9 (checked by schema: no field exists for them).
 
 **Jubelle-specific**
-- **SPEC-001-INV-047** Linked-passage groups have exactly one leader and ≥ 1 follower; passages are on distinct staves or distinct voice sets; correspondence-map keys are events inside the leader passage and values are events inside the follower; own-edit marks refer to elements inside the follower passage.
+- **SPEC-001-INV-047** Linked-passage groups have exactly one leader and ≥ 1 follower; passages are on distinct staves or distinct voice sets; correspondence-map keys are events inside the leader passage and values are events inside the follower; own-edit marks refer to elements inside the follower passage. *(0.3)* Refined by SPEC-141-INV-01 to INV-07, which the validators also check.
 - **SPEC-001-INV-048** Playback passages refer to an existing instrument and have start < end.
 - **SPEC-001-INV-049** In a stem-export setup, each component appears in at most one group and belongs to the instrument's kit.
 - **SPEC-001-INV-050** Every generation tag refers to an existing generation record in the same flow.
@@ -862,12 +871,12 @@ Every committed revision MUST satisfy every invariant below. Operations that wou
 
 **SPEC-001-R-169** Each primitive MUST validate its preconditions (target exists, old value matches, index in range) and fail with `E-PRECONDITION` otherwise.
 
-**SPEC-001-R-209** *(added in review R1)* **Identity under `ReplaceItems`.** `ReplaceItems` MUST behave exactly as the equivalent sequence of `Delete`, `Create` and `Set` on the voice's item subtree: (a) an object whose ID appears in both the old and the new items is the **same object**: it keeps its ID, and its changed properties and children are reported as modified in the change summary; (b) an object whose ID appears only in the old items (including its notes, attachments and grace groups) is deleted, and the on-delete policies of every reference to it MUST be applied in the same transaction (SPEC-001-R-161); (c) an ID appearing only in the new items is a creation and MUST have been allocated (SPEC-001-R-156) and not be live anywhere else; (d) an object MUST NOT move into or out of the voice through `ReplaceItems`; moving uses `Move`. Editing commands SHOULD keep the IDs of events and notes whose musical identity survives an edit (e.g. changing a note's duration keeps its event's and notes' IDs), so that ties, spanners, linked-passage correspondence, element overrides and dismissals survive; SPEC-02x defines this per command. *Reasoning: version 0.1 did not say whether `ReplaceItems` preserves identity or triggers delete policies, which left stable IDs, reference integrity and exact undo undefined for the commonest edit.*
+**SPEC-001-R-209** *(added in review R1)* **Identity under `ReplaceItems`.** `ReplaceItems` MUST behave exactly as the equivalent sequence of `Delete`, `Create` and `Set` on the voice's item subtree: (a) an object whose ID appears in both the old and the new items is the **same object**: it keeps its ID, and its changed properties and children are reported as modified in the change summary (*0.3:* this includes a change of an event's variant, SPEC-001-R-048); (b) an object whose ID appears only in the old items (including its notes, attachments and grace groups) is deleted, and the on-delete policies of every reference to it MUST be applied in the same transaction (SPEC-001-R-161); (c) an ID appearing only in the new items is a creation and MUST have been allocated (SPEC-001-R-156) and not be live anywhere else; (d) an object MUST NOT move into or out of the voice through `ReplaceItems`; moving uses `Move`. Editing commands SHOULD keep the IDs of events and notes whose musical identity survives an edit (e.g. changing a note's duration keeps its event's and notes' IDs), so that ties, spanners, linked-passage correspondence, element overrides and dismissals survive; SPEC-02x defines this per command. *Reasoning: version 0.1 did not say whether `ReplaceItems` preserves identity or triggers delete policies, which left stable IDs, reference integrity and exact undo undefined for the commonest edit.*
 
 ### 8.2 Transactions and change sets
 **SPEC-001-R-170** A **transaction** MUST: begin on the latest revision; apply primitives to a private working state; run the **incremental validator** (§8.6) over the regions touched; on success, commit atomically as revision `r+1` and produce a **change set**; on any failure, discard the working state, leaving revision `r` current and unchanged, and return the error.
 
-**SPEC-001-R-171** A **change set** MUST contain: the revision numbers before and after; a user-visible label (e.g. "Add slur") for Undo/Redo menus; the ordered list of applied primitives with inverse data; a **change summary** (SPEC-001-R-176); and a flag whether it is **undoable** (all document changes are; ID allocation alone is not a separate step).
+**SPEC-001-R-171** A **change set** MUST contain: the revision numbers before and after; a user-visible label (e.g. "Add slur") for Undo/Redo menus; the ordered list of applied primitives with inverse data; a **change summary** (SPEC-001-R-176); and a flag whether it is **undoable** (all document changes are, except the save stamps of SPEC-001-R-007 *(0.3)*; ID allocation alone is not a separate step).
 
 **SPEC-001-R-172** **Undo** of a change set MUST apply the inverses in reverse order as a new transaction that yields a document **structurally identical** to the revision before the change set (all objects, properties, IDs and order; only the revision number and allocator counter differ). **Redo** MUST re-apply the original primitives and yield a document identical to the revision after it. *The undo/redo stack policy (linear, cleared on new edits, size limits) is SPEC-02x.*
 
@@ -961,15 +970,17 @@ Editing commands are defined in SPEC-02x and SPEC-14x. To check that the primiti
 
 | ID | Description | Approx. size |
 |---|---|---|
-| RD-1 | Orchestral: 40 staves (34 players incl. piano and harp with 2 staves each), 300 bars, mixed 4/4 and 3/4 with 6 meter changes, dense strings (8ths and 16ths), winds with rests, 2 voices in some staves, tuplets, slurs, dynamics, hairpins, articulations | ≈ 60 000 events, ≈ 80 000 notes, ≈ 40 000 attachments, ≈ 8 000 spanners |
-| RD-2 | Big band: 18 staves (5 saxes, 4 trumpets, 4 trombones, piano (2), guitar, bass, drums), 200 bars, swing feels, chord symbols every 2 beats on piano/guitar, slash regions, jazz articulations, drum kit staff | ≈ 25 000 events, ≈ 45 000 notes, ≈ 20 000 attachments |
-| RD-3 | Stress: 100 staves × 1 000 bars, random content | ≈ 400 000 events |
+| RD-1 | Orchestral: 40 staves (~~34 players incl. piano and harp with 2 staves each~~ *0.3:* 37 players; piano, harp and celesta with 2 staves each; two choir staves with lyrics; exact ensemble in SPEC-900 Appendix A.2), 300 bars, mixed 4/4 and 3/4 with 6 meter changes, dense strings (8ths and 16ths), winds with rests, 2 voices in some staves, tuplets, slurs, dynamics, hairpins, articulations | ≈ 60 000 events, ≈ 80 000 notes, ≈ 40 000 attachments, ≈ 8 000 spanners |
+| RD-2 | Big band: 18 staves (5 saxes, 4 trumpets, 4 trombones, piano (2), guitar, bass, drums), 200 bars, swing feels, chord symbols every 2 beats on piano/guitar, slash regions, jazz articulations, drum kit staff | ≈ 23 000 events, ≈ 26 000 notes, ≈ 16 000 attachments *(0.3, SPEC-900 A.5; was ≈ 25 000, 45 000, 20 000)* |
+| RD-3 | Stress: 100 staves × 1 000 bars, random content | ≈ 350 000 events *(0.3, SPEC-900 A.5; was ≈ 400 000)* |
 | RD-4 | Pathological rhythms: 4-level nested tuplets with ratios up to 13:8, all note values, grace groups | small |
+
+*(0.3, A-XREF-1; SPEC-900 v0.2 R-16, R-18.)* RD-1 is **not** the ORCH-40×300 score of ARCHITECTURE §8.7/§9.2 and BENCH-T §2.3 (≈ 150 000 events); it is a different, ≈ 60 000-event score. RD-1, RD-2 and RD-3 are generated by SPEC-900's generator JG1; RD-2 is generated as SPEC-900's **BB-18×200** and RD-3 as **STRESS-100×1000** (aliases). The approximate sizes above follow SPEC-900 Appendix A.5; the exact counts are frozen at first generation (SPEC-900-R-21).
 
 The owner's own scores (e.g. the 39-staff, 285-bar orchestral score and the 18-staff big-band chart used for legacy measurements [FB M]) SHOULD be added once importable, for like-for-like comparison [BR §8 "Compare the same documents"].
 
 ### 10.2 Targets
-Measured on the reference machine (to be defined in SPEC-900; provisionally a 4-core x86-64 or Apple-silicon laptop from 2021 or later, 16 GB RAM) `[confirm]`, release build, model layer only (no layout, no playback):
+Measured on the reference machines of SPEC-900 §5.1 (RM-W, with the stand-in profile RM-W0 until the owner's machine is recorded, and RM-M) *(0.3; was: "the reference machine (to be defined in SPEC-900; provisionally a 4-core x86-64 or Apple-silicon laptop from 2021 or later, 16 GB RAM) `[confirm]`")*, release build, model layer only (no layout, no playback):
 
 **SPEC-001-R-190** Resident memory of the model for RD-1 MUST be ≤ 48 MB, and SHOULD be ≤ 32 MB; average memory per note (including its event share, attachments share and indexes) SHOULD be ≤ 200 bytes; empty cells MUST cost 0 bytes (SPEC-001-R-045).
 
@@ -987,7 +998,7 @@ Measured on the reference machine (to be defined in SPEC-900; provisionally a 4-
 
 **SPEC-001-R-197** Building RD-1 in memory from an already-parsed stream (the model part of "open") MUST take ≤ 150 ms; producing a full serialisation stream from a snapshot (the model part of "save") ≤ 100 ms, off the writer thread.
 
-**SPEC-001-R-198** These benchmarks MUST run in the automated suite with results recorded per build; a regression of more than 10% on any target MUST fail the benchmark job (thresholds reviewable in SPEC-900).
+**SPEC-001-R-198** These benchmarks MUST run in the automated suite with results recorded per build; ~~a regression of more than 10% on any target MUST fail the benchmark job (thresholds reviewable in SPEC-900).~~ *(0.3, A-XREF-1)* regressions MUST be detected with the thresholds of SPEC-900 §5.9: more than 5% on per-change instruction, allocation and memory counts fails the change (SPEC-900-R-77); more than 10% on nightly wall-clock medians, confirmed by a re-run, is a regression (SPEC-900-R-81); a cumulative 10% against the milestone baseline also fails (SPEC-900-R-82).
 
 ---
 
@@ -1045,7 +1056,7 @@ Each property MUST run ≥ 10 000 cases per CI run and ≥ 1 000 000 in a nightl
 - **Q-15** Editing spec: the exact rule for a tie into a second ending (tie-from-elsewhere flag) and for l.v. ties in playback.
 - **Q-16** Engraving spec: how per-layout element overrides behave when condensing moves an element to a shared staff (offsets relative to which staff?).
 - **Q-17** Playback spec: the parameter schema for swing feels and articulation playback (this model stores sparse parameter maps and needs a schema version per parameter set).
-- **Q-18** SPEC-900: definition of the reference machine for §10.
+- **Q-18** ~~SPEC-900: definition of the reference machine for §10.~~ *(0.3)* Answered by SPEC-900 §5.1 (§10.2 updated).
 - **Q-19** ~~Inventory: re-check the inventory IDs in the header against the final `FEATURE_INVENTORY.md`.~~ Done in review R1 (header updated).
 - **Q-20** Whether the generation tag should survive copy and paste (SPEC-001-R-164 proposes `drop`).
 
@@ -1055,6 +1066,10 @@ Each property MUST run ≥ 10 000 cases per CI run and ≥ 1 000 000 in a nightl
 - **Q-23** `[owner]` Automatic swing marking (SPEC-001-R-214): on by default whenever swing is on (as in current Jubelle, FB AB), or off until switched on?
 - **Q-24** `[confirm]` Playing-technique catalogue (SPEC-001-R-215): the built-in technique identifiers and cancel groups are for the playback specification (SPEC-06x) to define.
 
+**Added in 0.3 (A-XREF-1):**
+- **Q-25** `[confirm]` Audio tracks and their sync points (ARCHITECTURE ARCH-R-63; architecture review R2 finding m-26) have no object in this model. Adding one is a model design change outside a consistency revision; it is left for the next SPEC-001 revision or the specification that owns audio tracks.
+- **Q-26** `[confirm]` Stored name of the default pitch relation: SPEC-141 calls `independent` "own" (SPEC-141-R-11, §20.2 item 2). Naming only; the name in the file is fixed by SPEC-010's schema (SPEC-010-R-23).
+
 ---
 
 ## 13. Change log
@@ -1063,6 +1078,7 @@ Each property MUST run ≥ 10 000 cases per CI run and ≥ 1 000 000 in a nightl
 |---|---|---|---|
 | 0.1 | 1 Dec 2026 | Session A3 (ENV-A) | First draft. |
 | 0.2 | 1 Dec 2026 | Review R1 (fresh agent) | Applied the 13 Major findings of `reviews/SPEC-001-review-R1.md` (no Blockers were found): M1 header inventory IDs re-checked against the final inventory (Q-19 closed); M2 document equality defined (new R-208); M3 `ReplaceItems` identity and delete policies (new R-209); M4 flow-start objects on bar insertion (new R-210, §8.3); M5 state-carrying objects and ties on bar deletion and moves (new R-211, R-212; R-162 items 1 and 5; R-163); M6 overrides on derived items (new R-213); M7 property precedence includes the element's own value (R-115); M8 automatic swing marking for the score-default feel (R-107, new R-214, INV-041); M9 per-change condensing option overrides (R-128); M10 semantic playing-technique identifiers (new R-215); M11 bar repeats as a bar-aligned spanner (R-094, spanner table, new INV-051); M12 rebasing and IDs of background transactions (R-175); M13 IDs kept on disk and document identity on copies (new R-216, R-217; Q-11). Tests for these: new R-218. New questions Q-21 to Q-24. Requirement and invariant numbering unchanged; new IDs only. 24 Minor findings remain open (see the review). Status set to "Reviewed (agent)". |
+| 0.3 | 5 Dec 2026 | Consistency revision, session A-XREF-1 (fresh agent) | Changes made at the request of other specifications' reviews, listed one by one for the owner; nothing else changed. (1) §1.2 and the glossary "Project": project folders, categories and the library belong to SPEC-010 (D-009; architecture review R2 m-36), not "SPEC-090 to 119"/"SPEC-09x"; templates and preset libraries stay with SPEC-090 to 119. (2) R-007: the last-modified date, the application version that last saved, the values of R-008 refreshed at save and the Save As document identifier are **save stamps**, set by a save outside the undo history as SPEC-010-R-25 (`stamp(S, w)`) and SPEC-020-R-115 define (review R1 m13; SPEC-010 C-16; SPEC-020 C-12); R-171 names them as the one exception to "all document changes are undoable". (3) R-008: the project library is SPEC-010's, and its `[confirm]` is settled by SPEC-010-R-26. (4) R-048 and R-209 (a): an event MAY change between chord, rest and space keeping its ID; the command deletes what the new variant cannot hold (SPEC-021 C-21-15, review R5 M10). (5) R-131 (linked passages, as requested by SPEC-141 §20.2): ordered voice list; follower categories MAY be `inherit`; pitch relation "transpose by written interval" added; own marks carry protected categories; new per-follower **guessed notes** set (the "pitch guessed" mark, SPEC-021 C-21-03); optional `restoredFrom` per group; the linked/unlinked state is struck out (unlinking removes the follower record and keeps the music, SPEC-141-R-07); optional `paused` only if the owner adopts Q-141-04; pointer to SPEC-141 §6. Spanner table (R-085): "linked passage" is range semantics only (SPEC-141-R-06; review R1 m7). Note before R-162: link-field policies are SPEC-141-R-08's. INV-047: refined by SPEC-141-INV-01 to INV-07. (6) §10.1 (SPEC-900 v0.2, review R8 §3.3): RD-1's ensemble corrected to 40 staves and 37 players as SPEC-900 Appendix A.2 (adds celesta and two choir staves with lyrics, R8 X-02/m1); RD-2 approximate sizes ≈ 23 000 events, ≈ 26 000 notes, ≈ 16 000 attachments; RD-3 ≈ 350 000 events (R8 X-03); new note: RD-1 is not ORCH-40×300; RD-2 ≡ BB-18×200 and RD-3 ≡ STRESS-100×1000. §10.2: reference machines are SPEC-900 §5.1 (Q-18 answered). R-198: thresholds are SPEC-900 §5.9's (5% per change on counts, 10% nightly wall clock with confirmation, 10% cumulative), replacing the single 10% rule (R8 X-04; SPEC-901 review R7 m17). (7) New `[confirm]` Q-25 (audio tracks, m-26: a design change, not made here) and Q-26 (stored name `independent`/`own`). No targets changed; requirement numbering unchanged. Status stays **Reviewed (agent)**: all changes are confined to the cross-reference items assigned to A-XREF-1. |
 
 ---
 
