@@ -5,12 +5,12 @@
 | ID | SPEC-141 |
 | Title | Linked passages |
 | Status | **Reviewed (agent)** |
-| Version | 0.2 |
-| Date | 5 Dec 2026 |
+| Version | 0.3 |
+| Date | 5 Dec 2026 (0.3: 6 Dec 2026) |
 | Authoring session | `sessions/2026-12-01-A-SPEC-141-linked-passages.prompt.md` (prompt of 1 Dec, first used 5 Dec 2026, session 2, with the coordinator's launch note), fresh specification agent |
 | Reviewers | R10 (fresh agent, 5 Dec 2026): `reviews/SPEC-141-review-R10.md` |
 | Inventory items covered | **Primary:** NOT-030, ARR-059, ARR-060, ARR-061, ARR-062, ARR-063, ARR-064, ARR-065, ARR-066, ARR-067. **Shared:** BUG-035 (no technical text, through ARR-066); ENG-055 (linked-passage markers take no part in magnetic layout: the rule stated here, the layout engine is SPEC-03x); NOT-028 (cut, copy and paste of linked music: the link rules only; the paste semantics stay in SPEC-021 §10). **Interfaces only:** ENG-013 (parts: what a linked passage looks like and does in a part). |
-| Depends on | SPEC-001 v0.2 (Reviewed (agent)): §5.15.1, §6, §7, §8; SPEC-021 v0.3 (Reviewed (agent)): §5.2, §10.6, §11, §19 (the editing side, which this specification builds on); SPEC-023 v0.1 (**Draft**): R-31, R-112, R-127, `[confirm]`; SPEC-020 v0.3 (Reviewed (agent)): R-15 to R-17 (step labels); SPEC-010 v0.3 (Reviewed (agent)): flow file, fragment package; SPEC-900 v0.2 and SPEC-901 v0.2 (Reviewed (agent)): PB-145, B-LINK and the test levels; the new cases of §18 and §19 `[confirm]` *(0.2, R10 m3)*; not yet written: SPEC-083 (condensed editing), SPEC-094 and SPEC-096 (Properties and selection UI), SPEC-03x (layout), SPEC-140 (Big Band Harmony), `[confirm]` wherever used. |
+| Depends on | SPEC-001 v0.2 (Reviewed (agent)): §5.15.1, §6, §7, §8; SPEC-021 v0.3 (Reviewed (agent)): §5.2, §10.6, §11, §19 (the editing side, which this specification builds on); SPEC-023 v0.1 (**Draft**): R-31, R-112, R-127, `[confirm]` *(0.3, A-XREF-2: now SPEC-023 v0.3, Reviewed (agent); also R-08, R-165, Table 5 C24, `S-ONE-FLOW`)*; SPEC-020 v0.3 (Reviewed (agent)): R-15 to R-17 (step labels); SPEC-010 v0.3 (Reviewed (agent)): flow file, fragment package; SPEC-900 v0.2 and SPEC-901 v0.2 (Reviewed (agent)): PB-145, B-LINK and the test levels; the new cases of §18 and §19 `[confirm]` *(0.2, R10 m3)*; not yet written: SPEC-083 (condensed editing), SPEC-094 and SPEC-096 (Properties and selection UI), SPEC-03x (layout), SPEC-140 (Big Band Harmony), `[confirm]` wherever used. |
 
 ## 0. Summary for the owner (plain language)
 
@@ -213,7 +213,7 @@ Percussion and rhythm-slash followers MUST have `own` (E R-175). *Reasoning:* SP
 - the **passage index**: for each flow and staff, an interval structure (an augmented interval tree or an equivalent sorted structure, Cormen et al.) from time ranges to passages, maintained incrementally from change summaries, answering "which passages intersect this region" in O(log n + k) for n passages and k results. It serves propagation (E R-177), the one-passage check (R-10), hit testing of markers (§15) and the Linked Passages panel;
 - everything drawn on screen (§15).
 
-**SPEC-141-R-17** The model's query API (ARCH-R-10) MUST answer, from a snapshot and without a transaction: the groups of a flow; the passages intersecting a (staff, voices, time range); for any event, note, attachment or spanner, its **link role** (leader of group g, follower f of group g, or none), and whether it is own-marked (with categories) or pitch-guessed; and the rhythm-paused state of a group. These queries serve propagation, the markers (§15), Find and Select (SPEC-023 filter category 15 and criterion C9) and scripts.
+**SPEC-141-R-17** The model's query API (ARCH-R-10) MUST answer, from a snapshot and without a transaction: the groups of a flow; the passages intersecting a (staff, voices, time range); for any event, note, attachment or spanner, its **link role** (leader of group g, follower f of group g, or none), and whether it is own-marked (with categories) or pitch-guessed; and the rhythm-paused state of a group. These queries serve propagation, the markers (§15), Find and Select (SPEC-023 filter category 15 and criterion C9; *(0.3, A-XREF-2)* the link role, own and pitch-guessed answers serve SPEC-023's criterion **C24**) and scripts.
 
 ### 6.8 Model invariants
 These refine SPEC-001-INV-047 (which stays valid) and are checked by the full and incremental validators (M R-180, R-181).
@@ -251,10 +251,10 @@ These refine SPEC-001-INV-047 (which stays valid) and are checked by the full an
 **SPEC-141-R-19** Link commands change link data, and (only where stated: `initialContent`, Re-sync, make-same-length) follower music. Their writes into follower passages MUST NOT be treated as direct follower edits (they create no own marks except as stated) and MUST NOT trigger propagation (E R-177 applies to changes of leader music by other commands). *Reasoning:* E R-186 would otherwise mark as "own" the very notes that Re-sync or initial matching has just made equal to the leader. `[confirm]` (§20.3).
 
 ### 7.2 Accepted selections
-**SPEC-141-R-20** "Link to…" MUST accept (answering S R-127 and S C-13 `[confirm]`, since SPEC-023 is Draft):
-1. **A range on one staff in one flow** (the main case, ARR-059). Leader = that staff and range. Leader voices: if the selection filter names particular voices, those; otherwise, if only voice 1 has notes or rests other than bar rests in the range, voice 1; otherwise the dialog lists the voices that have content, preselecting all of them, with voice 1 alone as an alternative. *(E R-175 says "default voice 1"; this refines it when several voices have music, `[confirm]` §20.3.)*
+**SPEC-141-R-20** "Link to…" MUST accept (answering S R-127 and S C-13 `[confirm]`, since SPEC-023 is Draft; *(0.3, A-XREF-2)* SPEC-023 v0.3 R-127 now cites this requirement for the accepted selections, and the voice set below is the one SPEC-023-R-127 hands over, so the two agree):
+1. **A range on one staff in one flow** (the main case, ARR-059). Leader = that staff and range. Leader voices: *(0.3, A-XREF-2; SPEC-023 review R9 m15, SPEC-023-R-127; 0.2 said "if the selection filter names particular voices, those; otherwise…", without saying whether a named voice without music counts)* they are chosen from the **voice set handed over by SPEC-023-R-127**: the voices allowed by the range's filter that hold events in the range, in ascending order (an empty set is an empty range, refused below). If the selection filter names particular voices, the leader voices are that whole set; otherwise, if only voice 1 has notes or rests other than bar rests in the range, voice 1; otherwise the dialog lists the voices of the set that have content, preselecting all of them, with voice 1 alone as an alternative. *(E R-175 says "default voice 1"; this refines it when several voices have music, `[confirm]` §20.3.)*
 2. **A range on several staves in one flow** (SHOULD, Q-141-08): "Link these staves": the **top staff in score order** leads and the others follow at δ = 0, with the same voices; the dialog shows which staff leads and lets the user choose another. *Reasoning:* the REQ example (four trumpets, the same bars) becomes one selection and one command.
-3. **A list or single selection** whose elements are all on one staff: converted to the smallest range covering them on that staff (E R-022), shown in the dialog as bars and beats before confirming. Elements on several staves: refused (§14, `L-NOT-PASSAGE`).
+3. **A list or single selection** whose elements are all on one staff: converted to the smallest range covering them on that staff (E R-022), shown in the dialog as bars and beats before confirming. *(0.3, A-XREF-2; SPEC-023-R-127)* The voice set handed over is the voices of the listed elements' events, in ascending order, and the leader voices are that set. Elements on several staves: refused (§14, `L-NOT-PASSAGE`).
 4. A selection **equal to an existing leader passage**: the command becomes `link.addFollowers` for that group. A selection equal to an existing **follower** passage: the dialog offers "Add to the same link (follows Trumpet 1)", which adds the targets to that group.
 
 It MUST refuse, with the messages of §14: a compound range across flows (S R-08); a range that partly overlaps an existing passage in the same staff and voices (R-10); an empty range.
@@ -486,7 +486,7 @@ For `times = n` and Repeat selection, only the first copy can restore the link. 
 | Code | When | Proposed message | Actions |
 |---|---|---|---|
 | `L-NOT-PASSAGE` | Link to… with no range, or elements on several staves when R-20 item 2 is not adopted | "Select a passage in one instrument first (a range of bars or beats)." | — |
-| `L-SEVERAL-FLOWS` | compound range (S R-08) | "Links work within one flow. Select music within one flow." | — |
+| `L-SEVERAL-FLOWS` | compound range (S R-08) | "This works on one flow at a time. Select music within one flow." *(0.3, A-XREF-2; review R10 m6: the message of SPEC-023's `S-ONE-FLOW`, R-08, so that every single-flow command refuses a compound range with one wording; 0.2 said "Links work within one flow. Select music within one flow."; final wording SPEC-094 `[confirm]`)* | — |
 | `L-OVERLAP` | R-10 at creation, add, set range, make same length, restore on paste | "Trumpet 2 is already linked in bars 5–8. Unlink it there first, or choose other bars." | Show; Unlink |
 | `L-PAST-END` | a follower would run past the end of the flow | "Trumpet 3 would run past the last bar. Add bars, or start the link earlier." | Add bars and link |
 | `L-PITCH-KIND` | non-own relation on percussion or slash staff | "Drum Set can only follow the rhythm and markings, not pitches." | — |
@@ -527,7 +527,9 @@ Labels MUST NOT overlap music on screen to the point of hiding it; they MAY be d
 **SPEC-141-R-74** Each own-marked element MUST show a small **magenta dot** next to it in editing views (FB AE, ARR-065): beside the notehead (or rest) for events and notes, beside the marking for attachments, at the start for spanners. Each guessed note MUST show a distinct **"please check" mark** (proposed: a small magenta ring around the dot position, i.e. a ring rather than a filled dot, so it differs by shape) `[owner]` Q-141-05. Both are hidden with "Show linked passages" off, and both MAY be hidden separately ("Show your own notes" and "Show pitches to check", default on).
 
 ### 15.4 Selecting, hovering, Properties and right-click
-**SPEC-141-R-75** Hovering a bracket MUST highlight the other passages of its group in the view. Clicking a bracket MUST select the passage as a single selection of a link marker (S filter category 15); Delete with a follower's marker selected MUST unlink that follower (one undo step), and with the leader's marker selected MUST ask "Remove the whole link?" `[confirm]` with SPEC-023 (§20.5).
+**SPEC-141-R-75** Hovering a bracket MUST highlight the other passages of its group in the view. Clicking a bracket MUST select the passage as a single selection of a link marker (S filter category 15); Delete with a follower's marker selected MUST unlink that follower (one undo step), and with the leader's marker selected MUST ask "Remove the whole link?" `[confirm]` with SPEC-023 (§20.5). *(0.3, A-XREF-2)* SPEC-023 v0.3 R-165 cites this rule for single and list selections of a marker (which the filter never removes, SPEC-023-R-33); a **range** Delete is R-107's.
+
+**SPEC-141-R-107** *(added in 0.3, A-XREF-2; SPEC-023 review R9 M5 and §2.9 item 2, SPEC-023-R-165, SPEC-023 C-13)* **A range Delete and links.** Linked-passage markers are an **opt-in** category of the selection filter (SPEC-023-R-165, category 15). With the default filter ("All music"), a range Delete removes music only: every passage in the range stays linked, and the deletion is an ordinary edit of linked music (in a leader it propagates, with R-105's report; in a follower it is a direct follower edit, R-33). Only when the user has turned category 15 on, a range Delete MUST also remove from their groups the passages the range takes in, in the same transaction, followed by group repair (R-15: a removed leader passage promotes the next follower; a group left with no follower is removed), and the step report names each link changed. Only link records are removed by this rule: the music is deleted exactly as far as the Delete itself deletes it (R-106, INV-15). The default filter is the default of owner question DN-38 (SPEC-023 Q-23-16), which stays open. `[confirm]` (C-141-08): (a) which passages a range takes in: proposed, those *contained* in it as R-54 defines for a Cut (staff, all voices and whole time range inside the selection); (b) whether they leave their groups **before** the Delete core runs, as R-54 does for a Cut, so that the rests left behind are neither propagated nor marked own (proposed); this needs SPEC-021-R-005's step 0, which names only the Cut, to name a range Delete with category 15 on as well (§20.3 item 19).
 
 **SPEC-141-R-76** The **Properties section** "Linked passage" (ARR-064; FB T "what it follows or leads, what is copied, Re-sync, Unlink") MUST appear when a link marker, or any element inside a passage, is selected, showing:
 - "Follows Trumpet 1, bars 5–8" or "Leads Trumpets 2, 3 and 4, bars 5–8" (in a part, the same text);
@@ -638,7 +640,7 @@ Levels as SPEC-901 v0.2 (its R-225 row covers the trumpet example; the other cas
 | E R-175 one element, one passage | agreed: R-10 and INV-03 |
 | E R-106 link payload of cut fragments | R-54 to R-57, with the `restoredFrom` rule for "pasted once" |
 | E R-116 passages partly inside moved bars | agreed (clip), R-49; with the additions of R-49 for bars moved into or rearranged inside passages |
-| S R-127 / C-13 accepted selections | R-20 |
+| S R-127 / C-13 accepted selections | R-20; *(0.3, A-XREF-2)* the voice set handed over by S R-127 (R-20 items 1 and 3); a range Delete with filter category 15 on: R-107; criterion C24's terms: §20.5; the several-flows refusal uses S `S-ONE-FLOW` (R-69) |
 
 ### 20.2 Requested of SPEC-001 `[confirm]`
 1. R-131: passages hold an **ordered voice list** (not a set) so voices map by index; follower `categories` may be `inherit`; add `guessedNotes`; own marks carry **protected categories**; add the optional `restoredFrom` on groups and the optional `paused` on followers (Q-141-04); replace the per-follower "linked/unlinked" state by removal (R-07).
@@ -671,11 +673,17 @@ Levels as SPEC-901 v0.2 (its R-225 row covers the trumpet example; the other cas
 17. R-11 `writtenInterval`, a fourth pitch relation (E R-183 knows transpose and diatonic shift). Change: SPEC-021-R-183 applies it through SPEC-141-R-12.
 18. R-104: the deleting variant of "Make the same length" asks with counts (E R-191 has no safeguard); R-105: removed follower notes reported every time (E R-179 has no such report); R-54's removal of contained passages is a pre-step before E R-005 step 1. Change: SPEC-021-R-191, R-179 (or R-012) and R-005.
 
+*Added in 0.3 (A-XREF-2); `[confirm]`:*
+
+19. R-107 (b): with filter category 15 on, the passages a range Delete takes in leave their groups before the delete core, as R-54's Cut pre-step. Change: SPEC-021-R-005 step 0 names this case too.
+
 ### 20.4 Requested of SPEC-010 `[confirm]`
 Schema kind names `linkGroup`, `linkPassage`, `linkFollower` and their members (R-82); the `link` sub-member of SPEC-021's `editing` member of `fragment/provenance.json` (R-55; E C-21-02).
 
 ### 20.5 Requested of SPEC-023 `[confirm]` (Draft)
 Filter category 15 covers link markers as defined here; criterion C9 "under spanner … linked passage" also accepts "leader / follower"; new Find and Select criteria "your own" and "pitch to check" (R-36); Delete on a selected marker unlinks (R-75).
+
+*Status in 0.3 (A-XREF-2; review R10 m7):* SPEC-023 v0.2 (Reviewed (agent)) already has these criteria as **C24** ("in a linked leader", "in a linked follower", "marked 'your own'", "marked 'please check'"; text-form keywords `leader`, `follower`, `your own`, `please check`), answered by R-17; so no new criterion is asked, and C9 keeps "linked passage" as a spanner kind only. The terms are this specification's: "your own" for an own mark and "please check" for a pitch-guessed mark (§4); the Find and Select dialog shows them with the on-screen words of R-76 ("Leads", "Follows", "Your own", "Pitches to check"), SPEC-023 v0.3 C24. Filter category 15 is opt-in (SPEC-023-R-165); a range Delete with it on: R-107; Delete on a selected marker: R-75, cited by SPEC-023-R-165. The several-flows refusal is SPEC-023's `S-ONE-FLOW` (R-69).
 
 ### 20.6 SPEC-900, SPEC-901, UI specifications `[confirm]`
 SPEC-900 adopts R-86 to R-94 (PB-145 already matches R-86); SPEC-901 places R-96 to R-102 in its levels; SPEC-094 and SPEC-096 lay out the Properties section, the Link dialog and the panel from §15; SPEC-083 confirms R-64; SPEC-140 confirms R-66.
@@ -704,10 +712,11 @@ Each has a proposed answer used meanwhile; nothing here is decided until the own
 - **C-141-01** SPEC-001: §20.2.
 - **C-141-02** SPEC-021: §20.3; and that SPEC-021 R-173's "SPEC-141 (not yet written)" references are updated to this document.
 - **C-141-03** SPEC-010: §20.4.
-- **C-141-04** SPEC-023 (Draft): §20.5, and R-20 as the answer to its C-13.
+- **C-141-04** SPEC-023 (Draft): §20.5, and R-20 as the answer to its C-13. *(0.3, A-XREF-2: SPEC-023 is Reviewed (agent), v0.3, and agrees on R-20, C24 and the several-flows message; what stays open is C-141-08.)*
 - **C-141-05** SPEC-900 and SPEC-901 (Draft): §20.6.
 - **C-141-06** SPEC-083 (condensed staves, R-64), SPEC-140 (Big Band Harmony preview, R-66), SPEC-094 and SPEC-096 (UI layout of §15), the menu specification (panel placement, R-79), the accessibility specification (R-81).
 - **C-141-07** R-80: whether "Show linked passages" is a per-user view setting or per window.
+- **C-141-08** *(0.3, A-XREF-2)* R-107: (a) which passages a range Delete with filter category 15 on takes in (proposed: those contained, as R-54); (b) their removal before the delete core, which needs SPEC-021-R-005 step 0 to cover this case (§20.3 item 19).
 
 ---
 
@@ -716,6 +725,7 @@ Each has a proposed answer used meanwhile; nothing here is decided until the own
 |---|---|---|---|
 | 0.1 | 5 Dec 2026 | Fresh specification agent (session `2026-12-01-A-SPEC-141-linked-passages.prompt.md`, launched 5 Dec with the coordinator's note on SPEC-021 v0.3) | First draft. Builds on SPEC-021 §19 without changing it; proposed refinements listed in §20.3. Owner questions DN-18 (Q-05), DN-29 and DN-31 kept open with their defaults. |
 | 0.2 | 5 Dec 2026 | Review R10 (fresh agent, `reviews/SPEC-141-review-R10.md`) | Applied all Majors: M1 new R-103 (start options that overwrite a follower's notes ask first, with counts); M2 new R-104 (make-same-length never deletes bars with music without counts and confirmation); M3 R-56 (no restore when the cut group is live again: a pasted copy is never a second link); M4 new R-105 (follower notes removed by propagation reported every time), R-60 amended; M5 §20.3 items 10–18. Applied Minors m1 (R-07, R-40, R-42 wording; new R-106 and INV-15; §0 item 9), m2 (guessed marks: "Select them" on unlink and promotion), m3 (header: SPEC-900/901 v0.2), m4 (R-86 documents), m10 (R-48 deletion outside a passage), m11 (tests under every DN-29/DN-31 setting). Open Minors m5–m9, m12–m14 (see the review). DN-18, DN-29, DN-31 still open with their defaults. Status: Reviewed (agent). |
+| 0.3 | 6 Dec 2026 | Consistency revision, session A-XREF-2 (fresh agent) | Agreement with SPEC-023 v0.2/v0.3 requested by review R9 of SPEC-023 (§2.9, §3; SPEC-023 C-13) and review R10 (m6, m7), nothing else: R-20 items 1 and 3 choose the leader voices from the voice set SPEC-023-R-127 hands over (filter-allowed voices holding events; for a list, its events' voices; R9 m15); new **R-107**: a range Delete leaves links alone unless filter category 15 is on, and then removes the passages it takes in from their groups with group repair, music deleted only as the Delete deletes it (R9 M5; default of DN-38, which stays open), with `[confirm]` C-141-08 and §20.3 item 19 for which passages and the pre-step in SPEC-021-R-005; R-69 `L-SEVERAL-FLOWS` uses SPEC-023's `S-ONE-FLOW` message (R10 m6); R-17 and §20.5 cite SPEC-023's criterion C24 and its terms ("leader", "follower", "your own", "please check"), so no new criterion is requested (R10 m7); R-75 notes that SPEC-023-R-165 cites it; header and §20.1 updated. Old wording kept in the notes. Numbering unchanged apart from the new R-107 and C-141-08. Status stays **Reviewed (agent)**: the changes are confined to the cross-reference items assigned to A-XREF-2. |
 
 ---
 
