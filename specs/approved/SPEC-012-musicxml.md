@@ -5,8 +5,8 @@
 | ID | SPEC-012 |
 | Title | MusicXML import and export (files, compressed `.mxl`, the clipboard flavour), import report, robustness, round trip |
 | Status | **Reviewed (agent)** (not yet approved by the owner) |
-| Version | 0.2 |
-| Date | 5 Dec 2026 (0.2: 8 Dec 2026) |
+| Version | 0.3 |
+| Date | 5 Dec 2026 (0.2: 8 Dec 2026; 0.3: 9 Dec 2026) |
 | Authoring session | `sessions/2026-12-05-A-SPEC-012-musicxml.prompt.md`, fresh specification agent, environment ENV-A |
 | Reviewers | R12 (`sessions/2026-12-08-R12-review-SPEC-012.prompt.md`), fresh agent; review in `reviews/SPEC-012-review-R12.md`. All Major findings (M1 to M13) applied in version 0.2; no Blocker found; Minor findings open except m3, m4 and part of m1 (§11). |
 | Roadmap | order 12; milestone **M04** (ROADMAP §M04; D-009 numbering) |
@@ -125,7 +125,7 @@ This specification defines:
 | **Export summary** | The writer's counterpart: what kinds of data in the exported scope were not written, with counts (§5.10). |
 | **Expressible subset** | The SPEC-001 data that has a MusicXML representation which this spec writes and reads back exactly (Appendix A). |
 | **Projection P** | The function that removes from a document everything outside the expressible subset and normalises representational choices; used to define round-trip equality (§5.14). |
-| **Round-trip hints** | A small, documented set of Jubelle data written in standard `miscellaneous-field` elements so that a Jubelle → MusicXML → Jubelle trip keeps it; ignored by other programs (§5.10.3, `[owner]` Q-12-01). |
+| **Round-trip hints** | A small, documented set of Jubelle data written in standard `miscellaneous-field` elements so that a Jubelle → MusicXML → Jubelle trip keeps it; ignored by other programs (§5.10.3; Q-12-01, answered by the owner on 9 Dec, OD-905). |
 | **Home staff** | For a voice in one measure of a multi-staff part, the staff on which the voice's events are owned (SPEC-001-R-048); notes shown on another staff are cross-staff (staff shift). |
 | **Foreign ZIP profile** | The ZIP subset accepted for `.mxl` files: wider than SPEC-010-R-07's native subset, because `.mxl` files are written by many tools (§5.3.3). |
 
@@ -242,7 +242,7 @@ Conventions: MUST, SHOULD, MAY as in RFC 2119. "M R-nnn" means SPEC-001-R-nnn; "
 |---|---|---|
 | **S1 Clean** | no entries above `info` | the score; a quiet note "Imported. Nothing needed changing." with the info entries available |
 | **S2 With notes** | ≥ 1 `approximated`, `repaired` or `skipped` entry | the score and the report window (SPEC-09x), summary first |
-| **P Partial** | R-24 prefix import accepted | as S2, with the truncation entry first |
+| **P Partial** | ~~R-24 prefix import accepted~~ *(0.3, R16; SPEC-013 review R13 m14)* part of the file could not be read and the rest was imported (for MusicXML: R-24's prefix import, accepted by the user; for MIDI: SPEC-013-R-23's damaged tracks) | as S2, with the entry naming what could not be read first |
 | **F2 Refused** | the file can't be read (not MusicXML, encoding, limits, hostile package, no parts) | one plain message; no document |
 | **F3 Failed** | internal failure (R-26) | one plain message; Report a Bug offered; no document |
 
@@ -365,7 +365,7 @@ In every case each voice shorter than *d* is completed with **space** events (M 
 - `@symbol`: `common` → common time; `cut` → cut time; `single-number` → numerator only; `note`, `dotted-note` → custom glyph display (SMuFL) `[confirm]`; `normal` → numeric;
 - `senza-misura` → open meter (bars take their actual duration, R-44);
 - `@print-object="no"` → hidden display;
-- `time/@number` (per staff) with the same bar duration as the global meter → **local meter** (M R-034); with a different bar duration → the global meter governs, the staff's measures are interpreted against it (R-44), `approximated` ("Non-aligned time signatures aren't supported yet; Oboe's 5/8 was shown as 2/4+1/8." `[confirm]` wording; M Q-02).
+- `time/@number` (per staff) with the same bar duration as the global meter → **local meter** (M R-034); with a different bar duration → the global meter governs, the staff's measures are interpreted against it (R-44), `approximated` ("Non-aligned time signatures aren't supported yet; Oboe's 5/8 was shown as 2/4+1/8." `[confirm]` wording; M Q-02, *0.3:* true polymeter reserved by the owner for a later milestone, OD-901).
 The global meter at each bar is the one most parts agree on (ties: first part). Mid-measure time changes MUST be moved to the next bar start (`repaired`), since meters change at bar starts (M INV-012). Export writes `time` with the same structure; beat grouping (M R-032) other than the signature's default has no MusicXML form and is lost (✗, §5.10; beams written still show it).
 
 #### 5.6.5 Notes, rests, chords (M R-048 to R-054, R-059)
@@ -519,7 +519,7 @@ Export writes `harmony` with `root`, `kind` (the closest value; `@text` = Jubell
 
 #### 5.8.7 Percussion and unpitched notes (M R-025, R-026, R-060)
 
-**SPEC-012-R-94** For a part whose notes are `unpitched` (or whose clef is `percussion`), the importer MUST build one drum-kit definition: one **component** per distinct (`instrument/@id`, display position) pair, named from the `score-instrument`'s `instrument-name` (or "Percussion *n*"), staff position from `display-step`/`display-octave` under the clef in force, default notehead from the most common `notehead`, default stem direction from the most common `stem`, playback key from the `midi-instrument/midi-unpitched` of that instrument minus 1 (R-133; else none), and stem-export category from the `instrument-sound` ID (`drum.bass-drum` → kick, `drum.snare-drum` → snare, `metal.hi-hat` → closed hi-hat…, table `[confirm]`) or the General MIDI percussion key, as a 0-based MIDI note number after R-133's conversion (36 → kick, 38 → snare, 42 → closed hi-hat, 46 → open hi-hat, 44 → hi-hat pedal, 48/50 → high tom, 45/47 → mid tom, 41/43 → floor tom, 51 → ride, 49/57 → crash, 54 → tambourine), else "other percussion" (`info`). Notes of the same component with different noteheads or articulations become **variants** (M R-026). Each note → an unpitched note referring to (component, variant). `staff-lines` 1–5 → percussion staff line count. A part with several percussion score-instruments on **separate staves** and simultaneous notes → a `percussion-multi` player (M R-017) `[confirm]`. Export writes one `score-instrument` per component variant (with `midi-instrument` / `midi-unpitched` = playback key + 1, R-133), notes as `unpitched` with `display-step`/`display-octave` from the component's staff position, `notehead`, and `instrument/@id`.
+**SPEC-012-R-94** For a part whose notes are `unpitched` (or whose clef is `percussion`), the importer MUST build one drum-kit definition: one **component** per distinct (`instrument/@id`, display position) pair, named from the `score-instrument`'s `instrument-name` (or "Percussion *n*"), staff position from `display-step`/`display-octave` under the clef in force, default notehead from the most common `notehead`, default stem direction from the most common `stem`, playback key from the `midi-instrument/midi-unpitched` of that instrument minus 1 (R-133; else none), and stem-export category from the `instrument-sound` ID (`drum.bass-drum` → kick, `drum.snare-drum` → snare, `metal.hi-hat` → closed hi-hat…, table `[confirm]`) or the General MIDI percussion key, as a 0-based MIDI note number after R-133's conversion, through the instrument catalogue's percussion key → stem-category table, the same table SPEC-013-R-48 uses (SPEC-013 C-13-07; *0.3, R16; SPEC-013 review R13 m3:* 0.2 gave its own list, which lacked keys 35, 37, 40, 53 and 59), currently 35/36 → kick, 37/38/40 → snare, 42 → closed hi-hat, 46 → open hi-hat, 44 → hi-hat pedal, 48/50 → high tom, 45/47 → mid tom, 41/43 → floor tom, 51/53/59 → ride, 49/57 → crash, 54 → tambourine, else "other percussion" (`info`). Notes of the same component with different noteheads or articulations become **variants** (M R-026). Each note → an unpitched note referring to (component, variant). `staff-lines` 1–5 → percussion staff line count. A part with several percussion score-instruments on **separate staves** and simultaneous notes → a `percussion-multi` player (M R-017) `[confirm]`. Export writes one `score-instrument` per component variant (with `midi-instrument` / `midi-unpitched` = playback key + 1, R-133), notes as `unpitched` with `display-step`/`display-octave` from the component's staff position, `notehead`, and `instrument/@id`.
 
 #### 5.8.8 Ossia, cues, other staff types
 
@@ -599,7 +599,7 @@ An import option "Keep page size and breaks from the file" (default **on** `[own
 **SPEC-012-R-105** **Before export, nothing is asked.** Export MUST NOT ask questions about lost data before exporting (the native file keeps everything); the summary informs after the fact. *Reasoning:* exports are frequent; a question every time trains the user to dismiss it.
 
 #### 5.10.3 Round-trip hints
-**SPEC-012-R-106** Unless the export option "Add Jubelle round-trip information" is off (default **on**, `[owner]` Q-12-01), the writer MUST write, in `identification/miscellaneous`, these `miscellaneous-field` elements, and nothing else Jubelle-specific:
+**SPEC-012-R-106** Unless the export option "Add Jubelle round-trip information" is off (default **on**; *0.3:* approved by the owner, OD-905, Q-12-01 answered), the writer MUST write, in `identification/miscellaneous`, these `miscellaneous-field` elements, and nothing else Jubelle-specific:
 
 | `@name` | Content (plain text, ASCII) |
 |---|---|
@@ -798,7 +798,7 @@ Traceability: every requirement and invariant of this specification MUST map to 
 ## 10. Open questions
 
 ### 10.1 For the owner `[owner]`
-- **Q-12-01** When Jubelle writes a MusicXML file, may it add a few lines of hidden, standard-conforming information (movement boundaries, section starts, which repeats are switched off for playback, extra score information such as publisher) so that the file comes back into Jubelle exactly? Other programs ignore them. Timeline markers are never included. *Proposed: yes, with an option to switch it off* (R-106).
+- **Q-12-01** When Jubelle writes a MusicXML file, may it add a few lines of hidden, standard-conforming information (movement boundaries, section starts, which repeats are switched off for playback, extra score information such as publisher) so that the file comes back into Jubelle exactly? Other programs ignore them. Timeline markers are never included. *Proposed: yes, with an option to switch it off* (R-106). **Answered by the owner, 9 Dec 2026 (OD-905): approved**, on by default with an option to switch it off; only the specified interoperability information is written, never timeline markers or other private or unrelated internal data. R-106 stands as written.
 - **Q-12-02** When importing, should Jubelle keep the **page size and the line and page breaks** from the file (proposed: yes, with an option), while always doing its own spacing and positions?
 - **Q-12-03** Exports of transposing instruments: written pitch with transposition information, which every program understands (proposed default), or concert pitch as an option only?
 - **Q-12-04** On import, should text such as "pizz.", "arco", "mute" and "D.S. al Coda" be **recognised** so that playback follows it (proposed: yes, always listed in the report, and can be switched off)?
@@ -834,6 +834,7 @@ Traceability: every requirement and invariant of this specification MUST map to 
 |---|---|---|---|
 | 0.1 | 5 Dec 2026 | Fresh specification agent (`sessions/2026-12-05-A-SPEC-012-musicxml.prompt.md`) | First draft. |
 | 0.2 | 8 Dec 2026 | Reviewer R12 (`sessions/2026-12-08-R12-review-SPEC-012.prompt.md`), fresh agent; review `reviews/SPEC-012-review-R12.md` | Applied every Major finding (no Blocker was found): **M1** parser sufficiency: R-12, R-13, R-17, R-19, R-24 amended, new R-129 (cancel detaches the job) and R-130 (prefix recovery by cut-and-close), C-12-02 rewritten; **M2** image limits from SPEC-010-R-103 (R-100); **M3** measure rests neutral in R-44 (pickups); **M4** new R-131, pairing of start/stop elements in musical order (R-71, R-77 to R-80, R-87); **M5** unique voice numbers (R-111); **M6** new R-132, two-note tremolos; **M7** new R-133, 1-based MIDI numbers (R-38, R-94); **M8** R-65, R-66 rewritten: repeated music is written in `measure-repeat` regions, group size from the element's content; **M9** chord symbols exported in the part's pitch mode (R-90); **M10** new R-134, system-level items in every part (R-81, R-83, R-84, R-88); **M11** layout scope (R-102, R-107, R-124, Appendix A); **M12** hint `jubelle-stored-breaks` (R-106, R-97); **M13** `encoding-date` rule and R-127 with a fixed date (R-108). Minor corrections m3 (R-21 cited R-89 for R-100) and m4 (R-65 cited R-66 for SPEC-001-R-085); SPEC-001 cited as v0.4. Tests T-12-04, -06, -07, -08, -14, -19, -25, -26 extended; T-12-35 to T-12-38 added; P-11 restated; Appendix B: four codes added. Status set to Reviewed (agent). **Open (Minor, for the next revision):** m1 (other dependency versions), m2 (outcome names clash with stage names), m5 (lyric verse labels; lyrics on rests allowed), m6 (missing R-102 rows and P normalisations: una corda, other frames, expression text, flow participation, left-hand pizzicato), m7 (key vote without unpitched parts), m8 (measure numbers on export), m9 (clipboard alignment with SPEC-023), m10 (batch import), m11 (ZIP allocation, data descriptors, image base path), m12 (memory at the limits), m13 (native fuzz oracle), m14 (golden kinds), m15 (clean-room wording in Appendix C), m16 to m28 (see the review). No requirement was renumbered. |
+| 0.3 | 9 Dec 2026 | Combined re-review R16 (fresh agent; OD-904; `reviews/CONSISTENCY-review-R16.md`) | Follow-ups only: Q-12-01 marked answered by the owner (OD-905), R-106 unchanged; R-28 outcome **P** defined generically so that SPEC-013-R-23 can cite it (SPEC-013 review R13 m14); R-94's percussion key → stem-category mapping is the instrument catalogue's table shared with SPEC-013-R-48, adding keys 35, 37, 40, 53, 59 (R13 m3); R-60's local-meter item cites OD-901 for M Q-02. Numbering unchanged. Status stays **Reviewed (agent)**: changes confined to the listed follow-ups. |
 
 ---
 

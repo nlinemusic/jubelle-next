@@ -5,12 +5,12 @@
 | ID | SPEC-141 |
 | Title | Linked passages |
 | Status | **Reviewed (agent)** |
-| Version | 0.3 |
-| Date | 5 Dec 2026 (0.3: 6 Dec 2026) |
+| Version | 0.4 |
+| Date | 5 Dec 2026 (0.3: 6 Dec 2026; 0.4: 9 Dec 2026) |
 | Authoring session | `sessions/2026-12-01-A-SPEC-141-linked-passages.prompt.md` (prompt of 1 Dec, first used 5 Dec 2026, session 2, with the coordinator's launch note), fresh specification agent |
 | Reviewers | R10 (fresh agent, 5 Dec 2026): `reviews/SPEC-141-review-R10.md` |
 | Inventory items covered | **Primary:** NOT-030, ARR-059, ARR-060, ARR-061, ARR-062, ARR-063, ARR-064, ARR-065, ARR-066, ARR-067. **Shared:** BUG-035 (no technical text, through ARR-066); ENG-055 (linked-passage markers take no part in magnetic layout: the rule stated here, the layout engine is SPEC-03x); NOT-028 (cut, copy and paste of linked music: the link rules only; the paste semantics stay in SPEC-021 §10). **Interfaces only:** ENG-013 (parts: what a linked passage looks like and does in a part). |
-| Depends on | SPEC-001 v0.2 (Reviewed (agent)): §5.15.1, §6, §7, §8; SPEC-021 v0.3 (Reviewed (agent)): §5.2, §10.6, §11, §19 (the editing side, which this specification builds on); SPEC-023 v0.1 (**Draft**): R-31, R-112, R-127, `[confirm]` *(0.3, A-XREF-2: now SPEC-023 v0.3, Reviewed (agent); also R-08, R-165, Table 5 C24, `S-ONE-FLOW`)*; SPEC-020 v0.3 (Reviewed (agent)): R-15 to R-17 (step labels); SPEC-010 v0.3 (Reviewed (agent)): flow file, fragment package; SPEC-900 v0.2 and SPEC-901 v0.2 (Reviewed (agent)): PB-145, B-LINK and the test levels; the new cases of §18 and §19 `[confirm]` *(0.2, R10 m3)*; not yet written: SPEC-083 (condensed editing), SPEC-094 and SPEC-096 (Properties and selection UI), SPEC-03x (layout), SPEC-140 (Big Band Harmony), `[confirm]` wherever used. |
+| Depends on | SPEC-001 v0.2 (Reviewed (agent)) *(0.4, R16 A-09: now v0.4, Approved (owner), OD-901, which includes this specification's model requests of §20.2)*: §5.15.1, §6, §7, §8; SPEC-021 v0.3 (Reviewed (agent)): §5.2, §10.6, §11, §19 (the editing side, which this specification builds on); SPEC-023 v0.1 (**Draft**): R-31, R-112, R-127, `[confirm]` *(0.3, A-XREF-2: now SPEC-023 v0.3, Reviewed (agent); also R-08, R-165, Table 5 C24, `S-ONE-FLOW`)*; SPEC-020 v0.3 (Reviewed (agent)): R-15 to R-17 (step labels); SPEC-010 v0.3 (Reviewed (agent)): flow file, fragment package; SPEC-900 v0.2 and SPEC-901 v0.2 (Reviewed (agent)): PB-145, B-LINK and the test levels; the new cases of §18 and §19 `[confirm]` *(0.2, R10 m3)*; not yet written: SPEC-083 (condensed editing), SPEC-094 and SPEC-096 (Properties and selection UI), SPEC-03x (layout), SPEC-140 (Big Band Harmony), `[confirm]` wherever used. |
 
 ## 0. Summary for the owner (plain language)
 
@@ -27,7 +27,7 @@ What this specification decides, and why:
 8. **The old limits are lifted:** links work in any voice, not only voice 1, and from the full score, a part or a custom layout.
 9. **Unlinking never removes notes.** Unlink and Remove link only delete the link itself; every note stays exactly as it is. The few commands that do write music (filling a staff from the leading staff, Re-sync, "Make the same length") tell you first how many notes they will replace, and the notice after an edit always says when following staves lost notes, even staves you can't see. *(0.2, review R10)*
 
-Three decisions stay yours (section 21): whether edits made in a *following* staff go back to the leader (DN-18 / SPEC-001 Q-05, proposed: no, they stay "your own"); what to do with new triplets and grace notes in the leader (DN-29, proposed: refuse, as tested); and whether a new note in a following staff gets a guessed pitch marked for checking (DN-31, proposed: yes, marked). This specification adds a few smaller questions.
+Three decisions stay yours (section 21): whether edits made in a *following* staff go back to the leader (DN-18 / SPEC-001 Q-05, proposed: no, they stay "your own"; *0.4: you decided this on 9 Dec, OD-901: they stay local*); what to do with new triplets and grace notes in the leader (DN-29, proposed: refuse, as tested); and whether a new note in a following staff gets a guessed pitch marked for checking (DN-31, proposed: yes, marked). This specification adds a few smaller questions.
 
 ---
 
@@ -322,7 +322,7 @@ Any combination is allowed (E R-175). Every follower edit is added to the **same
 
 **SPEC-141-R-31** **Policies pending the owner.** The implementation MUST provide both alternatives of DN-29 (refuse new tuplets and grace notes for `own` followers, E R-233, **default**; or add them with guessed pitches, marked) and both alternatives of DN-31 (guessed and marked, E R-180, **default**; or never guessed, i.e. refuse a leader change that needs a new follower pitch) as a single build-time or document-independent policy switch, so that the owner's answer changes behaviour without redesign. The switch MUST NOT be presented to the user unless the owner asks for a preference. *Reasoning:* both questions are open in `DECISIONS.md`; the defaults shown there are used meanwhile.
 
-**SPEC-141-R-32** **Edits made in a follower** MUST stay in that follower and become own (E R-186), pending DN-18 / SPEC-001 Q-05 / E Q-21-12. If the owner decides that they should flow back, E R-193 applies (the edited follower acts as leader for that one command, no cascade); the model needs no change (M R-133).
+**SPEC-141-R-32** **Edits made in a follower** MUST stay in that follower and become own (E R-186), ~~pending DN-18 / SPEC-001 Q-05 / E Q-21-12. If the owner decides that they should flow back, E R-193 applies (the edited follower acts as leader for that one command, no cascade); the model needs no change (M R-133).~~ *(0.4, R16)* as the owner decided on 9 Dec 2026 (OD-901, SPEC-001 Q-05).
 
 ---
 
@@ -675,7 +675,7 @@ Levels as SPEC-901 v0.2 (its R-225 row covers the trumpet example; the other cas
 
 *Added in 0.3 (A-XREF-2); `[confirm]`:*
 
-19. R-107 (b): with filter category 15 on, the passages a range Delete takes in leave their groups before the delete core, as R-54's Cut pre-step. Change: SPEC-021-R-005 step 0 names this case too.
+19. R-107 (b): with filter category 15 on, the passages a range Delete takes in leave their groups before the delete core, as R-54's Cut pre-step. Change: SPEC-021-R-005 step 0 names this case too. *(0.4, R16: done in SPEC-021 v0.6; part (a), which passages, stays open.)*
 
 ### 20.4 Requested of SPEC-010 `[confirm]`
 Schema kind names `linkGroup`, `linkPassage`, `linkFollower` and their members (R-82); the `link` sub-member of SPEC-021's `editing` member of `fragment/provenance.json` (R-55; E C-21-02).
@@ -694,7 +694,7 @@ SPEC-900 adopts R-86 to R-94 (PB-145 already matches R-86); SPEC-901 places R-96
 
 ### 21.1 For the owner `[owner]`
 Each has a proposed answer used meanwhile; nothing here is decided until the owner says so.
-- **DN-18 / SPEC-001 Q-05 / E Q-21-12** (kept open): should an edit made directly in a **following** staff go back to the leader and the others? Proposed: no; it stays in that staff and is marked as your own (R-32). Also: when bars are inserted inside only one of several linked passages at different places, should the others grow too? Proposed: no; rhythm copying pauses and Jubelle offers a one-step fix (R-50, R-51).
+- **DN-18 / SPEC-001 Q-05 / E Q-21-12** ~~(kept open)~~ *(0.4, R16: the first question is answered by the owner, OD-901: an edit in a following staff stays there and is marked as your own, R-32; the bar-insertion part of E Q-21-12 stays open)*: should an edit made directly in a **following** staff go back to the leader and the others? Proposed: no; it stays in that staff and is marked as your own (R-32). Also: when bars are inserted inside only one of several linked passages at different places, should the others grow too? Proposed: no; rhythm copying pauses and Jubelle offers a one-step fix (R-50, R-51).
 - **DN-29 / E Q-21-25** (kept open): a new **triplet or grace notes** in the leader, when a following staff has its own pitches: refuse with a message, as in the version you tested (proposed default), or add them with guessed pitches marked for checking (R-31).
 - **DN-31 / E Q-21-13** (kept open): a **new note** in the leader where a following staff has no note: give it a guessed pitch that moves with the leader, marked "please check" (proposed default), or refuse the change as the tested version did (R-31, R-35).
 - **Q-141-01** The bracket label on the **leading** passage: "leads Tpt 2, 3, 4" (proposed), only the link icon, or the leader's own name? (R-73)
@@ -716,7 +716,7 @@ Each has a proposed answer used meanwhile; nothing here is decided until the own
 - **C-141-05** SPEC-900 and SPEC-901 (Draft): §20.6.
 - **C-141-06** SPEC-083 (condensed staves, R-64), SPEC-140 (Big Band Harmony preview, R-66), SPEC-094 and SPEC-096 (UI layout of §15), the menu specification (panel placement, R-79), the accessibility specification (R-81).
 - **C-141-07** R-80: whether "Show linked passages" is a per-user view setting or per window.
-- **C-141-08** *(0.3, A-XREF-2)* R-107: (a) which passages a range Delete with filter category 15 on takes in (proposed: those contained, as R-54); (b) their removal before the delete core, which needs SPEC-021-R-005 step 0 to cover this case (§20.3 item 19).
+- **C-141-08** *(0.3, A-XREF-2; 0.4, R16: part (b) adopted by SPEC-021 v0.6 R-005 step 0; part (a) open)* R-107: (a) which passages a range Delete with filter category 15 on takes in (proposed: those contained, as R-54); (b) their removal before the delete core, which needs SPEC-021-R-005 step 0 to cover this case (§20.3 item 19).
 
 ---
 
@@ -726,6 +726,7 @@ Each has a proposed answer used meanwhile; nothing here is decided until the own
 | 0.1 | 5 Dec 2026 | Fresh specification agent (session `2026-12-01-A-SPEC-141-linked-passages.prompt.md`, launched 5 Dec with the coordinator's note on SPEC-021 v0.3) | First draft. Builds on SPEC-021 §19 without changing it; proposed refinements listed in §20.3. Owner questions DN-18 (Q-05), DN-29 and DN-31 kept open with their defaults. |
 | 0.2 | 5 Dec 2026 | Review R10 (fresh agent, `reviews/SPEC-141-review-R10.md`) | Applied all Majors: M1 new R-103 (start options that overwrite a follower's notes ask first, with counts); M2 new R-104 (make-same-length never deletes bars with music without counts and confirmation); M3 R-56 (no restore when the cut group is live again: a pasted copy is never a second link); M4 new R-105 (follower notes removed by propagation reported every time), R-60 amended; M5 §20.3 items 10–18. Applied Minors m1 (R-07, R-40, R-42 wording; new R-106 and INV-15; §0 item 9), m2 (guessed marks: "Select them" on unlink and promotion), m3 (header: SPEC-900/901 v0.2), m4 (R-86 documents), m10 (R-48 deletion outside a passage), m11 (tests under every DN-29/DN-31 setting). Open Minors m5–m9, m12–m14 (see the review). DN-18, DN-29, DN-31 still open with their defaults. Status: Reviewed (agent). |
 | 0.3 | 6 Dec 2026 | Consistency revision, session A-XREF-2 (fresh agent) | Agreement with SPEC-023 v0.2/v0.3 requested by review R9 of SPEC-023 (§2.9, §3; SPEC-023 C-13) and review R10 (m6, m7), nothing else: R-20 items 1 and 3 choose the leader voices from the voice set SPEC-023-R-127 hands over (filter-allowed voices holding events; for a list, its events' voices; R9 m15); new **R-107**: a range Delete leaves links alone unless filter category 15 is on, and then removes the passages it takes in from their groups with group repair, music deleted only as the Delete deletes it (R9 M5; default of DN-38, which stays open), with `[confirm]` C-141-08 and §20.3 item 19 for which passages and the pre-step in SPEC-021-R-005; R-69 `L-SEVERAL-FLOWS` uses SPEC-023's `S-ONE-FLOW` message (R10 m6); R-17 and §20.5 cite SPEC-023's criterion C24 and its terms ("leader", "follower", "your own", "please check"), so no new criterion is requested (R10 m7); R-75 notes that SPEC-023-R-165 cites it; header and §20.1 updated. Old wording kept in the notes. Numbering unchanged apart from the new R-107 and C-141-08. Status stays **Reviewed (agent)**: the changes are confined to the cross-reference items assigned to A-XREF-2. |
+| 0.4 | 9 Dec 2026 | Combined re-review R16 (fresh agent; OD-904; `reviews/CONSISTENCY-review-R16.md`) | Follow-ups only: the owner's decision OD-901 applied (SPEC-001 Q-05: edits in a follower stay local) in §0, R-32 (pending wording struck) and §21; §20.3 item 19 and C-141-08 (b) marked done in SPEC-021 v0.6 R-005 step 0, (a) still open; header: SPEC-001 is v0.4, Approved (owner) (R16 A-09). Numbering unchanged. Status stays **Reviewed (agent)**. |
 
 ---
 
