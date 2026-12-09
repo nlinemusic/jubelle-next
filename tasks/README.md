@@ -21,7 +21,7 @@ Assigned by the coordinator (Claude, ENV-C2). Copilot is an implementation agent
 Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving branch tips.
 | Task | Title | Base | Branch | State |
 |---|---|---|---|---|
-| T-M01-00 | Build system, CI and test harness | `main` | `copilot/m01-t00-build` | ready |
+| T-M01-00 | Build system, CI and test harness | `main` | `copilot/m01-t00-build` | **authorised 9 Dec** (owner confirmed the Block setting) |
 | T-M01-01 | Core: exact time, IDs, results | `copilot/m01-t00-build` | `copilot/m01-t01-core-values` | ready after T-M01-00 is reviewed |
 | T-M01-02 | Core: persistent containers and hashing | `copilot/m01-t00-build` | `copilot/m01-t02-core-persistent` | ready after T-M01-00 is reviewed |
 | T-M01-03 | Provenance checks (PV-01..PV-18) and notices | `copilot/m01-t00-build` | `copilot/m01-t03-provenance` | ready after T-M01-00 is reviewed |

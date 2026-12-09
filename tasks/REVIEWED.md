@@ -4,4 +4,4 @@ Cumulative ledger kept by the coordinator (OD-908). A task branch becomes a base
 
 | Task | Branch | Reviewed commit | Reviewed on | Base it was built on | Notes |
 |---|---|---|---|---|---|
-| — | — | — | — | — | none yet; T-M01-00 not yet authorised (waiting for the owner to confirm Copilot's public-code setting is Block) |
+| — | — | — | — | — | none yet; T-M01-00 authorised 9 Dec, in progress |
