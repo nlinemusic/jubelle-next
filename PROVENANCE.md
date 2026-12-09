@@ -5,7 +5,7 @@ Every component of this repository is recorded here.
 | Component / path | Originating specification(s) (ID, version, SHA-256 of the copy in `specs/approved/`) | Authoring environment and session | Dependencies | Licence | Tests | External references used | History |
 |---|---|---|---|---|---|---|---|
 | `CLEANROOM.md`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `tools/cleanroom_guard.py` | SPEC-000 (process) | ENV-C coordinator, 1 Dec 2026 (process and tooling only, no product code) | none (Python 3 standard library) | proprietary | guard self-test (a deliberately bad sample file is rejected), run 1 Dec 2026 | none | initial commit |
-| `specs/approved/SPEC-001-score-data-model.md` | SPEC-001 v0.4, Reviewed (agent), **not yet approved by the owner**; SHA-256 d895e6a1a9eed58326a20ac06c47b05d66a733f176016caace0b2f5d3fb94071 (updated after consistency pass A-XREF-2; earlier version superseded) | copied by ENV-C2 from jubelle-next-specs commit bfeabe6 | — | proprietary (spec text) | — | — | updated 6 Dec 2026 |
+| `specs/approved/SPEC-001-score-data-model.md` | SPEC-001 v0.4, **Approved (owner) 9 Dec 2026** (OD-901), after Reviewed (agent); SHA-256 d895e6a1a9eed58326a20ac06c47b05d66a733f176016caace0b2f5d3fb94071 (updated after consistency pass A-XREF-2; earlier version superseded) | copied by ENV-C2 from jubelle-next-specs commit bfeabe6 | — | proprietary (spec text) | — | — | updated 6 Dec 2026 |
 | `specs/approved/SPEC-020-undo-journal-recovery.md` | SPEC-020 v0.5, Reviewed (agent), **not yet approved by the owner**; SHA-256 8dcb70aed22c66cb625e43b4bb1d9858989c3497ecba67388cbebf8bf33c0987 (updated after consistency pass A-XREF-2; earlier version superseded) | copied by ENV-C2 from jubelle-next-specs commit bfeabe6 | — | proprietary (spec text) | — | — | updated 6 Dec 2026 |
 | `specs/approved/SPEC-010-native-project-format.md` | SPEC-010 v0.4, Reviewed (agent), **not yet approved by the owner**; SHA-256 0811efdb8ab4a8c85c69d3c7b8b2ad6bdba2dbe2d7f26877f3cb61c5f87ac4e4 (updated after consistency pass A-XREF-1; earlier version superseded) | copied by ENV-C2 from jubelle-next-specs commit 722df18 | — | proprietary (spec text) | — | — | updated 6 Dec 2026 |
 | `specs/approved/SPEC-021-editing-operations.md` | SPEC-021 v0.5, Reviewed (agent), **not yet approved by the owner**; SHA-256 8964a6b6be287c34db44e1a75179515d71f1577bcb106ff6e0a091f1734121cf (updated after consistency pass A-XREF-2; earlier version superseded) | copied by ENV-C2 from jubelle-next-specs commit bfeabe6 | — | proprietary (spec text) | — | — | updated 6 Dec 2026 |
@@ -22,6 +22,7 @@ Every component of this repository is recorded here.
 
 ## Environments
 - **ENV-C:** coordinator session. Contaminated (it read MuseScore source before 1 Dec 2026). Writes process and tooling only.
+- **ENV-I:** implementation agents; from 9 Dec, GitHub Copilot (owner decision OD-907): dedicated branches only, approved specs and public standards only, never the legacy repository or the scan environment; nothing merged before the similarity scan passes (OD-902).
 - **ENV-C2:** coordinator session 2 (from 4 Dec 2026). Has not read the legacy repository, but is treated like ENV-C: process and tooling only.
 - **ENV-I:** fresh implementation sessions. They read only this repository and public documentation.
 - **ENV-O:** the owner.
