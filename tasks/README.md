@@ -14,10 +14,11 @@ Assigned by the coordinator (Claude, ENV-C2). Copilot is an implementation agent
    ```
 6. **Before every commit:** `python3 tools/cleanroom_guard.py` must print `clean`.
 7. **Dependencies:** only those the task names, fetched by URL with a pinned SHA-256 (ARCHITECTURE §12.2 / D-xx in the specs' `DEPENDENCIES.md`). No package managers, no new dependencies without asking.
-8. **No merging.** Your branch is reviewed by the coordinator. Nothing reaches `main` until the similarity scan has passed (owner decision OD-902).
+8. **No merging (owner decisions OD-902, OD-908).** Nothing is merged into `main` or any shared branch until the first required similarity scan has passed. Branches are **stacked**: a dependent task starts from the reviewed commit of the task it builds on, named in its task file and in `tasks/REVIEWED.md`. Never merge other branches into yours unless the task says so.
 9. **Report** (in the pull request description, ≤ 40 lines): what you implemented (requirement IDs), tests and their results (the command you ran and the counts; "passed" only if you ran it), every `[confirm]`, files changed, anything you were unsure of, and any web page you used.
 
 ## Status
+Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving branch tips.
 | Task | Title | Base | Branch | State |
 |---|---|---|---|---|
 | T-M01-00 | Build system, CI and test harness | `main` | `copilot/m01-t00-build` | ready |
