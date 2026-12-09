@@ -18,6 +18,7 @@ Every component of this repository is recorded here.
 | `specs/approved/SPEC-012-musicxml.md` | SPEC-012 v0.2, Reviewed (agent) after R12, **not yet approved by the owner**; SHA-256 9088a12978f1c1d146aa2ba682b1698653e63e126eece265cd589da906ca689d | copied by ENV-C2 from jubelle-next-specs commit af40c20 | — | proprietary (spec text) | — | — | imported 8 Dec 2026 |
 | `specs/approved/SPEC-013-midi-files.md` | SPEC-013 v0.2, Reviewed (agent) after R13, **not yet approved by the owner**; SHA-256 ef29d73d4ba5f94339749a508a53278a7b20b3cdecffb0edb88a5f977f37bc3f | copied by ENV-C2 from jubelle-next-specs commit 0b30112 | — | proprietary (spec text) | — | — | imported 8 Dec 2026 |
 | `specs/approved/SPEC-050-display-list-rendering.md` | SPEC-050 v0.2, Reviewed (agent) after R14, **not yet approved by the owner**; SHA-256 7731e135f9e76d1d7d61672133d9cee9032e9781c70b8426bc9601f9f67bd05b | copied by ENV-C2 from jubelle-next-specs commit 7cc2f98 | — | proprietary (spec text) | — | — | imported 9 Dec 2026 |
+| `specs/approved/SPEC-031-music-fonts-smufl-text.md` | SPEC-031 v0.2, Reviewed (agent) after R15, **not yet approved by the owner**; SHA-256 3050dd81a4d1e19cf77bee542018a7fb6b32490821d179dd55d26f6482d23b77 | copied by ENV-C2 from jubelle-next-specs commit f92153e | — | proprietary (spec text) | — | — | imported 9 Dec 2026 |
 
 ## Environments
 - **ENV-C:** coordinator session. Contaminated (it read MuseScore source before 1 Dec 2026). Writes process and tooling only.
