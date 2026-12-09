@@ -16,6 +16,7 @@ Every component of this repository is recorded here.
 | `specs/approved/SPEC-023-selection-clipboard-find.md` | SPEC-023 v0.3, Reviewed (agent), **not yet approved by the owner**; SHA-256 f84727f4436fde3cf45ecbe2ac36eb25a47adc1e96edaa2ccdc5494f640a5759 (updated after consistency pass A-XREF-2; earlier version superseded) | copied by ENV-C2 from jubelle-next-specs commit bfeabe6 | — | proprietary (spec text) | — | — | updated 6 Dec 2026 |
 | `specs/approved/SPEC-906-provenance-and-similarity-scan.md` | SPEC-906 v0.2, Reviewed (agent) after R11, **not yet approved by the owner**; SHA-256 7a7830a5799ba836c4d8c661608d3adde664ef73bd4bd2c166a1272f160f9863 | copied by ENV-C2 from jubelle-next-specs commit 3d9640e | — | proprietary (spec text) | — | — | imported 8 Dec 2026 |
 | `specs/approved/SPEC-012-musicxml.md` | SPEC-012 v0.2, Reviewed (agent) after R12, **not yet approved by the owner**; SHA-256 9088a12978f1c1d146aa2ba682b1698653e63e126eece265cd589da906ca689d | copied by ENV-C2 from jubelle-next-specs commit af40c20 | — | proprietary (spec text) | — | — | imported 8 Dec 2026 |
+| `specs/approved/SPEC-013-midi-files.md` | SPEC-013 v0.2, Reviewed (agent) after R13, **not yet approved by the owner**; SHA-256 ef29d73d4ba5f94339749a508a53278a7b20b3cdecffb0edb88a5f977f37bc3f | copied by ENV-C2 from jubelle-next-specs commit 0b30112 | — | proprietary (spec text) | — | — | imported 8 Dec 2026 |
 
 ## Environments
 - **ENV-C:** coordinator session. Contaminated (it read MuseScore source before 1 Dec 2026). Writes process and tooling only.
