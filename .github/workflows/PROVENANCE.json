@@ -1,0 +1,67 @@
+{
+  "schema": "1.0",
+  "unit": "U-ci-workflows",
+  "kind": "ci",
+  "title": "GitHub Actions workflows: Linux CI and manual Windows and macOS jobs",
+  "scope": {
+    "dir": ".github/workflows",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "implements": [
+    {
+      "spec": "SPEC-901",
+      "version": "0.4",
+      "sha256": "51eb1cb13c38f2753b518dd81e1a854ee843080c674a3768115e655003ba11f6",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-901-R-133",
+        "SPEC-901-R-134",
+        "SPEC-901-R-160"
+      ]
+    },
+    {
+      "spec": "SPEC-002",
+      "version": "0.3",
+      "sha256": "ac8e4c5d75d53dd1a4b8d54b62a0f50bf00f20ca142d3976d16dfb882d791493",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-150"
+      ]
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "GitHub Actions documentation: workflow syntax, workflow_dispatch inputs, GitHub-hosted runner labels",
+      "edition": "as published",
+      "url": "https://docs.github.com/en/actions",
+      "retrieved": "not fetched in this session; used from prior knowledge of the public documentation"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-00",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "6dfaf05b07f2854d6cc1ddf252da411015f07929"
+      ],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-00 (tasks/README.md, 9 Dec 2026); the coordinator chose Catch2 for D-03 (task file).",
+      "spec_pins_used": [
+        "SPEC-901@0.4",
+        "SPEC-002@0.3"
+      ]
+    }
+  ],
+  "notes": "[confirm] SPEC-901-R-133 places Windows and macOS in the PR tier; this task makes them manual (workflow_dispatch) to stay within the free allowance (R-134, R-160). Third-party actions are pinned by commit: actions/checkout v6.1.0, actions/cache v6.1.0. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
+}

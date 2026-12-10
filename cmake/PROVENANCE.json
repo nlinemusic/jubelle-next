@@ -1,0 +1,102 @@
+{
+  "schema": "1.0",
+  "unit": "U-build-cmake",
+  "kind": "build",
+  "title": "Build system: CMake modules, presets, dependency fetcher and pins",
+  "scope": {
+    "dir": "cmake",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "files": [
+    "CMakeLists.txt",
+    "CMakePresets.json",
+    ".clang-format",
+    ".editorconfig"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.3",
+      "sha256": "ac8e4c5d75d53dd1a4b8d54b62a0f50bf00f20ca142d3976d16dfb882d791493",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-91",
+        "SPEC-002-R-92",
+        "SPEC-002-R-118",
+        "SPEC-002-R-149",
+        "SPEC-002-R-150"
+      ]
+    },
+    {
+      "spec": "SPEC-901",
+      "version": "0.4",
+      "sha256": "51eb1cb13c38f2753b518dd81e1a854ee843080c674a3768115e655003ba11f6",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-901-R-134",
+        "SPEC-901-R-137",
+        "SPEC-901-R-160"
+      ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.3",
+      "sha256": "c1cf9ba42d6bdc223536b85a7596b6393eccefa07ac54df9f84a3a15872089f3",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-906-R-35"
+      ]
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "SPEC-901-R-137 pinned archive with a changed SHA-256 is rejected",
+    "SPEC-901-R-137 pinned archive with the right SHA-256 is cached and unpacked",
+    "SPEC-901-R-137 damaged cached archive is rejected",
+    "SPEC-901-R-160 CI uses only standard hosted runners and Windows and macOS are manual"
+  ],
+  "references": [
+    {
+      "title": "CMake documentation: cmake-presets(7), file(DOWNLOAD), file(SHA256), file(ARCHIVE_EXTRACT), add_subdirectory",
+      "edition": "CMake 3.25 to 3.28",
+      "url": "https://cmake.org/cmake/help/latest/",
+      "retrieved": "not fetched in this session; used from prior knowledge of the public documentation"
+    },
+    {
+      "title": "Catch2 v3.4.0 archive SHA-256 as published in a third-party CMake script (used only to confirm how GitHub tag archives are produced, so that the v3.16.1 archive hash could be computed from the upstream git tag)",
+      "edition": "apache/nifi-minifi-cpp cmake/Catch2.cmake, branch m1_github",
+      "url": "https://apache.googlesource.com/nifi-minifi-cpp/+/refs/heads/m1_github/cmake/Catch2.cmake",
+      "retrieved": "2026-12-10"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-00",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "99a2997cdecd14194bf9776cb4564982426abcff",
+        "1cc3cb8977f9a9bc1520930e850a6f9747e3b717",
+        "99b9b0e3875c5e6360df5f6283e543e178973ba7"
+      ],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-00 (tasks/README.md, 9 Dec 2026); the coordinator chose Catch2 for D-03 (task file).",
+      "spec_pins_used": [
+        "SPEC-002@0.3",
+        "SPEC-901@0.4",
+        "SPEC-906@0.3"
+      ]
+    }
+  ],
+  "notes": "Root-level build files are claimed through 'files'. Requirement SPEC-901-R-137 is covered for item 10 (pinned SHA-256) and item 4 (floating-point flags) only. The lock format of SPEC-906-R-35 is provisional ([confirm]). Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
+}

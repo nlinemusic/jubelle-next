@@ -1,0 +1,91 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-main",
+  "kind": "test",
+  "title": "Test harness and smoke tests (Catch2), build-flavour tests",
+  "scope": {
+    "dir": "tests/main",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "files": [
+    "tests/CMakeLists.txt"
+  ],
+  "build_targets": [
+    "jubelle_main_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.3",
+      "sha256": "ac8e4c5d75d53dd1a4b8d54b62a0f50bf00f20ca142d3976d16dfb882d791493",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-91",
+        "SPEC-002-R-92",
+        "SPEC-002-R-118",
+        "SPEC-002-R-150"
+      ]
+    },
+    {
+      "spec": "SPEC-901",
+      "version": "0.4",
+      "sha256": "51eb1cb13c38f2753b518dd81e1a854ee843080c674a3768115e655003ba11f6",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-901-R-17",
+        "SPEC-901-R-137",
+        "SPEC-901-R-160"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-core",
+    "U-mod-platform",
+    "U-mod-model",
+    "U-mod-cli",
+    "U-build-cmake"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "Catch2 v3 documentation: CMake integration (Catch2::Catch2WithMain, catch_discover_tests)",
+      "edition": "Catch2 v3",
+      "url": "https://github.com/catchorg/Catch2/tree/devel/docs",
+      "retrieved": "not fetched in this session; used from prior knowledge of the public documentation"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-00",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "1cc3cb8977f9a9bc1520930e850a6f9747e3b717",
+        "6dfaf05b07f2854d6cc1ddf252da411015f07929",
+        "d5d5a52a72a1d5f6f534ba3b2e8a0e4ed7467927"
+      ],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-00 (tasks/README.md, 9 Dec 2026); the coordinator chose Catch2 for D-03 (task file).",
+      "spec_pins_used": [
+        "SPEC-002@0.3",
+        "SPEC-901@0.4"
+      ]
+    }
+  ],
+  "notes": "tests/CMakeLists.txt fetches D-03 and registers the CMake-script tests of cmake/tests/. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
+}
