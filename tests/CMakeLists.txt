@@ -1,0 +1,23 @@
+# Jubelle Next: test suite. `ctest` runs every test registered below.
+
+# D-03 Catch2 v3, fetched from its pinned archive (cmake/JubelleDependencies.cmake).
+jubelle_fetch_dependency(catch2 JUBELLE_CATCH2_SOURCE_DIR)
+set(CATCH_INSTALL_DOCS OFF CACHE BOOL "" FORCE)
+set(CATCH_INSTALL_EXTRAS OFF CACHE BOOL "" FORCE)
+set(CATCH_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+add_subdirectory("${JUBELLE_CATCH2_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/_deps/catch2-build" EXCLUDE_FROM_ALL SYSTEM)
+list(APPEND CMAKE_MODULE_PATH "${JUBELLE_CATCH2_SOURCE_DIR}/extras")
+include(Catch)
+
+add_subdirectory(main)
+
+# Build-system checks that run as CMake scripts (no compiler, no network).
+add_test(NAME "SPEC-901-R-137 pinned archive with a changed SHA-256 is rejected"
+    COMMAND "${CMAKE_COMMAND}" -DMODE=mismatch -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/fetch-mismatch
+            -P "${CMAKE_SOURCE_DIR}/cmake/tests/FetchPinTest.cmake")
+add_test(NAME "SPEC-901-R-137 pinned archive with the right SHA-256 is cached and unpacked"
+    COMMAND "${CMAKE_COMMAND}" -DMODE=match -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/fetch-match
+            -P "${CMAKE_SOURCE_DIR}/cmake/tests/FetchPinTest.cmake")
+add_test(NAME "SPEC-901-R-137 damaged cached archive is rejected"
+    COMMAND "${CMAKE_COMMAND}" -DMODE=damaged-cache -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/fetch-damaged
+            -P "${CMAKE_SOURCE_DIR}/cmake/tests/FetchPinTest.cmake")
