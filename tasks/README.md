@@ -21,8 +21,8 @@ Assigned by the coordinator (Claude, ENV-C2). From 10 Dec 2026 the implementatio
 Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving branch tips.
 | Task | Title | Base | Branch | State |
 |---|---|---|---|---|
-| T-M01-00 | Build system, CI and test harness | `main` | `impl/m01-t00-build` | **authorised 9 Dec** (owner confirmed the Block setting) |
-| T-M01-01 | Core: exact time, IDs, results | `impl/m01-t00-build` | `impl/m01-t01-core-values` | ready after T-M01-00 is reviewed |
+| T-M01-00 | Build system, CI and test harness | `main` | `impl/m01-t00-build` | **reviewed and accepted 10 Dec** (5a730c8) |
+| T-M01-01 | Core: exact time, IDs, results | 5a730c8 | `impl/m01-t01-core-values` | **authorised 10 Dec** |
 | T-M01-02 | Core: persistent containers and hashing | `impl/m01-t00-build` | `impl/m01-t02-core-persistent` | ready after T-M01-00 is reviewed |
 | T-M01-03 | Provenance checks (PV-01..PV-18) and notices | `impl/m01-t00-build` | `impl/m01-t03-provenance` | ready after T-M01-00 is reviewed |
 | T-M01-04 | The similarity scanner (our own) | `impl/m01-t00-build` | `impl/m01-t04-simscan` | ready after T-M01-00 is reviewed |
