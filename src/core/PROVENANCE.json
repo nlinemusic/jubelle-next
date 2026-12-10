@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-mod-core",
   "kind": "module",
-  "title": "jubelle_core library (placeholder)",
+  "title": "jubelle_core library: value types, results, stable hashing and persistent containers",
   "scope": {
     "dir": "src/core",
     "include": [
@@ -15,13 +15,53 @@
   ],
   "implements": [
     {
+      "spec": "SPEC-001",
+      "version": "0.4",
+      "sha256": "d895e6a1a9eed58326a20ac06c47b05d66a733f176016caace0b2f5d3fb94071",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-001",
+        "SPEC-001-R-002",
+        "SPEC-001-R-035",
+        "SPEC-001-R-036",
+        "SPEC-001-R-038",
+        "SPEC-001-R-040",
+        "SPEC-001-R-155",
+        "SPEC-001-R-156",
+        "SPEC-001-R-179",
+        "SPEC-001-R-182",
+        "SPEC-001-R-183",
+        "SPEC-001-R-185",
+        "SPEC-001-R-194",
+        "SPEC-001-R-216"
+      ]
+    },
+    {
       "spec": "SPEC-002",
       "version": "0.3",
       "sha256": "ac8e4c5d75d53dd1a4b8d54b62a0f50bf00f20ca142d3976d16dfb882d791493",
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
-        "SPEC-002-R-91"
+        "SPEC-002-R-25",
+        "SPEC-002-R-27",
+        "SPEC-002-R-31",
+        "SPEC-002-R-32",
+        "SPEC-002-R-76",
+        "SPEC-002-R-77",
+        "SPEC-002-R-78",
+        "SPEC-002-R-80",
+        "SPEC-002-R-88",
+        "SPEC-002-R-90",
+        "SPEC-002-R-91",
+        "SPEC-002-R-115",
+        "SPEC-002-R-116",
+        "SPEC-002-R-120",
+        "SPEC-002-R-121",
+        "SPEC-002-R-122",
+        "SPEC-002-R-179",
+        "SPEC-002-R-182"
       ]
     }
   ],
@@ -29,9 +69,48 @@
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "tests": [
-    "smoke: jubelle_core builds and links"
+    "smoke: jubelle_core builds and links (tests/main)",
+    "U-test-core-values (tests/core/values): rationals, time values, IDs, results",
+    "U-test-core-persistent (tests/core/persistent): stable hash, persistent vector and map, property, concurrency and benchmark tests"
   ],
-  "references": "none beyond the pinned specifications",
+  "references": [
+    {
+      "title": "J. R. Driscoll, N. Sarnak, D. D. Sleator and R. E. Tarjan, Making Data Structures Persistent, JCSS 38, 1989 (path copying)",
+      "edition": "1989",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-001 section 2, used from prior knowledge of the published text"
+    },
+    {
+      "title": "C. Okasaki, Purely Functional Data Structures, Cambridge University Press, 1998",
+      "edition": "1998",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-001 section 2, used from prior knowledge"
+    },
+    {
+      "title": "P. Bagwell, Ideal Hash Trees, EPFL technical report, 2001 (hash array mapped trie)",
+      "edition": "2001",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-001 section 2, used from prior knowledge"
+    },
+    {
+      "title": "G. Fowler, L. C. Noll and K.-P. Vo, FNV (Fowler/Noll/Vo) non-cryptographic hash, FNV-1a 64-bit parameters (public domain)",
+      "edition": "published parameters",
+      "url": "",
+      "retrieved": "not fetched in this session; parameters and test values from prior knowledge, test values checked by the unit test"
+    },
+    {
+      "title": "G. L. Steele, D. Lea and C. H. Flood, Fast splittable pseudorandom number generators (SplitMix64), OOPSLA 2014",
+      "edition": "2014",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-002-R-121, finaliser constants from the published definition"
+    },
+    {
+      "title": "D. E. Knuth, The Art of Computer Programming, vol. 2, section 4.5.1",
+      "edition": "3rd edition",
+      "url": "",
+      "retrieved": "T-M01-01: not fetched; used from prior knowledge"
+    }
+  ],
   "history": [
     {
       "session": "T-M01-00",
@@ -49,7 +128,46 @@
       "spec_pins_used": [
         "SPEC-002@0.3"
       ]
+    },
+    {
+      "session": "T-M01-01",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "ed1d5175d8615c58720c2f7690cf65e03b67fa1a"
+      ],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-01 (tasks/README.md, 10 Dec 2026; owner decision OD-910 for fresh implementation agents).",
+      "spec_pins_used": [
+        "SPEC-001@0.4",
+        "SPEC-002@0.3",
+        "SPEC-901@0.4"
+      ]
+    },
+    {
+      "session": "T-M01-02",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "8d3f96f85026fdc8fdfcd5d6adcb5be0e2dfd709"
+      ],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-02 (tasks/README.md, 10 Dec 2026; owner decision OD-910 for fresh implementation agents).",
+      "spec_pins_used": [
+        "SPEC-001@0.4",
+        "SPEC-002@0.3",
+        "SPEC-900@0.5",
+        "SPEC-901@0.4"
+      ]
     }
   ],
-  "notes": "Placeholder created by T-M01-00 so that the build, flavours and smoke tests exist; it implements no engine behaviour. The task that implements this library replaces the placeholder and extends this record. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
+  "notes": "Created as a placeholder by T-M01-00; T-M01-01 added the value types (src/core/result*, rational*, time*, id*), recorded here by T-M01-02 as its task file asks; T-M01-02 added hash.* and the persistent containers (include/jubelle/core/persistent_*.h, persistent/). Requirements marked partial in the commit trailers (SPEC-002-R-27, R-32, R-90, R-179, R-182) are met for the containers only; the runtime parts (reclamation queue and reclaimer, publication cell, accounting per document, Test-flavour injection points) belong to later tasks. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
 }
