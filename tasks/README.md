@@ -22,8 +22,8 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | Task | Title | Base | Branch | State |
 |---|---|---|---|---|
 | T-M01-00 | Build system, CI and test harness | `main` | `impl/m01-t00-build` | **reviewed and accepted 10 Dec** (5a730c8) |
-| T-M01-01 | Core: exact time, IDs, results | 5a730c8 | `impl/m01-t01-core-values` | **authorised 10 Dec** |
-| T-M01-02 | Core: persistent containers and hashing | `impl/m01-t00-build` | `impl/m01-t02-core-persistent` | ready after T-M01-00 is reviewed |
+| T-M01-01 | Core: exact time, IDs, results | 5a730c8 | `impl/m01-t01-core-values` | **reviewed and accepted 10 Dec** (0e1e151) |
+| T-M01-02 | Core: persistent containers and hashing | 0e1e151 | `impl/m01-t02-core-persistent` | **authorised 10 Dec** |
 | T-M01-03 | Provenance checks (PV-01..PV-18) and notices | `impl/m01-t00-build` | `impl/m01-t03-provenance` | ready after T-M01-00 is reviewed |
 | T-M01-04 | The similarity scanner (our own) | `impl/m01-t00-build` | `impl/m01-t04-simscan` | ready after T-M01-00 is reviewed |
 | T-M01-05 | Platform basics: files, atomic replace, clocks, threads | `impl/m01-t00-build` | `impl/m01-t05-platform` | ready after T-M01-00 is reviewed |
