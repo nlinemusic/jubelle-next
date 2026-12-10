@@ -96,6 +96,15 @@
       }
     },
     {
+      "name": "linux-clang-tsan",
+      "inherits": "linux-clang",
+      "displayName": "linux-clang ThreadSanitizer",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "JUBELLE_SANITIZE_THREAD": "ON"
+      }
+    },
+    {
       "name": "macos-clang-debug",
       "inherits": "macos-clang",
       "displayName": "macos-clang Debug",
@@ -156,6 +165,10 @@
     {
       "name": "linux-clang-single-thread",
       "configurePreset": "linux-clang-single-thread"
+    },
+    {
+      "name": "linux-clang-tsan",
+      "configurePreset": "linux-clang-tsan"
     },
     {
       "name": "macos-clang-debug",
@@ -219,6 +232,16 @@
     {
       "name": "linux-clang-single-thread",
       "configurePreset": "linux-clang-single-thread",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "linux-clang-tsan",
+      "configurePreset": "linux-clang-tsan",
       "output": {
         "outputOnFailure": true
       },
@@ -356,6 +379,23 @@
         {
           "type": "test",
           "name": "linux-clang-single-thread"
+        }
+      ]
+    },
+    {
+      "name": "linux-clang-tsan",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "linux-clang-tsan"
+        },
+        {
+          "type": "build",
+          "name": "linux-clang-tsan"
+        },
+        {
+          "type": "test",
+          "name": "linux-clang-tsan"
         }
       ]
     },

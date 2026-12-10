@@ -10,6 +10,7 @@
 include_guard(GLOBAL)
 
 option(JUBELLE_SANITIZE "Build the sanitizer flavour (AddressSanitizer + UndefinedBehaviorSanitizer)" OFF)
+option(JUBELLE_SANITIZE_THREAD "Build with ThreadSanitizer (linux-clang-tsan; T-M01-02)" OFF)
 option(JUBELLE_SINGLE_THREAD "Build the single-threaded mode (SPEC-002 section 5.14)" OFF)
 option(JUBELLE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors in Jubelle targets" ON)
 option(JUBELLE_BUILD_TESTS "Build the test suite" ON)
@@ -42,6 +43,19 @@ if(JUBELLE_SANITIZE)
                             -fno-omit-frame-pointer -O1 -g)
         add_link_options(-fsanitize=address,undefined)
     endif()
+endif()
+
+# ThreadSanitizer (SPEC-002 R-T01, R-T03): a separate build, because it cannot
+# be combined with AddressSanitizer. Applies to every target in the build.
+if(JUBELLE_SANITIZE_THREAD)
+    if(JUBELLE_SANITIZE)
+        message(FATAL_ERROR "JUBELLE_SANITIZE_THREAD cannot be combined with JUBELLE_SANITIZE")
+    endif()
+    if(JUBELLE_COMPILER_FAMILY STREQUAL "msvc")
+        message(FATAL_ERROR "ThreadSanitizer is not available with MSVC")
+    endif()
+    add_compile_options(-fsanitize=thread -fno-omit-frame-pointer -O1 -g)
+    add_link_options(-fsanitize=thread)
 endif()
 
 # Applies Jubelle's own settings to one of our targets (never to third-party
