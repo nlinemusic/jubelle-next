@@ -1,5 +1,5 @@
 # T-M01-04 The similarity scanner (our own)
-**Branch:** `impl/m01-t04-simscan` from `impl/m01-t00-build`. **Owns:** `tools/simscan/`, `tests/tools/simscan/` (including the invented calibration corpus). Read `tasks/README.md` first.
+**Branch:** `impl/m01-t04-simscan` from the reviewed T-M01-03 commit `eebb7d7` (top of the reviewed stack). **Owns:** `tools/simscan/`, `tests/tools/simscan/` (including the invented calibration corpus). Read `tasks/README.md` first.
 
 **Owner decision OD-902:** our own scanner, built from SPEC-906's methods; no GPL scanning tools. **You write the scanner only. You never see, fetch or use the comparison corpus (MuseScore or any other program's code) and never run a real scan;** a separate operator does that in an isolated environment (SPEC-906 §5.10, OD-903).
 
