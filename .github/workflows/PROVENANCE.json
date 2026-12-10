@@ -79,6 +79,23 @@
         "SPEC-906@0.3",
         "SPEC-901@0.4"
       ]
+    },
+    {
+      "session": "T-M01-04",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "14a95dde0a2760dbd200837dbbed89c1b3c9552a"
+      ],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04 (tasks/README.md, 10 Dec 2026); the launch instructions grant one scanner-test job in ci-linux.yml.",
+      "spec_pins_used": [
+        "SPEC-906@0.3"
+      ]
     }
   ],
   "notes": "[confirm] SPEC-901-R-133 places Windows and macOS in the PR tier; this task makes them manual (workflow_dispatch) to stay within the free allowance (R-134, R-160). Third-party actions are pinned by commit: actions/checkout v6.1.0, actions/cache v6.1.0. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
