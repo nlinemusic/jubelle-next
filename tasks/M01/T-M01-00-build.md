@@ -1,7 +1,7 @@
 # T-M01-00 Build system, CI and test harness
 **Branch:** `impl/m01-t00-build` from `main`. **Owns:** `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `.github/workflows/`, `src/cli/`, `tests/CMakeLists.txt`, `tests/main/`, `.clang-format`, `.editorconfig`. Read `tasks/README.md` first.
 
-**Specs:** ARCHITECTURE §12.2 build decisions, as restated in SPEC-901 (CI tiers §5.2 and R-160 zero spending), SPEC-002 §5.9 (build flavours) and §5.14 (single-threaded mode), SPEC-906 §5.6 (pinned dependencies).
+**Specs:** the architecture's build decisions as summarised in this task (CMake, pinned source archives with SHA-256, Catch2), SPEC-901 (CI tiers §5.2 and R-160 zero spending), SPEC-002 §5.9 (build flavours) and §5.14 (single-threaded mode), SPEC-906 §5.6 (pinned dependencies).
 
 **Do:**
 - CMake (≥ 3.25), C++20, presets: `windows-msvc` (x64), `macos-clang` (universal), `linux-clang` (CI and tests only), each with Debug, Release and an ASan+UBSan flavour; a `single-thread` option (SPEC-002 §5.14).
