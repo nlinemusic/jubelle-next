@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/specs",
+  "title": "provenance/specs.json: approved-specification pins (SPEC-906-R-28, A.4)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "baseline_commit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "pins": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pin"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "baseline_commit",
+    "pins"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "pin": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^SPEC-[0-9]{3}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^specs/approved/[^/]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "status": {
+          "enum": [
+            "Reviewed (agent)",
+            "Approved (owner)",
+            "Superseded",
+            "Draft"
+          ]
+        },
+        "status_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "record": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "date",
+              "record"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "repository": {
+              "type": "string"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{7,40}$"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repository",
+            "commit",
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        "copied_in": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "copied_by": {
+          "type": "string"
+        },
+        "superseded_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_version": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+$"
+            },
+            "review": {
+              "type": "string"
+            },
+            "revisions_since": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "session": {
+                    "type": "string"
+                  },
+                  "change_log": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "session",
+                  "change_log"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "version",
+            "review",
+            "revisions_since"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "title",
+        "file",
+        "sha256",
+        "status",
+        "status_history",
+        "source",
+        "copied_in",
+        "copied_by",
+        "superseded_by",
+        "reviewed_version"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

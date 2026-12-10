@@ -26,6 +26,19 @@ jobs:
       - name: Run the clean-room guard
         run: python3 tools/cleanroom_guard.py
 
+  provenance:
+    name: Provenance checks (SPEC-906 PV-01 to PV-18)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - name: Checker conformance suite (T-906-01)
+        run: python3 -m unittest discover -s tests/tools/provenance -v
+      - name: Provenance checks, PR tier
+        run: python3 tools/provenance/provenance.py check --tier pr --results "$RUNNER_TEMP/provenance-results.json"
+
   build-and-test:
     name: Build and test (${{ matrix.preset }})
     needs: guard

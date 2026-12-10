@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/taint",
+  "title": "provenance/taint.json: the taint register (SPEC-906-R-89, A.6)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "who": {
+            "type": "string",
+            "minLength": 1
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^U-[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "how": {
+            "enum": [
+              "viewed-foreign-text",
+              "viewed-flagged-region",
+              "received-leak",
+              "authored-flagged-region"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "recorded_by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "who",
+          "units",
+          "findings",
+          "how",
+          "date",
+          "recorded_by"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "entries"
+  ],
+  "additionalProperties": false
+}

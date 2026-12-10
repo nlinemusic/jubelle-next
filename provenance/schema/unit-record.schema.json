@@ -1,0 +1,524 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/unit-record",
+  "title": "PROVENANCE.json unit record (SPEC-906 Appendix A.1); a file holds one record or a list of records (R-16)",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/record"
+    },
+    {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record"
+      },
+      "minItems": 1
+    }
+  ],
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "pattern": "^([^/].*[^/]|[^/]|)$"
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "dir",
+        "include",
+        "exclude"
+      ],
+      "additionalProperties": false
+    },
+    "pin_cite": {
+      "type": "object",
+      "properties": {
+        "spec": {
+          "type": "string",
+          "pattern": "^SPEC-[0-9]{3}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "status_at_implementation": {
+          "enum": [
+            "Reviewed (agent)",
+            "Approved (owner)"
+          ]
+        },
+        "dn03_provisional": {
+          "type": "boolean"
+        },
+        "requirements": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(SPEC-[0-9]{3}-(R|INV|RINV|T|P)-[A-Za-z0-9]+|ARCH-R-[0-9]+|BT-R-[0-9]+|(NOT|FIL|BUG|COM)-[A-Za-z0-9-]+)$"
+              },
+              "minItems": 1
+            }
+          ]
+        }
+      },
+      "required": [
+        "spec",
+        "version",
+        "sha256",
+        "status_at_implementation",
+        "dn03_provisional",
+        "requirements"
+      ],
+      "additionalProperties": false
+    },
+    "dependency": {
+      "type": "object",
+      "properties": {
+        "register_id": {
+          "type": "string",
+          "pattern": "^D-[0-9]+$"
+        },
+        "lock_entry": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "register_id",
+        "lock_entry"
+      ],
+      "additionalProperties": false
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "edition": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "retrieved": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "edition",
+        "url",
+        "retrieved"
+      ],
+      "additionalProperties": false
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "retrieved": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "licence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "licence"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "required": [
+            "title",
+            "version",
+            "url",
+            "retrieved"
+          ]
+        }
+      ]
+    },
+    "generated": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generator": {
+          "type": "string",
+          "pattern": "^U-[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "generator_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generator_commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/input"
+          },
+          "minItems": 1
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "seed": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "output_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "determinism": {
+          "enum": [
+            "D2",
+            "D3"
+          ]
+        },
+        "comparison_rule": {
+          "type": "string"
+        },
+        "committed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "generator",
+        "generator_version",
+        "generator_commit",
+        "inputs",
+        "parameters",
+        "seed",
+        "command",
+        "committed"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "output_sha256"
+          ]
+        },
+        {
+          "required": [
+            "determinism",
+            "comparison_rule"
+          ]
+        }
+      ]
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "minLength": 1
+        },
+        "env": {
+          "type": "string",
+          "pattern": "^ENV-[A-Z0-9]+$"
+        },
+        "role": {
+          "enum": [
+            "author",
+            "reviser",
+            "reviewer",
+            "rewriter",
+            "generator-run",
+            "owner-decision"
+          ]
+        },
+        "commits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}(\\.\\.[0-9a-f]{40} \\([0-9]+\\))?$"
+          }
+        },
+        "dates": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "last": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          },
+          "required": [
+            "first",
+            "last"
+          ],
+          "additionalProperties": false
+        },
+        "ai_involvement": {
+          "enum": [
+            "ai-authored",
+            "ai-assisted",
+            "human-authored",
+            "generated-by-tool"
+          ]
+        },
+        "human_contribution": {
+          "type": "string"
+        },
+        "spec_pins_used": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^SPEC-[0-9]{3}@[0-9]+\\.[0-9]+$"
+          }
+        },
+        "finding": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "session",
+        "env",
+        "role",
+        "commits",
+        "dates",
+        "ai_involvement",
+        "human_contribution",
+        "spec_pins_used"
+      ],
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+$"
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "^U-[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "kind": {
+          "enum": [
+            "module",
+            "test",
+            "tool",
+            "build",
+            "ci",
+            "data",
+            "corpus",
+            "golden",
+            "generated",
+            "third-party-pin",
+            "doc",
+            "process",
+            "provenance"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "build_targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "derived_from": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^U-[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "implements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pin_cite"
+          }
+        },
+        "uses_units": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^U-[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency"
+          }
+        },
+        "licence": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+() -]*$"
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "references": {
+          "anyOf": [
+            {
+              "const": "none beyond the pinned specifications"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/reference"
+              }
+            }
+          ]
+        },
+        "generated": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/generated"
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/history"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema",
+        "unit",
+        "kind",
+        "title",
+        "scope",
+        "licence",
+        "references",
+        "history"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "module",
+                  "tool",
+                  "test"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "build_targets",
+              "uses_units",
+              "dependencies"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "module",
+                  "test",
+                  "tool",
+                  "data",
+                  "generated"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "implements"
+            ],
+            "properties": {
+              "implements": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

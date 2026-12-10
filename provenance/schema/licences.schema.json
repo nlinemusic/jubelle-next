@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/licences",
+  "title": "provenance/licences.json: our own licence identifiers and notices (SPEC-906-R-10)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "licences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^LicenseRef-[A-Za-z0-9.-]+$"
+          },
+          "copyright_notice": {
+            "type": "string",
+            "minLength": 1
+          },
+          "notice_text": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "copyright_notice",
+          "notice_text",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema",
+    "licences"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,104 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-tool-provenance",
+  "kind": "test",
+  "title": "Conformance suite of the provenance checker (T-906-01): planted faults and clean fixtures per PV check",
+  "scope": {
+    "dir": "tests/tools/provenance",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.3",
+      "sha256": "c1cf9ba42d6bdc223536b85a7596b6393eccefa07ac54df9f84a3a15872089f3",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-906-R-01",
+        "SPEC-906-R-02",
+        "SPEC-906-R-03",
+        "SPEC-906-R-04",
+        "SPEC-906-R-05",
+        "SPEC-906-R-06",
+        "SPEC-906-R-08",
+        "SPEC-906-R-11",
+        "SPEC-906-R-13",
+        "SPEC-906-R-15",
+        "SPEC-906-R-18",
+        "SPEC-906-R-19",
+        "SPEC-906-R-20",
+        "SPEC-906-R-22",
+        "SPEC-906-R-23",
+        "SPEC-906-R-24",
+        "SPEC-906-R-25",
+        "SPEC-906-R-27",
+        "SPEC-906-R-28",
+        "SPEC-906-R-30",
+        "SPEC-906-R-31",
+        "SPEC-906-R-32",
+        "SPEC-906-R-33",
+        "SPEC-906-R-35",
+        "SPEC-906-R-37",
+        "SPEC-906-R-39",
+        "SPEC-906-R-40",
+        "SPEC-906-R-41",
+        "SPEC-906-R-43",
+        "SPEC-906-R-44",
+        "SPEC-906-R-45",
+        "SPEC-906-R-46",
+        "SPEC-906-R-48",
+        "SPEC-906-R-49",
+        "SPEC-906-R-50",
+        "SPEC-906-R-51",
+        "SPEC-906-R-52",
+        "SPEC-906-R-60",
+        "SPEC-906-R-89",
+        "SPEC-906-R-97",
+        "SPEC-906-R-125",
+        "SPEC-906-R-126",
+        "SPEC-906-R-128",
+        "SPEC-906-R-129",
+        "SPEC-906-R-130",
+        "SPEC-906-R-131",
+        "SPEC-906-R-134"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-tool-provenance"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "Python 3 standard library documentation: unittest, tempfile, subprocess",
+      "edition": "Python 3.12",
+      "url": "https://docs.python.org/3/library/unittest.html",
+      "retrieved": "not fetched in this session; used from prior knowledge"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-03",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-03 (tasks/README.md, 10 Dec 2026; owner decision OD-910 for fresh implementation agents).",
+      "spec_pins_used": [
+        "SPEC-906@0.3",
+        "SPEC-901@0.4"
+      ]
+    }
+  ],
+  "notes": "Run with: python3 -m unittest discover -s tests/tools/provenance -v. Each test builds its own fixture git repository in a temporary directory; licence and claim phrases are assembled at run time so that this unit's sources do not contain them. Not a CMake target. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
+}

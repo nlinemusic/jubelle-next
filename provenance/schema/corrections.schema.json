@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/corrections",
+  "title": "provenance/corrections.json: correction entries (SPEC-906-R-130)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "session": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string",
+                "pattern": "^U-[a-z0-9]+(-[a-z0-9]+)*$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "wrong": {},
+          "corrected": {},
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "reviewer": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "target",
+          "field",
+          "wrong",
+          "corrected",
+          "evidence",
+          "date",
+          "reviewer"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "corrections"
+  ],
+  "additionalProperties": false
+}

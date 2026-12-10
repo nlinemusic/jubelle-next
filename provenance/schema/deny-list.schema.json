@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/deny-list",
+  "title": "provenance/deny-list.json: host and path prefixes of foreign source locations (SPEC-906-R-60); addresses only",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "prefixes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9.-]+(:[0-9]+)?(/.*)?$"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "prefixes"
+  ],
+  "additionalProperties": false
+}

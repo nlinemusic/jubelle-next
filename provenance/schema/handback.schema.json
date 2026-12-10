@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/handback",
+  "title": "provenance/handbacks/*.json: hand-back manifest of an authoring session (SPEC-906-R-128, R-129)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "session": {
+      "type": "string",
+      "minLength": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{64}|deleted)$"
+          }
+        },
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "web_access": {
+      "anyOf": [
+        {
+          "const": "no web access"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "urls": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "searches": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "urls",
+            "searches"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "report": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "session",
+    "files",
+    "web_access"
+  ],
+  "additionalProperties": false
+}

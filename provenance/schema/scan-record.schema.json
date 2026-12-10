@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/scan-record",
+  "title": "provenance/scan/*.json: redacted scan report (SPEC-906 Appendix B); fields used by PV-16",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^S-[0-9]{4}-?[0-9]{2}-?[0-9]{2}-[0-9]{3}$"
+    },
+    "gate": {
+      "type": "string",
+      "pattern": "^(M(0[1-9]|1[0-9]|2[0-3])|REL-[0-9A-Za-z.-]+|INTERIM)$"
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "spec_snapshot_commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "commit",
+        "snapshot_sha256",
+        "spec_snapshot_commit"
+      ],
+      "additionalProperties": false
+    },
+    "canary": {
+      "enum": [
+        "detected",
+        "missed"
+      ]
+    },
+    "index_check": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "self_recall": {
+      "type": "object",
+      "properties": {
+        "found": {
+          "type": "integer"
+        },
+        "sampled": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "found",
+        "sampled"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "enum": [
+        "no match",
+        "matches under review",
+        "not run"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "run_id",
+    "gate",
+    "subject",
+    "canary",
+    "index_check",
+    "self_recall",
+    "status"
+  ],
+  "additionalProperties": true
+}

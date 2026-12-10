@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jubelle-next/provenance/sessions",
+  "title": "provenance/sessions.json: the session ledger (SPEC-906-R-20, A.5)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/session"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "sessions"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "hashed": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "env": {
+          "type": "string",
+          "pattern": "^ENV-[A-Z0-9]+$"
+        },
+        "role": {
+          "enum": [
+            "spec-author",
+            "spec-reviewer",
+            "screening",
+            "implementer",
+            "code-reviewer",
+            "coordinator",
+            "operator",
+            "owner",
+            "rewriter"
+          ]
+        },
+        "dates": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "end": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "interruptions": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "start",
+            "end",
+            "interruptions"
+          ],
+          "additionalProperties": false
+        },
+        "prompt": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/hashed"
+              }
+            },
+            "review": {
+              "type": "object",
+              "properties": {
+                "reviewer": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "outcome": {
+                  "enum": [
+                    "not-design-content"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "reviewer",
+                "date",
+                "outcome"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "notes"
+          ],
+          "additionalProperties": false
+        },
+        "permitted_inputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "platform_session": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "service_terms": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}(\\.\\.[0-9a-f]{40} \\([0-9]+\\))?$"
+          }
+        },
+        "deviations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "what": {
+                "type": "string"
+              },
+              "reviewed_by": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "outcome": {
+                "enum": [
+                  null,
+                  "no-effect",
+                  "remediate"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "closed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "date",
+              "what",
+              "reviewed_by",
+              "outcome"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "taint": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hand_back": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/hashed"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "env",
+        "role",
+        "dates",
+        "prompt",
+        "permitted_inputs",
+        "platform_session",
+        "model",
+        "service_terms",
+        "commits",
+        "deviations",
+        "taint",
+        "hand_back"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

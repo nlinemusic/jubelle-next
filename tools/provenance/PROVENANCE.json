@@ -1,0 +1,194 @@
+{
+  "schema": "1.0",
+  "unit": "U-tool-provenance",
+  "kind": "tool",
+  "title": "Provenance checker (PV-01 to PV-18), notices and report generators, record formatter and commit recorder",
+  "scope": {
+    "dir": "tools/provenance",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "files": [
+    "provenance/schema/corrections.schema.json",
+    "provenance/schema/deny-list.schema.json",
+    "provenance/schema/handback.schema.json",
+    "provenance/schema/licences.schema.json",
+    "provenance/schema/scan-record.schema.json",
+    "provenance/schema/sessions.schema.json",
+    "provenance/schema/specs.schema.json",
+    "provenance/schema/taint.schema.json",
+    "provenance/schema/unit-record.schema.json",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.3",
+      "sha256": "c1cf9ba42d6bdc223536b85a7596b6393eccefa07ac54df9f84a3a15872089f3",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-906-R-01",
+        "SPEC-906-R-02",
+        "SPEC-906-R-03",
+        "SPEC-906-R-04",
+        "SPEC-906-R-05",
+        "SPEC-906-R-06",
+        "SPEC-906-R-07",
+        "SPEC-906-R-08",
+        "SPEC-906-R-09",
+        "SPEC-906-R-10",
+        "SPEC-906-R-11",
+        "SPEC-906-R-12",
+        "SPEC-906-R-13",
+        "SPEC-906-R-14",
+        "SPEC-906-R-15",
+        "SPEC-906-R-16",
+        "SPEC-906-R-17",
+        "SPEC-906-R-18",
+        "SPEC-906-R-19",
+        "SPEC-906-R-20",
+        "SPEC-906-R-21",
+        "SPEC-906-R-22",
+        "SPEC-906-R-23",
+        "SPEC-906-R-24",
+        "SPEC-906-R-25",
+        "SPEC-906-R-27",
+        "SPEC-906-R-28",
+        "SPEC-906-R-30",
+        "SPEC-906-R-31",
+        "SPEC-906-R-32",
+        "SPEC-906-R-33",
+        "SPEC-906-R-35",
+        "SPEC-906-R-37",
+        "SPEC-906-R-39",
+        "SPEC-906-R-40",
+        "SPEC-906-R-41",
+        "SPEC-906-R-42",
+        "SPEC-906-R-43",
+        "SPEC-906-R-44",
+        "SPEC-906-R-45",
+        "SPEC-906-R-46",
+        "SPEC-906-R-48",
+        "SPEC-906-R-49",
+        "SPEC-906-R-50",
+        "SPEC-906-R-51",
+        "SPEC-906-R-52",
+        "SPEC-906-R-53",
+        "SPEC-906-R-60",
+        "SPEC-906-R-89",
+        "SPEC-906-R-97",
+        "SPEC-906-R-125",
+        "SPEC-906-R-126",
+        "SPEC-906-R-128",
+        "SPEC-906-R-129",
+        "SPEC-906-R-130",
+        "SPEC-906-R-131",
+        "SPEC-906-R-134",
+        "SPEC-906-INV-01",
+        "SPEC-906-INV-02",
+        "SPEC-906-INV-03",
+        "SPEC-906-INV-06",
+        "SPEC-906-INV-08",
+        "SPEC-906-INV-09",
+        "SPEC-906-INV-12"
+      ]
+    },
+    {
+      "spec": "SPEC-901",
+      "version": "0.4",
+      "sha256": "51eb1cb13c38f2753b518dd81e1a854ee843080c674a3768115e655003ba11f6",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-901-R-01",
+        "SPEC-901-R-03",
+        "SPEC-901-R-137"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "JSON Schema, draft 2020-12 (Core and Validation): the keyword subset implemented in pv_schema.py",
+      "edition": "2020-12",
+      "url": "https://json-schema.org/draft/2020-12",
+      "retrieved": "not fetched in this session; used from prior knowledge of the public specification"
+    },
+    {
+      "title": "RFC 8259, The JavaScript Object Notation (JSON) Data Interchange Format",
+      "edition": "December 2017",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259",
+      "retrieved": "not fetched in this session; used from prior knowledge"
+    },
+    {
+      "title": "SPDX Specification, Annex: SPDX license expressions",
+      "edition": "2.3",
+      "url": "https://spdx.github.io/spdx-spec/v2.3/",
+      "retrieved": "not fetched in this session; used from prior knowledge"
+    },
+    {
+      "title": "Git documentation: git-log pretty formats (%(trailers)), git-interpret-trailers, git-ls-files, git-diff-tree, git-rev-list",
+      "edition": "git 2.43",
+      "url": "https://git-scm.com/docs",
+      "retrieved": "not fetched in this session; used from prior knowledge"
+    },
+    {
+      "title": "Python 3 standard library documentation (json, re, subprocess, hashlib, unittest)",
+      "edition": "Python 3.12",
+      "url": "https://docs.python.org/3/library/",
+      "retrieved": "not fetched in this session; used from prior knowledge"
+    }
+  ],
+  "generated": [
+    {
+      "command": "python3 tools/provenance/provenance.py notices --write",
+      "committed": true,
+      "generator": "U-tool-provenance",
+      "generator_commit": null,
+      "generator_version": "1",
+      "inputs": [
+        {
+          "licence": "LicenseRef-JubelleNext-Proprietary",
+          "path": "cmake/JubelleDependencies.cmake",
+          "sha256": "df246db52709e9e25b5bc6768a3bfe12c8e27624043b6f8cf45544b525d5d9c7"
+        },
+        {
+          "licence": "LicenseRef-JubelleNext-Proprietary",
+          "path": "PROVENANCE.json records of kind module (their dependencies)",
+          "sha256": null
+        }
+      ],
+      "output_sha256": "fd364d8ce7d7328edc0ccd3716f196c1e39178d35dce19c585bf36e89925e060",
+      "parameters": {
+        "shipped": "dependencies listed by records of kind module"
+      },
+      "path": "THIRD_PARTY_NOTICES.md",
+      "seed": null
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-03",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-03 (tasks/README.md, 10 Dec 2026; owner decision OD-910 for fresh implementation agents).",
+      "spec_pins_used": [
+        "SPEC-906@0.3",
+        "SPEC-901@0.4"
+      ]
+    }
+  ],
+  "notes": "Pre-baseline state: until provenance/specs.json records baseline_commit (SPEC-906-R-24), checks whose coordinator-written inputs (R-17) are absent report 'skipped' naming the file, pins are read from PROVENANCE.md (C-906-05), and files in no unit that only unattributed coordinator commits touched are reported 'pending' (C-906-08); every check whose inputs exist runs in full. [confirm] items: lock format (C-906-03, cmake/JubelleDependencies.cmake), test register path (tests/register.json), corpus manifest and golden metadata names, hand-back format, PV-17 code-likeness heuristic (C-906-20), shipped = dependencies of module units (R-39), owner's notice from LICENSE until provenance/licences.json exists (Q-906-08). The register DEPENDENCIES.md is not in this repository, so R-36 and R-38 are not checked. generator_commit is filled in by the commit that records this unit's first commit. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
+}
