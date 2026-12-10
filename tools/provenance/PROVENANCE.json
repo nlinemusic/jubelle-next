@@ -150,7 +150,7 @@
       "command": "python3 tools/provenance/provenance.py notices --write",
       "committed": true,
       "generator": "U-tool-provenance",
-      "generator_commit": null,
+      "generator_commit": "e2e7e55745d2e78785cdf3241d55aa3c4e94c7ec",
       "generator_version": "1",
       "inputs": [
         {
@@ -177,7 +177,9 @@
       "session": "T-M01-03",
       "env": "ENV-I",
       "role": "author",
-      "commits": [],
+      "commits": [
+        "e2e7e55745d2e78785cdf3241d55aa3c4e94c7ec"
+      ],
       "dates": {
         "first": "2026-12-10",
         "last": "2026-12-10"
