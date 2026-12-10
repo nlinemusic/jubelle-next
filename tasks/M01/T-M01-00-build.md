@@ -1,5 +1,5 @@
 # T-M01-00 Build system, CI and test harness
-**Branch:** `copilot/m01-t00-build` from `main`. **Owns:** `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `.github/workflows/`, `src/cli/`, `tests/CMakeLists.txt`, `tests/main/`, `.clang-format`, `.editorconfig`. Read `tasks/README.md` first.
+**Branch:** `impl/m01-t00-build` from `main`. **Owns:** `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `.github/workflows/`, `src/cli/`, `tests/CMakeLists.txt`, `tests/main/`, `.clang-format`, `.editorconfig`. Read `tasks/README.md` first.
 
 **Specs:** ARCHITECTURE §12.2 build decisions, as restated in SPEC-901 (CI tiers §5.2 and R-160 zero spending), SPEC-002 §5.9 (build flavours) and §5.14 (single-threaded mode), SPEC-906 §5.6 (pinned dependencies).
 

@@ -1,30 +1,30 @@
-# Implementation tasks for GitHub Copilot (ENV-I)
+# Implementation tasks (ENV-I)
 
-Assigned by the coordinator (Claude, ENV-C2). Copilot is an implementation agent under owner decision OD-907 (9 Dec 2026). Each task file is stored here **before** the task starts and is the task's complete instructions (SPEC-906 §5.4).
+Assigned by the coordinator (Claude, ENV-C2). From 10 Dec 2026 the implementation agents are **fresh Claude implementation agents** (owner decision OD-910: "continue without Copilot"); GitHub Copilot (OD-907) is on hold. Each agent starts with no prior context and works in its own separate checkout of this repository. Each task file is stored here **before** the task starts and is the task's complete instructions (SPEC-906 §5.4).
 
 ## Rules for every task (read before starting)
-1. **Sources you may use:** this repository only: `specs/approved/` (the approved specifications), the files the task names, and public standards and public documentation of the libraries the task names. **Never** open, search, clone or cite the legacy repository named in `CLEANROOM.md`, or any other repository; never use MuseScore's or any other notation program's source code, test files or internal names, from the web or from memory. If a suggestion looks like it reproduces someone else's code, discard it and write the code from the specification.
+1. **Sources you may use:** this repository only: `specs/approved/` (the approved specifications), the files the task names, and public standards and public documentation of the libraries the task names. **Never** open, search, clone or cite the legacy repository named in `CLEANROOM.md`, or any other repository; never use MuseScore's or any other notation program's source code, test files or internal names, from the web or from memory. If code you are about to write reproduces someone else's code from memory, discard it and write the code from the specification.
 2. **Branch:** work only on the branch the task names, created from the base the task names. Never push to `main`. Never force-push. Touch only the files and directories the task says it owns; if you need to change anything else, stop and say so in your report.
 3. **Specification first:** implement what the cited requirement IDs say. Where a spec is unclear or contradicts another, don't guess: implement the safest reading, mark it `// [confirm] SPEC-xxx-R-nn: …` and list it in your report.
 4. **Tests:** every requirement you implement has at least one test naming its ID (e.g. `TEST_CASE("SPEC-001-R-012 …")`). Run them. Never weaken or skip a test to make it pass (SPEC-901 §5.1).
 5. **Provenance:** each unit (directory) you create gets a `PROVENANCE.json` as SPEC-906 §5.2–5.3 describe (specs implemented, with version and the SHA-256 recorded in `PROVENANCE.md`; session = the task ID; environment `ENV-I`; dependencies by register ID). Every commit message ends with:
    ```
    Jubelle-Session: <task ID>
-   Co-authored-by: GitHub Copilot
+   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
    ```
 6. **Before every commit:** `python3 tools/cleanroom_guard.py` must print `clean`.
 7. **Dependencies:** only those the task names, fetched by URL with a pinned SHA-256 (ARCHITECTURE §12.2 / D-xx in the specs' `DEPENDENCIES.md`). No package managers, no new dependencies without asking.
 8. **No merging (owner decisions OD-902, OD-908).** Nothing is merged into `main` or any shared branch until the first required similarity scan has passed. Branches are **stacked**: a dependent task starts from the reviewed commit of the task it builds on, named in its task file and in `tasks/REVIEWED.md`. Never merge other branches into yours unless the task says so.
-9. **Report** (in the pull request description, ≤ 40 lines): what you implemented (requirement IDs), tests and their results (the command you ran and the counts; "passed" only if you ran it), every `[confirm]`, files changed, anything you were unsure of, and any web page you used.
+9. **Report** (in your final reply to the coordinator, ≤ 40 lines; no pull request): what you implemented (requirement IDs), tests and their results (the command you ran and the counts; "passed" only if you ran it), every `[confirm]`, files changed, anything you were unsure of, and any web page you used.
 
 ## Status
 Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving branch tips.
 | Task | Title | Base | Branch | State |
 |---|---|---|---|---|
-| T-M01-00 | Build system, CI and test harness | `main` | `copilot/m01-t00-build` | **authorised 9 Dec** (owner confirmed the Block setting) |
-| T-M01-01 | Core: exact time, IDs, results | `copilot/m01-t00-build` | `copilot/m01-t01-core-values` | ready after T-M01-00 is reviewed |
-| T-M01-02 | Core: persistent containers and hashing | `copilot/m01-t00-build` | `copilot/m01-t02-core-persistent` | ready after T-M01-00 is reviewed |
-| T-M01-03 | Provenance checks (PV-01..PV-18) and notices | `copilot/m01-t00-build` | `copilot/m01-t03-provenance` | ready after T-M01-00 is reviewed |
-| T-M01-04 | The similarity scanner (our own) | `copilot/m01-t00-build` | `copilot/m01-t04-simscan` | ready after T-M01-00 is reviewed |
-| T-M01-05 | Platform basics: files, atomic replace, clocks, threads | `copilot/m01-t00-build` | `copilot/m01-t05-platform` | ready after T-M01-00 is reviewed |
+| T-M01-00 | Build system, CI and test harness | `main` | `impl/m01-t00-build` | **authorised 9 Dec** (owner confirmed the Block setting) |
+| T-M01-01 | Core: exact time, IDs, results | `impl/m01-t00-build` | `impl/m01-t01-core-values` | ready after T-M01-00 is reviewed |
+| T-M01-02 | Core: persistent containers and hashing | `impl/m01-t00-build` | `impl/m01-t02-core-persistent` | ready after T-M01-00 is reviewed |
+| T-M01-03 | Provenance checks (PV-01..PV-18) and notices | `impl/m01-t00-build` | `impl/m01-t03-provenance` | ready after T-M01-00 is reviewed |
+| T-M01-04 | The similarity scanner (our own) | `impl/m01-t00-build` | `impl/m01-t04-simscan` | ready after T-M01-00 is reviewed |
+| T-M01-05 | Platform basics: files, atomic replace, clocks, threads | `impl/m01-t00-build` | `impl/m01-t05-platform` | ready after T-M01-00 is reviewed |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |

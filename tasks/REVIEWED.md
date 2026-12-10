@@ -4,4 +4,4 @@ Cumulative ledger kept by the coordinator (OD-908). A task branch becomes a base
 
 | Task | Branch | Reviewed commit | Reviewed on | Base it was built on | Notes |
 |---|---|---|---|---|---|
-| — | — | — | — | — | none yet; T-M01-00 authorised 9 Dec, in progress |
+| — | — | — | — | — | none yet; T-M01-00 authorised 9 Dec; reassigned 10 Dec to a fresh Claude implementation agent on `impl/m01-t00-build` (OD-910) |
