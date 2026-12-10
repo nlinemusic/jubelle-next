@@ -1,0 +1,46 @@
+{
+  "schema": "1.0",
+  "unit": "U-data-simscan-calibration-reimpl-s2",
+  "kind": "data",
+  "title": "Independent re-implementations for the similarity-scan calibration (negative controls, SPEC-906-R-104 (a)), written by a different session from plain-language descriptions only",
+  "scope": {
+    "dir": "tests/tools/simscan/calibration/negative/reimpl-s2",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.3",
+      "sha256": "c1cf9ba42d6bdc223536b85a7596b6393eccefa07ac54df9f84a3a15872089f3",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-906-R-104",
+        "SPEC-906-R-133"
+      ]
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": "none beyond the pinned specifications",
+  "history": [
+    {
+      "session": "T-M01-04b",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04b (tasks/README.md, 10 Dec 2026; owner decision OD-910).",
+      "spec_pins_used": [
+        "SPEC-906@0.3"
+      ]
+    }
+  ],
+  "notes": "Session T-M01-04b is a different session from T-M01-04, which wrote the pseudo-foreign code. It read only negative/reimpl/DESCRIPTIONS.md (descriptions 1 to 13, all implemented, one file each, C++) and the negative_controls entry of manifest.json; it never opened the pseudo-foreign code, the canary, the idiom code, the stand-in dependency or the earlier re-implementations. Commits are recorded with 'provenance.py record-commit' (R-25)."
+}

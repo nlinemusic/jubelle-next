@@ -26,6 +26,6 @@
   "projects": ["pseudo-alpha", "pseudo-beta"],
   "commons": [{"path": "deps", "category": "a"}],
   "canary_pool": "canary",
-  "negative_controls": {"reimplementations": "negative/reimpl", "idioms": "negative/idiom"},
+  "negative_controls": {"reimplementations": "negative/reimpl-s2", "idioms": "negative/idiom"},
   "leak_markers": ["ZQXJ7731", "QVKW-4402-leakcheck", "zzMarkerQwv8812"]
 }
