@@ -25,6 +25,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-01 | Core: exact time, IDs, results | 5a730c8 | `impl/m01-t01-core-values` | **reviewed and accepted 10 Dec** (0e1e151) |
 | T-M01-02 | Core: persistent containers and hashing | 0e1e151 | `impl/m01-t02-core-persistent` | **reviewed and accepted 10 Dec** (94d5a22) |
 | T-M01-03 | Provenance checks (PV-01..PV-18) and notices | 94d5a22 (top of the reviewed stack) | `impl/m01-t03-provenance` | **reviewed and accepted 10 Dec** (eebb7d7) |
-| T-M01-04 | The similarity scanner (our own) | eebb7d7 (top of the reviewed stack) | `impl/m01-t04-simscan` | **authorised 10 Dec** |
+| T-M01-04 | The similarity scanner (our own) | eebb7d7 (top of the reviewed stack) | `impl/m01-t04-simscan` | **reviewed and accepted 10 Dec** (1b9abc5); calibration open |
+| T-M01-04b | Independent re-implementations, calibration re-run | 1b9abc5 | `impl/m01-t04b-reimpl` | **authorised 10 Dec** |
 | T-M01-05 | Platform basics: files, atomic replace, clocks, threads | `impl/m01-t00-build` | `impl/m01-t05-platform` | ready after T-M01-00 is reviewed |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
