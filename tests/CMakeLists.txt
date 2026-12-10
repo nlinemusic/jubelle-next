@@ -10,6 +10,7 @@ list(APPEND CMAKE_MODULE_PATH "${JUBELLE_CATCH2_SOURCE_DIR}/extras")
 include(Catch)
 
 add_subdirectory(main)
+add_subdirectory(core/values)
 
 # Build-system checks that run as CMake scripts (no compiler, no network).
 add_test(NAME "SPEC-901-R-137 pinned archive with a changed SHA-256 is rejected"
