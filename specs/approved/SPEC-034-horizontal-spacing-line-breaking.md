@@ -5,8 +5,8 @@
 | ID | SPEC-034 |
 | Title | Horizontal spacing and line breaking: multi-bar rest grouping (S0.1); onset columns, the duration-to-space function, springs and rods, system-start and system-end items (S2); the cost model, constraints and declarations behind SPEC-032's breaking methods (S3); justification and multi-bar rest extents (S4.1); parts, condensing and linked-passage interactions; registry settings, targets and tests |
 | Status | **Reviewed (agent)** |
-| Version | 0.2 |
-| Date | 10 Dec 2026 |
+| Version | 0.3 |
+| Date | 10 Dec 2026 (0.1 to 0.3) |
 | Authoring session | fresh specification agent (prompt stored by the coordinator in `sessions/`) |
 | Reviewers | R22 (`reviews/SPEC-034-review-R22.md`, 10 Dec 2026): 0 Blocker, 6 Major, 15 Minor; Majors applied in 0.2 |
 | Roadmap | order 21; milestone **M06** (ROADMAP §M06: stages S2–S3, multi-bar rests; the line-breaking comparison for DN-20). Lyrics and chord-symbol widths (§5.6 R-34) take effect when SPEC-037/SPEC-039/SPEC-041 deliver those shapes (M07) |
@@ -228,7 +228,7 @@ with κ_b the bar's width factor (M R-117; 1 when absent; it multiplies springs 
 ### 5.9 Line breaking: constraints and costs (S3)
 *Covers ENG-003 (S3 side), APP-121, APP-125, EQ-05, EQ-06, EQ-11, ENG-051; DN-20 stays open. Lit.: Knuth and Plass 1981 (badness, demerits, penalties, forced breaks, last line); Hegazy and Gourlay 1987 (total-fit for music); Gould, layout chapters (where systems should start; final systems) `[confirm]`.*
 
-**SPEC-034-R-55 Stored instructions.** Within a flow, S3 MUST treat as **forced** positions (break-segment boundaries, S-032 R-40): stored system, page and frame breaks of any origin (M R-116; page-turn breaks of SPEC-085 and Apply Part Layout breaks included); section starts whose layout setting starts a new system (M R-031, R-095); both ends of each system lock; both ends of each bars-per-system range (`[confirm]` C-034-07). It MUST treat as **hard-forbidden** every position strictly inside a lock (a lock is exactly one system, ARCH §5.6), and as **soft-forbidden** every position strictly inside a keep-together range and the position after a bar carrying a "no break" break. A stored system, page or frame break strictly inside a lock MUST split the lock there into two locks, with W-034-03 (the explicit break is the more specific instruction) *(0.2, R22 M3)*. "Forbidden" always refers to a break **at** the position: a system (i, j] breaks at i and j only. The bars-per-system limits [min, max] of a system MUST be those of the stored range containing its first unit, else `breaking.barsPerSystemMin` and `…Max` (0 = no limit; big-band house style 4 and 8, FB §X). Positions inside a multi-bar rest do not exist.
+**SPEC-034-R-55 Stored instructions.** Within a flow, S3 MUST treat as **forced** positions (break-segment boundaries, S-032 R-40): stored system, page and frame breaks of any origin (M R-116; page-turn breaks of SPEC-085 and Apply Part Layout breaks included); section starts whose layout setting starts a new system (M R-031, R-095); the position before any bar, other than a flow's first, that has a frame placed before it (M R-124), because the frame is a page item between two systems (SPEC-035-R-70; *0.3, R24*, C-035-04; what the stored "frame break" kind of M R-116 means beyond this stays `[confirm]` C-035-04); both ends of each system lock; both ends of each bars-per-system range (`[confirm]` C-034-07). It MUST treat as **hard-forbidden** every position strictly inside a lock (a lock is exactly one system, ARCH §5.6), and as **soft-forbidden** every position strictly inside a keep-together range and the position after a bar carrying a "no break" break. A stored system, page or frame break strictly inside a lock MUST split the lock there into two locks, with W-034-03 (the explicit break is the more specific instruction) *(0.2, R22 M3)*. "Forbidden" always refers to a break **at** the position: a system (i, j] breaks at i and j only. The bars-per-system limits [min, max] of a system MUST be those of the stored range containing its first unit, else `breaking.barsPerSystemMin` and `…Max` (0 = no limit; big-band house style 4 and 8, FB §X). Positions inside a multi-bar rest do not exist.
 
 **SPEC-034-R-56 Feasibility.** *(Rewritten in 0.2, R22 M3.)* A candidate system (i, j] MUST be **admissible** if and only if neither i nor j is hard-forbidden and either (1) A(i) ≥ M(i, j) and A(i) × 1000 ≥ N(i, j) × `breaking.compressLimit` (thousandths), or (2) it is a **fallback candidate**: a single unit (j = i + 1), or exactly one lock (i and j its ends), that fails a width test of (1). A fallback candidate carries e = 1 (R-59) and is laid out by R-52 or R-53. Hence every segment has at least one admissible breaking (its units singly, its locks whole), as S-030-R-10 and SPEC-032-R-41 require. A(i) is SPEC-035's available width for a system starting at position i.
 
@@ -351,10 +351,10 @@ Performance targets are SPEC-034's shares of SPEC-032 §8 (ORCH-40×300, BB-18×
 |---|---|---|
 | C-034-01 | Literature references from memory: Gould's section titles (spacing, clefs before barlines, courtesy signatures, final systems, multi-bar rests), Ross's and Read's shortest-value rule, Wanske's tables, Gould on optical spacing | the books (as C-030-14) |
 | C-034-02 | Every default in Appendix A (Q, r, I, m, k_max, gaps, minimum bar width, multi-bar rest sizes, penalties, limits, θ, φ) | owner PDFs at M06; C-030-01 |
-| C-034-03 | **Decided by review R22 (m7):** SPEC-034 owns the visibility, widths and horizontal placement of courtesy clefs, keys and meters at system ends (R-43), because S3 must cost them; SPEC-035 keeps staff lines extending under courtesy items. SPEC-030 §5.1's division table (which names SPEC-035) is to be amended | SPEC-030 (amendment), SPEC-035 |
+| C-034-03 | **Decided by review R22 (m7):** SPEC-034 owns the visibility, widths and horizontal placement of courtesy clefs, keys and meters at system ends (R-43), because S3 must cost them; SPEC-035 keeps staff lines extending under courtesy items. SPEC-030 §5.1's division table (which names SPEC-035) is to be amended — *applied in SPEC-030 v0.3 and SPEC-040 v0.3 (R24); SPEC-035-R-30 already extends the lines* | — (closed) |
 | C-034-04 | `totalFitLockedSegments` gives the same result as `totalFit` (R-63): keep it as a comparison label or remove the value | SPEC-030, SPEC-032 |
-| C-034-05 | SPEC-033: rest anchors (left ink), after-grace anchoring, the back-to-back repeat barline form, tuplet brackets creating no rod | SPEC-033 |
-| C-034-06 | SPEC-035: A(i) depends only on the start position (first system of a flow, section starts with long names) | SPEC-035 |
+| C-034-05 | SPEC-033: rest anchors (left ink), after-grace anchoring, the back-to-back repeat barline form, tuplet brackets creating no rod — *recorded in SPEC-033 v0.3 as C-033-19 (R24)* | SPEC-033 |
+| C-034-06 | SPEC-035: A(i) depends only on the start position (first system of a flow, section starts with long names) — *answered by SPEC-035-R-20 (A depends on the flow and the start class only; R24)* | — (closed) |
 | C-034-07 | Bars-per-system range ends as forced breaks (R-55) | owner check M06; P-034-01 |
 | C-034-08 | CND-017's "multimeasure rest" read as whole-bar rests per bar on a tacet condensed staff | SPEC-082 |
 | C-034-09 | Volta continuation across a break (drawing) | SPEC-039 |
@@ -375,6 +375,8 @@ Performance targets are SPEC-034's shares of SPEC-032 §8 (ORCH-40×300, BB-18×
 - Add Appendix A's settings to the registry (§5.9) and confirm `spacing.durationRatio`'s meaning (constant ratio per doubling, R-20), `spacing.quarterSpace` = 3.500 and `spacing.minimumGap` = 0.250 as provisional defaults.
 - The division-table row of C-034-03.
 
+*Both applied in SPEC-030 v0.3 (R24); `breaking.method`'s third value carries a note citing R-63 and C-034-04.*
+
 ### 10.5 Uncertainties stated plainly
 - The default numbers are reasoned starting points, not measured from the literature (C-034-01, C-034-02); the owner's PDFs decide.
 - Linear interpolation between powers of two gives dotted values about 1.5 % less space than a pure power law; whether that is visible is unknown.
@@ -388,6 +390,7 @@ Performance targets are SPEC-034's shares of SPEC-032 §8 (ORCH-40×300, BB-18×
 |---|---|---|---|
 | 0.1 | 9 Dec 2026 | fresh specification agent | First draft. |
 | 0.2 | 10 Dec 2026 | review R22 (fresh agent, not the author; `reviews/SPEC-034-review-R22.md`) | 0 Blocker, 6 Major, 15 Minor. **Majors applied:** M1 demerits as a lexicographic triple (e, v, q), badness in 128-bit (R-05, R-59, R-60, R-64); M2 break penalties count once per boundary (R-59, Appendix A); M3 feasibility by endpoints, a lock or single unit always admissible as a fallback, breaks inside locks split them, v counted at j only, first-fit fallback (R-55, R-56, R-59, R-62); M4 rod from the last column to the end barline, new `spacing.noteToBarline` (R-40, Appendix A); M5 tie-restatement accidentals in the system-start form and Δstart only (R-42, R-45); M6 cross-boundary rods split for ties and hyphenated syllables, Q-034-04 reworded (R-33, R-34, Q-034-04). **Minors applied:** m2 (R-53 wording), m4 (R-43 "MUST NOT"), m7 (C-034-03 decided for SPEC-034; SPEC-030 to amend), m10 (§10.3 note), m14 (with M6). Tests T-034-04, -09, -10 extended; T-034-22, T-034-23 added. Requirement numbering unchanged. Status set to **Reviewed (agent)**. |
+| 0.3 | 10 Dec 2026 | review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`) | R-55: a frame placed before a mid-flow bar is a forced position (SPEC-035 C-035-04's first part); C-034-03, C-034-06 closed, C-034-05 moved to SPEC-033 C-033-19; §10.4 marked applied in SPEC-030 v0.3. Requirement numbering unchanged; status stays **Reviewed (agent)**. |
 
 ## Appendix A. Registry descriptors (namespaces `spacing.`, `mmrests.`, `breaking.`)
 

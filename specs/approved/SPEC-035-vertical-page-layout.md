@@ -5,8 +5,8 @@
 | ID | SPEC-035 |
 | Title | Vertical and page layout: system furniture (instrument names, brackets, braces, sub-brackets, joined barlines, bar numbers; S4 sub-step 5); vertical spacing within a system from the staves' ink contours (S5), the stacking order of items above and below staves at overview level, cross-staff items, hidden empty staves; system height bounds; page geometry (sizes, margins, staff size per layout, conversion to quanta); available width per system for S3; frames, headers and footers, first-page differences; page breaking (S7) with costs, constraints, look-ahead, the page-turn rule for parts, locks and manual breaks; vertical justification; parts versus score; condensing, linked-passage and continuous-view interactions; interfaces with SPEC-050 and SPEC-051 |
 | Status | **Reviewed (agent)** |
-| Version | 0.2 |
-| Date | 10 Dec 2026 |
+| Version | 0.3 |
+| Date | 10 Dec 2026 (0.1 to 0.3) |
 | Authoring session | `sessions/2026-12-10-A-SPEC-035-vertical-page-layout.prompt.md`, fresh specification agent |
 | Reviewers | R23 (`reviews/SPEC-035-review-R23.md`), fresh agent, not the author |
 | Roadmap | order 22; milestone **M06** (ROADMAP §M06: "pipeline stages … S5 and S7 (… vertical layout, page layout) for … bar numbers, instrument names, brackets and braces, hidden empty staves"); parts-only items (the page-turn rule, part defaults) are exercised from **M08** |
@@ -209,7 +209,7 @@ SPEC-036 to SPEC-039 and SPEC-041 MUST provide each item's S1 intrinsic height, 
 ### 5.8 Frames, headers, footers and the first page
 *Covers ENG-029, ENG-091, NOT-016; frame content and page templates are SPEC-081's. Lit.: Gould Part III, parts (page numbers, the part name on every page after the first) `[confirm]`.*
 
-**SPEC-035-R-70 Page items in reading order.** For each flow shown in the layout, in order, S7 MUST sequence: frames placed before the flow start; then the flow's systems, each preceded by the frames placed before its first bar; then frames placed after the last bar (M R-124). A frame placed before a bar other than the flow's first MUST be a forced system boundary for S3 `[confirm]` C-035-04 SPEC-034. Horizontal spacer frames lie inside systems and are not page items (SPEC-034).
+**SPEC-035-R-70 Page items in reading order.** For each flow shown in the layout, in order, S7 MUST sequence: frames placed before the flow start; then the flow's systems, each preceded by the frames placed before its first bar; then frames placed after the last bar (M R-124). A frame placed before a bar other than the flow's first MUST be a forced system boundary for S3 (SPEC-034-R-55, *0.3, R24*; the meaning of the stored "frame break" kind stays `[confirm]` C-035-04). Horizontal spacer frames lie inside systems and are not page items (SPEC-034).
 
 **SPEC-035-R-71 Vertical stacking on a page.** With the music area's top at Y₀ (R-73), S7 MUST place the items of a page from the top with these minimum distances, all in quanta: page top to a first system's top line max(`pages.firstStaffDistance`, a); page top to a first frame 0; between consecutive systems k and k+1, from k's last bottom line to k+1's top line, the **system distance** s_k = max(`systems.distance`, max_x (B_k(x) + T_{k+1}(x)) + `systems.minClearance`, divider room where R-37 applies); between a frame and a system, `pages.frameGap` from the frame's box to the system's ink (a or b); between frames `pages.frameGap`; and below the last item, a last system's bottom line plus max(`pages.lastStaffDistance`, b). The page's **used height** U_p is the bottom of that last allowance minus Y₀; the items **fit** when U_p ≤ H_m.
 
@@ -282,11 +282,11 @@ SPEC-036 to SPEC-039 and SPEC-041 MUST provide each item's S1 intrinsic height, 
 | Item (source) | Answer |
 |---|---|
 | C-032-02 (SPEC-032-R-43, R-43a, R-63): height bounds, look-ahead, page-independent widths, within-system stretch, page state, continuous view | R-60, R-61; R-84 (one system); R-20 to R-23; R-91, R-92; R-85; R-112 |
-| SPEC-032-R-10 rows | **Amendment requested** (S-032-R-70 permits it): add the S5b unit (R-03) and its reads (S0–S2 of its bars, system context, spacers, staff overrides, tempo in force at the system start; reach own system); the S7 row reads S5b's bounds and turn summary, exact S5 results only where read. Also *(0.2, R23)*: S-032-R-43 "bounds from S1 and S2" to read "from S0–S2 (S5b)"; S-032-R-43a to cite R-85 for restart and re-join (look-ahead page); S-032-R-33 to add "tempo in force at a bar" to the prefix-value kinds; S-032 §8 to add an S5b row (≤ 0.2 ms, from the reserve) (C-035-06) |
+| SPEC-032-R-10 rows | *(Applied in SPEC-032 v0.3, R24.)* **Amendment requested** (S-032-R-70 permits it): add the S5b unit (R-03) and its reads (S0–S2 of its bars, system context, spacers, staff overrides, tempo in force at the system start; reach own system); the S7 row reads S5b's bounds and turn summary, exact S5 results only where read. Also *(0.2, R23)*: S-032-R-43 "bounds from S1 and S2" to read "from S0–S2 (S5b)"; S-032-R-43a to cite R-85 for restart and re-join (look-ahead page); S-032-R-33 to add "tempo in force at a bar" to the prefix-value kinds; S-032 §8 to add an S5b row (≤ 0.2 ms, from the reserve) (C-035-06) |
 | C-032-20 (S-032-R-25a item 4) | R-73: clock- and file-derived tokens are environment inputs of S7 |
 | C-033-06 (SPEC-033-R-37) | D₀ = d_style (R-41); D chosen by R-42 (4); one rounding (R-44); cross-staff gaps never stretched (R-91) |
 | C-034-06, P-034-02 (SPEC-034) | A depends on the flow and the start class only (R-20); keep-together and "no break" count at page level as soft penalties (R-83) |
-| C-034-03 | Accepted: courtesy items are SPEC-034's; staff lines run under them (R-30). SPEC-030-R-02's row "courtesy clefs, keys and meters … SPEC-035" and SPEC-040 §1.2's table should name SPEC-034 |
+| C-034-03 | Accepted: courtesy items are SPEC-034's; staff lines run under them (R-30). SPEC-030-R-02's row "courtesy clefs, keys and meters … SPEC-035" and SPEC-040 §1.2's table should name SPEC-034 (*applied in SPEC-030 v0.3 and SPEC-040 v0.3, R24*) |
 | C-030-02 (S-030-R-04) | S6 → S5 at most 2 rounds (R-46) `[confirm]` SPEC-038 |
 | C-030-15, S-030-R-22 | `brackets.braceMaxWidth` proposed 1.5 sp (Appendix A) `[confirm]` symbol sheet; `braceFlat` is not adopted |
 | C-030-16 (EQ-18) | `pages.minFill` 0.75 and `staves.maxJustify` 1.5 proposed; **EQ-18 amendment requested** *(completed 0.2, R23 m8)*: "every page but a flow's last, a page ended by a stored page break, and a page that SPEC-035-R-83 ended early for a keep-together range or a page turn (which still holds at least `pages.backtrackMinFill`), holds music over at least `pages.minFill` …; no page has room for the next system unless a user break, lock or keep-together prevents it, or SPEC-035-R-83 chose an earlier end for a keep-together range or a page turn" (C-035-05) |
@@ -372,8 +372,8 @@ Golden kinds per S-030-R-111; levels per SPEC-901.
 | C-035-02 | An S1 upper bound of the cross-staff demand D_min (R-60 item 2) | SPEC-033 |
 | C-035-03 | S1 intrinsic heights of every M07 item kind, and S6 never placing an item beyond the stacked extent (R-60) | SPEC-036 to SPEC-039, SPEC-041, SPEC-038 |
 | C-035-04 | A frame placed before a mid-flow bar is a forced system boundary for S3 (R-70); the meaning of the stored "frame break" kind (M R-116), treated here as no page effect | SPEC-034, SPEC-081 |
-| C-035-05 | EQ-18 amendment for stored page breaks and R-83's soft ends (both clauses, §5.14); SPEC-030-R-02 and SPEC-040 tables to name SPEC-034 for courtesy items; registry row for `pages.firstPageSide` | SPEC-030, SPEC-040 |
-| C-035-06 | SPEC-032-R-10 amended with the S5b unit and S7's reads; R-43 (bounds from S0–S2), R-43a (restart and re-join by R-85), R-33 (tempo in force as a prefix value), §8 (S5b row) | SPEC-032 |
+| C-035-05 | EQ-18 amendment for stored page breaks and R-83's soft ends (both clauses, §5.14); SPEC-030-R-02 and SPEC-040 tables to name SPEC-034 for courtesy items; registry row for `pages.firstPageSide` — *applied in SPEC-030 v0.3 (EQ-18, R-02, §5.9 note) and SPEC-040 v0.3 (§1.2) (R24)* | — (closed) |
+| C-035-06 | SPEC-032-R-10 amended with the S5b unit and S7's reads; R-43 (bounds from S0–S2), R-43a (restart and re-join by R-85), R-33 (tempo in force as a prefix value), §8 (S5b row) — *applied in SPEC-032 v0.3 (R24); the BB figure of the S5b row is `[confirm]` C-032-13* | — (closed) |
 | C-035-07 | All default values of Appendix A, PT-035-03 and PT-035-05, calibrated at M06 on the corpus and the owner's PDFs | M06 |
 | C-035-08 | B4 size (ISO or JIS) for the "9×12 → B4" equivalent (R-10); custom size range | SPEC-081, owner's templates |
 | C-035-09 | System items move from a hidden system-item staff to the nearest shown staff (R-53); stacking order rows (R-45); bar-number offsets (R-36) | SPEC-037, SPEC-039 |
@@ -382,7 +382,7 @@ Golden kinds per S-030-R-111; levels per SPEC-901.
 | C-035-12 | Continuous view: no hidden staves; long names at flow start only (R-51, R-112) | SPEC-091 |
 | C-035-13 | Default content of headers and footers; template for later flows starting on new pages (R-73, R-74); part defaults (R-101) | SPEC-081 |
 | C-035-14 | *(0.2, R23)* Appendix B's big-band values and budget estimates (a, b, contour growth, title band ≤ 12 sp; 0.5 sp clearance readable), and whether 5.5 mm is the owner's staff size (his own charts decide, FB §A) | SPEC-081, M06 owner PDFs |
-| C-035-15 | *(0.2, R23)* SPEC-900 A.6: reference styles to name their staff distances; ORCH-40's 5 mm staff cannot fit 40 staves on 11×17 with acceptable floors (4 mm fits) | SPEC-900 |
+| C-035-15 | *(0.2, R23)* SPEC-900 A.6: reference styles to name their staff distances; ORCH-40's 5 mm staff cannot fit 40 staves on 11×17 with acceptable floors (4 mm fits) — *distances named in SPEC-900 v0.6 A.6 (R24); the staff height is SPEC-900 C-20* | SPEC-900 (C-20) |
 
 ### 10.3 Proposed changes to SPEC-001 (for the owner)
 SPEC-001 v0.4 is approved (OD-901). **None is required.** Optional, not needed for M06:
@@ -399,6 +399,7 @@ SPEC-001 v0.4 is approved (OD-901). **None is required.** Optional, not needed f
 |---|---|---|
 | 0.1 | 10 Dec 2026 | First draft (session `2026-12-10-A-SPEC-035-vertical-page-layout`). Status **Draft**. |
 | 0.2 | 10 Dec 2026 | Review R23 (fresh agent, not the author; `reviews/SPEC-035-review-R23.md`): 0 Blocker, 6 Major, 12 Minor. **Majors applied:** M1 room for items between two staves (new R-42 (6); R-40, R-45 note, R-60 item 2, INV-035-03, T-035-01, T-035-03); M2 incremental restart at the page that read a changed system as look-ahead, re-join only after every changed item (R-85, T-035-08); M3 height bounds include M06's bar numbers and names (R-60 item 2, T-035-07); M4 general staff-distance defaults lowered (`withinGroup` 4.5, `betweenGroups` 6.0 sp) so that reference ensembles fit, big-band arithmetic rewritten, new informative Appendix B with a big-band house-style proposal and budget (§8 note, QT-035-04, T-035-15, C-035-14, C-035-15); M5 new `pages.firstPageSide`, sides drive margins, templates and turns (R-75, §4, R-85, Q-035-05, T-035-09, T-035-12); M6 turn summary: held and tied notes sound, cue notes don't, start tempo as a prefix value; S5b declaration completed (R-03, R-82, T-035-09). **Minors applied:** m1 (PT-035-02, PT-035-04), m2 (R-21, R-31), m3 (R-23), m5 (R-35), m6 (R-36), m7 (R-37), m8 (EQ-18 amendment, §5.14), m9 (R-45 note). Cross-document needs listed in the review §6 and C-035-05, C-035-06. One owner question added (Q-035-05); no owner decision assumed. Requirement numbering unchanged. Status set to **Reviewed (agent)**. |
+| 0.3 | 10 Dec 2026 | Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`): R-70's frame boundary now stated in SPEC-034-R-55 (C-035-04 first part); §5.14 and C-035-05, C-035-06, C-035-15 marked applied in SPEC-030, SPEC-032, SPEC-040 and SPEC-900. No requirement text changed otherwise; status stays **Reviewed (agent)**. |
 
 ## Appendix A. Settings (registry descriptors in short form)
 Units and stored forms per S-030-R-31; `ref` = reference scale (S-030-R-41 item 12); "L" = layout-held (S-030-R-47). All defaults `[confirm]` C-035-07 unless owner-decided.
