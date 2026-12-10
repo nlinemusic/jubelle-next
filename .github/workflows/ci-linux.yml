@@ -1,0 +1,85 @@
+# Linux CI: build, tests and sanitizers on every push to an impl/** branch.
+# Standard GitHub-hosted runner only, within the free allowance
+# (SPEC-901-R-134, R-160). Windows and macOS are in ci-manual.yml.
+name: CI (Linux)
+
+on:
+  push:
+    branches:
+      - "impl/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Clean-room guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Run the clean-room guard
+        run: python3 tools/cleanroom_guard.py
+
+  build-and-test:
+    name: Build and test (${{ matrix.preset }})
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        preset:
+          - linux-clang-debug
+          - linux-clang-release
+          - linux-clang-asan
+          - linux-clang-single-thread
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Install Ninja if missing
+        run: command -v ninja || (sudo apt-get update && sudo apt-get install -y ninja-build)
+      - name: Install the Clang sanitizer run-time if missing
+        if: matrix.preset == 'linux-clang-asan'
+        shell: bash
+        run: |
+          echo 'int main() { return 0; }' > "$RUNNER_TEMP/probe.cpp"
+          clang++ -fsanitize=address,undefined "$RUNNER_TEMP/probe.cpp" -o "$RUNNER_TEMP/probe" \
+            || (sudo apt-get update && sudo apt-get install -y libclang-rt-18-dev)
+      - name: Tool versions
+        run: cmake --version && ninja --version && clang++ --version
+      - name: Cache verified dependency archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps-cache
+          key: deps-${{ hashFiles('cmake/JubelleDependencies.cmake') }}
+      - name: Configure, build and test
+        run: cmake --workflow --preset ${{ matrix.preset }}
+
+  pin-check:
+    name: A changed SHA-256 pin fails configuration
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Install Ninja if missing
+        run: command -v ninja || (sudo apt-get update && sudo apt-get install -y ninja-build)
+      - name: Configure with a deliberately wrong Catch2 hash
+        shell: bash
+        run: |
+          set -u
+          sed -i -E 's/(set\(JUBELLE_DEP_CATCH2_SHA256 ")[0-9a-f]{64}/\10000000000000000000000000000000000000000000000000000000000000000/' cmake/JubelleDependencies.cmake
+          grep -q '0000000000000000000000000000000000000000000000000000000000000000' cmake/JubelleDependencies.cmake
+          if cmake --preset linux-clang-debug -DJUBELLE_DEPS_CACHE="$RUNNER_TEMP/empty-cache" > configure.log 2>&1; then
+            cat configure.log
+            echo "Configuration succeeded with a wrong SHA-256; it must fail."
+            exit 1
+          fi
+          cat configure.log
+          grep -q "SHA-256 mismatch for the downloaded archive" configure.log
+          echo "Configuration failed on the SHA-256 mismatch, as required."

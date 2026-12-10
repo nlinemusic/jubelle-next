@@ -1,0 +1,79 @@
+# Windows and macOS builds and tests: manual (workflow_dispatch) only, to stay
+# within the free allowance (SPEC-901-R-134, R-160). Standard GitHub-hosted
+# runners only; never larger or paid runners. macOS minutes count at a
+# multiple of Linux minutes, so run this only when needed.
+name: CI (Windows and macOS, manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform to build"
+        type: choice
+        options:
+          - windows
+          - macos
+          - both
+        default: windows
+      flavours:
+        description: "Flavours to build"
+        type: choice
+        options:
+          - all
+          - debug
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Clean-room guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Run the clean-room guard
+        run: python3 tools/cleanroom_guard.py
+
+  windows:
+    name: Windows (${{ matrix.flavour }})
+    needs: guard
+    if: inputs.platform == 'windows' || inputs.platform == 'both'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        flavour: ${{ fromJSON(inputs.flavours == 'all' && '["debug", "release", "asan"]' || '["debug"]') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Cache verified dependency archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps-cache
+          key: deps-${{ hashFiles('cmake/JubelleDependencies.cmake') }}
+      - name: Configure, build and test
+        run: cmake --workflow --preset windows-msvc-${{ matrix.flavour }}
+
+  macos:
+    name: macOS universal (${{ matrix.flavour }})
+    needs: guard
+    if: inputs.platform == 'macos' || inputs.platform == 'both'
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        flavour: ${{ fromJSON(inputs.flavours == 'all' && '["debug", "release", "asan"]' || '["debug"]') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Install Ninja if missing
+        run: command -v ninja || brew install ninja
+      - name: Cache verified dependency archives
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps-cache
+          key: deps-${{ hashFiles('cmake/JubelleDependencies.cmake') }}
+      - name: Configure, build and test
+        run: cmake --workflow --preset macos-clang-${{ matrix.flavour }}

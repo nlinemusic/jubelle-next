@@ -21,3 +21,6 @@ add_test(NAME "SPEC-901-R-137 pinned archive with the right SHA-256 is cached an
 add_test(NAME "SPEC-901-R-137 damaged cached archive is rejected"
     COMMAND "${CMAKE_COMMAND}" -DMODE=damaged-cache -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/fetch-damaged
             -P "${CMAKE_SOURCE_DIR}/cmake/tests/FetchPinTest.cmake")
+add_test(NAME "SPEC-901-R-160 CI uses only standard hosted runners and Windows and macOS are manual"
+    COMMAND "${CMAKE_COMMAND}" -DWORKFLOW_DIR=${CMAKE_SOURCE_DIR}/.github/workflows
+            -P "${CMAKE_SOURCE_DIR}/cmake/tests/CiBudgetTest.cmake")
