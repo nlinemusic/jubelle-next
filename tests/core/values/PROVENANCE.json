@@ -1,0 +1,120 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-core-values",
+  "kind": "test",
+  "title": "Tests of the core value types: rationals, time values, IDs, results",
+  "scope": {
+    "dir": "tests/core/values",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_core_values_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.4",
+      "sha256": "d895e6a1a9eed58326a20ac06c47b05d66a733f176016caace0b2f5d3fb94071",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-001",
+        "SPEC-001-R-002",
+        "SPEC-001-R-035",
+        "SPEC-001-R-036",
+        "SPEC-001-R-038",
+        "SPEC-001-R-040",
+        "SPEC-001-R-155",
+        "SPEC-001-R-156",
+        "SPEC-001-R-179",
+        "SPEC-001-R-199",
+        "SPEC-001-R-216"
+      ]
+    },
+    {
+      "spec": "SPEC-002",
+      "version": "0.3",
+      "sha256": "ac8e4c5d75d53dd1a4b8d54b62a0f50bf00f20ca142d3976d16dfb882d791493",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-76",
+        "SPEC-002-R-77",
+        "SPEC-002-R-78",
+        "SPEC-002-R-80",
+        "SPEC-002-R-88",
+        "SPEC-002-R-115",
+        "SPEC-002-R-120",
+        "SPEC-002-R-121",
+        "SPEC-002-R-122"
+      ]
+    },
+    {
+      "spec": "SPEC-901",
+      "version": "0.4",
+      "sha256": "51eb1cb13c38f2753b518dd81e1a854ee843080c674a3768115e655003ba11f6",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-901-R-25",
+        "SPEC-901-R-26"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-core",
+    "U-test-main"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "D. E. Knuth, The Art of Computer Programming, vol. 2, section 4.5.1 (addition of fractions reduced by the gcd of the denominators)",
+      "edition": "3rd edition",
+      "url": "",
+      "retrieved": "not fetched in this session; used from prior knowledge of the published text"
+    },
+    {
+      "title": "G. L. Steele, D. Lea and C. H. Flood, Fast splittable pseudorandom number generators (SplitMix64), OOPSLA 2014",
+      "edition": "2014",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-002-R-121, written from the published definition"
+    },
+    {
+      "title": "Catch2 v3 documentation: assertion macros and CMake integration",
+      "edition": "Catch2 v3",
+      "url": "https://github.com/catchorg/Catch2/tree/devel/docs",
+      "retrieved": "not fetched in this session; used from prior knowledge of the public documentation"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-01",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "ed1d5175d8615c58720c2f7690cf65e03b67fa1a"
+      ],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-01 (tasks/README.md, 10 Dec 2026; owner decision OD-910 for fresh implementation agents).",
+      "spec_pins_used": [
+        "SPEC-001@0.4",
+        "SPEC-002@0.3",
+        "SPEC-901@0.4"
+      ]
+    }
+  ],
+  "notes": "The test unit also covers the jubelle_core sources added by T-M01-01 (src/core/result*, rational*, time*, id*), which belong to U-mod-core; that unit's record (src/core/PROVENANCE.json) was outside this task's editable files and still describes the placeholder only. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
+}
