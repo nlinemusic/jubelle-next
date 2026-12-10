@@ -1,0 +1,13 @@
+{
+  "presets": [
+    {"name": "concert-pitch-draft", "transposing": false, "page": "a4", "staff_size_mm": 6.5, "show_cues": false, "condense_rests": true},
+    {"name": "parts-standard", "transposing": true, "page": "a4", "staff_size_mm": 7.0, "show_cues": true, "condense_rests": true},
+    {"name": "parts-large-print", "transposing": true, "page": "b4", "staff_size_mm": 8.5, "show_cues": true, "condense_rests": true},
+    {"name": "conductor-score", "transposing": false, "page": "b4", "staff_size_mm": 5.5, "show_cues": false, "condense_rests": false},
+    {"name": "lead-sheet", "transposing": false, "page": "letter", "staff_size_mm": 7.5, "show_cues": false, "condense_rests": true}
+  ],
+  "default": "parts-standard",
+  "rest_rules": {"minimum_bars": 2, "break_at_tempo_changes": true},
+  "cue_rules": {"minimum_rest_bars": 8, "look_back_bars": 4, "cue_bars": 2},
+  "export": {"division": 480, "running_status": true, "humanise_velocity": false}
+}

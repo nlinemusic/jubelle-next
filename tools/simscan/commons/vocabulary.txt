@@ -1,0 +1,34 @@
+# Commons vocabulary, SPEC-906-R-75 and R-76 (d): names that are not
+# distinctive. One name per line or several per line; compared without case.
+# C++ standard library
+size_t ptrdiff_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t intptr_t uintptr_t
+nullptr_t string_view unordered_map unordered_set shared_ptr unique_ptr weak_ptr make_shared make_unique
+enable_shared_from_this shared_from_this initializer_list numeric_limits back_inserter
+emplace_back push_back pop_back push_front pop_front emplace_front lower_bound upper_bound equal_range
+static_pointer_cast dynamic_pointer_cast reinterpret_cast is_same_v is_integral_v enable_if_t
+remove_reference_t decay_t conditional_t invoke_result_t index_sequence make_index_sequence
+condition_variable lock_guard unique_lock scoped_lock shared_mutex recursive_mutex memory_order_relaxed
+memory_order_acquire memory_order_release memory_order_acq_rel memory_order_seq_cst hardware_destructive_interference_size
+string_to_number to_string stoi stol stod from_chars to_chars errc istringstream ostringstream stringstream
+filesystem current_path create_directories remove_all last_write_time file_size is_regular_file
+steady_clock system_clock high_resolution_clock time_since_epoch duration_cast
+# Python
+__init__ __repr__ __str__ __eq__ __hash__ __enter__ __exit__ __name__ __main__ __file__ __doc__
+argparse ArgumentParser add_argument parse_args add_mutually_exclusive_group defaultdict OrderedDict
+namedtuple dataclass dataclasses field_names isinstance issubclass setdefault startswith endswith
+splitlines removeprefix removesuffix NamedTemporaryFile TemporaryDirectory check_output check_call
+SubprocessError CalledProcessError FileNotFoundError NotImplementedError UnicodeDecodeError
+# MusicXML element and attribute names (public standard)
+score-partwise score-timewise part-list score-part part-name measure attributes divisions key fifths mode
+time beats beat-type clef sign line note pitch step alter octave duration type voice stem beam
+notations articulations tied tie slur tuplet time-modification actual-notes normal-notes dot accidental
+direction direction-type dynamics wedge words metronome per-minute barline repeat ending lyric syllabic
+text harmony root root-step root-alter kind bass bass-step backup forward print system-layout
+staff-layout page-layout instrument-name midi-instrument midi-channel midi-program
+# MIDI terms
+NoteOn NoteOff noteOn noteOff ControlChange controlChange ProgramChange programChange PitchBend pitchBend
+ChannelPressure PolyPressure SysEx sysex MetaEvent metaEvent TempoChange tempoChange TimeSignature
+KeySignature timeSignature keySignature EndOfTrack endOfTrack SetTempo setTempo ticksPerQuarter
+ticksPerQuarterNote pulsesPerQuarterNote deltaTime deltaTicks variableLength runningStatus
+# Music terms of art
+TimeSignature KeySignature quarterNote eighthNote halfNote wholeNote sixteenthNote

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pseudo-foreign calibration data (invented): default layout values of the
+     pseudo-alpha engraver, in staff spaces unless a unit is given. -->
+<layout-defaults version="5">
+  <page width-mm="210" height-mm="297">
+    <margins top="15" bottom="15" inside="18" outside="12"/>
+    <first-system indent="4.5"/>
+    <staff-distance min="6.5" max="14"/>
+    <system-distance min="8.5" max="22"/>
+  </page>
+  <spacing>
+    <base-space>1.2</base-space>
+    <duration-factor>0.65</duration-factor>
+    <minimum-space>0.9</minimum-space>
+    <padding>0.25</padding>
+    <max-stretch>1.8</max-stretch>
+    <short-beam-width>3.0</short-beam-width>
+  </spacing>
+  <beams>
+    <max-slope>0.35</max-slope>
+    <spacing>0.75</spacing>
+    <thickness>0.5</thickness>
+    <minimum-stem>2.75</minimum-stem>
+    <stem-length>3.5</stem-length>
+    <beam-over-rests>false</beam-over-rests>
+  </beams>
+  <lyrics>
+    <font family="Serif Text" size="10.5" style="regular"/>
+    <hyphen-gap min="0.4" max="6.0"/>
+    <extender thickness="0.12" minimum="1.25"/>
+    <line-distance>2.75</line-distance>
+  </lyrics>
+  <chord-symbols>
+    <minor-text>m</minor-text>
+    <diminished-text>dim</diminished-text>
+    <augmented-text>+</augmented-text>
+    <major-seventh-text>maj7</major-seventh-text>
+    <parenthesise-alterations>true</parenthesise-alterations>
+    <distance-from-staff>2.5</distance-from-staff>
+  </chord-symbols>
+  <dynamics>
+    <font family="Music Symbols" size="20"/>
+    <hairpin height="1.1" continue-height="0.7" min-length="2.0"/>
+    <distance-below-staff>2.0</distance-below-staff>
+  </dynamics>
+  <slurs>
+    <mid-thickness>0.21</mid-thickness>
+    <end-thickness>0.07</end-thickness>
+    <min-height>0.6</min-height>
+    <max-height>3.0</max-height>
+    <clearance>0.4</clearance>
+  </slurs>
+  <articulations>
+    <placement default="note-side"/>
+    <distance-from-head>0.5</distance-from-head>
+    <stack-gap>0.25</stack-gap>
+  </articulations>
+  <multi-measure-rests>
+    <minimum-bars>2</minimum-bars>
+    <height>1.0</height>
+    <number-distance>1.5</number-distance>
+  </multi-measure-rests>
+  <tuplets>
+    <bracket visibility="auto" hook-height="0.9"/>
+    <number font-size="10" distance="0.5"/>
+  </tuplets>
+</layout-defaults>

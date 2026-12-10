@@ -1,0 +1,109 @@
+{
+  "schema": "1.0",
+  "unit": "U-tool-simscan",
+  "kind": "tool",
+  "title": "Similarity scanner (lanes L-TOK, L-TXT, L-HASH, L-ID), report and validator, canary, index integrity and self-recall, calibration generator and scoring",
+  "scope": {
+    "dir": "tools/simscan",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.3",
+      "sha256": "c1cf9ba42d6bdc223536b85a7596b6393eccefa07ac54df9f84a3a15872089f3",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-906-R-54",
+        "SPEC-906-R-55",
+        "SPEC-906-R-57",
+        "SPEC-906-R-66",
+        "SPEC-906-R-69",
+        "SPEC-906-R-70",
+        "SPEC-906-R-71",
+        "SPEC-906-R-72",
+        "SPEC-906-R-73",
+        "SPEC-906-R-74",
+        "SPEC-906-R-75",
+        "SPEC-906-R-76",
+        "SPEC-906-R-77",
+        "SPEC-906-R-79",
+        "SPEC-906-R-80",
+        "SPEC-906-R-81",
+        "SPEC-906-R-84",
+        "SPEC-906-R-85",
+        "SPEC-906-R-97",
+        "SPEC-906-R-103",
+        "SPEC-906-R-105",
+        "SPEC-906-R-106",
+        "SPEC-906-R-107",
+        "SPEC-906-R-108",
+        "SPEC-906-R-109",
+        "SPEC-906-R-110",
+        "SPEC-906-R-111",
+        "SPEC-906-R-112",
+        "SPEC-906-R-114",
+        "SPEC-906-R-127",
+        "SPEC-906-R-133"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "S. Schleimer, D. S. Wilkerson, A. Aiken, Winnowing: local algorithms for document fingerprinting (as restated in SPEC-906 section 5.16 and Appendix C)",
+      "edition": "Proc. ACM SIGMOD 2003",
+      "url": "",
+      "retrieved": "not fetched; algorithm taken from the pinned specification's description"
+    },
+    {
+      "title": "R. M. Karp, M. O. Rabin, Efficient randomized pattern-matching algorithms (rolling hash, as named in SPEC-906-R-71)",
+      "edition": "IBM J. Res. Dev. 31(2), 1987",
+      "url": "",
+      "retrieved": "not fetched; used from the pinned specification and prior knowledge"
+    },
+    {
+      "title": "A. Z. Broder, On the resemblance and containment of documents (containment measure, as named in SPEC-906-R-72)",
+      "edition": "1997",
+      "url": "",
+      "retrieved": "not fetched; used from the pinned specification"
+    },
+    {
+      "title": "ISO/IEC 14882 C++ keyword list and lexical conventions",
+      "edition": "C++20",
+      "url": "",
+      "retrieved": "not fetched; used from prior knowledge"
+    },
+    {
+      "title": "Python 3 standard library documentation (hashlib, json, re, gzip, pickle, tarfile, zipfile, unittest)",
+      "edition": "Python 3.12",
+      "url": "https://docs.python.org/3/library/",
+      "retrieved": "not fetched in this session; used from prior knowledge"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-04",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04 (tasks/README.md, 10 Dec 2026; owner decisions OD-902 and OD-910).",
+      "spec_pins_used": [
+        "SPEC-906@0.3"
+      ]
+    }
+  ],
+  "notes": "Python 3 standard library only, no network use. Run 'python3 tools/simscan/simscan.py --help'. Calibration: 'simscan.py calibrate --dir tests/tools/simscan/calibration --out FILE'. [confirm] items: built-in C++ type keywords normalised to TYPE in L-TOK (R-70 against R-103 and T-CAL-2); a candidate region absorbs matched runs within 3g tokens (localisation, C-906-14); k-grams with fewer than 5 distinct tokens are boilerplate (R-76 (c)); guarantee size for L-TOK recall is R_min (types 1, 2) and max(2t, R_min) (type 3), counted in tokens that pass the commons filter; T3-30 plants are excluded from the T-CAL-5 localisation figure; one built-in type keyword changed per T2-literals-types plant; L-TXT size counted in words with size_unit tokens; L-ID located at clusters of the shared names; filter_version is CF-nnn and calibration version CAL-nnn; run date format YYYYMMDD in run IDs; a directory subject is hashed over its sorted (path, SHA-256) list; text files over 4 MiB are skipped as too-large; fewer than 20 eligible corpus files for self-recall are sampled in turn; remembered dismissals (R-94) not implemented (always 0); the canary copy of the target file is scanned against the index copy only for the canary check. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "1.0",
+  "unit": "U-data-simscan-calibration",
+  "kind": "data",
+  "title": "Invented calibration corpus of the similarity scanner: pseudo-foreign code bases, canary pool, negative controls and a stand-in registered dependency (SPEC-906-R-102 to R-104, R-133 M01 stage)",
+  "scope": {
+    "dir": "tests/tools/simscan/calibration",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.3",
+      "sha256": "c1cf9ba42d6bdc223536b85a7596b6393eccefa07ac54df9f84a3a15872089f3",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-906-R-102",
+        "SPEC-906-R-103",
+        "SPEC-906-R-104",
+        "SPEC-906-R-106",
+        "SPEC-906-R-108",
+        "SPEC-906-R-133"
+      ]
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": "none beyond the pinned specifications",
+  "history": [
+    {
+      "session": "T-M01-04",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04 (tasks/README.md, 10 Dec 2026; owner decisions OD-902 and OD-910).",
+      "spec_pins_used": [
+        "SPEC-906@0.3"
+      ]
+    }
+  ],
+  "notes": "Every file was written from scratch for this purpose by session T-M01-04 and reproduces no real program's code, file names or structure (SPEC-901-R-161). 5,021 lines, 85 % C++ (M01 stage of R-133). The stand-in component 'tinyfmt' is invented and appears twice: as a labelled vendored sub-tree of the pseudo-alpha item and under deps/ as the commons-filter source (a). manifest.json lists the leak-check markers used by the tests. The 13 re-implementations in negative/reimpl were written by the same session that wrote the pseudo-foreign code, from DESCRIPTIONS.md; R-104 (a) asks for a different session [confirm]."
+}

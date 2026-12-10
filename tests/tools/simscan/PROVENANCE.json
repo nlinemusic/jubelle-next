@@ -1,0 +1,82 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-tool-simscan",
+  "kind": "test",
+  "title": "Tests of the similarity scanner: lanes, winnowing, canary, index integrity, validator, determinism and calibration targets (T-906-CAL, T-906-10, T-906-11, T-906-15, T-906-21)",
+  "scope": {
+    "dir": "tests/tools/simscan",
+    "include": [
+      "**"
+    ],
+    "exclude": [
+      "calibration/**"
+    ]
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.3",
+      "sha256": "c1cf9ba42d6bdc223536b85a7596b6393eccefa07ac54df9f84a3a15872089f3",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-906-R-54",
+        "SPEC-906-R-55",
+        "SPEC-906-R-66",
+        "SPEC-906-R-69",
+        "SPEC-906-R-70",
+        "SPEC-906-R-71",
+        "SPEC-906-R-72",
+        "SPEC-906-R-73",
+        "SPEC-906-R-74",
+        "SPEC-906-R-75",
+        "SPEC-906-R-76",
+        "SPEC-906-R-79",
+        "SPEC-906-R-80",
+        "SPEC-906-R-97",
+        "SPEC-906-R-104",
+        "SPEC-906-R-105",
+        "SPEC-906-R-106",
+        "SPEC-906-R-107",
+        "SPEC-906-R-109",
+        "SPEC-906-R-110",
+        "SPEC-906-R-111",
+        "SPEC-906-R-127",
+        "SPEC-906-R-133"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-tool-simscan",
+    "U-data-simscan-calibration"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "Python 3 standard library documentation (hashlib, json, re, gzip, pickle, tarfile, zipfile, unittest)",
+      "edition": "Python 3.12",
+      "url": "https://docs.python.org/3/library/",
+      "retrieved": "not fetched in this session; used from prior knowledge"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-04",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04 (tasks/README.md, 10 Dec 2026; owner decisions OD-902 and OD-910).",
+      "spec_pins_used": [
+        "SPEC-906@0.3"
+      ]
+    }
+  ],
+  "notes": "Run with: python3 -m unittest discover -s tests/tools/simscan -v. Every corpus used is the invented calibration corpus. test_T906_CAL_every_target_met is marked as an expected failure: one negative-control re-implementation written by this same session gives one L-TOK candidate (T-CAL-6); R-104 (a) needs the re-implementations from a different session [confirm]. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
+}

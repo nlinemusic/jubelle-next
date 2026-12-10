@@ -39,6 +39,15 @@ jobs:
       - name: Provenance checks, PR tier
         run: python3 tools/provenance/provenance.py check --tier pr --results "$RUNNER_TEMP/provenance-results.json"
 
+  simscan:
+    name: Similarity scanner tests and calibration (SPEC-906 section 5.15)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Scanner tests (T-906-CAL, T-906-10, T-906-11, T-906-15, T-906-21)
+        run: python3 -m unittest discover -s tests/tools/simscan -v
+
   build-and-test:
     name: Build and test (${{ matrix.preset }})
     needs: guard
