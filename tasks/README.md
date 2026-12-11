@@ -27,6 +27,6 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-03 | Provenance checks (PV-01..PV-18) and notices | 94d5a22 (top of the reviewed stack) | `impl/m01-t03-provenance` | **reviewed and accepted 10 Dec** (eebb7d7) |
 | T-M01-04 | The similarity scanner (our own) | eebb7d7 (top of the reviewed stack) | `impl/m01-t04-simscan` | **reviewed and accepted 10 Dec** (1b9abc5); calibration open |
 | T-M01-04b | Independent re-implementations, calibration re-run | 1b9abc5 | `impl/m01-t04b-reimpl` | **reviewed and accepted 10 Dec** (484761b); calibration still fails |
-| T-M01-04c | Scanner calibration fix | 484761b | `impl/m01-t04c-calfix` | **authorised 10 Dec** |
+| T-M01-04c | Scanner calibration fix | 484761b | `impl/m01-t04c-calfix` | **reviewed 11 Dec** (ae01f97); T-CAL-6 open, owner decision pending |
 | T-M01-05 | Platform basics: files, atomic replace, clocks, threads | `impl/m01-t00-build` | `impl/m01-t05-platform` | ready after T-M01-00 is reviewed |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
