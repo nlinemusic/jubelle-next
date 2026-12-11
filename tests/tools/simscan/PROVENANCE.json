@@ -78,6 +78,23 @@
       "spec_pins_used": [
         "SPEC-906@0.3"
       ]
+    },
+    {
+      "session": "T-M01-04c",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "28f8c9af144e0cd3226aaadbe589acb24ab15955"
+      ],
+      "dates": {
+        "first": "2026-12-11",
+        "last": "2026-12-11"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Coordinator commissioned task T-M01-04c; owner conditions OD-911 (11 Dec 2026).",
+      "spec_pins_used": [
+        "SPEC-906@0.3"
+      ]
     }
   ],
   "notes": "Run with: python3 -m unittest discover -s tests/tools/simscan -v. Every corpus used is the invented calibration corpus. test_T906_CAL_every_target_met is marked as an expected failure: one negative-control re-implementation written by this same session gives one L-TOK candidate (T-CAL-6); R-104 (a) needs the re-implementations from a different session [confirm]. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."

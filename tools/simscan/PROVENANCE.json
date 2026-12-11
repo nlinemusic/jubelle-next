@@ -105,6 +105,23 @@
       "spec_pins_used": [
         "SPEC-906@0.3"
       ]
+    },
+    {
+      "session": "T-M01-04c",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "28f8c9af144e0cd3226aaadbe589acb24ab15955"
+      ],
+      "dates": {
+        "first": "2026-12-11",
+        "last": "2026-12-11"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Coordinator commissioned task T-M01-04c; owner conditions OD-911 (11 Dec 2026).",
+      "spec_pins_used": [
+        "SPEC-906@0.3"
+      ]
     }
   ],
   "notes": "Python 3 standard library only, no network use. Run 'python3 tools/simscan/simscan.py --help'. Calibration: 'simscan.py calibrate --dir tests/tools/simscan/calibration --out FILE'. [confirm] items: built-in C++ type keywords normalised to TYPE in L-TOK (R-70 against R-103 and T-CAL-2); a candidate region absorbs matched runs within 3g tokens (localisation, C-906-14); k-grams with fewer than 5 distinct tokens are boilerplate (R-76 (c)); guarantee size for L-TOK recall is R_min (types 1, 2) and max(2t, R_min) (type 3), counted in tokens that pass the commons filter; T3-30 plants are excluded from the T-CAL-5 localisation figure; one built-in type keyword changed per T2-literals-types plant; L-TXT size counted in words with size_unit tokens; L-ID located at clusters of the shared names; filter_version is CF-nnn and calibration version CAL-nnn; run date format YYYYMMDD in run IDs; a directory subject is hashed over its sorted (path, SHA-256) list; text files over 4 MiB are skipped as too-large; fewer than 20 eligible corpus files for self-recall are sampled in turn; remembered dismissals (R-94) not implemented (always 0); the canary copy of the target file is scanned against the index copy only for the canary check. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
