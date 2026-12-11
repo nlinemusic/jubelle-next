@@ -333,12 +333,14 @@ class FileInfo:
         return winnow(self.kg, w, [not ok for ok in self.kg_ok])
 
     def line_shingles(self, hasher, size, commons):
+        """[(hash, index into self.nontrivial, first line, last line)] for every
+        run of 'size' non-trivial lines that the commons filter keeps."""
         out = []
         nl = self.nontrivial
         for i in range(len(nl) - size + 1):
             h = hasher.text("\n".join(x[1] for x in nl[i:i + size]))
             if h not in commons.lines:
-                out.append((h, nl[i][0], nl[i + size - 1][0]))
+                out.append((h, i, nl[i][0], nl[i + size - 1][0]))
         return out
 
     def text_shingles(self, hasher, params, commons):
@@ -408,7 +410,7 @@ class Index:
             lst = d.setdefault(h, [])
             if not lst or lst[-1] != fid:
                 lst.append(fid)
-        for h, _, _ in fi.line_shingles(hasher, params.hash_lines, commons):
+        for h, _, _, _ in fi.line_shingles(hasher, params.hash_lines, commons):
             lst = self.hline.setdefault(h, [])
             if not lst or lst[-1] != fid:
                 lst.append(fid)
@@ -615,7 +617,9 @@ class Scanner:
         if fi.is_text and fi.lx is not None:
             per_fid = {}
             nl = fi.nontrivial
-            for idx, (h, l0, l1) in enumerate(fi.line_shingles(self.hasher, p.hash_lines, self.commons)):
+            # idx is the run's position in fi.nontrivial; runs removed by the
+            # commons filter leave gaps, so a list position must not be used.
+            for h, idx, _, _ in fi.line_shingles(self.hasher, p.hash_lines, self.commons):
                 for fid in self.ix.hline.get(h, ()):
                     per_fid.setdefault(fid, []).append(idx)
             for fid, starts in sorted(per_fid.items()):

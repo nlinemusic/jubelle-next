@@ -46,7 +46,25 @@
       "spec_pins_used": [
         "SPEC-906@0.3"
       ]
+    },
+    {
+      "session": "T-M01-04b",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "91270d36e73f6f0a425092d3b074b90d3ff1563a",
+        "484761bf2ffa62de116dde1f439c6cb13f394cd5"
+      ],
+      "dates": {
+        "first": "2026-12-10",
+        "last": "2026-12-10"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Coordinator commissioned a different session for the R-104 (a) re-implementations (task T-M01-04b).",
+      "spec_pins_used": [
+        "SPEC-906@0.3"
+      ]
     }
   ],
-  "notes": "Every file was written from scratch for this purpose by session T-M01-04 and reproduces no real program's code, file names or structure (SPEC-901-R-161). 5,021 lines, 85 % C++ (M01 stage of R-133). The stand-in component 'tinyfmt' is invented and appears twice: as a labelled vendored sub-tree of the pseudo-alpha item and under deps/ as the commons-filter source (a). manifest.json lists the leak-check markers used by the tests. The 13 re-implementations in negative/reimpl were written by the same session that wrote the pseudo-foreign code, from DESCRIPTIONS.md; R-104 (a) asks for a different session [confirm]."
+  "notes": "Every file was written from scratch for this purpose by session T-M01-04 and reproduces no real program's code, file names or structure (SPEC-901-R-161). 5,021 lines, 85 % C++ (M01 stage of R-133). The stand-in component 'tinyfmt' is invented and appears twice: as a labelled vendored sub-tree of the pseudo-alpha item and under deps/ as the commons-filter source (a). manifest.json lists the leak-check markers used by the tests. Session T-M01-04b (a different session) wrote the 13 re-implementations in negative/reimpl-s2 (their own unit) from negative/reimpl/DESCRIPTIONS.md, edited manifest.json to point at them and removed the earlier re-implementations by T-M01-04."
 }

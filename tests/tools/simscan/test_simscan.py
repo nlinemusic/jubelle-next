@@ -231,6 +231,18 @@ class Lanes(unittest.TestCase):
         self.assertFalse(E.is_nontrivial_line("#ifndef ALPHA_GEOMETRY_H"))
         self.assertFalse(E.is_nontrivial_line("    });"))
 
+    def test_SPEC906_R74_line_run_located_after_filtered_lines(self):
+        # Regression (T-M01-04c): runs removed by the commons filter before a
+        # matching run must not shift the reported lines.
+        dep = corpus_text("deps/tinyfmt/tinyfmt.h").split("\n")
+        rel = "foreign/alpha/src/undo_stack.cpp"
+        run = lines_of(rel, 30, 60).split("\n")
+        text = "\n".join(dep[:40] + run + dep[40:]) + "\n"
+        runs = [c for c in self.scan("third_party/mixed.h", text) if c.lane == "L-HASH"]
+        self.assertTrue(runs)
+        for c in runs:
+            self.assertTrue(41 <= c.first <= c.last <= 40 + len(run), (c.first, c.last))
+
     def test_SPEC906_R75_three_distinctive_identifiers(self):
         per_file = {}
         for name, fids in sorted(self.ix.ids.items()):
@@ -495,12 +507,13 @@ class Calibration(unittest.TestCase):
 
     @unittest.expectedFailure
     def test_T906_CAL_every_target_met(self):
-        # Expected to fail until the negative controls of SPEC-906-R-104 (a)
-        # are written by a different session: one of this session's own
-        # re-implementations (the cache's removal step) shares a 76-token
-        # normalised run with the pseudo-foreign cache, giving 1 L-TOK
-        # candidate in 518 negative-control lines (1.93 per 1,000 against
-        # the 0.5 of T-CAL-6). [confirm] reported to the coordinator.
+        # Expected to fail: with the independent re-implementations of
+        # T-M01-04b (R-104 (a)), L-TOK gives 3 candidates in 745
+        # negative-control lines (4.02 per 1,000 against the 0.5 of T-CAL-6)
+        # on seeds 1 to 4, with every detection target met. Raising R_min
+        # far enough to clear them (88 or more) breaks T-CAL-3 (type 3, 20 %)
+        # on seed 4; lower values leave 1 or 2 candidates. Owner decision
+        # pending (OD-911: no relaxation of detection), T-M01-04c report.
         self.assertEqual(shared()["record"]["result"], "pass", shared()["record"]["failures"])
 
     def test_SPEC906_R110_record_holds_numbers_only(self):

@@ -157,6 +157,9 @@ def self_recall(scanner, seed, sample=20):
     found in the right corpus item. Returns (found, sampled)."""
     ix, p = scanner.ix, scanner.p
     rng = random.Random(seed)
+    # R-127 asks for fragments of at least 2t tokens; they must also reach
+    # R_min, or a correct index could not report them as a region (R-72).
+    frag_len = max(2 * p.t, p.r_min)
     fids = [i for i, f in enumerate(ix.files) if f["item"] != CANARY_ITEM]
     rng.shuffle(fids)
     eligible = []
@@ -164,7 +167,7 @@ def self_recall(scanner, seed, sample=20):
         fi = E.FileInfo(ix.files[fid]["path"], ix.read(fid), p, scanner.hasher, scanner.commons)
         if fi.lx is None or fi.lx.lang in ("text", "markdown"):
             continue
-        starts = _clean_starts(fi, 2 * p.t)
+        starts = _clean_starts(fi, frag_len)
         if starts:
             eligible.append((fid, fi, starts))
         if len(eligible) >= sample:
@@ -178,7 +181,7 @@ def self_recall(scanner, seed, sample=20):
         fid, fi, starts = eligible[n % len(eligible)]
         s = rng.choice(starts)
         toks = fi.lx.tokens
-        first, last = toks[s].line, toks[s + 2 * p.t - 1].line
+        first, last = toks[s].line, toks[s + frag_len - 1].line
         lines = fi.text.split("\n")[first - 1:last]
         kind = "type-1" if n % 2 == 0 else "type-2"
         name = "self-recall/" + fi.path.rsplit("/", 1)[-1]
