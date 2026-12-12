@@ -198,6 +198,12 @@ def decode_text(data):
 
 
 # ---------------------------------------------------------------- commons filter
+# Version of the commons filter (R-76, R-109). CF-002 (T-M01-04d): the
+# boilerplate list of R-76 (c) widened to everyday C++, Python and CMake
+# idioms (tools/simscan/commons/). A new version requires recalibration.
+FILTER_VERSION = "CF-002"
+
+
 class Commons:
     """The commons filter (R-76): fingerprints, comment runs, lines, files and
     identifiers that are not evidence of copying. Sources carry their category
@@ -205,7 +211,7 @@ class Commons:
 
     CATEGORIES = ("a", "b", "c", "d", "e")
 
-    def __init__(self, version="CF-001", min_distinct=5):
+    def __init__(self, version=FILTER_VERSION, min_distinct=5):
         self.version = version
         self.min_distinct = min_distinct
         self.tok, self.txt, self.txt_whole, self.lines, self.files = set(), set(), set(), set(), set()
@@ -269,7 +275,7 @@ class Commons:
         return h.hexdigest()
 
 
-def builtin_commons(params, hasher, version="CF-001"):
+def builtin_commons(params, hasher, version=FILTER_VERSION):
     """The built-in part of the filter: the boilerplate list (R-76 (c)) and the
     commons vocabulary (R-75, R-76 (d)), both kept in tools/simscan/commons."""
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "commons")

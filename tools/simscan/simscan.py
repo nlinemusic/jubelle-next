@@ -157,7 +157,7 @@ def main(argv=None):
     i.add_argument("--out", required=True)
     i.add_argument("--commons", action="append", help="DIR:CATEGORY (a to e), repeatable")
     i.add_argument("--spec-vocab")
-    i.add_argument("--filter-version", default="CF-001")
+    i.add_argument("--filter-version", default=E.FILTER_VERSION)
     i.add_argument("--params")
 
     s = sub.add_parser("scan")
