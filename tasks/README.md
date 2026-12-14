@@ -30,4 +30,5 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04c | Scanner calibration fix | 484761b | `impl/m01-t04c-calfix` | **reviewed 11 Dec** (ae01f97); T-CAL-6 open; owner chose option (b), OD-912 |
 | T-M01-04d | General programming-pattern exclusions, re-calibration | ae01f97 | `impl/m01-t04d-boilerplate` | **reviewed 12 Dec** (c17faeb), not accepted as a base; stopped and reported |
 | T-M01-05 | Platform basics: files, atomic replace, clocks, threads | `impl/m01-t00-build` | `impl/m01-t05-platform` | ready after T-M01-00 is reviewed |
+| T-M01-06 | Model A: structure, time, events and notes | ae01f97 | `impl/m01-t06-model-structure` | **authorised 13 Dec** (OD-912/913) |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
