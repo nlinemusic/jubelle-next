@@ -5,8 +5,8 @@
 | ID | SPEC-033 |
 | Title | Notes, chords, accidental placement and rhythm shaping: the S0 decisions (beam groups, stem directions, rest positions in several voices, grace groups, tuplet display, tie directions) and the S1/S4 shapes (noteheads, seconds and unisons, ledger lines, stems, flags, beams, rests, dots, accidental stacks, tuplet brackets and numbers, tie endpoints, clefs, key and time signatures, barlines); the stage contracts of S0 and S1; the services M04 needs; registry settings, targets and tests |
 | Status | **Reviewed (agent)** |
-| Version | 0.2 |
-| Date | 9 Dec 2026 |
+| Version | 0.3 |
+| Date | 9 Dec 2026 (0.1, 0.2); 10 Dec 2026 (0.3) |
 | Authoring session | `sessions/2026-12-09-A-SPEC-033-notes-chords-rhythm.prompt.md`, fresh specification agent |
 | Reviewers | R21 (fresh agent, not the author; `reviews/SPEC-033-review-R21.md`), 9 Dec 2026 |
 | Roadmap | order 20; milestone **M06** (ROADMAP §M06: notes, rests, chords, accidentals, stems, flags, dots, beams including cross-staff, ties, nested tuplets, grace notes, clefs, keys, meters, barlines, multiple voices); feathered beams and tremolo strokes M07 (ROADMAP §M07, NOT-052, NOT-038) |
@@ -437,18 +437,20 @@ Golden kinds follow S-030-R-111. "Literature cases" are cases **authored by us**
 | C-033-03 | `stems.multiVoiceScope` default (with Q-033-04) | owner |
 | C-033-04 | Merging identical rests of several voices (R-41 item 1) | literature check |
 | C-033-05 | SMuFL names: longa and maxima heads and rests, notehead parentheses, accidental enclosures, large time-signature glyphs, change-clef variants, flag anchors' registration (Appendix C) | SPEC-031 C-031-01 |
-| C-033-06 | Cross-staff evaluation by SPEC-035 with coefficients κ from exact rationals (R-37); the staff-gap demand as an S5 input; `beams.crossStaffClearance` default | SPEC-035, SPEC-032 |
+| C-033-06 | Cross-staff evaluation by SPEC-035 with coefficients κ from exact rationals (R-37); the staff-gap demand as an S5 input; `beams.crossStaffClearance` default — *evaluation answered by SPEC-035 (R-41, R-42 (4), R-44 one rounding, R-91 never stretched; §5.14, R24); the default stays to calibrate* | M06 goldens |
 | C-033-07 | Class A clearances adopted into `collision.clearance.*`; the intended-contact table (R-110, R-111) | SPEC-038 |
 | C-033-08 | `beams.minWedge` = 0.3 sp (C-030-16; 0.2, R21 M8), calibrated on the corpus and on fonts with beam thickness ≠ 0.5 sp and staff lines ≠ 0.13 sp | M06 goldens |
 | C-033-09 | Nominal rest extents (Appendix A.3) contain every bundled font's rest glyphs | M06 font check |
-| C-033-10 | S-030-R-02's "stem lengths" in S4 read as **beamed** stems; unbeamed stems are S1 (R-23), because S2 needs flag extents and they do not depend on x | SPEC-030 revision (wording only) |
-| C-033-11 | Appendix B role additions to S-030 Appendix A (`tie`, `stem` hide override, `restLedger`, `keyCancellation`) | SPEC-030 revision |
-| C-033-12 | Resolved-notation dump added to SPEC-901-R-69 (G10), beside SPEC-040's C-040-12 | SPEC-901 revision |
+| C-033-10 | S-030-R-02's "stem lengths" in S4 read as **beamed** stems; unbeamed stems are S1 (R-23), because S2 needs flag extents and they do not depend on x — *applied in SPEC-030 v0.3 (R24)* | — (closed) |
+| C-033-11 | Appendix B role additions to S-030 Appendix A (`tie`, `stem` hide override, `restLedger`, `keyCancellation`) — *applied in SPEC-030 v0.3 Appendix A, with every row of Appendix B (R24)* | — (closed) |
+| C-033-12 | Resolved-notation dump added to SPEC-901-R-69 (G10), beside SPEC-040's C-040-12 — *applied in SPEC-901 v0.5 (R24)* | — (closed) |
 | C-033-13 | Ties of partly tied chords (R-70 item 4); endpoint constants; whether a tie between notes whose stems point different ways curves above (Gould ch. 2), instead of following the source note (R-70 item 3) (R21 m5) | literature check |
 | C-033-14 | Key-signature steps for soprano, mezzo-soprano, baritone and other C and F clef positions (Appendix E) | literature check |
 | C-033-15 | Performance shares of §8 | M06 measurement |
 | C-033-16 | Answer to C-040-15: SPEC-040's `maxBeats` counts the **meter's beat grouping** (M R-032), not the beaming record's spans, so a beaming preference never changes which courtesy accidentals print | SPEC-040 (no change needed) |
 | C-033-17 | Beaming records for 6/4, 3/8 and 3/4 (`beams.threeFourEighths`) in Appendix A.2; the derived rule for x/4 and x/2 meters with combined beat groups (R-30, R21 M4); an optional record breaking sixteenth beams by the eighth in 6/8, 9/8, 12/8 (R21 m9) | literature check |
+| C-033-18 *(0.3, R24; SPEC-035 C-035-02)* | An **S1 upper bound** of the cross-staff staff-gap demand D_min (R-37), so that SPEC-035's S5b height bounds (SPEC-035-R-60 item 2), which read no S4 result, stay conservative for cross-staff beams. Not designed by any review | SPEC-033 revision, with SPEC-035 |
+| C-033-19 *(0.3, R24; SPEC-034 C-034-05)* | Checks SPEC-034 relies on: rest anchors at the rest's left ink; after-grace anchoring; the back-to-back repeat barline form; tuplet brackets create no rod | SPEC-033 revision, with SPEC-034 |
 
 ### 10.3 Proposed changes to SPEC-001 (for the owner; none needed for M06)
 SPEC-001 v0.4 is approved (OD-901); nothing here changes it without the owner's approval.
@@ -464,6 +466,7 @@ SPEC-001 v0.4 is approved (OD-901); nothing here changes it without the owner's 
 |---|---|---|---|
 | 0.1 | 9 Dec 2026 | fresh specification agent (session `2026-12-09-A-SPEC-033-notes-chords-rhythm`) | First draft. |
 | 0.2 | 9 Dec 2026 | Review R21 (fresh agent, not the author; `reviews/SPEC-033-review-R21.md`): 0 Blocker, 8 Major, 12 Minor. **Majors applied:** M1 step formula sign (R-10, with examples); M2 S0 rest rule uses geometry-free nominal extents from settings, no S1 result or font (R-41 item 3, R-38, R-01 footprint, Appendix A stages); M3 `joinWhenUniform` limited to one-beam notes (R-30 (b), R-31 (i), record type); M4 derived beaming for x/4 and x/2 meters by the denominator unit (R-30, A.2 rows 5/4, 7/4, other); M5 inverse beaming: representable targets, reduction and reporting, contradictory sentence replaced (R-121, INV-08, T-033-19); M6 cross-staff κ = ½ vertices output exact and rounded once by SPEC-035, D_min keeps beams clear of both staves (R-37, new `beams.crossStaffClearance`, T-033-11, C-033-06); M7 S1 reach declared for cross-staff partner staff-bars (R-04); M8 `beams.minWedge` default 0.3 sp with reasoning (R-35, Appendix A, C-033-08). **Minors applied:** m1 repeat barlines (R-103); m2 footprints (R-01, R-04); m3 invalidation rows (R-06); m4 beam groups over several barlines (R-01, R-02 item 5); m7 hidden stems (R-23 item 6, P-033-01); m8 service entry context (R-120); m10 with M6; m5 and m9 recorded as `[confirm]` (C-033-13, C-033-17). T-033-08 extended. No owner decision added; requirement numbering unchanged. Status set to **Reviewed (agent)**. |
+| 0.3 | 10 Dec 2026 | Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`) | C-033-06, C-033-10, C-033-11, C-033-12 marked answered or applied (SPEC-035, SPEC-030 v0.3, SPEC-901 v0.5); new C-033-18 (S1 upper bound of D_min, from SPEC-035 C-035-02) and C-033-19 (SPEC-034 C-034-05's checks), both `[confirm]`; Appendix B heading. No requirement text changed; status stays **Reviewed (agent)**. |
 
 ---
 ## Appendix A. Registry descriptors (namespaces `notes.`, `stems.`, `beams.`, `rests.`, `dots.`, `tuplets.`, `grace.`, `clefs.`, `keys.`, `meters.`, `ties.` endpoints)
@@ -555,7 +558,7 @@ Durations as fractions of a whole note. "Derived" = from the meter's beat groupi
 ### A.3 Nominal rest extents (steps, relative to the reference step, upward positive) `[confirm]` C-033-09
 whole [−1, 0]; half [0, +1]; quarter [−3, +3]; eighth [−2, +2]; 16th [−4, +2]; 32nd [−4, +4]; 64th [−6, +4]; 128th [−6, +6]; each further value adds 2 steps alternately below and above. Breve [−2, 0]. These are conservative envelopes to be checked against every bundled font at M06 (they must contain each font's ink, S-030-R-105).
 
-## Appendix B. Part roles added to S-030 Appendix A `[confirm]` C-033-11
+## Appendix B. Part roles added to S-030 Appendix A (entered in SPEC-030 v0.3, R24; C-033-11 closed)
 | Role | Kinds | D / ordinal | Band | Snap | Hit | Mob | Ovr |
 |---|---|---|---|---|---|---|---|
 | `tie` | note (tie forward) | D / S (note ID, 0): handle for the whole tie's direction | – (not printed; its segments are `tieSegment`) | – | – | B | placement (above/below) |
