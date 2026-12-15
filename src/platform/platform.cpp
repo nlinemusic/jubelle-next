@@ -56,6 +56,31 @@ void set_thread_name(const std::string& name) noexcept {
 #endif
 }
 
+FileResult flush_existing_file(const std::filesystem::path& path) noexcept {
+#if defined(_WIN32)
+    HANDLE file = ::CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return {win_error()};
+    const bool ok = ::FlushFileBuffers(file) != 0;
+    const auto error = ok ? std::error_code{} : win_error();
+    ::CloseHandle(file);
+    return {error};
+#else
+    const int fd = ::open(path.c_str(), O_RDONLY);
+    if (fd < 0) return {last_error()};
+#if defined(__APPLE__)
+    int result = ::fcntl(fd, F_FULLFSYNC);
+    if (result < 0 && (errno == EINVAL || errno == ENOTSUP)) result = ::fsync(fd);
+#else
+    const int result = ::fsync(fd);
+#endif
+    const auto error = result == 0 ? std::error_code{} : last_error();
+    ::close(fd);
+    return {error};
+#endif
+}
+
 void set_priority(ThreadPriority priority) noexcept {
 #if defined(_WIN32)
     int value = THREAD_PRIORITY_NORMAL;
@@ -180,18 +205,33 @@ FileResult atomic_replace(const std::filesystem::path& source,
         source.parent_path() != destination.parent_path() ||
         source.parent_path() != backup.parent_path())
         return {std::make_error_code(std::errc::invalid_argument)};
+    // The pending file must reach stable storage before its name becomes
+    // the committed destination. A directory flush alone cannot make its data durable.
+    const auto source_flush = flush_existing_file(source);
+    if (!source_flush) return source_flush;
 #if defined(_WIN32)
-    if (std::filesystem::exists(backup) && !::DeleteFileW(backup.c_str()))
-        return {win_error()};
-    if (std::filesystem::exists(destination)) {
+    const DWORD backup_attributes = ::GetFileAttributesW(backup.c_str());
+    if (backup_attributes != INVALID_FILE_ATTRIBUTES) {
+        if (!::DeleteFileW(backup.c_str())) return {win_error()};
+    } else {
+        const DWORD error = ::GetLastError();
+        if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND)
+            return {{static_cast<int>(error), std::system_category()}};
+    }
+    const DWORD destination_attributes = ::GetFileAttributesW(destination.c_str());
+    if (destination_attributes != INVALID_FILE_ATTRIBUTES) {
         // Microsoft Learn: ReplaceFileW preserves destination metadata and
         // supports a same-directory backup name for recovery after failure.
         if (!::ReplaceFileW(destination.c_str(), source.c_str(), backup.c_str(),
                             0, nullptr, nullptr))
             return {win_error()};
-    } else if (!::MoveFileExW(source.c_str(), destination.c_str(),
-                              MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        return {win_error()};
+    } else {
+        const DWORD error = ::GetLastError();
+        if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND)
+            return {{static_cast<int>(error), std::system_category()}};
+        if (!::MoveFileExW(source.c_str(), destination.c_str(),
+                           MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            return {win_error()};
     }
     // ReplaceFileW is not a durability barrier: flush the resulting file handle.
     HANDLE file = ::CreateFileW(destination.c_str(), GENERIC_READ | GENERIC_WRITE,

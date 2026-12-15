@@ -27,8 +27,9 @@ struct FileResult {
 [[nodiscard]] FileResult write_file_durable(const std::filesystem::path& path,
                                             const std::vector<std::uint8_t>& bytes) noexcept;
 
-// Replaces destination with source in the same directory. If destination
-// exists, backup must be a distinct path in that directory. On failure,
+// Replaces destination with source in the same directory. Source is flushed
+// before replacement; if destination exists, backup must be a distinct path
+// in that directory. On failure,
 // callers must inspect destination and backup before retrying.
 [[nodiscard]] FileResult atomic_replace(const std::filesystem::path& source,
                                         const std::filesystem::path& destination,
