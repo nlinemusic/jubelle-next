@@ -223,3 +223,115 @@ TEST_CASE("SPEC-001-INV-022 duplicate voice numbers in one cell are rejected", "
     score.flows = score.flows.set(0, flow).value();
     CHECK_FALSE(validate_score_structure(score));
 }
+
+
+TEST_CASE("SPEC-001-R-015 adding an instrument assigns fresh IDs and preserves the prior snapshot", "[model][instruments]") {
+    auto score = make_score({21, 22});
+    REQUIRE(score);
+    Player player;
+    Instrument first;
+    Staff staff;
+    first.staves = first.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(first).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    Instrument second;
+    Staff second_staff;
+    second.staves = second.staves.push_back(second_staff).value();
+    const auto updated = add_instrument(with_player.value(), with_player->players[0].id, second);
+    REQUIRE(updated);
+    CHECK(with_player->players[0].instruments.size() == 1);
+    REQUIRE(updated->players[0].instruments.size() == 2);
+    CHECK(updated->players[0].instruments[1].id.is_valid());
+    CHECK(updated->players[0].instruments[1].staves[0].id.is_valid());
+    CHECK(validate_score_structure(updated.value()));
+}
+
+TEST_CASE("SPEC-001-INV-001 and INV-014 adding a cell allocates event IDs and checks bar duration", "[model][cells]") {
+    auto score = make_score({23, 24});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff staff;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    auto working = with_player.value();
+    auto flow = working.flows[0];
+    flow.participating_players = flow.participating_players.push_back(working.players[0].id).value();
+    working.flows = working.flows.set(0, flow).value();
+    Cell cell;
+    cell.staff_id = working.players[0].instruments[0].staves[0].id;
+    cell.bar_id = flow.bars[0].id;
+    Event rest; rest.kind = EventKind::rest; rest.is_bar_rest = true;
+    Voice voice; voice.number = 1;
+    voice.items = voice.items.push_back(rest).value();
+    cell.voices = cell.voices.push_back(voice).value();
+    const auto updated = add_cell(working, flow.id, cell);
+    REQUIRE(updated);
+    CHECK(working.flows[0].cells.empty());
+    REQUIRE(updated->flows[0].cells.size() == 1);
+    CHECK(updated->flows[0].cells[0].voices[0].items[0].id.is_valid());
+    CHECK(validate_score_structure(updated.value()));
+}
+
+TEST_CASE("SPEC-001-INV-014 ReplaceItems rejects a voice whose duration no longer fills its bar", "[model][cells]") {
+    auto score = make_score({25, 26});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff staff;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    auto working = with_player.value();
+    auto flow = working.flows[0];
+    flow.participating_players = flow.participating_players.push_back(working.players[0].id).value();
+    working.flows = working.flows.set(0, flow).value();
+    Cell cell;
+    cell.staff_id = working.players[0].instruments[0].staves[0].id;
+    cell.bar_id = flow.bars[0].id;
+    Event rest; rest.kind = EventKind::rest; rest.is_bar_rest = true;
+    Voice voice; voice.number = 1;
+    voice.items = voice.items.push_back(rest).value();
+    cell.voices = cell.voices.push_back(voice).value();
+    working = add_cell(working, flow.id, cell).value();
+    auto altered = working.flows[0].cells[0].voices[0].items[0];
+    altered.is_bar_rest = false;
+    altered.notated_value = core::NotatedValue::make(core::BaseValue::half, 0).value();
+    auto replacement = core::PersistentVector<Event>{}.push_back(altered).value();
+    const auto failed = replace_voice_items(working, flow.id, cell.staff_id, cell.bar_id, 1, replacement);
+    CHECK_FALSE(failed);
+    CHECK(working.flows[0].cells[0].voices[0].items[0].is_bar_rest);
+}
+
+TEST_CASE("SPEC-001-R-156 removing a player removes owned cells and participation without changing old snapshots", "[model][players]") {
+    auto score = make_score({27, 28});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff staff;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    auto working = with_player.value();
+    auto flow = working.flows[0];
+    flow.participating_players = flow.participating_players.push_back(working.players[0].id).value();
+    working.flows = working.flows.set(0, flow).value();
+    Cell cell; cell.staff_id = working.players[0].instruments[0].staves[0].id;
+    cell.bar_id = flow.bars[0].id;
+    Event rest; rest.kind = EventKind::rest; rest.is_bar_rest = true;
+    Voice voice; voice.items = voice.items.push_back(rest).value();
+    cell.voices = cell.voices.push_back(voice).value();
+    working = add_cell(working, flow.id, cell).value();
+    const auto removed = remove_player(working, working.players[0].id);
+    REQUIRE(removed);
+    CHECK(removed->players.empty());
+    CHECK(removed->flows[0].cells.empty());
+    CHECK(removed->flows[0].participating_players.empty());
+    CHECK(working.players.size() == 1);
+    CHECK(working.flows[0].cells.size() == 1);
+}

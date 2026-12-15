@@ -20,6 +20,32 @@ namespace jubelle::model {
 // unchanged on both success and failure.
 [[nodiscard]] core::Result<Score> add_player(const Score& score, Player player) noexcept;
 
+// Adds an instrument to an existing player. The instrument and all of its
+// staves receive fresh document-wide IDs; the input score remains unchanged.
+[[nodiscard]] core::Result<Score> add_instrument(
+    const Score& score, Id player_id, Instrument instrument) noexcept;
+
+// Adds a staff to an existing instrument with a fresh document-wide ID.
+[[nodiscard]] core::Result<Score> add_staff(
+    const Score& score, Id player_id, Id instrument_id, Staff staff) noexcept;
+
+// Adds a cell to a flow. Event and note IDs are allocated by the score so
+// callers cannot accidentally introduce IDs from another document.
+[[nodiscard]] core::Result<Score> add_cell(
+    const Score& score, Id flow_id, Cell cell) noexcept;
+
+// Replaces one voice's complete event sequence. Existing IDs may be retained
+// for surviving events/notes; new IDs must already have been allocated by the
+// score allocator. Full validation is performed before returning the snapshot.
+[[nodiscard]] core::Result<Score> replace_voice_items(
+    const Score& score, Id flow_id, Id staff_id, Id bar_id,
+    std::uint8_t voice_number, PersistentVector<Event> items) noexcept;
+
+// Deletes a player and its owned instruments/staves, participation entries,
+// and cells. IDs are not reused; the input snapshot remains unchanged.
+[[nodiscard]] core::Result<Score> remove_player(
+    const Score& score, Id player_id) noexcept;
+
 // Appends a bar to an existing flow with a fresh stable ID. The caller must
 // explicitly mark a duration differing from the flow meter as irregular;
 // meter-map consistency is checked by the later timeline validator.

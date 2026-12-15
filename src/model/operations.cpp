@@ -88,13 +88,21 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                     return core::fail(invariant("model.bar.identity_or_duration", bar.id));
             }
 
+            std::vector<std::uint64_t> participating_ids;
             for (const auto player_id : flow.participating_players) {
+                if (!insert_unique(participating_ids, player_id))
+                    return core::fail(invariant("model.flow.duplicate_participant", flow.id));
                 const bool exists = std::any_of(score.players.begin(), score.players.end(),
                     [&](const Player& p) { return p.id == player_id; });
                 if (!exists) return core::fail(invariant("model.flow.unknown_player", flow.id));
             }
 
+            std::vector<std::pair<std::uint64_t, std::uint64_t>> cell_keys;
             for (const auto& cell : flow.cells) {
+                const auto key = std::pair{cell.staff_id.value(), cell.bar_id.value()};
+                if (std::find(cell_keys.begin(), cell_keys.end(), key) != cell_keys.end())
+                    return core::fail(invariant("model.cell.duplicate_staff_bar", cell.staff_id));
+                cell_keys.push_back(key);
                 const bool bar_exists = std::any_of(flow.bars.begin(), flow.bars.end(),
                     [&](const Bar& b) { return b.id == cell.bar_id; });
                 if (!bar_exists) return core::fail(invariant("model.cell.unknown_bar", cell.bar_id));
@@ -110,6 +118,19 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                 if (!owner_staff) return core::fail(invariant("model.cell.unknown_staff", cell.staff_id));
                 if (owner_staff->mirror)
                     return core::fail(invariant("model.mirror_staff_has_cell", cell.staff_id));
+                if (!flow.participating_players.empty()) {
+                    bool participates = false;
+                    for (const auto player_id : flow.participating_players) {
+                        for (const auto& player : score.players) {
+                            if (player.id != player_id) continue;
+                            for (const auto& instrument : player.instruments)
+                                for (const auto& staff : instrument.staves)
+                                    if (staff.id == cell.staff_id) participates = true;
+                        }
+                    }
+                    if (!participates)
+                        return core::fail(invariant("model.cell.player_not_participating", cell.staff_id));
+                }
 
                 const auto bar_it = std::find_if(flow.bars.begin(), flow.bars.end(),
                     [&](const Bar& b) { return b.id == cell.bar_id; });
@@ -143,6 +164,12 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                             if (!note.id.is_valid() || !add(note.id))
                                 return core::fail(invariant("model.note.identity", note.id));
                             if (note.pitch_kind == PitchKind::pitched) {
+                                if (owner_staff->kind != StaffKind::standard &&
+                                    owner_staff->kind != StaffKind::tablature)
+                                    return core::fail(invariant("model.note.pitched_staff_kind", note.id));
+                                if (note.concert_pitch.alteration() < Rational::integer(-3) ||
+                                    note.concert_pitch.alteration() > Rational::integer(3))
+                                    return core::fail(invariant("model.note.alteration_range", note.id));
                                 const auto pitch = note.concert_pitch.semitone_pitch();
                                 if (!pitch || pitch.value() < Rational::integer(0) ||
                                     pitch.value() > Rational::integer(127))
@@ -152,6 +179,16 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                                     if (other.pitch_kind == PitchKind::pitched &&
                                         other.concert_pitch == note.concert_pitch)
                                         return core::fail(invariant("model.chord.duplicate_pitch", note.id));
+                                }
+                            } else if (note.pitch_kind == PitchKind::unpitched) {
+                                if (owner_staff->kind != StaffKind::percussion)
+                                    return core::fail(invariant("model.note.unpitched_staff_kind", note.id));
+                                for (std::size_t prior = 0; prior < note_index; ++prior) {
+                                    const auto& other = event.notes[prior];
+                                    if (other.pitch_kind == PitchKind::unpitched &&
+                                        other.percussion_component == note.percussion_component &&
+                                        other.percussion_variant == note.percussion_variant)
+                                        return core::fail(invariant("model.chord.duplicate_percussion_component", note.id));
                                 }
                             }
                         }
@@ -243,6 +280,223 @@ core::Result<Score> add_player(const Score& score, Player player) noexcept {
     auto players = updated.players.push_back(player);
     if (!players) return core::fail(players.error());
     updated.players = std::move(players).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+
+core::Result<Score> add_instrument(const Score& score, Id player_id,
+                                   Instrument instrument) noexcept {
+    if (!player_id.is_valid() || instrument.staves.empty())
+        return core::fail(precondition("model.add_instrument.arguments"));
+    Score updated = score;
+    std::size_t player_index = updated.players.size();
+    for (std::size_t i = 0; i < updated.players.size(); ++i)
+        if (updated.players[i].id == player_id) { player_index = i; break; }
+    if (player_index == updated.players.size())
+        return core::fail(precondition("model.add_instrument.player_not_found"));
+
+    auto instrument_id = updated.id_allocator.allocate();
+    if (!instrument_id) return core::fail(instrument_id.error());
+    instrument.id = instrument_id.value();
+    for (std::size_t i = 0; i < instrument.staves.size(); ++i) {
+        Staff staff = instrument.staves[i];
+        auto staff_id = updated.id_allocator.allocate();
+        if (!staff_id) return core::fail(staff_id.error());
+        staff.id = staff_id.value();
+        auto staves = instrument.staves.set(i, staff);
+        if (!staves) return core::fail(staves.error());
+        instrument.staves = std::move(staves).value();
+    }
+    Player player = updated.players[player_index];
+    auto instruments = player.instruments.push_back(instrument);
+    if (!instruments) return core::fail(instruments.error());
+    player.instruments = std::move(instruments).value();
+    auto players = updated.players.set(player_index, player);
+    if (!players) return core::fail(players.error());
+    updated.players = std::move(players).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> add_staff(const Score& score, Id player_id,
+                              Id instrument_id, Staff staff) noexcept {
+    if (!player_id.is_valid() || !instrument_id.is_valid())
+        return core::fail(precondition("model.add_staff.arguments"));
+    Score updated = score;
+    std::size_t player_index = updated.players.size();
+    std::size_t instrument_index = 0;
+    for (std::size_t i = 0; i < updated.players.size(); ++i) {
+        if (updated.players[i].id != player_id) continue;
+        player_index = i;
+        for (std::size_t j = 0; j < updated.players[i].instruments.size(); ++j)
+            if (updated.players[i].instruments[j].id == instrument_id) instrument_index = j + 1;
+        break;
+    }
+    if (player_index == updated.players.size() || instrument_index == 0)
+        return core::fail(precondition("model.add_staff.owner_not_found"));
+    auto id = updated.id_allocator.allocate();
+    if (!id) return core::fail(id.error());
+    staff.id = id.value();
+    Player player = updated.players[player_index];
+    Instrument instrument = player.instruments[instrument_index - 1];
+    auto staves = instrument.staves.push_back(staff);
+    if (!staves) return core::fail(staves.error());
+    instrument.staves = std::move(staves).value();
+    auto instruments = player.instruments.set(instrument_index - 1, instrument);
+    if (!instruments) return core::fail(instruments.error());
+    player.instruments = std::move(instruments).value();
+    auto players = updated.players.set(player_index, player);
+    if (!players) return core::fail(players.error());
+    updated.players = std::move(players).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> add_cell(const Score& score, Id flow_id, Cell cell) noexcept {
+    if (!flow_id.is_valid() || !cell.staff_id.is_valid() || !cell.bar_id.is_valid() ||
+        cell.voices.empty())
+        return core::fail(precondition("model.add_cell.arguments"));
+    Score updated = score;
+    std::size_t flow_index = updated.flows.size();
+    for (std::size_t i = 0; i < updated.flows.size(); ++i)
+        if (updated.flows[i].id == flow_id) { flow_index = i; break; }
+    if (flow_index == updated.flows.size())
+        return core::fail(precondition("model.add_cell.flow_not_found"));
+
+    for (std::size_t i = 0; i < cell.voices.size(); ++i) {
+        Voice voice = cell.voices[i];
+        if (voice.number < 1 || voice.number > 8 || voice.items.empty())
+            return core::fail(precondition("model.add_cell.invalid_voice"));
+        for (std::size_t j = 0; j < voice.items.size(); ++j) {
+            Event event = voice.items[j];
+            auto event_id = updated.id_allocator.allocate();
+            if (!event_id) return core::fail(event_id.error());
+            event.id = event_id.value();
+            for (std::size_t k = 0; k < event.notes.size(); ++k) {
+                Note note = event.notes[k];
+                auto note_id = updated.id_allocator.allocate();
+                if (!note_id) return core::fail(note_id.error());
+                note.id = note_id.value();
+                auto notes = event.notes.set(k, note);
+                if (!notes) return core::fail(notes.error());
+                event.notes = std::move(notes).value();
+            }
+            auto items = voice.items.set(j, event);
+            if (!items) return core::fail(items.error());
+            voice.items = std::move(items).value();
+        }
+        auto voices = cell.voices.set(i, voice);
+        if (!voices) return core::fail(voices.error());
+        cell.voices = std::move(voices).value();
+    }
+    Flow flow = updated.flows[flow_index];
+    auto cells = flow.cells.push_back(cell);
+    if (!cells) return core::fail(cells.error());
+    flow.cells = std::move(cells).value();
+    auto flows = updated.flows.set(flow_index, flow);
+    if (!flows) return core::fail(flows.error());
+    updated.flows = std::move(flows).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> replace_voice_items(const Score& score, Id flow_id, Id staff_id,
+                                        Id bar_id, std::uint8_t voice_number,
+                                        PersistentVector<Event> items) noexcept {
+    if (!flow_id.is_valid() || !staff_id.is_valid() || !bar_id.is_valid() ||
+        voice_number < 1 || voice_number > 8 || items.empty())
+        return core::fail(precondition("model.replace_voice_items.arguments"));
+    Score updated = score;
+    std::size_t flow_index = updated.flows.size();
+    for (std::size_t i = 0; i < updated.flows.size(); ++i)
+        if (updated.flows[i].id == flow_id) { flow_index = i; break; }
+    if (flow_index == updated.flows.size())
+        return core::fail(precondition("model.replace_voice_items.flow_not_found"));
+    Flow flow = updated.flows[flow_index];
+    std::size_t cell_index = flow.cells.size(), voice_index = 0;
+    for (std::size_t i = 0; i < flow.cells.size(); ++i) {
+        if (flow.cells[i].staff_id == staff_id && flow.cells[i].bar_id == bar_id) {
+            cell_index = i;
+            break;
+        }
+    }
+    if (cell_index == flow.cells.size())
+        return core::fail(precondition("model.replace_voice_items.cell_not_found"));
+    Cell cell = flow.cells[cell_index];
+    for (std::size_t i = 0; i < cell.voices.size(); ++i)
+        if (cell.voices[i].number == voice_number) { voice_index = i + 1; break; }
+    if (voice_index == 0)
+        return core::fail(precondition("model.replace_voice_items.voice_not_found"));
+    Voice voice = cell.voices[voice_index - 1];
+    voice.items = std::move(items);
+    auto voices = cell.voices.set(voice_index - 1, voice);
+    if (!voices) return core::fail(voices.error());
+    cell.voices = std::move(voices).value();
+    auto cells = flow.cells.set(cell_index, cell);
+    if (!cells) return core::fail(cells.error());
+    flow.cells = std::move(cells).value();
+    auto flows = updated.flows.set(flow_index, flow);
+    if (!flows) return core::fail(flows.error());
+    updated.flows = std::move(flows).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> remove_player(const Score& score, Id player_id) noexcept {
+    if (!player_id.is_valid())
+        return core::fail(precondition("model.remove_player.player_id"));
+    Score updated = score;
+    std::size_t player_index = updated.players.size();
+    std::vector<std::uint64_t> staff_ids;
+    for (std::size_t i = 0; i < updated.players.size(); ++i) {
+        if (updated.players[i].id != player_id) continue;
+        player_index = i;
+        for (const auto& instrument : updated.players[i].instruments)
+            for (const auto& staff : instrument.staves)
+                staff_ids.push_back(staff.id.value());
+        break;
+    }
+    if (player_index == updated.players.size())
+        return core::fail(precondition("model.remove_player.not_found"));
+    auto players = updated.players;
+    for (std::size_t i = player_index + 1; i < players.size(); ++i) {
+        auto next = players.set(i - 1, players[i]);
+        if (!next) return core::fail(next.error());
+        players = std::move(next).value();
+    }
+    auto shortened = players.pop_back();
+    if (!shortened) return core::fail(shortened.error());
+    updated.players = std::move(shortened).value();
+
+    for (std::size_t f = 0; f < updated.flows.size(); ++f) {
+        Flow flow = updated.flows[f];
+        PersistentVector<Id> participants;
+        for (const auto id : flow.participating_players) {
+            if (id == player_id) continue;
+            auto next = participants.push_back(id);
+            if (!next) return core::fail(next.error());
+            participants = std::move(next).value();
+        }
+        flow.participating_players = std::move(participants);
+        PersistentVector<Cell> cells;
+        for (const auto& cell : flow.cells) {
+            if (std::find(staff_ids.begin(), staff_ids.end(), cell.staff_id.value()) != staff_ids.end())
+                continue;
+            auto next = cells.push_back(cell);
+            if (!next) return core::fail(next.error());
+            cells = std::move(next).value();
+        }
+        flow.cells = std::move(cells);
+        auto flows = updated.flows.set(f, flow);
+        if (!flows) return core::fail(flows.error());
+        updated.flows = std::move(flows).value();
+    }
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
