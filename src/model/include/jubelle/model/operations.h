@@ -10,6 +10,12 @@ namespace jubelle::model {
 // layouts and playback) are intentionally not claimed by this checker.
 [[nodiscard]] core::Result<void> validate_score_structure(const Score& score) noexcept;
 
+// Adds or replaces a global meter change at a bar start. Changes that
+// alter the duration of existing non-irregular bars are rejected; re-barring
+// is the responsibility of a higher-level editing command.
+[[nodiscard]] core::Result<Score> set_meter_at_bar(
+    const Score& score, Id flow_id, Id bar_id, Meter meter) noexcept;
+
 // Result of immutable ID reservation: the returned score has an advanced
 // allocator and the returned IDs are reserved for the caller's next edit.
 struct IdReservation {

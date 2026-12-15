@@ -415,9 +415,11 @@ core::Result<Score> make_score(DocumentId document_id) noexcept {
     auto groups = meter.groups.push_back(common);
     if (!groups) return core::fail(groups.error());
     meter.groups = std::move(groups).value();
-    auto beat = meter.beat_grouping.push_back(Rational::integer(1));
-    if (!beat) return core::fail(beat.error());
-    meter.beat_grouping = std::move(beat).value();
+    for (int beat_index = 0; beat_index < 4; ++beat_index) {
+        auto beat = meter.beat_grouping.push_back(Rational::make(1, 4).value());
+        if (!beat) return core::fail(beat.error());
+        meter.beat_grouping = std::move(beat).value();
+    }
     MeterChange initial_meter;
     initial_meter.bar_id = first_bar.id;
     initial_meter.meter = meter;
@@ -711,6 +713,80 @@ core::Result<Score> set_flow_participation(
     return updated;
 }
 
+
+core::Result<Score> set_meter_at_bar(const Score& score, Id flow_id,
+                                     Id bar_id, Meter meter) noexcept {
+    if (!flow_id.is_valid() || !bar_id.is_valid())
+        return core::fail(precondition("model.set_meter_at_bar.arguments"));
+    const auto duration = meter_bar_duration_impl(meter);
+    if (!duration) return core::fail(duration.error());
+    Score updated = score;
+    std::size_t flow_index = updated.flows.size(), target_bar_index = 0;
+    for (std::size_t i = 0; i < updated.flows.size(); ++i)
+        if (updated.flows[i].id == flow_id) { flow_index = i; break; }
+    if (flow_index == updated.flows.size())
+        return core::fail(precondition("model.set_meter_at_bar.flow_not_found"));
+    Flow flow = updated.flows[flow_index];
+    bool bar_found = false;
+    for (std::size_t i = 0; i < flow.bars.size(); ++i) {
+        if (flow.bars[i].id == bar_id) { target_bar_index = i; bar_found = true; break; }
+    }
+    if (!bar_found)
+        return core::fail(precondition("model.set_meter_at_bar.bar_not_found"));
+    std::size_t next_change_index = flow.bars.size();
+    for (const auto& change : flow.meter_map) {
+        if (change.bar_id == bar_id) continue;
+        for (std::size_t i = target_bar_index + 1; i < flow.bars.size(); ++i)
+            if (flow.bars[i].id == change.bar_id) next_change_index = std::min(next_change_index, i);
+    }
+    if (!meter.open) {
+        for (std::size_t i = target_bar_index; i < next_change_index; ++i) {
+            if (!flow.bars[i].irregular && flow.bars[i].actual_duration != duration.value())
+                return core::fail(invariant("model.set_meter_at_bar.duration_change_requires_rebar", flow.bars[i].id));
+        }
+    }
+
+    PersistentVector<MeterChange> rebuilt;
+    bool inserted = false;
+    for (std::size_t i = 0; i < flow.meter_map.size(); ++i) {
+        const auto& existing = flow.meter_map[i];
+        if (existing.bar_id == bar_id) {
+            MeterChange replacement; replacement.bar_id = bar_id; replacement.meter = meter;
+            auto next = rebuilt.push_back(replacement);
+            if (!next) return core::fail(next.error());
+            rebuilt = std::move(next).value();
+            inserted = true;
+            continue;
+        }
+        std::size_t existing_index = flow.bars.size();
+        for (std::size_t j = 0; j < flow.bars.size(); ++j)
+            if (flow.bars[j].id == existing.bar_id) { existing_index = j; break; }
+        if (!inserted && existing_index > target_bar_index) {
+            MeterChange change; change.bar_id = bar_id; change.meter = meter;
+            auto next = rebuilt.push_back(change);
+            if (!next) return core::fail(next.error());
+            rebuilt = std::move(next).value();
+            inserted = true;
+        }
+        auto next = rebuilt.push_back(existing);
+        if (!next) return core::fail(next.error());
+        rebuilt = std::move(next).value();
+    }
+    if (!inserted) {
+        MeterChange change; change.bar_id = bar_id; change.meter = meter;
+        auto next = rebuilt.push_back(change);
+        if (!next) return core::fail(next.error());
+        rebuilt = std::move(next).value();
+    }
+    flow.meter_map = std::move(rebuilt);
+    auto flows = updated.flows.set(flow_index, flow);
+    if (!flows) return core::fail(flows.error());
+    updated.flows = std::move(flows).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
 core::Result<Score> add_flow(const Score& score, FlowHeader header) noexcept {
     if (!score.document_id.is_valid())
         return core::fail(precondition("model.add_flow.document_id"));
@@ -735,9 +811,11 @@ core::Result<Score> add_flow(const Score& score, FlowHeader header) noexcept {
     auto groups = meter.groups.push_back(group);
     if (!groups) return core::fail(groups.error());
     meter.groups = std::move(groups).value();
-    auto beat = meter.beat_grouping.push_back(Rational::integer(1));
-    if (!beat) return core::fail(beat.error());
-    meter.beat_grouping = std::move(beat).value();
+    for (int beat_index = 0; beat_index < 4; ++beat_index) {
+        auto beat = meter.beat_grouping.push_back(Rational::make(1, 4).value());
+        if (!beat) return core::fail(beat.error());
+        meter.beat_grouping = std::move(beat).value();
+    }
     MeterChange change; change.bar_id = bar.id; change.meter = meter;
     auto meter_map = flow.meter_map.push_back(change);
     if (!meter_map) return core::fail(meter_map.error());

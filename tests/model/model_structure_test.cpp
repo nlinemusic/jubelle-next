@@ -23,7 +23,8 @@ Score valid_minimal_score() {
     MeterGroup group;
     group.numerators = group.numerators.push_back(4).value();
     meter.groups = meter.groups.push_back(group).value();
-    meter.beat_grouping = meter.beat_grouping.push_back(Rational::integer(1)).value();
+    for (int beat_index = 0; beat_index < 4; ++beat_index)
+        meter.beat_grouping = meter.beat_grouping.push_back(Rational::make(1, 4).value()).value();
     MeterChange change; change.bar_id = bar.id; change.meter = meter;
     flow.meter_map = flow.meter_map.push_back(change).value();
     auto flows = score.flows.push_back(flow);
@@ -579,4 +580,35 @@ TEST_CASE("SPEC-001-R-168 AllocateIds advances only the immutable allocator stat
     CHECK(reservation->ids[1].value() == old_next + 1);
     CHECK(reservation->ids[2].value() == old_next + 2);
     CHECK(validate_score_structure(reservation->score));
+}
+
+
+TEST_CASE("SPEC-001-R-033 meter changes are ordered and preserve exact bar duration", "[model][time]") {
+    auto score = make_score({101, 102});
+    REQUIRE(score);
+    auto with_bar = append_bar(score.value(), score->flows[0].id, Rational::integer(1));
+    REQUIRE(with_bar);
+    Meter two_two;
+    MeterGroup group;
+    group.numerators = group.numerators.push_back(2).value();
+    group.denominator = 2;
+    two_two.groups = two_two.groups.push_back(group).value();
+    two_two.beat_grouping = two_two.beat_grouping.push_back(Rational::make(1, 2).value()).value();
+    two_two.beat_grouping = two_two.beat_grouping.push_back(Rational::make(1, 2).value()).value();
+    const auto updated = set_meter_at_bar(with_bar.value(), with_bar->flows[0].id,
+                                          with_bar->flows[0].bars[1].id, two_two);
+    REQUIRE(updated);
+    REQUIRE(updated->flows[0].meter_map.size() == 2);
+    CHECK(updated->flows[0].meter_map[1].bar_id == updated->flows[0].bars[1].id);
+    CHECK(validate_score_structure(updated.value()));
+    Meter three_four;
+    MeterGroup three;
+    three.numerators = three.numerators.push_back(3).value();
+    three.denominator = 4;
+    three_four.groups = three_four.groups.push_back(three).value();
+    three_four.beat_grouping = three_four.beat_grouping.push_back(Rational::make(1, 4).value()).value();
+    three_four.beat_grouping = three_four.beat_grouping.push_back(Rational::make(1, 4).value()).value();
+    three_four.beat_grouping = three_four.beat_grouping.push_back(Rational::make(1, 4).value()).value();
+    CHECK_FALSE(set_meter_at_bar(updated.value(), updated->flows[0].id,
+                                 updated->flows[0].bars[1].id, three_four));
 }
