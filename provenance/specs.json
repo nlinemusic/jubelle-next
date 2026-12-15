@@ -16,12 +16,12 @@
           "record": "copied in 80d5898"
         }
       ],
-      "copied_in": "80d58981831d863e0fa0007e492bd24982f312a1",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "4766025",
         "path": "specs/SPEC-001-score-data-model.md"
       },
+      "copied_in": "80d58981831d863e0fa0007e492bd24982f312a1",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -44,12 +44,12 @@
           "record": "copied in 4dcfb79"
         }
       ],
-      "copied_in": "4dcfb79664758c822e630e7fac66106f5cb9bfa7",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "c0b89d5",
         "path": "specs/SPEC-020-undo-journal-recovery.md"
       },
+      "copied_in": "4dcfb79664758c822e630e7fac66106f5cb9bfa7",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.7",
       "reviewed_version": {
@@ -72,12 +72,12 @@
           "record": "copied in e6040c7"
         }
       ],
-      "copied_in": "e6040c7687b067458062b5087eaaf739127ff8ac",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "2b6ba5b",
         "path": "specs/SPEC-010-native-project-format.md"
       },
+      "copied_in": "e6040c7687b067458062b5087eaaf739127ff8ac",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.6",
       "reviewed_version": {
@@ -100,12 +100,12 @@
           "record": "copied in 4675f27"
         }
       ],
-      "copied_in": "4675f27a9de0649876b02534ae8ca9fc6335abf2",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "9dd1f99",
         "path": "specs/SPEC-021-editing-operations.md"
       },
+      "copied_in": "4675f27a9de0649876b02534ae8ca9fc6335abf2",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.8",
       "reviewed_version": {
@@ -128,12 +128,12 @@
           "record": "copied in 873081d"
         }
       ],
-      "copied_in": "873081d9d0b32036f57af58031405c2a18ad8a91",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "befc823",
         "path": "specs/SPEC-002-engine-runtime.md"
       },
+      "copied_in": "873081d9d0b32036f57af58031405c2a18ad8a91",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -156,12 +156,12 @@
           "record": "copied in 8e7b066"
         }
       ],
-      "copied_in": "8e7b0663a8f370bf80b5535cd764af116e13e768",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "1339af0",
         "path": "specs/SPEC-901-test-strategy.md"
       },
+      "copied_in": "8e7b0663a8f370bf80b5535cd764af116e13e768",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -184,12 +184,12 @@
           "record": "copied in c4719df"
         }
       ],
-      "copied_in": "c4719dfcdb5f588d58c41eef1de88339b49771c5",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "1f958c6",
         "path": "specs/SPEC-900-performance-budgets.md"
       },
+      "copied_in": "c4719dfcdb5f588d58c41eef1de88339b49771c5",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.6",
       "reviewed_version": {
@@ -212,12 +212,12 @@
           "record": "copied in ff3094a"
         }
       ],
-      "copied_in": "ff3094a512efdffd15d552e8a1fdd62692f0d530",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "7afc91e",
         "path": "specs/SPEC-141-linked-passages.md"
       },
+      "copied_in": "ff3094a512efdffd15d552e8a1fdd62692f0d530",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -240,12 +240,12 @@
           "record": "copied in c69d257"
         }
       ],
-      "copied_in": "c69d257883e8692eba8e9a252ec7dbfabe445409",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "77dfe54",
         "path": "specs/SPEC-023-selection-clipboard-find.md"
       },
+      "copied_in": "c69d257883e8692eba8e9a252ec7dbfabe445409",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -268,12 +268,12 @@
           "record": "copied in 8da7914"
         }
       ],
-      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "722df18",
         "path": "specs/SPEC-001-score-data-model.md"
       },
+      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -301,12 +301,12 @@
           "record": "copied in 8da7914"
         }
       ],
-      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "722df18",
         "path": "specs/SPEC-010-native-project-format.md"
       },
+      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.6",
       "reviewed_version": {
@@ -334,12 +334,12 @@
           "record": "copied in 8da7914"
         }
       ],
-      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "722df18",
         "path": "specs/SPEC-020-undo-journal-recovery.md"
       },
+      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.7",
       "reviewed_version": {
@@ -367,12 +367,12 @@
           "record": "copied in 8da7914"
         }
       ],
-      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "722df18",
         "path": "specs/SPEC-021-editing-operations.md"
       },
+      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.8",
       "reviewed_version": {
@@ -400,12 +400,12 @@
           "record": "copied in 8da7914"
         }
       ],
-      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "722df18",
         "path": "specs/SPEC-900-performance-budgets.md"
       },
+      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.6",
       "reviewed_version": {
@@ -433,12 +433,12 @@
           "record": "copied in 8da7914"
         }
       ],
-      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "722df18",
         "path": "specs/SPEC-901-test-strategy.md"
       },
+      "copied_in": "8da79142ae9b2512c2c4a6732ae58c874662ac31",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -466,12 +466,12 @@
           "record": "copied in d137fcb"
         }
       ],
-      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "bfeabe6",
         "path": "specs/SPEC-001-score-data-model.md"
       },
+      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -503,12 +503,12 @@
           "record": "copied in d137fcb"
         }
       ],
-      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "bfeabe6",
         "path": "specs/SPEC-020-undo-journal-recovery.md"
       },
+      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.7",
       "reviewed_version": {
@@ -540,12 +540,12 @@
           "record": "copied in d137fcb"
         }
       ],
-      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "bfeabe6",
         "path": "specs/SPEC-021-editing-operations.md"
       },
+      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.8",
       "reviewed_version": {
@@ -577,12 +577,12 @@
           "record": "copied in d137fcb"
         }
       ],
-      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "bfeabe6",
         "path": "specs/SPEC-023-selection-clipboard-find.md"
       },
+      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -610,12 +610,12 @@
           "record": "copied in d137fcb"
         }
       ],
-      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "bfeabe6",
         "path": "specs/SPEC-141-linked-passages.md"
       },
+      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -643,12 +643,12 @@
           "record": "copied in d137fcb"
         }
       ],
-      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "bfeabe6",
         "path": "specs/SPEC-900-performance-budgets.md"
       },
+      "copied_in": "d137fcb146d76f5e8cc729358fd75ae87095b426",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.6",
       "reviewed_version": {
@@ -680,12 +680,12 @@
           "record": "copied in 73c9215"
         }
       ],
-      "copied_in": "73c9215a28aaaa4e74e89331e508fca617dbd8c1",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "3d9640e",
         "path": "specs/SPEC-906-provenance-and-similarity-scan.md"
       },
+      "copied_in": "73c9215a28aaaa4e74e89331e508fca617dbd8c1",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.3",
       "reviewed_version": {
@@ -708,12 +708,12 @@
           "record": "copied in a3ec1f6"
         }
       ],
-      "copied_in": "a3ec1f6321c73549d74e9dc86fa13d2cc4da145f",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "af40c20",
         "path": "specs/SPEC-012-musicxml.md"
       },
+      "copied_in": "a3ec1f6321c73549d74e9dc86fa13d2cc4da145f",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -736,12 +736,12 @@
           "record": "copied in d44fa22"
         }
       ],
-      "copied_in": "d44fa22c3c144ce42c3cc375b67548d60e9d17f9",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "0b30112",
         "path": "specs/SPEC-013-midi-files.md"
       },
+      "copied_in": "d44fa22c3c144ce42c3cc375b67548d60e9d17f9",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -764,12 +764,12 @@
           "record": "copied in c284f05"
         }
       ],
-      "copied_in": "c284f0567a1f3b18859987fedc2f42afc39d0401",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "7cc2f98",
         "path": "specs/SPEC-050-display-list-rendering.md"
       },
+      "copied_in": "c284f0567a1f3b18859987fedc2f42afc39d0401",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -792,12 +792,12 @@
           "record": "copied in 176b7a7"
         }
       ],
-      "copied_in": "176b7a7b36bcbdeff6b8db0846cdccac7f88e9b4",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "f92153e",
         "path": "specs/SPEC-031-music-fonts-smufl-text.md"
       },
+      "copied_in": "176b7a7b36bcbdeff6b8db0846cdccac7f88e9b4",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -820,12 +820,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-002-engine-runtime.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -848,12 +848,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-010-native-project-format.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.6",
       "reviewed_version": {
@@ -876,12 +876,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-012-musicxml.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -904,12 +904,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-013-midi-files.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -932,12 +932,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-020-undo-journal-recovery.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.7",
       "reviewed_version": {
@@ -960,12 +960,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-021-editing-operations.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.8",
       "reviewed_version": {
@@ -988,12 +988,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-023-selection-clipboard-find.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1016,12 +1016,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-031-music-fonts-smufl-text.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -1044,12 +1044,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-050-display-list-rendering.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -1072,12 +1072,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-141-linked-passages.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1100,12 +1100,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-900-performance-budgets.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.6",
       "reviewed_version": {
@@ -1128,12 +1128,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-901-test-strategy.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.5",
       "reviewed_version": {
@@ -1156,12 +1156,12 @@
           "record": "copied in fca3ea4"
         }
       ],
-      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "5677fbd",
         "path": "specs/SPEC-906-provenance-and-similarity-scan.md"
       },
+      "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1184,12 +1184,12 @@
           "record": "copied in baeb498"
         }
       ],
-      "copied_in": "baeb498f601885bcf509c9134c391b8aab07dc8c",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "a973eac",
         "path": "specs/SPEC-051-pdf-svg-png-output.md"
       },
+      "copied_in": "baeb498f601885bcf509c9134c391b8aab07dc8c",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1212,12 +1212,12 @@
           "record": "copied in 887987e"
         }
       ],
-      "copied_in": "887987e0064f8945b65a050e348068dbc0fed46c",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "e7381c5",
         "path": "specs/SPEC-030-engraving-overview-style.md"
       },
+      "copied_in": "887987e0064f8945b65a050e348068dbc0fed46c",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.4",
       "reviewed_version": {
@@ -1240,12 +1240,12 @@
           "record": "copied in bf5775d"
         }
       ],
-      "copied_in": "bf5775de1cd43f6ced2d59602f90b70ca3dddc4f",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "caa20d4",
         "path": "specs/SPEC-032-layout-pipeline-incremental.md"
       },
+      "copied_in": "bf5775de1cd43f6ced2d59602f90b70ca3dddc4f",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.3",
       "reviewed_version": {
@@ -1268,12 +1268,12 @@
           "record": "copied in 691618f"
         }
       ],
-      "copied_in": "691618f456a5fd5dcfdaf17131bd23b2072dedc9",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "ddbb376",
         "path": "specs/SPEC-040-spelling-courtesy-accidentals.md"
       },
+      "copied_in": "691618f456a5fd5dcfdaf17131bd23b2072dedc9",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.3",
       "reviewed_version": {
@@ -1296,465 +1296,17 @@
           "record": "copied in b8f1e0b"
         }
       ],
-      "copied_in": "b8f1e0bbcb4330d9d885af02d77229a2857b26c5",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "17e6060",
         "path": "specs/SPEC-033-notes-chords-rhythm-shaping.md"
       },
+      "copied_in": "b8f1e0bbcb4330d9d885af02d77229a2857b26c5",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": "0.3",
       "reviewed_version": {
         "version": "0.2",
         "review": "no review session recorded in the change log",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-034",
-      "version": "0.2",
-      "title": "SPEC-034: Horizontal spacing and line breaking",
-      "file": "specs/approved/SPEC-034-horizontal-spacing-line-breaking.md",
-      "sha256": "915e49f97c542793b1a768cd46f604b41887bfe07b92cfd8d303819b82937a86",
-      "status": "Superseded",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 1e03e88"
-        }
-      ],
-      "copied_in": "1e03e8850a39e2cccd70acc9714f964946ba9926",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "ee46bb3",
-        "path": "specs/SPEC-034-horizontal-spacing-line-breaking.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": "0.3",
-      "reviewed_version": {
-        "version": "0.2",
-        "review": "review R22 (fresh agent, not the author; `reviews/SPEC-034-review-R22.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-035",
-      "version": "0.2",
-      "title": "SPEC-035: Vertical and page layout",
-      "file": "specs/approved/SPEC-035-vertical-page-layout.md",
-      "sha256": "250bbaed793f69346c7acd307e2b00bb6c4cb28e1835e0695d9e36b8885ff0c0",
-      "status": "Superseded",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in c1cab28"
-        }
-      ],
-      "copied_in": "c1cab28d807901a4b1c8bb4aba5dfa061f98f365",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "f9f6a35",
-        "path": "specs/SPEC-035-vertical-page-layout.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": "0.4",
-      "reviewed_version": {
-        "version": "0.2",
-        "review": "no review session recorded in the change log",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-002",
-      "version": "0.4",
-      "title": "SPEC-002: Engine runtime",
-      "file": "specs/approved/SPEC-002-engine-runtime.md",
-      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-002-engine-runtime.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.4",
-        "review": "no review session recorded in the change log",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-012",
-      "version": "0.4",
-      "title": "SPEC-012: MusicXML import and export",
-      "file": "specs/approved/SPEC-012-musicxml.md",
-      "sha256": "eab8a1cebdc3a102690e370df74e1578151572dec3f29b1a57dead007b73a366",
-      "status": "Superseded",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-012-musicxml.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": "0.5",
-      "reviewed_version": {
-        "version": "0.4",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-013",
-      "version": "0.4",
-      "title": "SPEC-013: Standard MIDI File import and export",
-      "file": "specs/approved/SPEC-013-midi-files.md",
-      "sha256": "89a905c36cbd006fb41169c91e49aca3b21eba83665f148ba25c0d40c341068c",
-      "status": "Superseded",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-013-midi-files.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": "0.5",
-      "reviewed_version": {
-        "version": "0.4",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-021",
-      "version": "0.7",
-      "title": "SPEC-021: Editing operations and note input",
-      "file": "specs/approved/SPEC-021-editing-operations.md",
-      "sha256": "fff2b9430e57e1486a60e44e17c5555706f7fe4fbf722c08974594684fe76c6c",
-      "status": "Superseded",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-021-editing-operations.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": "0.8",
-      "reviewed_version": {
-        "version": "0.7",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-030",
-      "version": "0.3",
-      "title": "SPEC-030: Engraving overview and style model",
-      "file": "specs/approved/SPEC-030-engraving-overview-style.md",
-      "sha256": "9d2e030bcb4eaf6988ea2b21537783d8eb75c1174568efde36b26dbf16741380",
-      "status": "Superseded",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-030-engraving-overview-style.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": "0.4",
-      "reviewed_version": {
-        "version": "0.3",
-        "review": "no review session recorded in the change log",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-031",
-      "version": "0.4",
-      "title": "SPEC-031: Music fonts, SMuFL and text",
-      "file": "specs/approved/SPEC-031-music-fonts-smufl-text.md",
-      "sha256": "c7edb777b81c3c1c182ada88a75126a6aa9705475eb2fe3330423e42e46114e4",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-031-music-fonts-smufl-text.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.4",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-032",
-      "version": "0.3",
-      "title": "SPEC-032: Engraving pipeline, caching and incremental layout",
-      "file": "specs/approved/SPEC-032-layout-pipeline-incremental.md",
-      "sha256": "1cf29a836e967df6eb53f5fee9afb71ad8672b6667b1c11dea758e65663dd3ea",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-032-layout-pipeline-incremental.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.3",
-        "review": "no review session recorded in the change log",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-033",
-      "version": "0.3",
-      "title": "SPEC-033: Notes, chords, accidentals placement and rhythm shaping",
-      "file": "specs/approved/SPEC-033-notes-chords-rhythm-shaping.md",
-      "sha256": "b24ae52d8e06de1c313a9867e62c920f64718ef4bb1b3dc1dd2e8cfbf33bf53d",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-033-notes-chords-rhythm-shaping.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.3",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-034",
-      "version": "0.3",
-      "title": "SPEC-034: Horizontal spacing and line breaking",
-      "file": "specs/approved/SPEC-034-horizontal-spacing-line-breaking.md",
-      "sha256": "8b9cc2bf35df60ba7ac58a55b6bbd78ee2949f4655e95c8b733c36c6e9a0c57a",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-034-horizontal-spacing-line-breaking.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.3",
-        "review": "review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-035",
-      "version": "0.3",
-      "title": "SPEC-035: Vertical and page layout",
-      "file": "specs/approved/SPEC-035-vertical-page-layout.md",
-      "sha256": "6c0acf6b5182cabd6f1ef8dae0306120d1d7b67cdc4908a34e4af410cb54c26d",
-      "status": "Superseded",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-035-vertical-page-layout.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": "0.4",
-      "reviewed_version": {
-        "version": "0.3",
-        "review": "no review session recorded in the change log",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-040",
-      "version": "0.3",
-      "title": "SPEC-040: Pitch spelling, accidental state and courtesy accidentals",
-      "file": "specs/approved/SPEC-040-spelling-courtesy-accidentals.md",
-      "sha256": "b3b907eafe7845426062938c62739b71ca6d70c38ad8c58444b85bce441c7860",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-040-spelling-courtesy-accidentals.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.3",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-050",
-      "version": "0.4",
-      "title": "SPEC-050: Display list and rendering",
-      "file": "specs/approved/SPEC-050-display-list-rendering.md",
-      "sha256": "9f6ce87d604bc7872c6793a870a6eed4cff8e24cb2041f80922e95bafd6c1d25",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-050-display-list-rendering.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.4",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-900",
-      "version": "0.6",
-      "title": "SPEC-900: Performance budgets and benchmark protocol",
-      "file": "specs/approved/SPEC-900-performance-budgets.md",
-      "sha256": "0cdef1f3c98d03e433fb54ca4224aecb0f18b23445a40ce1199459302154370e",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-900-performance-budgets.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.6",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-901",
-      "version": "0.5",
-      "title": "SPEC-901: Test strategy, test corpus and golden formats",
-      "file": "specs/approved/SPEC-901-test-strategy.md",
-      "sha256": "685798290aa08ffae5f2a310c3939826253583bcd770ae472c172e26d12cfc51",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-10",
-          "record": "copied in 377a7c8"
-        }
-      ],
-      "copied_in": "377a7c8e376e14b7e56dea5433d715a3dbcd9146",
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "1ac200a",
-        "path": "specs/SPEC-901-test-strategy.md"
-      },
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.5",
-        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
         "revisions_since": []
       }
     },
@@ -1768,16 +1320,16 @@
       "status_history": [
         {
           "status": "Approved (owner)",
-          "date": "2026-12-13",
-          "record": "copied in 633cda7"
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
         }
       ],
-      "copied_in": "633cda7d82a6f4540bb63eeee95a85ecfd8c4782",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "fdf0afc",
         "path": "specs/SPEC-001-score-data-model.md"
       },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1796,6 +1348,34 @@
       }
     },
     {
+      "id": "SPEC-002",
+      "version": "0.4",
+      "title": "SPEC-002: Engine runtime",
+      "file": "specs/approved/SPEC-002-engine-runtime.md",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-002-engine-runtime.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.4",
+        "review": "no review session recorded in the change log",
+        "revisions_since": []
+      }
+    },
+    {
       "id": "SPEC-010",
       "version": "0.6",
       "title": "SPEC-010: Native project format and file handling",
@@ -1805,16 +1385,16 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-13",
-          "record": "copied in 633cda7"
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
         }
       ],
-      "copied_in": "633cda7d82a6f4540bb63eeee95a85ecfd8c4782",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "fdf0afc",
         "path": "specs/SPEC-010-native-project-format.md"
       },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1838,16 +1418,16 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-13",
-          "record": "copied in 633cda7"
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
         }
       ],
-      "copied_in": "633cda7d82a6f4540bb63eeee95a85ecfd8c4782",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "fdf0afc",
         "path": "specs/SPEC-012-musicxml.md"
       },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1871,16 +1451,16 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-13",
-          "record": "copied in 633cda7"
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
         }
       ],
-      "copied_in": "633cda7d82a6f4540bb63eeee95a85ecfd8c4782",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "fdf0afc",
         "path": "specs/SPEC-013-midi-files.md"
       },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1904,16 +1484,16 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-13",
-          "record": "copied in 633cda7"
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
         }
       ],
-      "copied_in": "633cda7d82a6f4540bb63eeee95a85ecfd8c4782",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "fdf0afc",
         "path": "specs/SPEC-020-undo-journal-recovery.md"
       },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1937,16 +1517,16 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-13",
-          "record": "copied in 633cda7"
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
         }
       ],
-      "copied_in": "633cda7d82a6f4540bb63eeee95a85ecfd8c4782",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "fdf0afc",
         "path": "specs/SPEC-021-editing-operations.md"
       },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1970,21 +1550,133 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-13",
-          "record": "copied in 633cda7"
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
         }
       ],
-      "copied_in": "633cda7d82a6f4540bb63eeee95a85ecfd8c4782",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "fdf0afc",
         "path": "specs/SPEC-030-engraving-overview-style.md"
       },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
         "version": "0.4",
         "review": "no review session recorded in the change log",
+        "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-031",
+      "version": "0.4",
+      "title": "SPEC-031: Music fonts, SMuFL and text",
+      "file": "specs/approved/SPEC-031-music-fonts-smufl-text.md",
+      "sha256": "c7edb777b81c3c1c182ada88a75126a6aa9705475eb2fe3330423e42e46114e4",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-031-music-fonts-smufl-text.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.4",
+        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
+        "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-032",
+      "version": "0.3",
+      "title": "SPEC-032: Engraving pipeline, caching and incremental layout",
+      "file": "specs/approved/SPEC-032-layout-pipeline-incremental.md",
+      "sha256": "1cf29a836e967df6eb53f5fee9afb71ad8672b6667b1c11dea758e65663dd3ea",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-032-layout-pipeline-incremental.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.3",
+        "review": "no review session recorded in the change log",
+        "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-033",
+      "version": "0.3",
+      "title": "SPEC-033: Notes, chords, accidentals placement and rhythm shaping",
+      "file": "specs/approved/SPEC-033-notes-chords-rhythm-shaping.md",
+      "sha256": "b24ae52d8e06de1c313a9867e62c920f64718ef4bb1b3dc1dd2e8cfbf33bf53d",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-033-notes-chords-rhythm-shaping.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.3",
+        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
+        "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-034",
+      "version": "0.3",
+      "title": "SPEC-034: Horizontal spacing and line breaking",
+      "file": "specs/approved/SPEC-034-horizontal-spacing-line-breaking.md",
+      "sha256": "8b9cc2bf35df60ba7ac58a55b6bbd78ee2949f4655e95c8b733c36c6e9a0c57a",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-034-horizontal-spacing-line-breaking.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.3",
+        "review": "review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
         "revisions_since": []
       }
     },
@@ -1998,21 +1690,133 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-13",
-          "record": "copied in 633cda7"
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
         }
       ],
-      "copied_in": "633cda7d82a6f4540bb63eeee95a85ecfd8c4782",
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
         "commit": "fdf0afc",
         "path": "specs/SPEC-035-vertical-page-layout.md"
       },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
         "version": "0.4",
         "review": "no review session recorded in the change log",
+        "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-040",
+      "version": "0.3",
+      "title": "SPEC-040: Pitch spelling, accidental state and courtesy accidentals",
+      "file": "specs/approved/SPEC-040-spelling-courtesy-accidentals.md",
+      "sha256": "b3b907eafe7845426062938c62739b71ca6d70c38ad8c58444b85bce441c7860",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-040-spelling-courtesy-accidentals.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.3",
+        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
+        "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-050",
+      "version": "0.4",
+      "title": "SPEC-050: Display list and rendering",
+      "file": "specs/approved/SPEC-050-display-list-rendering.md",
+      "sha256": "9f6ce87d604bc7872c6793a870a6eed4cff8e24cb2041f80922e95bafd6c1d25",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-050-display-list-rendering.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.4",
+        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
+        "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-900",
+      "version": "0.6",
+      "title": "SPEC-900: Performance budgets and benchmark protocol",
+      "file": "specs/approved/SPEC-900-performance-budgets.md",
+      "sha256": "0cdef1f3c98d03e433fb54ca4224aecb0f18b23445a40ce1199459302154370e",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-900-performance-budgets.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.6",
+        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
+        "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-901",
+      "version": "0.5",
+      "title": "SPEC-901: Test strategy, test corpus and golden formats",
+      "file": "specs/approved/SPEC-901-test-strategy.md",
+      "sha256": "685798290aa08ffae5f2a310c3939826253583bcd770ae472c172e26d12cfc51",
+      "status": "Reviewed (agent)",
+      "status_history": [
+        {
+          "status": "Reviewed (agent)",
+          "date": "2026-12-15",
+          "record": "copied in 5cba9bf"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "1ac200a",
+        "path": "specs/SPEC-901-test-strategy.md"
+      },
+      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.5",
+        "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
         "revisions_since": []
       }
     }
