@@ -18,8 +18,14 @@ enum class RefField : std::uint8_t {
     flow_players,        // flow -> player taking part (each)
     change_player,       // instrument change -> player
     change_instrument,   // instrument change -> instrument
+    // T-M01-06c.
+    timeline_staff, // staff timeline -> its staff
+    cell_bar,       // cell -> its bar
+    note_tie,       // note -> the note its tie goes to
+    note_component, // unpitched note -> drum component
+    note_variant,   // unpitched note -> drum variant
 };
-inline constexpr std::size_t ref_field_count = 7;
+inline constexpr std::size_t ref_field_count = static_cast<std::size_t>(RefField::note_variant) + 1;
 
 // SPEC-001-R-161. Only the policies used by this task's fields are listed;
 // retarget-nearest and clip belong to time-anchored data (T-M01-06c onwards).
@@ -52,6 +58,28 @@ struct RefFieldInfo {
 // - change_player, change_instrument: cascade (the change record goes with
 //   the player or instrument it names); copy: rebind (a change whose player
 //   or instrument cannot be rebound is dropped).
+// T-M01-06c:
+// - timeline_staff: cascade (a staff's timelines, with their cells, go with
+//   the staff); copy: rebind. [confirm] not named by SPEC-001-R-161.
+// - cell_bar: cascade (SPEC-001-R-162 item 1, cells of deleted bars); copy:
+//   rebind (R-164 lists "staff, voice" for rebind; a cell's bar is read the
+//   same way) [confirm].
+// - note_tie: nullify (SPEC-001-R-161, "tie target (tie removed)"); copy:
+//   drop (R-164, "tie to a note outside the fragment").
+// - note_component, note_variant: forbid (SPEC-001-R-161, "a drum-kit
+//   component used by notes"; the variant read the same way [confirm]);
+//   copy: rebind (R-164 "drum component by stem-export category and name
+//   when pasting into another kit"; the paste command supplies the mapping,
+//   else the reference is dropped and the paste reports an unmapped note)
+//   [confirm] R-164 also allows `keep` within the same instrument; the
+//   paste's rebind map expresses that by mapping the component to itself.
+// Anchors (SPEC-001-R-038: the bar of an instrument change's, meter
+// change's or clef change's position) are not reference fields: they are
+// resolved through the bar map and checked by SPEC-001-INV-013, and the
+// deletion of bars moves them (SPEC-001-R-211, jubelle/model/time.h).
+// [confirm] SPEC-001-R-160 asks for referrer lookup in time proportional to
+// the number of referrers; for anchors, bar deletion scans the anchored
+// objects of the one flow instead.
 const RefFieldInfo& ref_field_info(RefField field) noexcept;
 
 // One outgoing reference of an object.

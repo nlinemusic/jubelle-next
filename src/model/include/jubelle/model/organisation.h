@@ -341,6 +341,10 @@ struct FlowData {
     std::optional<std::int64_t> number;
     std::vector<Id> players;            // references: the players taking part, sorted by ID
     std::vector<Id> instrument_changes; // children; per player in list order
+    // T-M01-06c (SPEC-001-R-010, R-028, R-033; section 4.1):
+    std::vector<Id> bars;            // children: the bar map, in order
+    std::vector<Id> meter_changes;   // children: global meter changes, any order
+    std::vector<Id> staff_timelines; // children: per-staff timelines, any order
     friend bool operator==(const FlowData&, const FlowData&) = default;
 };
 
@@ -433,6 +437,17 @@ struct TuningData {
     friend bool operator==(const TuningData&, const TuningData&) = default;
 };
 
+} // namespace jubelle::model
+
+// T-M01-06c: the time objects (bars, meters, staff timelines, clef changes)
+// and the content objects (cells, voices, events, tuplets, tremolos, grace
+// groups, notes), which use Anchor and Clef above.
+#define JUBELLE_MODEL_ORGANISATION_TYPES 1
+#include "jubelle/model/event_data.h"
+#include "jubelle/model/time_data.h"
+
+namespace jubelle::model {
+
 // ---------------------------------------------------------------------------
 // Objects
 // ---------------------------------------------------------------------------
@@ -450,12 +465,31 @@ enum class ObjectKind : std::uint8_t {
     drum_variant,
     tuning,
     import_record,
+    // T-M01-06c: time (SPEC-001 section 5.6, R-023) and content (5.7).
+    bar,
+    meter_change,
+    staff_timeline,
+    clef_change,
+    local_meter_change,
+    cell,
+    voice,
+    event,
+    tuplet,
+    tremolo,
+    grace_group,
+    note,
 };
+// The number of organisation kinds (T-M01-06b, player to import_record).
 inline constexpr std::size_t object_kind_count = 11;
+// The number of all kinds, the time and content kinds of T-M01-06c included.
+inline constexpr std::size_t all_object_kind_count = static_cast<std::size_t>(ObjectKind::note) + 1;
 
 using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, StaffData, FlowData,
                                 InstrumentChangeData, DrumKitData, DrumComponentData,
-                                DrumVariantData, TuningData, ImportRecordData>;
+                                DrumVariantData, TuningData, ImportRecordData, BarData,
+                                MeterChangeData, StaffTimelineData, ClefChangeData,
+                                LocalMeterChangeData, CellData, VoiceData, EventData, TupletData,
+                                TremoloData, GraceGroupData, NoteData>;
 
 inline ObjectKind kind_of(const ObjectData& data) noexcept {
     return static_cast<ObjectKind>(data.index());
@@ -476,15 +510,34 @@ enum class Slot : std::uint8_t {
     flow_instrument_changes,
     kit_components,
     component_variants,
+    // T-M01-06c.
+    flow_bars,
+    flow_meter_changes,
+    flow_staff_timelines,
+    timeline_clef_changes,
+    timeline_local_meters,
+    timeline_cells,
+    cell_voices,
+    voice_items,  // events, tuplets and two-note tremolos
+    tuplet_items, // events, tuplets and two-note tremolos
+    tremolo_items,
+    event_notes,
+    event_grace_groups,
+    grace_events,
 };
-inline constexpr std::size_t slot_count = 12;
+inline constexpr std::size_t slot_count = static_cast<std::size_t>(Slot::grace_events) + 1;
 
 // Whether a slot belongs to the Score root (owner ID 0) or to an object.
 bool slot_is_root(Slot slot) noexcept;
 // The kind of owner of an object slot (meaningless for root slots).
 ObjectKind slot_owner_kind(Slot slot) noexcept;
-// The kind of the children a slot holds.
+// The kind of the children a slot holds (for the item slots, voice_items and
+// tuplet_items: event, the first of the kinds they accept).
 ObjectKind slot_child_kind(Slot slot) noexcept;
+// Whether a slot may hold a child of this kind: the slot's child kind, and
+// for the item slots also tuplets and two-note tremolos (SPEC-001 section 4,
+// "Item": an event or a container holding items). T-M01-06c.
+bool slot_accepts(Slot slot, ObjectKind kind) noexcept;
 const char* slot_name(Slot slot) noexcept;
 const char* object_kind_name(ObjectKind kind) noexcept;
 

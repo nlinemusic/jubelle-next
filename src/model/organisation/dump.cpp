@@ -215,6 +215,85 @@ struct ValuePrinter {
     void operator()(E e) const {
         put_enum(out, e);
     }
+    // T-M01-06c.
+    void operator()(const std::optional<Rational>& v) const {
+        if (v) {
+            put_rational(out, *v);
+        } else {
+            out += '-';
+        }
+    }
+    void operator()(const Meter& v) const {
+        for (std::size_t g = 0; g < v.groups.size(); ++g) {
+            out += g ? " | " : "";
+            for (std::size_t i = 0; i < v.groups[g].numerators.size(); ++i) {
+                if (i) {
+                    out += '+';
+                }
+                put_int(out, v.groups[g].numerators[i]);
+            }
+            out += '/';
+            put_int(out, v.groups[g].denominator);
+        }
+        out += " beats=[";
+        for (std::size_t i = 0; i < v.beats.size(); ++i) {
+            if (i) {
+                out += ' ';
+            }
+            put_rational(out, v.beats[i]);
+        }
+        out += "] display=";
+        put_enum(out, v.display);
+        out += " glyphs=";
+        (*this)(v.custom_glyphs);
+        out += v.open ? " open" : " metered";
+    }
+    void operator()(const NoteValue& v) const {
+        put_enum(out, v.base);
+        out += " dots=";
+        put_int(out, v.dots);
+    }
+    void operator()(const BeamMode& v) const {
+        put_enum(out, v.kind);
+        out += " level=";
+        put_int(out, v.level);
+    }
+    void operator()(const SingleTremolo& v) const {
+        put_enum(out, v.kind);
+        out += " strokes=";
+        put_int(out, v.strokes);
+    }
+    void operator()(const std::optional<Colour>& v) const {
+        if (!v) {
+            out += '-';
+            return;
+        }
+        out += "rgba(";
+        put_int(out, v->red);
+        out += ',';
+        put_int(out, v->green);
+        out += ',';
+        put_int(out, v->blue);
+        out += ',';
+        put_int(out, v->alpha);
+        out += ')';
+    }
+    void operator()(const std::optional<GraceDuration>& v) const {
+        if (!v) {
+            out += '-';
+            return;
+        }
+        out += v->of_principal ? "of_principal " : "whole_notes ";
+        put_rational(out, v->value);
+    }
+    void operator()(const SpelledPitch& v) const { put_pitch(out, v); }
+    void operator()(const std::optional<SpelledPitch>& v) const {
+        if (v) {
+            put_pitch(out, *v);
+        } else {
+            out += '-';
+        }
+    }
 };
 
 constexpr Slot root_slots[] = {Slot::score_players, Slot::score_player_groups,
@@ -251,7 +330,7 @@ struct Dumper {
         out += ' ';
         out += slot_name(o.slot);
         out += '\n';
-        for (std::size_t i = 0; i < property_count; ++i) {
+        for (std::size_t i = 0; i < all_property_count; ++i) {
             const auto p = static_cast<Property>(i);
             const PropertyInfo& info = property_info(p);
             if (!info.on_root && info.owner == o.kind()) {
@@ -297,7 +376,7 @@ Result<std::string> canonical_dump(const Score& score, CompareAllocator allocato
         if (allocator == CompareAllocator::yes) {
             d.out += "  allocator.next " + std::to_string(score.allocator().next_value()) + "\n";
         }
-        for (std::size_t i = 0; i < property_count; ++i) {
+        for (std::size_t i = 0; i < all_property_count; ++i) {
             const auto p = static_cast<Property>(i);
             if (!property_info(p).on_root) {
                 continue;

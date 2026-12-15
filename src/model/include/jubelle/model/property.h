@@ -99,8 +99,82 @@ enum class Property : std::uint8_t {
     import_options,
     import_app_version,
     import_date,
+    // T-M01-06c: bars (SPEC-001-R-028, R-031), meter changes (R-032 to
+    // R-034), staff timelines (R-044), clef changes (R-023), cells, voices
+    // (R-045 to R-047), events (R-048 to R-051, R-061), tuplets (R-041),
+    // two-note tremolos (R-062), grace groups (R-052) and notes (R-054 to
+    // R-060).
+    bar_actual_duration,
+    bar_irregular,
+    bar_counts_for_numbering,
+    bar_numbering_restart,
+    bar_display_text,
+    bar_section_start,
+    bar_section_pause,
+    bar_end_barline,
+    bar_start_barline,
+    meter_position,
+    meter_value,
+    timeline_staff,
+    timeline_independent_barlines,
+    clef_position,
+    clef_value,
+    clef_applies_to,
+    local_meter_position,
+    local_meter_value,
+    cell_bar,
+    voice_number,
+    voice_stem,
+    event_variant,
+    event_value,
+    event_bar_rest,
+    event_explicit_duration,
+    event_visible,
+    event_cue,
+    event_stem,
+    event_beam,
+    event_feather,
+    event_staff_shift,
+    event_rest_position,
+    event_tremolo,
+    event_colour,
+    tuplet_actual,
+    tuplet_normal,
+    tuplet_unit,
+    tuplet_number,
+    tuplet_bracket,
+    tremolo_strokes,
+    grace_position,
+    grace_kind,
+    grace_slur,
+    grace_playback,
+    grace_playback_duration,
+    note_kind,
+    note_pitch,
+    note_written_override,
+    note_tuning_cents,
+    note_accidental,
+    note_accidental_glyph,
+    note_notehead,
+    note_parenthesised,
+    note_tie_target,
+    note_laissez_vibrer,
+    note_tie_from_elsewhere,
+    note_string,
+    note_visible,
+    note_cue,
+    note_colour,
+    note_velocity,
+    note_playback_skip,
+    note_component,
+    note_variant,
 };
+// The number of the organisation properties (T-M01-06b, score_title to
+// import_date).
 inline constexpr std::size_t property_count = static_cast<std::size_t>(Property::import_date) + 1;
+// The number of all properties, those of the time and content objects of
+// T-M01-06c included.
+inline constexpr std::size_t all_property_count = static_cast<std::size_t>(Property::note_variant) + 1;
 
 // A property value. Enumerations travel as their own types; references as Id
 // (Id() = none); reference lists as std::vector<Id>.
@@ -111,7 +185,13 @@ using PropertyValue =
                  std::vector<std::string>, std::vector<CustomField>, std::vector<TuningString>,
                  std::vector<ImportOption>, PlayerKind, std::optional<InstrumentFamily>,
                  InstrumentFamily, BracketHint, KeySignaturePolicy, StemDirection,
-                 ImportSourceKind>;
+                 ImportSourceKind,
+                 // T-M01-06c (appended; the indices above are unchanged).
+                 BarlineKind, std::optional<Rational>, Meter, ClefAppliesTo, StemChoice,
+                 EventVariant, NoteValue, BeamMode, Feather, SingleTremolo,
+                 std::optional<Colour>, TupletNumber, TupletBracket, GracePosition, GraceKind,
+                 GracePlayback, std::optional<GraceDuration>, PitchKind, SpelledPitch,
+                 std::optional<SpelledPitch>, AccidentalDisplay>;
 
 struct PropertyInfo {
     Property property;

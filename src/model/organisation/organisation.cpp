@@ -3,6 +3,7 @@
 #include "jubelle/model/organisation.h"
 
 #include "errors.h"
+#include "../time/extension_internal.h"
 
 #include <algorithm>
 #include <array>
@@ -75,18 +76,45 @@ constexpr std::array<SlotInfo, slot_count> slot_table = {{
     {false, ObjectKind::flow, ObjectKind::instrument_change, "flow.instrument_changes"},
     {false, ObjectKind::drum_kit, ObjectKind::drum_component, "kit.components"},
     {false, ObjectKind::drum_component, ObjectKind::drum_variant, "component.variants"},
+    // T-M01-06c.
+    {false, ObjectKind::flow, ObjectKind::bar, "flow.bars"},
+    {false, ObjectKind::flow, ObjectKind::meter_change, "flow.meter_changes"},
+    {false, ObjectKind::flow, ObjectKind::staff_timeline, "flow.staff_timelines"},
+    {false, ObjectKind::staff_timeline, ObjectKind::clef_change, "timeline.clef_changes"},
+    {false, ObjectKind::staff_timeline, ObjectKind::local_meter_change, "timeline.local_meters"},
+    {false, ObjectKind::staff_timeline, ObjectKind::cell, "timeline.cells"},
+    {false, ObjectKind::cell, ObjectKind::voice, "cell.voices"},
+    {false, ObjectKind::voice, ObjectKind::event, "voice.items"},
+    {false, ObjectKind::tuplet, ObjectKind::event, "tuplet.items"},
+    {false, ObjectKind::tremolo, ObjectKind::event, "tremolo.items"},
+    {false, ObjectKind::event, ObjectKind::note, "event.notes"},
+    {false, ObjectKind::event, ObjectKind::grace_group, "event.grace_groups"},
+    {false, ObjectKind::grace_group, ObjectKind::event, "grace_group.events"},
 }};
 
-constexpr std::array<const char*, object_kind_count> kind_names = {
+constexpr std::array<const char*, all_object_kind_count> kind_names = {
     "player",   "player_group",   "instrument",   "staff",  "flow",         "instrument_change",
-    "drum_kit", "drum_component", "drum_variant", "tuning", "import_record"};
+    "drum_kit", "drum_component", "drum_variant", "tuning", "import_record",
+    // T-M01-06c.
+    "bar", "meter_change", "staff_timeline", "clef_change", "local_meter_change", "cell", "voice",
+    "event", "tuplet", "tremolo", "grace_group", "note"};
 
 constexpr Slot player_slots[] = {Slot::player_instruments};
 constexpr Slot group_slots[] = {Slot::group_subgroups};
 constexpr Slot instrument_slots[] = {Slot::instrument_staves};
-constexpr Slot flow_slots[] = {Slot::flow_instrument_changes};
+constexpr Slot flow_slots[] = {Slot::flow_instrument_changes, Slot::flow_bars,
+                               Slot::flow_meter_changes, Slot::flow_staff_timelines};
 constexpr Slot kit_slots[] = {Slot::kit_components};
 constexpr Slot component_slots[] = {Slot::component_variants};
+// T-M01-06c.
+constexpr Slot timeline_slots[] = {Slot::timeline_clef_changes, Slot::timeline_local_meters,
+                                   Slot::timeline_cells};
+constexpr Slot cell_slots[] = {Slot::cell_voices};
+constexpr Slot voice_slots[] = {Slot::voice_items};
+constexpr Slot tuplet_slots[] = {Slot::tuplet_items};
+constexpr Slot tremolo_slots[] = {Slot::tremolo_items};
+constexpr Slot event_slots[] = {Slot::event_notes, Slot::event_grace_groups};
+constexpr Slot grace_slots[] = {Slot::grace_events};
 
 core::Result<void> bad(core::StaticText what) noexcept {
     return core::fail(detail::precondition(what));
@@ -206,6 +234,13 @@ ObjectKind slot_child_kind(Slot slot) noexcept {
 const char* slot_name(Slot slot) noexcept {
     return slot_table[static_cast<std::size_t>(slot)].name;
 }
+bool slot_accepts(Slot slot, ObjectKind kind) noexcept {
+    if (slot == Slot::voice_items || slot == Slot::tuplet_items) {
+        return kind == ObjectKind::event || kind == ObjectKind::tuplet ||
+               kind == ObjectKind::tremolo;
+    }
+    return kind == slot_child_kind(slot);
+}
 const char* object_kind_name(ObjectKind kind) noexcept {
     return kind_names[static_cast<std::size_t>(kind)];
 }
@@ -223,11 +258,48 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
             } else if constexpr (std::is_same_v<T, InstrumentData>) {
                 return slot == Slot::instrument_staves ? &d.staves : nullptr;
             } else if constexpr (std::is_same_v<T, FlowData>) {
-                return slot == Slot::flow_instrument_changes ? &d.instrument_changes : nullptr;
+                switch (slot) {
+                case Slot::flow_instrument_changes:
+                    return &d.instrument_changes;
+                case Slot::flow_bars:
+                    return &d.bars;
+                case Slot::flow_meter_changes:
+                    return &d.meter_changes;
+                case Slot::flow_staff_timelines:
+                    return &d.staff_timelines;
+                default:
+                    return nullptr;
+                }
             } else if constexpr (std::is_same_v<T, DrumKitData>) {
                 return slot == Slot::kit_components ? &d.components : nullptr;
             } else if constexpr (std::is_same_v<T, DrumComponentData>) {
                 return slot == Slot::component_variants ? &d.variants : nullptr;
+            } else if constexpr (std::is_same_v<T, StaffTimelineData>) {
+                switch (slot) {
+                case Slot::timeline_clef_changes:
+                    return &d.clef_changes;
+                case Slot::timeline_local_meters:
+                    return &d.local_meters;
+                case Slot::timeline_cells:
+                    return &d.cells;
+                default:
+                    return nullptr;
+                }
+            } else if constexpr (std::is_same_v<T, CellData>) {
+                return slot == Slot::cell_voices ? &d.voices : nullptr;
+            } else if constexpr (std::is_same_v<T, VoiceData>) {
+                return slot == Slot::voice_items ? &d.items : nullptr;
+            } else if constexpr (std::is_same_v<T, TupletData>) {
+                return slot == Slot::tuplet_items ? &d.items : nullptr;
+            } else if constexpr (std::is_same_v<T, TremoloData>) {
+                return slot == Slot::tremolo_items ? &d.items : nullptr;
+            } else if constexpr (std::is_same_v<T, EventData>) {
+                if (slot == Slot::event_notes) {
+                    return &d.notes;
+                }
+                return slot == Slot::event_grace_groups ? &d.grace_groups : nullptr;
+            } else if constexpr (std::is_same_v<T, GraceGroupData>) {
+                return slot == Slot::grace_events ? &d.events : nullptr;
             } else {
                 return nullptr;
             }
@@ -257,6 +329,20 @@ std::span<const Slot> slots_of(ObjectKind kind) noexcept {
         return kit_slots;
     case ObjectKind::drum_component:
         return component_slots;
+    case ObjectKind::staff_timeline:
+        return timeline_slots;
+    case ObjectKind::cell:
+        return cell_slots;
+    case ObjectKind::voice:
+        return voice_slots;
+    case ObjectKind::tuplet:
+        return tuplet_slots;
+    case ObjectKind::tremolo:
+        return tremolo_slots;
+    case ObjectKind::event:
+        return event_slots;
+    case ObjectKind::grace_group:
+        return grace_slots;
     default:
         return {};
     }
@@ -425,6 +511,12 @@ core::Result<void> check(const ImportRecordData& d) {
         return bad("import.date");
     }
     return {};
+}
+
+// The time and content kinds of T-M01-06c (src/model/time, src/model/events).
+template <class T>
+core::Result<void> check(const T& d) {
+    return detail::check_extended_values(d);
 }
 
 } // namespace

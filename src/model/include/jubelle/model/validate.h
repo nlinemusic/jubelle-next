@@ -37,6 +37,36 @@ struct Violation {
 // The invariant labels this validator checks, in its order.
 std::span<const core::StaticText> checked_invariants() noexcept;
 
+// --- Registered checkers (T-M01-06c) ---------------------------------------
+//
+// The checks of later tasks' objects are registered here, so that the full
+// validator grows without changing the organisation checks above. A checker
+// appends its violations, in a deterministic order, to `out`; it fails only
+// for an internal reason (memory.E-NOMEM).
+struct InvariantChecker {
+    const char* name;                          // e.g. "time", for diagnostics
+    std::span<const core::StaticText> labels;  // the invariant labels it reports
+    core::Result<void> (*check)(const Score& score, std::vector<Violation>& out) noexcept;
+};
+
+// The registered checkers, in their fixed order (the registration list is
+// src/model/events/registry.cpp).
+std::span<const InvariantChecker> registered_checkers() noexcept;
+
+// The full validator (SPEC-001-R-181): the organisation checks above, then
+// every registered checker, in order. Transactions (SPEC-001-R-170), loading
+// and saving use these.
+// [confirm] find_violations() and validate() keep the organisation-only scope
+// of T-M01-06b, whose tests build flows without bars (which SPEC-001-R-012
+// forbids); the coordinator may later make them the full validator once
+// those tests are brought up to date.
+[[nodiscard]] core::Result<std::vector<Violation>> find_all_violations(const Score& score) noexcept;
+[[nodiscard]] core::Result<void> validate_all(const Score& score) noexcept;
+
+// Every invariant label the full validator checks: checked_invariants(),
+// then each registered checker's labels not listed before.
+std::vector<core::StaticText> all_checked_invariants();
+
 // The pitch range of SPEC-001-INV-025: C-1 to G9 by spelling, semitone 0 to
 // 127, alteration in [-3, +3].
 bool concert_pitch_in_range(const SpelledPitch& pitch) noexcept;

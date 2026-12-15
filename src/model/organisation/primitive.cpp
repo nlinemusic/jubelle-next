@@ -3,6 +3,7 @@
 #include "jubelle/model/primitive.h"
 
 #include "score_internal.h"
+#include "../events/replace_items_internal.h"
 
 #include <algorithm>
 #include <map>
@@ -90,7 +91,7 @@ Result<void> check_subtree(const Score& s, const Subtree& subtree, Id parent, Sl
         return pre("create: empty subtree");
     }
     const Object& root = subtree.front();
-    if (root.parent != parent || root.slot != slot || root.kind() != slot_child_kind(slot)) {
+    if (root.parent != parent || root.slot != slot || !slot_accepts(slot, root.kind())) {
         return pre("create: root does not fit the slot", root.id);
     }
     std::map<Id, std::size_t> members; // ID -> index in the subtree
@@ -117,7 +118,7 @@ Result<void> check_subtree(const Score& s, const Subtree& subtree, Id parent, Sl
                 auto it = members.find(child);
                 if (it == members.end() || subtree[it->second].parent != o.id ||
                     subtree[it->second].slot != child_slot ||
-                    subtree[it->second].kind() != slot_child_kind(child_slot)) {
+                    !slot_accepts(child_slot, subtree[it->second].kind())) {
                     return pre("create: child list does not match subtree", o.id);
                 }
                 ++listed;
@@ -187,7 +188,7 @@ Result<Score> apply_delete(const Score& score, const DeletePrimitive& p) {
 }
 
 Result<Score> apply_set(const Score& score, const SetPrimitive& p) {
-    if (static_cast<std::size_t>(p.property) >= property_count) {
+    if (static_cast<std::size_t>(p.property) >= all_property_count) {
         return core::fail(detail::precondition_at("set: property", p.id));
     }
     const PropertyInfo& info = property_info(p.property);
@@ -234,7 +235,7 @@ Result<Score> apply_move(const Score& score, const MovePrimitive& p) {
         return core::fail(detail::precondition_at("move: index differs", p.id));
     }
     if (!owner_has_slot(score, p.new_parent, p.new_slot) ||
-        slot_child_kind(p.new_slot) != o->kind()) {
+        !slot_accepts(p.new_slot, o->kind())) {
         return core::fail(detail::precondition_at("move: no such owner slot", p.new_parent));
     }
     // The new owner must not lie inside the moved subtree.
@@ -289,6 +290,8 @@ Result<Score> apply_primitive(const Score& score, const Primitive& primitive) no
                     return apply_set(score, p);
                 } else if constexpr (std::is_same_v<T, MovePrimitive>) {
                     return apply_move(score, p);
+                } else if constexpr (std::is_same_v<T, ReplaceItemsPrimitive>) {
+                    return detail::apply_replace_items(score, p);
                 } else {
                     return apply_allocate(score, p);
                 }
@@ -321,11 +324,31 @@ Result<std::optional<Primitive>> inverse(const Primitive& primitive) noexcept {
                     } else if constexpr (std::is_same_v<T, MovePrimitive>) {
                         return Primitive(MovePrimitive{p.id, p.new_parent, p.new_slot, p.new_index,
                                                        p.old_parent, p.old_slot, p.old_index});
+                    } else if constexpr (std::is_same_v<T, ReplaceItemsPrimitive>) {
+                        return Primitive(ReplaceItemsPrimitive{p.voice, p.new_items, p.old_items});
                     } else {
                         return std::nullopt;
                     }
                 },
                 primitive);
+        });
+}
+
+Result<ReplaceItemsPrimitive> make_replace_items(const Score& score, Id voice,
+                                                std::vector<Subtree> new_items) noexcept {
+    return detail::guarded<Result<ReplaceItemsPrimitive>>(
+        "make_replace_items", [&]() -> Result<ReplaceItemsPrimitive> {
+            const Object* o = score.find(voice);
+            if (o == nullptr || o->kind() != ObjectKind::voice) {
+                return core::fail(detail::precondition_at("make_replace_items", voice));
+            }
+            ReplaceItemsPrimitive p{voice, {}, std::move(new_items)};
+            for (Id item : *children_of(o->data, Slot::voice_items)) {
+                Subtree sub;
+                JM_ASSIGN(sub, collect_subtree(score, item));
+                p.old_items.push_back(std::move(sub));
+            }
+            return p;
         });
 }
 

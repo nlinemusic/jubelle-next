@@ -23,6 +23,17 @@ constexpr std::array<RefFieldInfo, ref_field_count> ref_table = {{
      DeletePolicy::cascade, CopyPolicy::rebind, "instrument_change.player"},
     {RefField::change_instrument, ObjectKind::instrument_change, ObjectKind::instrument,
      DeletePolicy::cascade, CopyPolicy::rebind, "instrument_change.instrument"},
+    // T-M01-06c.
+    {RefField::timeline_staff, ObjectKind::staff_timeline, ObjectKind::staff,
+     DeletePolicy::cascade, CopyPolicy::rebind, "timeline.staff"},
+    {RefField::cell_bar, ObjectKind::cell, ObjectKind::bar, DeletePolicy::cascade,
+     CopyPolicy::rebind, "cell.bar"},
+    {RefField::note_tie, ObjectKind::note, ObjectKind::note, DeletePolicy::nullify,
+     CopyPolicy::drop, "note.tie_target"},
+    {RefField::note_component, ObjectKind::note, ObjectKind::drum_component,
+     DeletePolicy::forbid, CopyPolicy::rebind, "note.component"},
+    {RefField::note_variant, ObjectKind::note, ObjectKind::drum_variant, DeletePolicy::forbid,
+     CopyPolicy::rebind, "note.variant"},
 }};
 
 void push(std::vector<OutgoingRef>& out, RefField field, Id target) {
@@ -58,7 +69,16 @@ std::vector<OutgoingRef> references_of(const ObjectData& data) {
             } else if constexpr (std::is_same_v<T, InstrumentChangeData>) {
                 push(out, RefField::change_player, d.player);
                 push(out, RefField::change_instrument, d.instrument);
-                // d.position.bar refers to a bar: bars are T-M01-06c's.
+                // d.position.bar is an anchor, resolved through the bar map
+                // (T-M01-06c; see references.h).
+            } else if constexpr (std::is_same_v<T, StaffTimelineData>) {
+                push(out, RefField::timeline_staff, d.staff);
+            } else if constexpr (std::is_same_v<T, CellData>) {
+                push(out, RefField::cell_bar, d.bar);
+            } else if constexpr (std::is_same_v<T, NoteData>) {
+                push(out, RefField::note_tie, d.tie_target);
+                push(out, RefField::note_component, d.component);
+                push(out, RefField::note_variant, d.variant);
             }
         },
         data);

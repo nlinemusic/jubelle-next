@@ -3,6 +3,7 @@
 #include "jubelle/model/property.h"
 
 #include "errors.h"
+#include "../events/fields_internal.h"
 #include "jubelle/model/score.h"
 
 #include <array>
@@ -23,11 +24,15 @@ constexpr std::size_t type_index() {
 
 using OptString = std::optional<std::string>;
 using OptInt = std::optional<std::int64_t>;
+using OptRational = std::optional<Rational>;
+using OptColour = std::optional<Colour>;
+using OptGraceDuration = std::optional<GraceDuration>;
+using OptPitch = std::optional<SpelledPitch>;
 
 // Root properties have no owner kind; the field holds an unused value.
 constexpr ObjectKind R = ObjectKind::player;
 
-constexpr std::array<PropertyInfo, property_count> table = {{
+constexpr std::array<PropertyInfo, all_property_count> table = {{
     {Property::score_title, true, R, type_index<OptString>(), "score.title"},
     {Property::score_subtitle, true, R, type_index<OptString>(), "score.subtitle"},
     {Property::score_composer, true, R, type_index<OptString>(), "score.composer"},
@@ -143,6 +148,71 @@ constexpr std::array<PropertyInfo, property_count> table = {{
      "import.app_version"},
     {Property::import_date, false, ObjectKind::import_record, type_index<std::string>(),
      "import.date"},
+    // T-M01-06c.
+    {Property::bar_actual_duration, false, ObjectKind::bar, type_index<Rational>(), "bar.actual_duration"},
+    {Property::bar_irregular, false, ObjectKind::bar, type_index<bool>(), "bar.irregular"},
+    {Property::bar_counts_for_numbering, false, ObjectKind::bar, type_index<bool>(), "bar.counts_for_numbering"},
+    {Property::bar_numbering_restart, false, ObjectKind::bar, type_index<OptInt>(), "bar.numbering_restart"},
+    {Property::bar_display_text, false, ObjectKind::bar, type_index<OptString>(), "bar.display_text"},
+    {Property::bar_section_start, false, ObjectKind::bar, type_index<bool>(), "bar.section_start"},
+    {Property::bar_section_pause, false, ObjectKind::bar, type_index<OptRational>(), "bar.section_pause"},
+    {Property::bar_end_barline, false, ObjectKind::bar, type_index<BarlineKind>(), "bar.end_barline"},
+    {Property::bar_start_barline, false, ObjectKind::bar, type_index<BarlineKind>(), "bar.start_barline"},
+    {Property::meter_position, false, ObjectKind::meter_change, type_index<Anchor>(), "meter_change.position"},
+    {Property::meter_value, false, ObjectKind::meter_change, type_index<Meter>(), "meter_change.meter"},
+    {Property::timeline_staff, false, ObjectKind::staff_timeline, type_index<Id>(), "timeline.staff"},
+    {Property::timeline_independent_barlines, false, ObjectKind::staff_timeline, type_index<bool>(), "timeline.independent_barlines"},
+    {Property::clef_position, false, ObjectKind::clef_change, type_index<Anchor>(), "clef_change.position"},
+    {Property::clef_value, false, ObjectKind::clef_change, type_index<Clef>(), "clef_change.clef"},
+    {Property::clef_applies_to, false, ObjectKind::clef_change, type_index<ClefAppliesTo>(), "clef_change.applies_to"},
+    {Property::local_meter_position, false, ObjectKind::local_meter_change, type_index<Anchor>(), "local_meter.position"},
+    {Property::local_meter_value, false, ObjectKind::local_meter_change, type_index<Meter>(), "local_meter.meter"},
+    {Property::cell_bar, false, ObjectKind::cell, type_index<Id>(), "cell.bar"},
+    {Property::voice_number, false, ObjectKind::voice, type_index<std::int64_t>(), "voice.number"},
+    {Property::voice_stem, false, ObjectKind::voice, type_index<StemChoice>(), "voice.stem"},
+    {Property::event_variant, false, ObjectKind::event, type_index<EventVariant>(), "event.variant"},
+    {Property::event_value, false, ObjectKind::event, type_index<NoteValue>(), "event.value"},
+    {Property::event_bar_rest, false, ObjectKind::event, type_index<bool>(), "event.bar_rest"},
+    {Property::event_explicit_duration, false, ObjectKind::event, type_index<OptRational>(), "event.explicit_duration"},
+    {Property::event_visible, false, ObjectKind::event, type_index<bool>(), "event.visible"},
+    {Property::event_cue, false, ObjectKind::event, type_index<bool>(), "event.cue"},
+    {Property::event_stem, false, ObjectKind::event, type_index<StemChoice>(), "event.stem"},
+    {Property::event_beam, false, ObjectKind::event, type_index<BeamMode>(), "event.beam"},
+    {Property::event_feather, false, ObjectKind::event, type_index<Feather>(), "event.feather"},
+    {Property::event_staff_shift, false, ObjectKind::event, type_index<std::int64_t>(), "event.staff_shift"},
+    {Property::event_rest_position, false, ObjectKind::event, type_index<OptInt>(), "event.rest_position"},
+    {Property::event_tremolo, false, ObjectKind::event, type_index<SingleTremolo>(), "event.tremolo"},
+    {Property::event_colour, false, ObjectKind::event, type_index<OptColour>(), "event.colour"},
+    {Property::tuplet_actual, false, ObjectKind::tuplet, type_index<std::int64_t>(), "tuplet.actual"},
+    {Property::tuplet_normal, false, ObjectKind::tuplet, type_index<std::int64_t>(), "tuplet.normal"},
+    {Property::tuplet_unit, false, ObjectKind::tuplet, type_index<NoteValue>(), "tuplet.unit"},
+    {Property::tuplet_number, false, ObjectKind::tuplet, type_index<TupletNumber>(), "tuplet.number"},
+    {Property::tuplet_bracket, false, ObjectKind::tuplet, type_index<TupletBracket>(), "tuplet.bracket"},
+    {Property::tremolo_strokes, false, ObjectKind::tremolo, type_index<std::int64_t>(), "tremolo.strokes"},
+    {Property::grace_position, false, ObjectKind::grace_group, type_index<GracePosition>(), "grace_group.position"},
+    {Property::grace_kind, false, ObjectKind::grace_group, type_index<GraceKind>(), "grace_group.kind"},
+    {Property::grace_slur, false, ObjectKind::grace_group, type_index<bool>(), "grace_group.slur_to_principal"},
+    {Property::grace_playback, false, ObjectKind::grace_group, type_index<GracePlayback>(), "grace_group.playback"},
+    {Property::grace_playback_duration, false, ObjectKind::grace_group, type_index<OptGraceDuration>(), "grace_group.playback_duration"},
+    {Property::note_kind, false, ObjectKind::note, type_index<PitchKind>(), "note.kind"},
+    {Property::note_pitch, false, ObjectKind::note, type_index<SpelledPitch>(), "note.pitch"},
+    {Property::note_written_override, false, ObjectKind::note, type_index<OptPitch>(), "note.written_override"},
+    {Property::note_tuning_cents, false, ObjectKind::note, type_index<OptRational>(), "note.tuning_cents"},
+    {Property::note_accidental, false, ObjectKind::note, type_index<AccidentalDisplay>(), "note.accidental"},
+    {Property::note_accidental_glyph, false, ObjectKind::note, type_index<OptString>(), "note.accidental_glyph"},
+    {Property::note_notehead, false, ObjectKind::note, type_index<OptString>(), "note.notehead"},
+    {Property::note_parenthesised, false, ObjectKind::note, type_index<bool>(), "note.parenthesised"},
+    {Property::note_tie_target, false, ObjectKind::note, type_index<Id>(), "note.tie_target"},
+    {Property::note_laissez_vibrer, false, ObjectKind::note, type_index<bool>(), "note.laissez_vibrer"},
+    {Property::note_tie_from_elsewhere, false, ObjectKind::note, type_index<bool>(), "note.tie_from_elsewhere"},
+    {Property::note_string, false, ObjectKind::note, type_index<OptInt>(), "note.string_index"},
+    {Property::note_visible, false, ObjectKind::note, type_index<bool>(), "note.visible"},
+    {Property::note_cue, false, ObjectKind::note, type_index<bool>(), "note.cue"},
+    {Property::note_colour, false, ObjectKind::note, type_index<OptColour>(), "note.colour"},
+    {Property::note_velocity, false, ObjectKind::note, type_index<OptInt>(), "note.velocity"},
+    {Property::note_playback_skip, false, ObjectKind::note, type_index<bool>(), "note.playback_skip"},
+    {Property::note_component, false, ObjectKind::note, type_index<Id>(), "note.component"},
+    {Property::note_variant, false, ObjectKind::note, type_index<Id>(), "note.variant"},
 }};
 
 constexpr bool table_in_order() {
@@ -370,7 +440,9 @@ bool with_field(Data& data, Property p, F&& f) {
                     return false;
                 }
             } else {
-                return false; // drum kits have no settable properties
+                // T-M01-06c: the time and content kinds; drum kits have no
+                // settable properties.
+                return detail::with_extended_field(d, p, f);
             }
         },
         data);
@@ -451,7 +523,7 @@ const PropertyInfo& property_info(Property property) noexcept {
 }
 
 core::Result<PropertyValue> get_property(const Score& score, Id id, Property property) noexcept {
-    if (static_cast<std::size_t>(property) >= property_count) {
+    if (static_cast<std::size_t>(property) >= all_property_count) {
         return core::fail(detail::precondition("get_property"));
     }
     return detail::guarded<core::Result<PropertyValue>>(

@@ -12,7 +12,7 @@
 // section 7) are the validator's (jubelle/model/validate.h), which the
 // transaction runs (SPEC-001-R-170, a later task).
 //
-// ReplaceItems (voice item sequences) is task T-M01-06c's.
+// ReplaceItems (voice item sequences) was added by T-M01-06c.
 #pragma once
 
 #include "jubelle/core/result.h"
@@ -86,8 +86,26 @@ struct AllocateIdsPrimitive {
     friend bool operator==(AllocateIdsPrimitive, AllocateIdsPrimitive) = default;
 };
 
+// ReplaceItems(voiceRef, oldItems, newItems): replaces a voice's whole item
+// sequence (SPEC-001-R-168). old_items must equal the voice's current item
+// subtrees (the "old value" precondition); new_items are the new item
+// subtrees, each rooted in the voice's voice_items slot. Identity follows
+// SPEC-001-R-209: an ID in both is the same object (modified in place,
+// keeping its ID and kind); an ID only in old_items is deleted; an ID only in
+// new_items is created and must be allocated and not live elsewhere; no
+// object moves into or out of the voice (model.E-PRECONDITION). The
+// on-delete policies of references to deleted objects are the caller's
+// (plan_replace_items, jubelle/model/events.h, adds them). Inverse:
+// ReplaceItems with old and new exchanged. T-M01-06c.
+struct ReplaceItemsPrimitive {
+    Id voice;
+    std::vector<Subtree> old_items;
+    std::vector<Subtree> new_items;
+    friend bool operator==(const ReplaceItemsPrimitive&, const ReplaceItemsPrimitive&) = default;
+};
+
 using Primitive = std::variant<CreatePrimitive, DeletePrimitive, SetPrimitive, MovePrimitive,
-                               AllocateIdsPrimitive>;
+                               AllocateIdsPrimitive, ReplaceItemsPrimitive>;
 
 // Applies one primitive. On failure the error says which precondition failed
 // (model.E-PRECONDITION; model.E-OVERFLOW when the ID counter is exhausted;
@@ -113,6 +131,11 @@ using Primitive = std::variant<CreatePrimitive, DeletePrimitive, SetPrimitive, M
 // A Move primitive from the object's current place.
 [[nodiscard]] core::Result<MovePrimitive> make_move(const Score& score, Id id, Id new_parent,
                                                     Slot new_slot, std::size_t new_index) noexcept;
+
+// A ReplaceItems primitive for the voice's current items (as old_items).
+// model.E-PRECONDITION if voice is not a live voice. T-M01-06c.
+[[nodiscard]] core::Result<ReplaceItemsPrimitive>
+make_replace_items(const Score& score, Id voice, std::vector<Subtree> new_items) noexcept;
 
 // The subtree rooted at id, in pre-order.
 [[nodiscard]] core::Result<Subtree> subtree_of(const Score& score, Id id) noexcept;

@@ -3,6 +3,7 @@
 #include "jubelle/model/edit.h"
 
 #include "score_internal.h"
+#include "../time/extension_internal.h"
 
 #include <algorithm>
 #include <map>
@@ -50,6 +51,14 @@ void rewrite_refs(ObjectData& data, F&& f) {
             } else if constexpr (std::is_same_v<T, InstrumentChangeData>) {
                 one(RefField::change_player, d.player);
                 one(RefField::change_instrument, d.instrument);
+            } else if constexpr (std::is_same_v<T, StaffTimelineData>) {
+                one(RefField::timeline_staff, d.staff);
+            } else if constexpr (std::is_same_v<T, CellData>) {
+                one(RefField::cell_bar, d.bar);
+            } else if constexpr (std::is_same_v<T, NoteData>) {
+                one(RefField::note_tie, d.tie_target);
+                one(RefField::note_component, d.component);
+                one(RefField::note_variant, d.variant);
             }
         },
         data);
@@ -129,6 +138,14 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
                     }
                     return t;
                 });
+                if (const auto* note = std::get_if<NoteData>(&updated)) {
+                    // T-M01-06c: a tie to a deleted note is removed
+                    // (SPEC-001-R-161, note_tie).
+                    JM_TRY(emit(SetPrimitive{r, Property::note_tie_target,
+                                             std::get<NoteData>(ro->data).tie_target,
+                                             note->tie_target}));
+                    continue;
+                }
                 const Property prop = std::holds_alternative<PlayerGroupData>(updated)
                                           ? Property::group_members
                                           : Property::flow_players;
@@ -212,7 +229,7 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
         return core::fail(detail::precondition("paste_fragment: empty fragment"));
     }
     for (const Subtree& sub : fragment.roots) {
-        if (sub.empty() || sub.front().kind() != slot_child_kind(target.slot)) {
+        if (sub.empty() || !slot_accepts(target.slot, sub.front().kind())) {
             return core::fail(detail::precondition("paste_fragment: kind does not fit the slot"));
         }
     }
@@ -319,6 +336,15 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
                 }
             }
             rewrite_refs(c.data, resolve);
+            // T-M01-06c: an anchor on a bar inside the fragment follows the
+            // pasted bar; an anchor on a bar outside it is left unchanged
+            // (the paste command re-anchors it) [confirm].
+            if (Anchor* anchor = detail::anchor_of(c.data)) {
+                if (auto it = fresh.find(anchor->bar);
+                    it != fresh.end() && fragment_ids.count(anchor->bar) != 0) {
+                    anchor->bar = it->second;
+                }
+            }
             if (const auto* ch = std::get_if<InstrumentChangeData>(&c.data)) {
                 if (!ch->player.is_valid() || !ch->instrument.is_valid()) {
                     skipped.insert(c.id);

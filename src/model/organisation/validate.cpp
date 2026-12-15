@@ -73,7 +73,7 @@ struct Checker {
                     report(INV002, owner, "child list names a missing object");
                     continue;
                 }
-                if (c->parent != owner || c->slot != slot || c->kind() != slot_child_kind(slot)) {
+                if (c->parent != owner || c->slot != slot || !slot_accepts(slot, c->kind())) {
                     report(INV002, child, "owner, slot or kind disagree with the child list");
                     continue;
                 }
@@ -347,6 +347,41 @@ Result<std::vector<Violation>> find_violations(const Score& score) noexcept {
                                                                c.r014();
                                                                return std::move(c.out);
                                                            });
+}
+
+Result<std::vector<Violation>> find_all_violations(const Score& score) noexcept {
+    std::vector<Violation> out;
+    JM_ASSIGN(out, find_violations(score));
+    for (const InvariantChecker& checker : registered_checkers()) {
+        JM_TRY(detail::guarded<Result<void>>(
+            "find_all_violations", [&]() -> Result<void> { return checker.check(score, out); }));
+    }
+    return out;
+}
+
+Result<void> validate_all(const Score& score) noexcept {
+    auto v = find_all_violations(score);
+    if (!v) {
+        return core::fail(std::move(v).error());
+    }
+    if (v->empty()) {
+        return {};
+    }
+    const Violation& first = v->front();
+    return core::fail(detail::invariant(first.invariant, first.object));
+}
+
+std::vector<StaticText> all_checked_invariants() {
+    std::vector<StaticText> out(checked.begin(), checked.end());
+    for (const InvariantChecker& checker : registered_checkers()) {
+        for (StaticText label : checker.labels) {
+            if (std::none_of(out.begin(), out.end(),
+                             [&](StaticText x) { return x.view() == label.view(); })) {
+                out.push_back(label);
+            }
+        }
+    }
+    return out;
 }
 
 Result<void> validate(const Score& score) noexcept {

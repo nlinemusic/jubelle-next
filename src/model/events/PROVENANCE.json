@@ -1,0 +1,134 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-model-events",
+  "kind": "module",
+  "title": "jubelle_model: musical content (cells, voices, events, tuplets, two-note tremolos, grace groups, notes), the ReplaceItems primitive, the content index and the registered invariant checker (SPEC-001 sections 5.6.5 and 5.7)",
+  "scope": {
+    "dir": "src/model/events",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "files": [
+    "src/model/include/jubelle/model/event_data.h",
+    "src/model/include/jubelle/model/events.h"
+  ],
+  "build_targets": [
+    "jubelle_model"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-016",
+        "SPEC-001-R-018",
+        "SPEC-001-R-035",
+        "SPEC-001-R-036",
+        "SPEC-001-R-037",
+        "SPEC-001-R-041",
+        "SPEC-001-R-042",
+        "SPEC-001-R-043",
+        "SPEC-001-R-045",
+        "SPEC-001-R-046",
+        "SPEC-001-R-047",
+        "SPEC-001-R-048",
+        "SPEC-001-R-049",
+        "SPEC-001-R-050",
+        "SPEC-001-R-051",
+        "SPEC-001-R-052",
+        "SPEC-001-R-053",
+        "SPEC-001-R-054",
+        "SPEC-001-R-055",
+        "SPEC-001-R-056",
+        "SPEC-001-R-057",
+        "SPEC-001-R-058",
+        "SPEC-001-R-059",
+        "SPEC-001-R-060",
+        "SPEC-001-R-061",
+        "SPEC-001-R-062",
+        "SPEC-001-R-155",
+        "SPEC-001-R-157",
+        "SPEC-001-R-159",
+        "SPEC-001-R-160",
+        "SPEC-001-R-161",
+        "SPEC-001-R-164",
+        "SPEC-001-R-168",
+        "SPEC-001-R-169",
+        "SPEC-001-R-181",
+        "SPEC-001-R-209",
+        "SPEC-001-INV-006",
+        "SPEC-001-INV-007",
+        "SPEC-001-INV-008",
+        "SPEC-001-INV-013",
+        "SPEC-001-INV-014",
+        "SPEC-001-INV-015",
+        "SPEC-001-INV-016",
+        "SPEC-001-INV-017",
+        "SPEC-001-INV-018",
+        "SPEC-001-INV-019",
+        "SPEC-001-INV-020",
+        "SPEC-001-INV-021",
+        "SPEC-001-INV-022",
+        "SPEC-001-INV-023",
+        "SPEC-001-INV-024",
+        "SPEC-001-INV-025",
+        "SPEC-001-INV-026",
+        "SPEC-001-INV-027",
+        "SPEC-001-INV-028"
+      ]
+    },
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-76",
+        "SPEC-002-R-78",
+        "SPEC-002-R-115",
+        "SPEC-002-R-116"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-time",
+    "U-mod-core"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [],
+  "references": [
+    {
+      "title": "E. Gould, Behind Bars: The Definitive Guide to Music Notation (compound meters beat in dotted values; additive meters by their groups; pickups)",
+      "edition": "Faber Music, 2011",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-001-R-030 and R-032"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-06c",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06c (OD-914); the task file and its 15 Dec amendment (coordinator) define the scope.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "T-M01-06c. registry.cpp is the registration list of the full validator's extra checkers (the hook added to validate.cpp, U-mod-model). Partly implemented: SPEC-001-R-055 (the invariant; removing overrides when a transposition changes is the editing command's), R-048 (attachments and the generation tag are later tasks'), INV-019 and INV-029 (attachments: later), INV-027 (the volta rule needs structure objects: later)."
+}
