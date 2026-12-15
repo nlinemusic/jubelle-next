@@ -46,8 +46,6 @@ private:
 // A spelled interval preserves both diatonic and chromatic identity.
 class SpelledInterval final {
 public:
-    static constexpr std::int32_t max_diatonic_steps = 1000000;
-
     [[nodiscard]] static core::Result<SpelledInterval> make(
         std::int32_t diatonic_steps, core::Rational semitones) noexcept;
 

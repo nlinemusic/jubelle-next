@@ -1,5 +1,7 @@
 #include "jubelle/model/pitch.h"
 
+#include <utility>
+
 namespace jubelle::model {
 namespace {
 
@@ -56,12 +58,6 @@ core::Result<core::Rational> SpelledPitch::semitone_pitch() const noexcept {
 
 core::Result<SpelledInterval> SpelledInterval::make(
     std::int32_t diatonic_steps, core::Rational semitones) noexcept {
-    if (diatonic_steps < -max_diatonic_steps ||
-        diatonic_steps > max_diatonic_steps) {
-        auto error = core::Error(core::ErrorCode::model_precondition);
-        error.add_context(core::ContextKind::operation, "interval.make");
-        return core::fail(std::move(error));
-    }
     return SpelledInterval(diatonic_steps, semitones);
 }
 
