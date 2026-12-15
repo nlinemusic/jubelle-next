@@ -411,3 +411,46 @@ TEST_CASE("SPEC-001-R-015 removing an instrument deletes its staff cells but pre
     CHECK_FALSE(remove_instrument(result.value(), result->players[0].id,
                                   result->players[0].instruments[0].id));
 }
+
+
+TEST_CASE("SPEC-001-INV-008 flow participation rejects duplicate, unknown and cell-orphaning players", "[model][flows]") {
+    auto score = make_score({51, 52});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff staff;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    const auto flow_id = with_player->flows[0].id;
+    const auto player_id = with_player->players[0].id;
+    auto participants = core::PersistentVector<Id>{}.push_back(player_id).value();
+    participants = participants.push_back(player_id).value();
+    CHECK_FALSE(set_flow_participation(with_player.value(), flow_id, participants));
+    auto valid_participants = core::PersistentVector<Id>{}.push_back(player_id).value();
+    const auto included = set_flow_participation(with_player.value(), flow_id, valid_participants);
+    REQUIRE(included);
+    CHECK(included->flows[0].participating_players.size() == 1);
+    CHECK_FALSE(set_flow_participation(included.value(), flow_id, {}));
+}
+
+TEST_CASE("SPEC-001-INV-008 a cell cannot belong to a tacet player's staff", "[model][flows]") {
+    auto score = make_score({53, 54});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff staff;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    Cell cell;
+    cell.staff_id = with_player->players[0].instruments[0].staves[0].id;
+    cell.bar_id = with_player->flows[0].bars[0].id;
+    Voice voice;
+    Event rest; rest.kind = EventKind::rest; rest.is_bar_rest = true;
+    voice.items = voice.items.push_back(rest).value();
+    cell.voices = cell.voices.push_back(voice).value();
+    CHECK_FALSE(add_cell(with_player.value(), with_player->flows[0].id, cell));
+}

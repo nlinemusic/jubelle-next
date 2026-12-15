@@ -183,19 +183,17 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                 if (!owner_staff) return core::fail(invariant("model.cell.unknown_staff", cell.staff_id));
                 if (owner_staff->mirror)
                     return core::fail(invariant("model.mirror_staff_has_cell", cell.staff_id));
-                if (!flow.participating_players.empty()) {
-                    bool participates = false;
-                    for (const auto player_id : flow.participating_players) {
-                        for (const auto& player : score.players) {
-                            if (player.id != player_id) continue;
-                            for (const auto& instrument : player.instruments)
-                                for (const auto& staff : instrument.staves)
-                                    if (staff.id == cell.staff_id) participates = true;
-                        }
+                bool participates = false;
+                for (const auto player_id : flow.participating_players) {
+                    for (const auto& player : score.players) {
+                        if (player.id != player_id) continue;
+                        for (const auto& instrument : player.instruments)
+                            for (const auto& staff : instrument.staves)
+                                if (staff.id == cell.staff_id) participates = true;
                     }
-                    if (!participates)
-                        return core::fail(invariant("model.cell.player_not_participating", cell.staff_id));
                 }
+                if (!participates)
+                    return core::fail(invariant("model.cell.player_not_participating", cell.staff_id));
 
                 const auto bar_it = std::find_if(flow.bars.begin(), flow.bars.end(),
                     [&](const Bar& b) { return b.id == cell.bar_id; });
@@ -600,6 +598,50 @@ core::Result<Score> remove_player(const Score& score, Id player_id) noexcept {
     return updated;
 }
 
+
+
+core::Result<Score> set_flow_participation(
+    const Score& score, Id flow_id, PersistentVector<Id> player_ids) noexcept {
+    if (!flow_id.is_valid())
+        return core::fail(precondition("model.set_flow_participation.flow_id"));
+    Score updated = score;
+    std::size_t flow_index = updated.flows.size();
+    for (std::size_t i = 0; i < updated.flows.size(); ++i)
+        if (updated.flows[i].id == flow_id) { flow_index = i; break; }
+    if (flow_index == updated.flows.size())
+        return core::fail(precondition("model.set_flow_participation.flow_not_found"));
+    std::vector<std::uint64_t> seen;
+    for (const auto id : player_ids) {
+        if (!id.is_valid() || !insert_unique(seen, id))
+            return core::fail(precondition("model.set_flow_participation.invalid_or_duplicate_player"));
+        bool exists = false;
+        for (const auto& player : updated.players)
+            if (player.id == id) exists = true;
+        if (!exists)
+            return core::fail(precondition("model.set_flow_participation.unknown_player"));
+    }
+    Flow flow = updated.flows[flow_index];
+    flow.participating_players = std::move(player_ids);
+    for (const auto& cell : flow.cells) {
+        bool participates = false;
+        for (const auto id : flow.participating_players) {
+            for (const auto& player : updated.players) {
+                if (player.id != id) continue;
+                for (const auto& instrument : player.instruments)
+                    for (const auto& staff : instrument.staves)
+                        if (staff.id == cell.staff_id) participates = true;
+            }
+        }
+        if (!participates)
+            return core::fail(invariant("model.set_flow_participation.would_orphan_cell", cell.staff_id));
+    }
+    auto flows = updated.flows.set(flow_index, flow);
+    if (!flows) return core::fail(flows.error());
+    updated.flows = std::move(flows).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
 
 core::Result<Score> add_flow(const Score& score, FlowHeader header) noexcept {
     if (!score.document_id.is_valid())

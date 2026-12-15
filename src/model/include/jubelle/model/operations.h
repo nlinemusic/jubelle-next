@@ -27,6 +27,11 @@ namespace jubelle::model {
 // unchanged on both success and failure.
 [[nodiscard]] core::Result<Score> add_player(const Score& score, Player player) noexcept;
 
+// Sets the ordered player subset participating in a flow. Every existing
+// cell must belong to a player in the resulting subset.
+[[nodiscard]] core::Result<Score> set_flow_participation(
+    const Score& score, Id flow_id, PersistentVector<Id> player_ids) noexcept;
+
 // Creates an additional flow with a default 4/4 opening bar and fresh IDs.
 [[nodiscard]] core::Result<Score> add_flow(
     const Score& score, FlowHeader header = {}) noexcept;
