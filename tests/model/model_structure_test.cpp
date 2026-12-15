@@ -684,3 +684,41 @@ TEST_CASE("SPEC-001-R-027 tablature staves must match the referenced tuning's st
     REQUIRE(valid);
     CHECK(validate_score_structure(valid.value()));
 }
+
+
+TEST_CASE("SPEC-001-R-007 custom metadata fields preserve ordered name/value pairs", "[model][metadata]") {
+    ScoreMetadata metadata;
+    CustomField first; first.name = "Project"; first.value = "Big Band Suite";
+    CustomField second; second.name = "Revision"; second.value = "A";
+    metadata.custom_fields = metadata.custom_fields.push_back(first).value();
+    metadata.custom_fields = metadata.custom_fields.push_back(second).value();
+    REQUIRE(metadata.custom_fields.size() == 2);
+    CHECK(metadata.custom_fields[0].name == "Project");
+    CHECK(metadata.custom_fields[0].value == "Big Band Suite");
+    CHECK(metadata.custom_fields[1].name == "Revision");
+    CHECK(metadata.custom_fields[1].value == "A");
+}
+
+TEST_CASE("SPEC-001-R-019 adding a staff assigns a fresh ID without changing the old score", "[model][staves]") {
+    auto score = make_score({121, 122});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff first;
+    instrument.staves = instrument.staves.push_back(first).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    const auto player_id = with_player->players[0].id;
+    const auto instrument_id = with_player->players[0].instruments[0].id;
+    Staff second;
+    second.kind = StaffKind::standard;
+    const auto updated = add_staff(with_player.value(), player_id, instrument_id, second);
+    REQUIRE(updated);
+    CHECK(with_player->players[0].instruments[0].staves.size() == 1);
+    REQUIRE(updated->players[0].instruments[0].staves.size() == 2);
+    CHECK(updated->players[0].instruments[0].staves[1].id.is_valid());
+    CHECK(updated->players[0].instruments[0].staves[0].id !=
+          updated->players[0].instruments[0].staves[1].id);
+    CHECK(validate_score_structure(updated.value()));
+}
