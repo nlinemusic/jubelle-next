@@ -31,7 +31,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04d | General programming-pattern exclusions, re-calibration | ae01f97 | `impl/m01-t04d-boilerplate` | **reviewed 12 Dec** (c17faeb), not accepted as a base; stopped and reported |
 | T-M01-05 | (withdrawn: outside contribution quarantined, OD-914) | | `impl/m01-t05-platform` | not used |
 | T-M01-06 | (withdrawn: outside contribution quarantined, OD-914) | | `impl/m01-t06-model-structure` | not used |
-| T-M01-05b | Platform basics (fresh) | ae01f97 | `impl/m01-t05b-platform` | **authorised 15 Dec** (OD-914) |
-| T-M01-06b | Model A1: value types, root, metadata, flows, players, instruments, staves | reviewed T-M01-05b | `impl/m01-t06b-model-org` | queued |
+| T-M01-05b | Platform basics (fresh) | ae01f97 | `impl/m01-t05b-platform` | **reviewed and accepted 15 Dec** (3c07c33) |
+| T-M01-06b | Model A1: value types, root, metadata, flows, players, instruments, staves | 3c07c33 | `impl/m01-t06b-model-org` | **authorised 15 Dec** (OD-914) |
 | T-M01-06c | Model A2: time, voices, events, notes | reviewed T-M01-06b | `impl/m01-t06c-model-time` | queued |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
