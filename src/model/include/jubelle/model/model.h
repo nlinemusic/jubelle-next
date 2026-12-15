@@ -8,6 +8,7 @@
 #include "jubelle/core/persistent_vector.h"
 #include "jubelle/core/rational.h"
 #include "jubelle/core/time.h"
+#include "jubelle/model/pitch.h"
 
 #include <cstdint>
 #include <string>
@@ -17,21 +18,6 @@ namespace jubelle::model {
 using jubelle::core::Id;
 using jubelle::core::PersistentVector;
 using jubelle::core::Rational;
-
-enum class PitchLetter : std::uint8_t { C, D, E, F, G, A, B };
-
-struct SpelledPitch {
-    PitchLetter letter = PitchLetter::C;
-    Rational alteration{}; // semitones; -3 through +3
-    std::int32_t octave = 4;
-    friend bool operator==(const SpelledPitch&, const SpelledPitch&) noexcept = default;
-};
-
-struct SpelledInterval {
-    std::int32_t diatonic_steps = 0;
-    Rational semitones{};
-    friend bool operator==(const SpelledInterval&, const SpelledInterval&) noexcept = default;
-};
 
 enum class PlayerKind : std::uint8_t { individual, section, percussion_multi };
 enum class StaffKind : std::uint8_t { standard, percussion, tablature, slash };
@@ -59,6 +45,7 @@ struct ScoreMetadata {
     std::string work_number;
     std::string dedication;
     std::string instructions;
+    PersistentVector<std::string> custom_fields; // encoded name/value pairs; refined in file schema
     std::string creation_date;
     std::string last_modified_date;
     std::string last_saved_application_version;
