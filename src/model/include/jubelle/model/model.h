@@ -31,6 +31,13 @@ enum class StemDirection : std::uint8_t { automatic, up, down };
 enum class BeamMode : std::uint8_t {
     automatic, begin, continue_beam, break_all, break_to_level, none
 };
+enum class TablatureRhythmDisplay : std::uint8_t { none, stems, full };
+
+struct CustomField {
+    std::string name;
+    std::string value;
+    friend bool operator==(const CustomField&, const CustomField&) = default;
+};
 
 struct ScoreMetadata {
     std::string title;
@@ -45,7 +52,7 @@ struct ScoreMetadata {
     std::string work_number;
     std::string dedication;
     std::string instructions;
-    PersistentVector<std::string> custom_fields; // encoded name/value pairs; refined in file schema
+    PersistentVector<CustomField> custom_fields;
     std::string creation_date;
     std::string last_modified_date;
     std::string last_saved_application_version;
@@ -112,7 +119,7 @@ struct Note {
     bool has_written_spelling_override = false;
     SpelledPitch written_spelling_override;
     Rational tuning_offset_cents{};
-    std::uint32_t percussion_component = 0;
+    Id percussion_component;
     std::string percussion_variant;
     std::string notehead_glyph;
     friend bool operator==(const Note&, const Note&) = default;
@@ -156,6 +163,9 @@ struct Staff {
     bool mirror = false;
     Id mirror_source_staff;
     Rational default_size_factor = Rational::integer(1);
+    std::string fret_number_style = "numeric";
+    TablatureRhythmDisplay tablature_rhythm_display = TablatureRhythmDisplay::full;
+    bool show_tab_clef = true;
     friend bool operator==(const Staff&, const Staff&) = default;
 };
 
@@ -164,9 +174,18 @@ struct Instrument {
     std::string catalogue_type;
     std::string full_name;
     std::string short_name;
+    std::string instrument_change_name;
     SpelledInterval written_to_concert;
     bool keep_octave_in_concert_pitch = true;
     bool no_key_signature = false;
+    bool has_professional_range_override = false;
+    SpelledPitch professional_range_low;
+    SpelledPitch professional_range_high;
+    bool has_comfortable_range_override = false;
+    SpelledPitch comfortable_range_low;
+    SpelledPitch comfortable_range_high;
+    Id drum_kit_id;
+    Id tablature_tuning_id;
     PersistentVector<Staff> staves;
     friend bool operator==(const Instrument&, const Instrument&) = default;
 };
@@ -199,6 +218,52 @@ struct Flow {
     friend bool operator==(const Flow&, const Flow&) = default;
 };
 
+struct DrumKitComponentVariant {
+    std::string name;
+    std::string notehead_glyph;
+    std::string articulation;
+    std::uint8_t midi_note_number = 0;
+    friend bool operator==(const DrumKitComponentVariant&, const DrumKitComponentVariant&) = default;
+};
+
+struct DrumKitComponent {
+    Id id;
+    std::string name;
+    std::string short_name;
+    std::string stem_export_category;
+    std::int32_t staff_step = 0;
+    std::string default_notehead_glyph;
+    StemDirection default_stem_direction = StemDirection::automatic;
+    std::uint8_t default_voice = 1;
+    std::uint8_t midi_note_number = 0;
+    std::string entry_shortcut;
+    PersistentVector<DrumKitComponentVariant> variants;
+    friend bool operator==(const DrumKitComponent&, const DrumKitComponent&) = default;
+};
+
+struct DrumKit {
+    Id id;
+    std::string name;
+    PersistentVector<DrumKitComponent> components;
+    friend bool operator==(const DrumKit&, const DrumKit&) = default;
+};
+
+struct TablatureString {
+    SpelledPitch open_concert_pitch;
+    std::int32_t first_fret_offset = 0;
+    friend bool operator==(const TablatureString&, const TablatureString&) = default;
+};
+
+struct TablatureTuning {
+    Id id;
+    std::string name;
+    PersistentVector<TablatureString> strings;
+    std::uint16_t fret_count = 24;
+    bool has_capo = false;
+    std::uint16_t capo_fret = 0;
+    friend bool operator==(const TablatureTuning&, const TablatureTuning&) = default;
+};
+
 struct Score {
     Id document_id;
     std::uint32_t schema_version = 1;
@@ -206,6 +271,8 @@ struct Score {
     ScoreMetadata metadata;
     ProjectMetadata project;
     PersistentVector<Player> players;
+    PersistentVector<DrumKit> drum_kits;
+    PersistentVector<TablatureTuning> tablature_tunings;
     PersistentVector<Flow> flows;
     friend bool operator==(const Score&, const Score&) = default;
 };

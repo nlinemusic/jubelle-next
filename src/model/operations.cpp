@@ -156,7 +156,22 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
             for (const auto& instrument : player.instruments) {
                 if (!add(instrument.id) || instrument.staves.empty())
                     return core::fail(invariant("model.instrument.identity_or_staves", instrument.id));
+                const DrumKit* kit = nullptr;
+                const TablatureTuning* tuning = nullptr;
+                for (const auto& candidate : score.drum_kits)
+                    if (candidate.id == instrument.drum_kit_id) kit = &candidate;
+                for (const auto& candidate : score.tablature_tunings)
+                    if (candidate.id == instrument.tablature_tuning_id) tuning = &candidate;
+                if (instrument.drum_kit_id.is_valid() && !kit)
+                    return core::fail(invariant("model.instrument.unknown_drum_kit", instrument.id));
+                if (instrument.tablature_tuning_id.is_valid() && !tuning)
+                    return core::fail(invariant("model.instrument.unknown_tuning", instrument.id));
                 for (const auto& staff : instrument.staves) {
+                    if (staff.kind == StaffKind::percussion && !kit)
+                        return core::fail(invariant("model.instrument.percussion_requires_kit", instrument.id));
+                    if (staff.kind == StaffKind::tablature &&
+                        (!tuning || staff.line_count != tuning->strings.size()))
+                        return core::fail(invariant("model.staff.tablature_tuning_or_string_count", staff.id));
                     if (!add(staff.id) || !valid_line_count(staff))
                         return core::fail(invariant("model.staff.identity_or_line_count", staff.id));
                     if (staff.mirror) {
@@ -175,6 +190,23 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                     }
                 }
             }
+        }
+
+        for (const auto& kit : score.drum_kits) {
+            if (!add(kit.id))
+                return core::fail(invariant("model.drum_kit.identity", kit.id));
+            for (const auto& component : kit.components) {
+                if (!add(component.id) || component.default_voice < 1 || component.default_voice > 8)
+                    return core::fail(invariant("model.drum_component.identity_or_voice", component.id));
+                for (const auto& variant : component.variants)
+                    if (variant.midi_note_number > 127)
+                        return core::fail(invariant("model.drum_variant.midi_range", component.id));
+            }
+        }
+        for (const auto& tuning : score.tablature_tunings) {
+            if (!add(tuning.id) || tuning.strings.empty() ||
+                (tuning.has_capo && tuning.capo_fret > tuning.fret_count))
+                return core::fail(invariant("model.tablature_tuning.identity_or_shape", tuning.id));
         }
 
         for (const auto& flow : score.flows) {
@@ -335,8 +367,27 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                                         return core::fail(invariant("model.chord.duplicate_pitch", note.id));
                                 }
                             } else if (note.pitch_kind == PitchKind::unpitched) {
-                                if (owner_staff->kind != StaffKind::percussion)
-                                    return core::fail(invariant("model.note.unpitched_staff_kind", note.id));
+                                if (owner_staff->kind != StaffKind::percussion ||
+                                    !owner_instrument->drum_kit_id.is_valid() ||
+                                    !note.percussion_component.is_valid())
+                                    return core::fail(invariant("model.note.unpitched_staff_or_component", note.id));
+                                const DrumKit* note_kit = nullptr;
+                                for (const auto& candidate : score.drum_kits)
+                                    if (candidate.id == owner_instrument->drum_kit_id) note_kit = &candidate;
+                                const DrumKitComponent* component = nullptr;
+                                if (note_kit) {
+                                    for (const auto& candidate : note_kit->components)
+                                        if (candidate.id == note.percussion_component) component = &candidate;
+                                }
+                                if (!component)
+                                    return core::fail(invariant("model.note.unknown_drum_component", note.id));
+                                if (!note.percussion_variant.empty()) {
+                                    bool variant_exists = false;
+                                    for (const auto& variant : component->variants)
+                                        if (variant.name == note.percussion_variant) variant_exists = true;
+                                    if (!variant_exists)
+                                        return core::fail(invariant("model.note.unknown_drum_variant", note.id));
+                                }
                                 for (std::size_t prior = 0; prior < note_index; ++prior) {
                                     const auto& other = event.notes[prior];
                                     if (other.pitch_kind == PitchKind::unpitched &&

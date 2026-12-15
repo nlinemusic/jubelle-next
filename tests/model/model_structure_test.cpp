@@ -612,3 +612,75 @@ TEST_CASE("SPEC-001-R-033 meter changes are ordered and preserve exact bar durat
     CHECK_FALSE(set_meter_at_bar(updated.value(), updated->flows[0].id,
                                  updated->flows[0].bars[1].id, three_four));
 }
+
+
+TEST_CASE("SPEC-001-R-025 and R-026 drum-kit components and variants resolve for unpitched notes", "[model][percussion]") {
+    auto score = make_score({111, 112});
+    REQUIRE(score);
+    auto working = score.value();
+    DrumKit kit;
+    kit.id = working.id_allocator.allocate().value();
+    kit.name = "Test kit";
+    DrumKitComponent kick;
+    kick.id = working.id_allocator.allocate().value();
+    kick.name = "Bass drum";
+    kick.stem_export_category = "kick";
+    kick.midi_note_number = 36;
+    DrumKitComponentVariant variant;
+    variant.name = "soft";
+    variant.midi_note_number = 35;
+    kick.variants = kick.variants.push_back(variant).value();
+    kit.components = kit.components.push_back(kick).value();
+    working.drum_kits = working.drum_kits.push_back(kit).value();
+    Player player;
+    Instrument instrument;
+    instrument.drum_kit_id = kit.id;
+    Staff staff; staff.kind = StaffKind::percussion; staff.line_count = 1;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(working, player);
+    REQUIRE(with_player);
+    auto score_with_player = with_player.value();
+    auto flow = score_with_player.flows[0];
+    flow.participating_players = flow.participating_players.push_back(score_with_player.players[0].id).value();
+    score_with_player.flows = score_with_player.flows.set(0, flow).value();
+    Cell cell;
+    cell.staff_id = score_with_player.players[0].instruments[0].staves[0].id;
+    cell.bar_id = flow.bars[0].id;
+    Event chord; chord.kind = EventKind::chord;
+    chord.notated_value = core::NotatedValue::make(core::BaseValue::whole, 0).value();
+    Note note; note.pitch_kind = PitchKind::unpitched;
+    note.percussion_component = kick.id;
+    note.percussion_variant = "soft";
+    chord.notes = chord.notes.push_back(note).value();
+    Voice voice; voice.items = voice.items.push_back(chord).value();
+    cell.voices = cell.voices.push_back(voice).value();
+    const auto result = add_cell(score_with_player, flow.id, cell);
+    REQUIRE(result);
+    CHECK(validate_score_structure(result.value()));
+}
+
+TEST_CASE("SPEC-001-R-027 tablature staves must match the referenced tuning's string count", "[model][tablature]") {
+    auto score = make_score({113, 114});
+    REQUIRE(score);
+    auto working = score.value();
+    TablatureTuning tuning;
+    tuning.id = working.id_allocator.allocate().value();
+    tuning.name = "Six string";
+    for (int i = 0; i < 6; ++i)
+        tuning.strings = tuning.strings.push_back(TablatureString{}).value();
+    working.tablature_tunings = working.tablature_tunings.push_back(tuning).value();
+    Player player;
+    Instrument instrument;
+    instrument.tablature_tuning_id = tuning.id;
+    Staff staff; staff.kind = StaffKind::tablature; staff.line_count = 5;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    CHECK_FALSE(add_player(working, player));
+    staff.line_count = 6;
+    instrument.staves = core::PersistentVector<Staff>{}.push_back(staff).value();
+    player.instruments = core::PersistentVector<Instrument>{}.push_back(instrument).value();
+    const auto valid = add_player(working, player);
+    REQUIRE(valid);
+    CHECK(validate_score_structure(valid.value()));
+}
