@@ -95,4 +95,51 @@ concept Argument = index(K) < index(Key::dropout) &&
      (registry[index(K)].type == Type::sensitive && std::same_as<T,Sensitive>) ||
      (registry[index(K)].type == Type::path && std::same_as<T,PathToken>));
 
+// All methods run serially on LOG, except synchronous Fatal on the dying
+// thread. append and flush must not allocate. Open creates a fresh segment.
+struct LogFiles {
+    virtual ~LogFiles() = default;
+    virtual bool open(std::int64_t utcMs) noexcept = 0;
+    virtual bool append(std::string_view line) noexcept = 0;
+    virtual bool flush() noexcept = 0;
+    virtual void close() noexcept = 0;
+};
+
+// The host supplies its trusted local, private app-data directory, never a
+// document location. Returns null on allocation failure.
+std::unique_ptr<LogFiles> localFiles(const std::filesystem::path&) noexcept;
+
+class Logger {
+    struct State;
+    std::unique_ptr<State> s_;
+    explicit Logger(State*) noexcept;
+    void submit(Key, std::uint64_t, const PathToken*) noexcept;
+public:
+    static constexpr unsigned capacity = 256;
+    static constexpr unsigned rtCapacity = 1024;
+    // Inputs outlive the session. Null on allocation failure.
+    static std::unique_ptr<Logger> create(platform::Clock&, LogFiles&) noexcept;
+    ~Logger();
+    // Either start the platform LOG thread or call drain periodically from
+    // housekeeping (single-thread mode/tests). Stop producers before teardown.
+    bool start() noexcept;
+    void drain() noexcept;
+    void detailed(bool) noexcept;
+    template<Key K, class T> requires Argument<K,T>
+    void write(T value) noexcept {
+        if constexpr (std::same_as<T,PathToken>) submit(K,value.id(),&value);
+        else if constexpr (std::same_as<T,Sensitive>)
+            submit(K,static_cast<unsigned>(value.kind()),nullptr);
+        else submit(K,value,nullptr);
+    }
+    // One RT producer. Allow one drop-out event per buffer, up to 1024
+    // callbacks between drain passes. Excess is explicitly reported.
+    void rtDropout(std::uint64_t epoch, std::uint64_t frames) noexcept;
+    std::uint64_t dropped() const noexcept;
+    // For report preparation off E/RT. Empty on allocation failure.
+    std::vector<std::string> recent(unsigned limit = 200) const noexcept;
+#if JUBELLE_DEV_LOG
+    void console(bool enabled) noexcept;
+#endif
+};
 } // namespace jubelle::runtime

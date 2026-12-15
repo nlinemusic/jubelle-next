@@ -1,0 +1,8 @@
+add_executable(jubelle_runtime_tests log_test.cpp)
+target_link_libraries(jubelle_runtime_tests PRIVATE jubelle::runtime Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_runtime_tests)
+catch_discover_tests(jubelle_runtime_tests DISCOVERY_MODE PRE_TEST)
+add_executable(runtime_log_bench bench.cpp)
+target_link_libraries(runtime_log_bench PRIVATE jubelle::runtime)
+jubelle_target_settings(runtime_log_bench)
+add_test(NAME "SPEC-002-R-166 B-RT-LOG" COMMAND runtime_log_bench)
