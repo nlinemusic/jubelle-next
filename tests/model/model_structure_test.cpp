@@ -454,3 +454,61 @@ TEST_CASE("SPEC-001-INV-008 a cell cannot belong to a tacet player's staff", "[m
     cell.voices = cell.voices.push_back(voice).value();
     CHECK_FALSE(add_cell(with_player.value(), with_player->flows[0].id, cell));
 }
+
+
+TEST_CASE("SPEC-001-INV-021 event staff shifts must target a staff of the same instrument", "[model][invariants]") {
+    auto score = make_score({61, 62});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff upper, lower;
+    instrument.staves = instrument.staves.push_back(upper).value();
+    instrument.staves = instrument.staves.push_back(lower).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    auto working = with_player.value();
+    auto flow = working.flows[0];
+    flow.participating_players = flow.participating_players.push_back(working.players[0].id).value();
+    working.flows = working.flows.set(0, flow).value();
+    Cell cell;
+    cell.staff_id = working.players[0].instruments[0].staves[0].id;
+    cell.bar_id = flow.bars[0].id;
+    Event rest; rest.kind = EventKind::rest; rest.is_bar_rest = true; rest.staff_shift = 1;
+    Voice voice; voice.items = voice.items.push_back(rest).value();
+    cell.voices = cell.voices.push_back(voice).value();
+    const auto valid = add_cell(working, flow.id, cell);
+    REQUIRE(valid);
+    auto invalid_event = valid->flows[0].cells[0].voices[0].items[0];
+    invalid_event.staff_shift = 2;
+    auto invalid_items = core::PersistentVector<Event>{}.push_back(invalid_event).value();
+    CHECK_FALSE(replace_voice_items(valid.value(), flow.id, cell.staff_id, cell.bar_id, 1, invalid_items));
+}
+
+TEST_CASE("SPEC-001-INV-025 note tuning offsets stay within the specified cents range", "[model][invariants]") {
+    auto score = make_score({63, 64});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff staff;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    auto working = with_player.value();
+    auto flow = working.flows[0];
+    flow.participating_players = flow.participating_players.push_back(working.players[0].id).value();
+    working.flows = working.flows.set(0, flow).value();
+    Cell cell;
+    cell.staff_id = working.players[0].instruments[0].staves[0].id;
+    cell.bar_id = flow.bars[0].id;
+    Event chord; chord.kind = EventKind::chord;
+    Note note;
+    note.concert_pitch = SpelledPitch::make(PitchLetter::C, Rational{}, 4).value();
+    note.tuning_offset_cents = Rational::integer(101);
+    chord.notes = chord.notes.push_back(note).value();
+    chord.notated_value = core::NotatedValue::make(core::BaseValue::whole, 0).value();
+    Voice voice; voice.items = voice.items.push_back(chord).value();
+    cell.voices = cell.voices.push_back(voice).value();
+    CHECK_FALSE(add_cell(working, flow.id, cell));
+}

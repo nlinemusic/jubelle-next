@@ -31,13 +31,20 @@ bool insert_unique(std::vector<std::uint64_t>& ids, Id id) {
 
 core::Result<Rational> meter_bar_duration_impl(const Meter& meter) noexcept {
     if (meter.open) return Rational{};
-    if (meter.groups.empty() || meter.groups[0].numerators.empty() ||
-        meter.groups[0].denominator == 0)
+    if (meter.groups.empty() || meter.groups[0].numerators.empty())
         return core::fail(precondition("model.meter.invalid_signature"));
+    for (const auto& group : meter.groups) {
+        if (group.numerators.empty() || group.denominator == 0)
+            return core::fail(precondition("model.meter.invalid_signature"));
+        for (const auto numerator : group.numerators)
+            if (numerator == 0)
+                return core::fail(precondition("model.meter.zero_numerator"));
+    }
+    if (meter.display_style == MeterDisplayStyle::custom_glyphs &&
+        meter.custom_glyphs.empty())
+        return core::fail(precondition("model.meter.custom_glyphs_empty"));
     Rational total{};
     for (const auto numerator : meter.groups[0].numerators) {
-        if (numerator == 0)
-            return core::fail(precondition("model.meter.zero_numerator"));
         const auto value = Rational::make(numerator, meter.groups[0].denominator);
         if (!value) return core::fail(value.error());
         const auto sum = total.add(value.value());
@@ -173,14 +180,24 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                 if (!bar_exists) return core::fail(invariant("model.cell.unknown_bar", cell.bar_id));
 
                 const Staff* owner_staff = nullptr;
+                const Instrument* owner_instrument = nullptr;
+                std::size_t owner_staff_index = 0;
                 for (const auto& player : score.players) {
                     for (const auto& instrument : player.instruments) {
-                        for (const auto& staff : instrument.staves) {
-                            if (staff.id == cell.staff_id) owner_staff = &staff;
+                        for (std::size_t si = 0; si < instrument.staves.size(); ++si) {
+                            const auto& staff = instrument.staves[si];
+                            if (staff.id == cell.staff_id) {
+                                owner_staff = &staff;
+                                owner_instrument = &instrument;
+                                owner_staff_index = si;
+                            }
                         }
                     }
                 }
-                if (!owner_staff) return core::fail(invariant("model.cell.unknown_staff", cell.staff_id));
+                if (!owner_staff || !owner_instrument)
+                    return core::fail(invariant("model.cell.unknown_staff", cell.staff_id));
+                if (owner_staff->default_size_factor <= Rational{})
+                    return core::fail(invariant("model.staff.size_factor", cell.staff_id));
                 if (owner_staff->mirror)
                     return core::fail(invariant("model.mirror_staff_has_cell", cell.staff_id));
                 bool participates = false;
@@ -217,6 +234,12 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                             return core::fail(invariant("model.rest.has_notes", event.id));
                         if (event.kind == EventKind::space && event.visible)
                             return core::fail(invariant("model.space.properties", event.id));
+                        if (event.staff_shift != 0) {
+                            const auto target = static_cast<std::int64_t>(owner_staff_index) +
+                                                static_cast<std::int64_t>(event.staff_shift);
+                            if (target < 0 || target >= static_cast<std::int64_t>(owner_instrument->staves.size()))
+                                return core::fail(invariant("model.event.staff_shift_target", event.id));
+                        }
                         if (event.irregular_notation && event.explicit_logical_duration <= Rational{})
                             return core::fail(invariant("model.irregular_event.duration", event.id));
                         if (event.is_bar_rest && (voice.items.size() != 1 || event.kind != EventKind::rest))
@@ -226,7 +249,20 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                             const auto& note = event.notes[note_index];
                             if (!note.id.is_valid() || !add(note.id))
                                 return core::fail(invariant("model.note.identity", note.id));
+                            if (note.tuning_offset_cents < Rational::integer(-100) ||
+                                note.tuning_offset_cents > Rational::integer(100))
+                                return core::fail(invariant("model.note.tuning_offset", note.id));
                             if (note.pitch_kind == PitchKind::pitched) {
+                                if (note.has_written_spelling_override) {
+                                    const auto written_concert = transpose(
+                                        note.written_spelling_override, owner_instrument->written_to_concert);
+                                    if (!written_concert)
+                                        return core::fail(invariant("model.note.written_spelling_override", note.id));
+                                    const auto expected = written_concert->semitone_pitch();
+                                    const auto actual = note.concert_pitch.semitone_pitch();
+                                    if (!expected || !actual || expected.value() != actual.value())
+                                        return core::fail(invariant("model.note.written_spelling_override", note.id));
+                                }
                                 if (owner_staff->kind != StaffKind::standard &&
                                     owner_staff->kind != StaffKind::tablature)
                                     return core::fail(invariant("model.note.pitched_staff_kind", note.id));
