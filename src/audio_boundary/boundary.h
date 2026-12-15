@@ -131,9 +131,8 @@ private:
     std::array<std::unique_ptr<const Sample>,capacity> pool{};
     struct Voice { const Sample* sample{}; Tick left{}; };
     std::array<Voice,capacity> voices{};
-    float level{}, lastStem{};
-    Tick previousRevision{};
-    bool hadBlock{}, wasCached{};
+    float level{};
+    Buffer previousStem{};
 
     // RT-safe. [confirm] SPEC-002-R-56: copy envelope level, slew to
     // target by at most 1/256 per frame. Owned samples have prepared tails.
@@ -145,16 +144,19 @@ private:
             const auto* sample = pool[index].get();
             voices[index] = {sample, sample->repeats};
         }
-        // [confirm] SPEC-002-R-56: use revision changes for stem replacements.
-        // Fade only the boundary offset. Never slew individual PCM samples.
-        const bool changed = hadBlock != (block != nullptr) || useCache != wasCached
-                          || (block && previousRevision != block->revision);
-        hadBlock = block != nullptr;
-        previousRevision = block ? block->revision : 0;
-        wasCached = useCache;
+        // [confirm] SPEC-002-R-56: the fixture loops one buffer. Compare
+        // actual PCM, since a cache toggle or revision can leave it intact.
+        // Keep a local copy only, independent of borrowed block lifetime.
         const auto* stem = block ? (useCache ? &block->cached : &block->live) : nullptr;
-        const float offset = changed ? lastStem - (stem ? stem->front() : 0.F) : 0.F;
-        lastStem = stem ? stem->back() : 0.F;
+        const float last = previousStem.back();
+        float offset{};
+        if (!stem) {
+            offset = last;
+            previousStem.fill(0.F);
+        } else if (*stem != previousStem) {
+            offset = last - stem->front();
+            previousStem = *stem;
+        }
         for (std::size_t i=0; i<Frames; ++i) {
             const float target = block ? block->targets[i] : 0.F;
             constexpr float step = 1.F/256;

@@ -210,6 +210,34 @@ void waveform() {
     CHECK(a.front()==1.F/256);
     play(live,a);
     CHECK(a==block.live);
+
+    // Equal PCM must yield equal output on both cache entry and expiry.
+    cache.revision = block.revision;
+    cache.pcm = block.live;
+    CHECK(block.adopt(cache,cache.key,4,{}));
+    p = std::make_unique<const S::Block>(block);
+    CHECK(hybrid.publish(p));
+    play(hybrid,b);
+    CHECK(b.front()==1.F/256);
+    play(hybrid,b);
+    CHECK(b==block.live);
+    hybrid.collect();
+    for (int i=0;i<4;++i) {
+        play(live,a);
+        play(hybrid,b);
+        CHECK(a==b && b==block.live);
+    }
+    // Now expire into genuinely different live PCM, without a revision change.
+    block.live.fill(.5F);
+    CHECK(block.adopt(cache,cache.key,9,{}));
+    p = std::make_unique<const S::Block>(block);
+    CHECK(hybrid.publish(p));
+    play(hybrid,b);
+    CHECK(b==cache.pcm);
+    play(hybrid,b);
+    CHECK(b.front()==-1.F+1.5F/256 && b.back()==.5F);
+    play(hybrid,b);
+    CHECK(b==block.live);
 }
 // SPEC-002-R-167 short synthetic measurement, no device or load qualification.
 void measure() {
