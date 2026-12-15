@@ -63,15 +63,16 @@ bool prepare(const fs::path& root, const fs::path& dir) {
 }
 
 // Only files in our numeric UTC-PID-segment namespace are candidates.
-bool owned(std::string_view name, std::int64_t& stamp) {
+using Identity = std::array<std::int64_t,3>;
+bool owned(std::string_view name, Identity& id) {
     if (!name.ends_with(".jsonl")) return false;
     name.remove_suffix(6);
-    for (int i=0; i<3; ++i) {
+    for (unsigned i=0; i<3; ++i) {
         std::int64_t n{};
         auto end = name.data()+name.size();
         auto r = std::from_chars(name.data(),end,n);
         if (r.ec != std::errc{} || n<0) return false;
-        if (!i) stamp=n;
+        id[i]=n;
         if (i==2) return r.ptr==end;
         if (r.ptr==end || *r.ptr!='-') return false;
         name.remove_prefix(static_cast<std::size_t>(r.ptr-name.data())+1);
@@ -91,10 +92,10 @@ public:
         close();
         auto dir = root/"Logs";
         if (!prepare(root,dir)) return false;
-        std::vector<std::pair<std::int64_t,fs::path>> logs;
+        std::vector<std::pair<Identity,fs::path>> logs;
         std::uintmax_t total{};
         for (auto& item : fs::directory_iterator(dir)) {
-            std::int64_t stamp{};
+            Identity stamp{};
             if (fs::is_regular_file(item.symlink_status()) &&
                 owned(item.path().filename().string(),stamp)) {
                 total += item.file_size();
@@ -105,7 +106,7 @@ public:
         for (std::size_t i=0; i<logs.size(); ++i) {
             auto& [stamp,path]=logs[i];
             if (logs.size()-i < 10 && total <= 45000000 &&
-                stamp >= now-14LL*86400000) break;
+                stamp[0] >= now-14LL*86400000) break;
             total -= fs::file_size(path);
             if (!fs::remove(path)) return false;
         }

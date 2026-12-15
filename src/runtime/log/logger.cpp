@@ -2,6 +2,7 @@
 #include <jubelle/platform/thread.h>
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <charconv>
 #include <chrono>
 #include <cstdio>
@@ -85,14 +86,41 @@ struct Line {
     }
 };
 
-// A slot's state publishes its eviction priority. Only the successful
-// claimant touches the payload until releasing it to readers or writers.
-enum class Status { busy, empty, verbose, info, protectedLevel };
-struct Slot {
-    std::atomic<Status> state{Status::empty};
-    Event event;
-    bool claim(Status expected) noexcept {
-        return state.compare_exchange_strong(expected,Status::busy,std::memory_order_acquire);
+// A bit in exactly one priority mask publishes each available slot.
+// Clearing the bit transfers exclusive ownership of the payload. While
+// copying, neither producers nor LOG can see that slot in any mask.
+// One RMW per claim, no CAS retry loop, four words per priority class.
+enum Status : unsigned { empty, verbose, info, protectedLevel };
+struct Block {
+    std::array<std::atomic<U>,4> mask{};
+    std::array<Event,64> events{};
+    Block() { mask[empty].store(~U{0}); }
+    bool put(Status from,Status to,const Event& e) noexcept {
+        auto bits=mask[from].load(std::memory_order_relaxed);
+        while (bits) {
+            auto i=static_cast<unsigned>(std::countr_zero(bits));
+            U bit=U{1}<<i;
+            bits&=~bit;
+            if (!(mask[from].fetch_and(~bit,std::memory_order_acquire)&bit)) continue;
+            events[i]=e;
+            mask[to].fetch_or(bit,std::memory_order_release);
+            return true;
+        }
+        return false;
+    }
+    void take(Event* batch,unsigned& n) noexcept {
+        U claimed=0;
+        for (auto priority : {verbose,info,protectedLevel}) {
+            auto bits=mask[priority].exchange(0,std::memory_order_acquire);
+            claimed|=bits;
+            while (bits) {
+                batch[n++]=events[static_cast<unsigned>(std::countr_zero(bits))];
+                bits&=bits-1;
+            }
+        }
+        // Do not recycle a slot until this block's entire snapshot is
+        // taken, or a new event could enter the same batch twice.
+        if (claimed) mask[empty].fetch_or(claimed,std::memory_order_release);
     }
 };
 struct Window { Time secondId{-1}; U count{}, lost{}; bool file{}; };
@@ -101,15 +129,25 @@ struct Window { Time secondId{-1}; U count{}, lost{}; bool file{}; };
 struct Logger::State {
     platform::Clock& clock;
     LogFiles& files;
-    std::array<Slot,capacity> queue{};
+    static_assert(capacity%64==0);
+    std::array<Block,capacity/64> queue{};
     std::atomic<U> ticket{};
     std::atomic<U> drops{};
     std::array<Pulse,rtCapacity> audio{};
-    std::atomic<unsigned> head{},tail{};
+    alignas(64) std::atomic<unsigned> head{};
+    alignas(64) std::atomic<unsigned> tail{};
     std::atomic<U> lost{};
     std::atomic<bool> debug{}, stop{};
     platform::Thread worker;
+    // R-69: readers need a consistent snapshot of mutable rendered lines.
+    // LOG alone owns file state except during synchronous fatal delivery.
+    // Atomics cannot protect a multi-line copy or a complete write/flush.
     std::mutex writer;
+    std::atomic_flag fatalClaimed{};
+    Line emergency{};
+    Event terminal{};
+    std::atomic<bool> published{};
+    bool delivered{};
     std::array<Line,5000> lines{};
     U written{};
     std::array<Window,index(Key::count)> windows{};
@@ -132,22 +170,19 @@ struct Logger::State {
         e.file=level<=Level::Info || (level==Level::Debug && debug.load());
         return e;
     }
-    void push(const Event& e) noexcept {
+    void push(Event e) noexcept {
         auto level=registry[index(e.key)].level;
         auto priority=level<=Level::Warning ? Status::protectedLevel :
                       level==Level::Info ? Status::info : Status::verbose;
-        auto first=ticket.fetch_add(1,std::memory_order_relaxed);
+        e.order=ticket.fetch_add(1,std::memory_order_relaxed);
         for (auto candidate : {Status::empty,Status::verbose,Status::info}) {
             if (candidate>=priority) break;
-            for (unsigned i=0; i<capacity; ++i) {
-                auto& slot=queue[(first+i)%capacity];
-                if (slot.state.load(std::memory_order_relaxed)!=candidate || !slot.claim(candidate))
-                    continue;
-                if (candidate!=Status::empty) ++drops;
-                slot.event=e;
-                slot.event.order=first;
-                slot.state.store(priority,std::memory_order_release);
-                return;
+            for (unsigned i=0; i<queue.size(); ++i) {
+                auto& block=queue[(e.order+i)%queue.size()];
+                if (block.put(candidate,priority,e)) {
+                    if (candidate!=Status::empty) ++drops;
+                    return;
+                }
             }
         }
         ++drops;
@@ -216,18 +251,27 @@ struct Logger::State {
         if (++w.count<=20) emit(e);
         else w.lost+=e.lost;
     }
+    void deliverFatal() noexcept {
+        if (!delivered && published.load(std::memory_order_acquire)) {
+            delivered=true;
+            emit(terminal);
+        }
+    }
+    // A fatal inside an injected sink must never try_lock its own mutex.
+    inline static thread_local bool inWriter=false;
+    struct Writing {
+        bool previous=inWriter;
+        Writing() { inWriter=true; }
+        ~Writing() { inWriter=previous; }
+    };
     void pump(bool final=false) noexcept {
+        Writing active;
+        auto cutoff=clock.monotonic_ns();
         std::lock_guard guard(writer);
         connect(clock.monotonic_ns());
         std::array<Event,capacity> batch{};
         unsigned n=0;
-        for (auto& slot : queue) {
-            auto state=slot.state.load(std::memory_order_relaxed);
-            if (state<=Status::empty || !slot.claim(state)) continue;
-            auto e=slot.event;
-            slot.state.store(Status::empty,std::memory_order_release);
-            batch[n++]=e;
-        }
+        for (auto& block : queue) block.take(batch.data(),n);
         // Restore timestamp order after wrap-around and priority evictions.
         std::sort(batch.begin(),batch.begin()+n,[](const Event& a,const Event& b) {
             return a.mono==b.mono ? a.order<b.order : a.mono<b.mono;
@@ -245,7 +289,8 @@ struct Logger::State {
         }
         auto now=clock.monotonic_ns();
         for (std::size_t i=0;i<windows.size();++i)
-            if (final || windows[i].secondId<now/second) finish(static_cast<Key>(i));
+            if (final || windows[i].secondId<cutoff/second) finish(static_cast<Key>(i));
+        deliverFatal();
         if (online && (final || now-flushed>=second)) flush(now);
         if (final) files.close();
     }
@@ -292,12 +337,26 @@ void Logger::submit(Key k,U v,const PathToken* path) noexcept {
     e.thread=alias;
     if (path) { e.root=path->root(); e.extension=path->extension(); }
     if (k==Key::fatal) {
-        // [confirm] SPEC-002-R-110: unusable if LOG itself failed while
-        // holding writer. Never deadlock or reopen files in the crash path.
+        // [confirm] SPEC-002-R-110: publish the first terminal record in
+        // reserved memory before touching LOG. If LOG is blocked, the
+        // crash path can still read it immediately. LOG mirrors it once
+        // to the normal ring and file if the process survives that long.
+        if (s_->fatalClaimed.test_and_set(std::memory_order_relaxed)) {
+            ++s_->drops;
+            return;
+        }
+        s_->terminal=e;
+        s_->emergency.render(e);
+        s_->published.store(true,std::memory_order_release);
+        if (State::inWriter) return;
+        State::Writing active;
         std::unique_lock guard(s_->writer,std::try_to_lock);
-        if (guard) s_->emit(e);
-        else ++s_->drops;
+        if (guard) s_->deliverFatal();
     } else s_->push(e);
+}
+std::string_view Logger::fatalRecord() const noexcept {
+    if (!s_->published.load(std::memory_order_acquire)) return {};
+    return {s_->emergency.data.data(),s_->emergency.used};
 }
 void Logger::rtDropout(U epoch,U frames) noexcept {
     auto h=s_->head.load(std::memory_order_relaxed);

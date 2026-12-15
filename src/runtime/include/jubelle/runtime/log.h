@@ -136,6 +136,9 @@ public:
     // callbacks between drain passes. Excess is explicitly reported.
     void rtDropout(std::uint64_t epoch, std::uint64_t frames) noexcept;
     std::uint64_t dropped() const noexcept;
+    // First Fatal line, synchronously published even if LOG is blocked.
+    // Immutable after publication, valid until the end of the session.
+    std::string_view fatalRecord() const noexcept;
     // For report preparation off E/RT. Empty on allocation failure.
     std::vector<std::string> recent(unsigned limit = 200) const noexcept;
 #if JUBELLE_DEV_LOG

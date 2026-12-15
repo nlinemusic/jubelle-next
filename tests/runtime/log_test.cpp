@@ -211,4 +211,120 @@ TEST_CASE("SPEC-002-R-112 disk fault keeps ring and retries every 30 seconds") {
     REQUIRE(f.sink.opens==3);
     REQUIRE(f.sink.text.find("\"ms\":60000")!=std::string::npos);
 }
+
+TEST_CASE("SPEC-002-R-107 numeric rotation order and 14 day boundary") {
+    auto root=fs::canonical(fs::temp_directory_path())/
+        ("jn-age-"+std::to_string(platform::monotonic_ns()));
+    REQUIRE(fs::create_directory(root));
+    struct Cleanup {
+        fs::path root;
+        ~Cleanup() { std::error_code ec; fs::remove_all(root,ec); }
+    } cleanup{root};
+    auto dir=root/"Logs";
+    auto files=localFiles(root);
+    for (unsigned i=0;i<14;++i) {
+        REQUIRE(files->open(0));
+        files->close();
+    }
+    std::array<bool,14> kept{};
+    for (auto& entry:fs::directory_iterator(dir)) {
+        auto name=entry.path().stem().string();
+        kept.at(std::stoul(name.substr(name.rfind('-')+1)))=true;
+    }
+    for (unsigned i=0;i<14;++i) REQUIRE(kept[i]==(i>=4));
+    files=localFiles(root);
+    constexpr auto fortnight=14LL*86400000;
+    REQUIRE(files->open(fortnight));
+    files->close();
+    REQUIRE(std::distance(fs::directory_iterator(dir),fs::directory_iterator())==10);
+    REQUIRE(files->open(fortnight+1));
+    files->close();
+    REQUIRE(std::distance(fs::directory_iterator(dir),fs::directory_iterator())==2);
+#ifndef _WIN32
+    platform::ManualClock clock;
+    clock.advance(fortnight*1000000);
+    auto log=Logger::create(clock,*files);
+    log->drain();
+    fs::remove_all(dir);
+    clock.advance(sec);
+    log->drain();
+    clock.advance(30*sec);
+    log->drain();
+    REQUIRE(fs::exists(dir));
+    REQUIRE(log->recent().back().find("\"gap\"")!=std::string::npos);
+#endif
+}
+
+TEST_CASE("SPEC-002-R-110 fatal published synchronously inside blocked writer") {
+    struct Reentrant : Sink {
+        Logger* logger{};
+        bool observed{};
+        bool append(std::string_view textLine) noexcept override {
+            if (!observed) {
+                logger->write<Key::fatal>(U{1234});
+                observed=logger->fatalRecord().find("\"code\":1234")!=std::string::npos;
+            }
+            return Sink::append(textLine);
+        }
+    } sink;
+    platform::ManualClock clock;
+    auto log=Logger::create(clock,sink);
+    sink.logger=log.get();
+    REQUIRE(log->fatalRecord().empty());
+    log->write<Key::revision>(U{1});
+    log->drain();
+    log->drain();
+    REQUIRE(sink.observed);
+    REQUIRE(log->recent().size()==2);
+    REQUIRE(log->dropped()==0);
+    REQUIRE(sink.flushes==1);
+    REQUIRE(sink.text.ends_with(log->fatalRecord()));
+}
+
+TEST_CASE("SPEC-002-R-110 SPEC-002-R-112 producers during a failing write and recovery") {
+    struct Paused : Sink {
+        std::atomic<bool> entered{}, resume{};
+        bool append(std::string_view s) noexcept override {
+            if (!entered.exchange(true)) {
+                entered.notify_one();
+                resume.wait(false);
+                return false;
+            }
+            return Sink::append(s);
+        }
+    } sink;
+    platform::ManualClock clock;
+    auto log=Logger::create(clock,sink);
+    log->write<Key::revision>(U{2});
+    auto fill=[&] {
+        for (U i=0;i<Logger::capacity;++i) log->write<Key::revision>(i);
+        log->write<Key::failure>(U{51});
+    };
+    if (platform::threads_available()) {
+        std::thread writer([&] { log->drain(); });
+        sink.entered.wait(false);
+        fill();
+        log->write<Key::fatal>(U{111});
+        auto saved=log->fatalRecord();
+        sink.resume=true;
+        sink.resume.notify_one();
+        writer.join();
+        REQUIRE(saved.find("\"code\":111")!=std::string_view::npos);
+    } else {
+        sink.resume=true;
+        log->drain();
+        fill();
+    }
+    REQUIRE(log->dropped()==1);
+    log->drain();
+    bool found=false;
+    for (auto& line:log->recent()) if (line.find("\"code\":51")!=std::string::npos) found=true;
+    REQUIRE(found);
+    clock.advance(30*sec);
+    log->write<Key::failure>(U{52});
+    log->drain();
+    REQUIRE(sink.opens==2);
+    REQUIRE(sink.text.find("\"gap\"")<sink.text.find("\"code\":52"));
+    REQUIRE(sink.text.find("\"code\":52")!=std::string::npos);
+}
 } // namespace
