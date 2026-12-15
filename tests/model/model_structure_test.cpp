@@ -542,3 +542,25 @@ TEST_CASE("SPEC-001-INV-002 a staff/bar pair has at most one cell in a flow", "[
     working.flows = working.flows.set(0, flow).value();
     CHECK_FALSE(validate_score_structure(working));
 }
+
+
+TEST_CASE("SPEC-001-INV-007 adding an instrument tree remaps mirror source IDs", "[model][instruments]") {
+    auto score = make_score({81, 82});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff source, mirror;
+    source.id = score->id_allocator.allocate().value();
+    mirror.id = score->id_allocator.allocate().value();
+    mirror.mirror = true;
+    mirror.mirror_source_staff = source.id;
+    instrument.staves = instrument.staves.push_back(source).value();
+    instrument.staves = instrument.staves.push_back(mirror).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    const auto updated = add_player(score.value(), player);
+    REQUIRE(updated);
+    const auto& stored = updated->players[0].instruments[0].staves;
+    CHECK(stored[0].id != source.id);
+    CHECK(stored[1].mirror_source_staff == stored[0].id);
+    CHECK(validate_score_structure(updated.value()));
+}
