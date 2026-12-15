@@ -17,6 +17,7 @@ namespace jubelle::model {
 
 using jubelle::core::Id;
 using jubelle::core::PersistentVector;
+using jubelle::core::Position;
 using jubelle::core::Rational;
 
 enum class PlayerKind : std::uint8_t { individual, section, percussion_multi };
@@ -91,12 +92,11 @@ struct MeterChange {
     friend bool operator==(const MeterChange&, const MeterChange&) = default;
 };
 
-// Stable musical location; the bar index and displayed beat are derived.
-struct Position {
-    Id bar_id;
-    Rational offset{};
-    std::int32_t grace_slot = 0;
-    friend bool operator==(const Position&, const Position&) = default;
+struct DocumentId {
+    std::uint64_t high = 0;
+    std::uint64_t low = 0;
+    [[nodiscard]] constexpr bool is_valid() const noexcept { return high != 0 || low != 0; }
+    friend constexpr bool operator==(DocumentId, DocumentId) noexcept = default;
 };
 
 struct Bar {
@@ -265,7 +265,7 @@ struct TablatureTuning {
 };
 
 struct Score {
-    Id document_id;
+    DocumentId document_id;
     std::uint32_t schema_version = 1;
     core::IdAllocator id_allocator;
     ScoreMetadata metadata;

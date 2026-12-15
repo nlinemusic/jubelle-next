@@ -367,11 +367,19 @@ TEST_CASE("SPEC-001-R-038 positions enforce bar bounds and grace-slot direction"
     REQUIRE(score);
     const auto& flow = score->flows[0];
     const auto bar = flow.bars[0];
-    CHECK(validate_position(flow, Position{bar.id, Rational{}, 0}));
-    CHECK(validate_position(flow, Position{bar.id, bar.actual_duration, 0}, true));
-    CHECK_FALSE(validate_position(flow, Position{bar.id, bar.actual_duration, 0}));
-    CHECK_FALSE(validate_position(flow, Position{bar.id, Rational::integer(2), 0}));
-    CHECK_FALSE(validate_position(flow, Position{bar.id, Rational{}, 1}));
+    const auto start = Position::make(bar.id, Rational{}, 0, bar.actual_duration,
+                                      core::EndOfBar::not_allowed);
+    REQUIRE(start);
+    CHECK(validate_position(flow, start.value()));
+    const auto end = Position::make(bar.id, bar.actual_duration, 0, bar.actual_duration,
+                                    core::EndOfBar::allowed);
+    REQUIRE(end);
+    CHECK(validate_position(flow, end.value(), true));
+    CHECK_FALSE(validate_position(flow, end.value()));
+    CHECK_FALSE(Position::make(bar.id, Rational::integer(2), 0, bar.actual_duration,
+                               core::EndOfBar::not_allowed));
+    CHECK_FALSE(Position::make(bar.id, Rational{}, 1, bar.actual_duration,
+                               core::EndOfBar::not_allowed));
 }
 
 

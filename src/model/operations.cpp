@@ -10,13 +10,13 @@
 namespace jubelle::model {
 namespace {
 
-core::Error precondition(const char* operation) noexcept {
+core::Error precondition(core::StaticText operation) noexcept {
     core::Error error(core::ErrorCode::model_precondition);
     error.add_context(core::ContextKind::operation, operation);
     return error;
 }
 
-core::Error invariant(const char* operation, Id id = {}) noexcept {
+core::Error invariant(core::StaticText operation, Id id = {}) noexcept {
     core::Error error(core::ErrorCode::model_invariant);
     error.add_context(core::ContextKind::operation, operation);
     if (id.is_valid()) error.add_context(core::ContextKind::object, id.value());
@@ -465,14 +465,14 @@ core::Result<void> validate_score_structure(const Score& score) noexcept try {
 
 core::Result<void> validate_position(const Flow& flow, Position position,
                                      bool allow_end_of_bar) noexcept try {
-    if (!position.bar_id.is_valid() || position.grace_slot > 0)
+    if (!position.bar().is_valid() || position.grace_slot() > 0)
         return core::fail(precondition("model.position.arguments"));
     const Bar* bar = nullptr;
     for (const auto& candidate : flow.bars)
-        if (candidate.id == position.bar_id) { bar = &candidate; break; }
-    if (!bar || position.offset < Rational{} ||
-        position.offset > bar->actual_duration ||
-        (position.offset == bar->actual_duration && !allow_end_of_bar))
+        if (candidate.id == position.bar()) { bar = &candidate; break; }
+    if (!bar || position.offset() < Rational{} ||
+        position.offset() > bar->actual_duration ||
+        (position.offset() == bar->actual_duration && !allow_end_of_bar))
         return core::fail(precondition("model.position.out_of_bounds"));
     return {};
 } catch (const std::bad_alloc&) {
