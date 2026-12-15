@@ -59,3 +59,20 @@ TEST_CASE("SPEC-001-R-005 colour stores sRGB channels and alpha",
     CHECK(translucent_red.alpha == 128);
     CHECK(opaque_blue != translucent_red);
 }
+
+TEST_CASE("SPEC-001-R-004 transposition preserves exact enharmonic spelling", "[model][pitch]") {
+    const auto c4 = SpelledPitch::make(PitchLetter::C, r(0), 4);
+    const auto major_ninth = SpelledInterval::make(8, r(14));
+    const auto diminished_tenth = SpelledInterval::make(9, r(14));
+    REQUIRE(c4); REQUIRE(major_ninth); REQUIRE(diminished_tenth);
+    const auto d5 = transpose(*c4, *major_ninth);
+    const auto e5_flat_flat = transpose(*c4, *diminished_tenth);
+    REQUIRE(d5); REQUIRE(e5_flat_flat);
+    CHECK(d5->letter() == PitchLetter::D);
+    CHECK(d5->octave() == 5);
+    CHECK(d5->alteration() == r(0));
+    CHECK(e5_flat_flat->letter() == PitchLetter::E);
+    CHECK(e5_flat_flat->octave() == 5);
+    CHECK(e5_flat_flat->alteration() == r(-2));
+    CHECK(d5->semitone_pitch().value() == e5_flat_flat->semitone_pitch().value());
+}

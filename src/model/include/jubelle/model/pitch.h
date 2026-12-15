@@ -31,6 +31,7 @@ public:
     // MIDI-compatible semitone pitch, possibly fractional.
     [[nodiscard]] core::Result<core::Rational> semitone_pitch() const noexcept;
 
+
     friend constexpr bool operator==(SpelledPitch, SpelledPitch) noexcept = default;
 
 private:
@@ -60,6 +61,12 @@ private:
     std::int32_t diatonic_steps_ = 0;
     core::Rational semitones_{};
 };
+
+// Transposes both spelling dimensions exactly: the diatonic component chooses
+// the destination letter/octave, while the chromatic component determines
+// its rational alteration.
+[[nodiscard]] core::Result<SpelledPitch> transpose(
+    SpelledPitch pitch, SpelledInterval interval) noexcept;
 
 // Optional sRGB colour with alpha. No colour means the style default.
 struct Colour final {
