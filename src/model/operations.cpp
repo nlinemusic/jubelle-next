@@ -161,6 +161,26 @@ core::Result<Score> make_score(DocumentId document_id) noexcept {
     Score score;
     score.document_id = document_id;
     score.schema_version = 1;
+
+    // A newly created score starts with one usable flow and one whole-note
+    // bar. Meter/key/tempo state is added by the timeline task; this minimal
+    // structural seed is deliberately independent of those later objects.
+    auto flow_id = score.id_allocator.allocate();
+    if (!flow_id) return core::fail(flow_id.error());
+    auto bar_id = score.id_allocator.allocate();
+    if (!bar_id) return core::fail(bar_id.error());
+
+    Flow flow;
+    flow.id = flow_id.value();
+    Bar first_bar;
+    first_bar.id = bar_id.value();
+    auto bars = flow.bars.push_back(first_bar);
+    if (!bars) return core::fail(bars.error());
+    flow.bars = std::move(bars).value();
+
+    auto flows = score.flows.push_back(flow);
+    if (!flows) return core::fail(flows.error());
+    score.flows = std::move(flows).value();
     return score;
 }
 
