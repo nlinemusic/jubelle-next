@@ -722,3 +722,48 @@ TEST_CASE("SPEC-001-R-019 adding a staff assigns a fresh ID without changing the
           updated->players[0].instruments[0].staves[1].id);
     CHECK(validate_score_structure(updated.value()));
 }
+
+
+TEST_CASE("SPEC-001-R-025 score library insertion allocates unique drum-kit IDs", "[model][percussion]") {
+    auto score = make_score({131, 132});
+    REQUIRE(score);
+    DrumKit kit;
+    DrumKitComponent component;
+    component.name = "Snare";
+    kit.components = kit.components.push_back(component).value();
+    const auto updated = add_drum_kit(score.value(), kit);
+    REQUIRE(updated);
+    CHECK(score->drum_kits.empty());
+    REQUIRE(updated->drum_kits.size() == 1);
+    CHECK(updated->drum_kits[0].id.is_valid());
+    CHECK(updated->drum_kits[0].components[0].id.is_valid());
+    CHECK(updated->drum_kits[0].id != updated->drum_kits[0].components[0].id);
+    CHECK(validate_score_structure(updated.value()));
+}
+
+TEST_CASE("SPEC-001-R-027 tablature tuning lifecycle preserves snapshots and prevents deleting live references", "[model][tablature]") {
+    auto score = make_score({133, 134});
+    REQUIRE(score);
+    TablatureTuning tuning;
+    tuning.name = "Drop D";
+    for (int i = 0; i < 6; ++i)
+        tuning.strings = tuning.strings.push_back(TablatureString{}).value();
+    auto with_tuning = add_tablature_tuning(score.value(), tuning);
+    REQUIRE(with_tuning);
+    const auto tuning_id = with_tuning->tablature_tunings[0].id;
+    CHECK(score->tablature_tunings.empty());
+    Player player;
+    Instrument instrument;
+    instrument.tablature_tuning_id = tuning_id;
+    Staff staff; staff.kind = StaffKind::tablature; staff.line_count = 6;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(with_tuning.value(), player);
+    REQUIRE(with_player);
+    CHECK_FALSE(remove_tablature_tuning(with_player.value(), tuning_id));
+    const auto without_player = remove_player(with_player.value(), with_player->players[0].id);
+    REQUIRE(without_player);
+    const auto removed = remove_tablature_tuning(without_player.value(), tuning_id);
+    REQUIRE(removed);
+    CHECK(removed->tablature_tunings.empty());
+}

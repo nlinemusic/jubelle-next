@@ -50,6 +50,15 @@ struct IdReservation {
 [[nodiscard]] core::Result<Score> set_flow_participation(
     const Score& score, Id flow_id, PersistentVector<Id> player_ids) noexcept;
 
+// Adds/removes score-level percussion and tablature libraries with fresh IDs.
+// A library cannot be deleted while an instrument references it.
+[[nodiscard]] core::Result<Score> add_drum_kit(const Score& score, DrumKit kit) noexcept;
+[[nodiscard]] core::Result<Score> add_tablature_tuning(
+    const Score& score, TablatureTuning tuning) noexcept;
+[[nodiscard]] core::Result<Score> remove_drum_kit(const Score& score, Id kit_id) noexcept;
+[[nodiscard]] core::Result<Score> remove_tablature_tuning(
+    const Score& score, Id tuning_id) noexcept;
+
 // Creates an additional flow with a default 4/4 opening bar and fresh IDs.
 [[nodiscard]] core::Result<Score> add_flow(
     const Score& score, FlowHeader header = {}) noexcept;

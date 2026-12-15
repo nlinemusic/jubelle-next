@@ -858,6 +858,101 @@ core::Result<Score> set_meter_at_bar(const Score& score, Id flow_id,
     return updated;
 }
 
+
+core::Result<Score> add_drum_kit(const Score& score, DrumKit kit) noexcept {
+    if (!score.document_id.is_valid() || kit.components.empty())
+        return core::fail(precondition("model.add_drum_kit.arguments"));
+    Score updated = score;
+    auto kit_id = updated.id_allocator.allocate();
+    if (!kit_id) return core::fail(kit_id.error());
+    kit.id = kit_id.value();
+    for (std::size_t i = 0; i < kit.components.size(); ++i) {
+        DrumKitComponent component = kit.components[i];
+        auto component_id = updated.id_allocator.allocate();
+        if (!component_id) return core::fail(component_id.error());
+        component.id = component_id.value();
+        auto components = kit.components.set(i, component);
+        if (!components) return core::fail(components.error());
+        kit.components = std::move(components).value();
+    }
+    auto kits = updated.drum_kits.push_back(kit);
+    if (!kits) return core::fail(kits.error());
+    updated.drum_kits = std::move(kits).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> add_tablature_tuning(const Score& score,
+                                         TablatureTuning tuning) noexcept {
+    if (!score.document_id.is_valid() || tuning.strings.empty())
+        return core::fail(precondition("model.add_tablature_tuning.arguments"));
+    Score updated = score;
+    auto id = updated.id_allocator.allocate();
+    if (!id) return core::fail(id.error());
+    tuning.id = id.value();
+    auto tunings = updated.tablature_tunings.push_back(tuning);
+    if (!tunings) return core::fail(tunings.error());
+    updated.tablature_tunings = std::move(tunings).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> remove_drum_kit(const Score& score, Id kit_id) noexcept {
+    if (!kit_id.is_valid())
+        return core::fail(precondition("model.remove_drum_kit.id"));
+    Score updated = score;
+    std::size_t index = updated.drum_kits.size();
+    for (std::size_t i = 0; i < updated.drum_kits.size(); ++i)
+        if (updated.drum_kits[i].id == kit_id) { index = i; break; }
+    if (index == updated.drum_kits.size())
+        return core::fail(precondition("model.remove_drum_kit.not_found"));
+    for (const auto& player : updated.players)
+        for (const auto& instrument : player.instruments)
+            if (instrument.drum_kit_id == kit_id)
+                return core::fail(precondition("model.remove_drum_kit.in_use"));
+    auto kits = updated.drum_kits;
+    for (std::size_t i = index + 1; i < kits.size(); ++i) {
+        auto next = kits.set(i - 1, kits[i]);
+        if (!next) return core::fail(next.error());
+        kits = std::move(next).value();
+    }
+    auto shortened = kits.pop_back();
+    if (!shortened) return core::fail(shortened.error());
+    updated.drum_kits = std::move(shortened).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> remove_tablature_tuning(const Score& score, Id tuning_id) noexcept {
+    if (!tuning_id.is_valid())
+        return core::fail(precondition("model.remove_tablature_tuning.id"));
+    Score updated = score;
+    std::size_t index = updated.tablature_tunings.size();
+    for (std::size_t i = 0; i < updated.tablature_tunings.size(); ++i)
+        if (updated.tablature_tunings[i].id == tuning_id) { index = i; break; }
+    if (index == updated.tablature_tunings.size())
+        return core::fail(precondition("model.remove_tablature_tuning.not_found"));
+    for (const auto& player : updated.players)
+        for (const auto& instrument : player.instruments)
+            if (instrument.tablature_tuning_id == tuning_id)
+                return core::fail(precondition("model.remove_tablature_tuning.in_use"));
+    auto tunings = updated.tablature_tunings;
+    for (std::size_t i = index + 1; i < tunings.size(); ++i) {
+        auto next = tunings.set(i - 1, tunings[i]);
+        if (!next) return core::fail(next.error());
+        tunings = std::move(next).value();
+    }
+    auto shortened = tunings.pop_back();
+    if (!shortened) return core::fail(shortened.error());
+    updated.tablature_tunings = std::move(shortened).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
 core::Result<Score> add_flow(const Score& score, FlowHeader header) noexcept {
     if (!score.document_id.is_valid())
         return core::fail(precondition("model.add_flow.document_id"));
