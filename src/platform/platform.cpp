@@ -289,8 +289,22 @@ std::error_code Worker::start(std::string name, ThreadPriority priority,
     }
 }
 void Worker::join() noexcept {
-    if (thread_.joinable()) {
-        try { thread_.join(); } catch (...) {}
+    if (!thread_.joinable()) return;
+    // Joining oneself raises std::system_error. Detach in that exceptional
+    // ownership pattern so destruction cannot reach std::terminate with a
+    // still-joinable std::thread. Normal callers always take the join path.
+    if (thread_.get_id() == std::this_thread::get_id()) {
+        try { thread_.detach(); } catch (...) {}
+        return;
+    }
+    try {
+        thread_.join();
+    } catch (...) {
+        // Keep the noexcept/destructor contract: a failed join must not leave
+        // a joinable std::thread whose destructor would terminate the process.
+        if (thread_.joinable()) {
+            try { thread_.detach(); } catch (...) {}
+        }
     }
 }
 bool Worker::joinable() const noexcept { return thread_.joinable(); }

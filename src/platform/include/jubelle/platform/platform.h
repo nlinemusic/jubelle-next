@@ -42,7 +42,7 @@ struct FileResult {
 [[nodiscard]] std::chrono::system_clock::time_point wall_now() noexcept;
 
 // Starts a named worker and applies the requested best-effort OS priority.
-// The callable owns its own error reporting; no exception crosses the thread.
+// The callable owns its own error reporting; no exception crosses the thread.\n// join() detaches only in the self-join/error fallback to avoid std::terminate.
 class Worker final {
 public:
     Worker() = default;
