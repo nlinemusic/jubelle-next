@@ -15,8 +15,15 @@ namespace jubelle::model {
 // application boundary and makes tests deterministic.
 [[nodiscard]] core::Result<Score> make_score(DocumentId document_id) noexcept;
 
-// Returns a new score with the player appended. The ID is allocated in the
-// returned score only; the input remains unchanged on both success and failure.
+// Returns a new score with the player, its instruments and its staves appended.
+// Fresh IDs are assigned from the returned score allocator; the input remains
+// unchanged on both success and failure.
 [[nodiscard]] core::Result<Score> add_player(const Score& score, Player player) noexcept;
+
+// Appends a bar to an existing flow with a fresh stable ID. The caller must
+// explicitly mark a duration differing from the flow meter as irregular;
+// meter-map consistency is checked by the later timeline validator.
+[[nodiscard]] core::Result<Score> append_bar(
+    const Score& score, Id flow_id, Rational actual_duration, bool irregular = false) noexcept;
 
 } // namespace jubelle::model

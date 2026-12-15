@@ -185,16 +185,75 @@ core::Result<Score> make_score(DocumentId document_id) noexcept {
 }
 
 core::Result<Score> add_player(const Score& score, Player player) noexcept {
-    if (!score.document_id.is_valid() || !player.id.is_valid())
-        return core::fail(precondition("model.add_player.identity"));
-    for (const auto& existing : score.players) {
-        if (existing.id == player.id)
-            return core::fail(precondition("model.add_player.duplicate_id"));
-    }
-    auto players = score.players.push_back(player);
-    if (!players) return core::fail(players.error());
+    if (!score.document_id.is_valid())
+        return core::fail(precondition("model.add_player.document_id"));
+    if (player.instruments.empty())
+        return core::fail(precondition("model.add_player.requires_instrument"));
+
     Score updated = score;
+    auto player_id = updated.id_allocator.allocate();
+    if (!player_id) return core::fail(player_id.error());
+    player.id = player_id.value();
+
+    for (std::size_t i = 0; i < player.instruments.size(); ++i) {
+        Instrument instrument = player.instruments[i];
+        auto instrument_id = updated.id_allocator.allocate();
+        if (!instrument_id) return core::fail(instrument_id.error());
+        instrument.id = instrument_id.value();
+        if (instrument.staves.empty())
+            return core::fail(precondition("model.add_player.instrument_requires_staff"));
+
+        for (std::size_t j = 0; j < instrument.staves.size(); ++j) {
+            Staff staff = instrument.staves[j];
+            auto staff_id = updated.id_allocator.allocate();
+            if (!staff_id) return core::fail(staff_id.error());
+            staff.id = staff_id.value();
+            auto staves = instrument.staves.set(j, staff);
+            if (!staves) return core::fail(staves.error());
+            instrument.staves = std::move(staves).value();
+        }
+        auto instruments = player.instruments.set(i, instrument);
+        if (!instruments) return core::fail(instruments.error());
+        player.instruments = std::move(instruments).value();
+    }
+
+    auto players = updated.players.push_back(player);
+    if (!players) return core::fail(players.error());
     updated.players = std::move(players).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> append_bar(const Score& score, Id flow_id,
+                               Rational actual_duration, bool irregular) noexcept {
+    if (!flow_id.is_valid() || actual_duration <= Rational{})
+        return core::fail(precondition("model.append_bar.arguments"));
+
+    Score updated = score;
+    std::size_t flow_index = updated.flows.size();
+    for (std::size_t i = 0; i < updated.flows.size(); ++i) {
+        if (updated.flows[i].id == flow_id) { flow_index = i; break; }
+    }
+    if (flow_index == updated.flows.size())
+        return core::fail(precondition("model.append_bar.flow_not_found"));
+
+    auto id = updated.id_allocator.allocate();
+    if (!id) return core::fail(id.error());
+    Bar bar;
+    bar.id = id.value();
+    bar.actual_duration = actual_duration;
+    bar.irregular = irregular;
+    Flow flow = updated.flows[flow_index];
+    auto bars = flow.bars.push_back(bar);
+    if (!bars) return core::fail(bars.error());
+    flow.bars = std::move(bars).value();
+    auto flows = updated.flows.set(flow_index, flow);
+    if (!flows) return core::fail(flows.error());
+    updated.flows = std::move(flows).value();
+
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
     return updated;
 }
 

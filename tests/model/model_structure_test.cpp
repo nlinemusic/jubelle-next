@@ -101,3 +101,45 @@ TEST_CASE("SPEC-001-R-006 new score construction requires a document identifier"
     CHECK(score->flows[0].bars.size() == 1);
     CHECK(validate_score_structure(score.value()));
 }
+
+TEST_CASE("SPEC-001-R-156 adding a player allocates fresh hierarchical IDs", "[model][ids]") {
+    auto score = make_score({9, 10});
+    REQUIRE(score);
+    Player player;
+    player.full_name = "Trumpet 1";
+    Instrument instrument;
+    instrument.catalogue_type = "brass.trumpet.bflat";
+    instrument.full_name = "B-flat Trumpet";
+    Staff staff;
+    auto staves = instrument.staves.push_back(staff);
+    REQUIRE(staves);
+    instrument.staves = std::move(staves).value();
+    auto instruments = player.instruments.push_back(instrument);
+    REQUIRE(instruments);
+    player.instruments = std::move(instruments).value();
+
+    const auto updated = add_player(score.value(), player);
+    REQUIRE(updated);
+    CHECK(score->players.empty());
+    REQUIRE(updated->players.size() == 1);
+    const auto& stored = updated->players[0];
+    CHECK(stored.id.is_valid());
+    CHECK(stored.instruments[0].id.is_valid());
+    CHECK(stored.instruments[0].staves[0].id.is_valid());
+    CHECK(stored.id != stored.instruments[0].id);
+    CHECK(stored.instruments[0].id != stored.instruments[0].staves[0].id);
+    CHECK(validate_score_structure(updated.value()));
+}
+
+TEST_CASE("SPEC-001-R-028 appending a bar preserves prior score snapshots", "[model][bars]") {
+    const auto score = make_score({11, 12});
+    REQUIRE(score);
+    const auto flow_id = score->flows[0].id;
+    const auto updated = append_bar(score.value(), flow_id, Rational::make(1, 2).value(), true);
+    REQUIRE(updated);
+    CHECK(score->flows[0].bars.size() == 1);
+    REQUIRE(updated->flows[0].bars.size() == 2);
+    CHECK(updated->flows[0].bars[0].id == score->flows[0].bars[0].id);
+    CHECK(updated->flows[0].bars[1].id.is_valid());
+    CHECK(validate_score_structure(updated.value()));
+}
