@@ -1,0 +1,155 @@
+#include "test_support.h"
+#include "jubelle/platform/thread.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+using namespace jubelle::platform;
+using namespace jubelle::platform::testing;
+
+TEST_CASE("SPEC-010-R-43 backup and temporary names follow .~<8 hex>.<ext>.old", "[platform][file]") {
+    CHECK(backup_name_for("/d/Song.jnx", 0xA1B2C3D4u) == std::filesystem::path("/d/.~a1b2c3d4.jnx.old"));
+    CHECK(backup_name_for("/d/Song", 0x1u) == std::filesystem::path("/d/.~00000001.old"));
+    CHECK(temp_name_for("/d/Song.jnx", 0xFFu) == std::filesystem::path("/d/.~000000ff.jnx.tmp"));
+}
+
+TEST_CASE("SPEC-010-R-43 replace puts the new content at the target and removes the source", "[platform][file]") {
+    TempDir d;
+    const auto p = d.path() / "Song.jnx";
+    const auto t = d.path() / "tmp.jnx";
+    REQUIRE(write_file(p, bytes_of("old"), true));
+    REQUIRE(write_file(t, bytes_of("new"), true));
+    ReplaceOptions o;
+    o.backup = backup_name_for(p, 7);
+    o.delete_backup = true;
+    auto r = replace_file_durable(t, p, o);
+    REQUIRE(r);
+    CHECK(read_string(p) == "new");
+    CHECK_FALSE(std::filesystem::exists(t));
+    CHECK_FALSE(std::filesystem::exists(o.backup));
+}
+
+TEST_CASE("SPEC-010-R-43 replace works when the target does not exist yet", "[platform][file]") {
+    TempDir d;
+    const auto p = d.path() / "New.jnx";
+    const auto t = d.path() / "tmp.jnx";
+    REQUIRE(write_file(t, bytes_of("first"), true));
+    REQUIRE(replace_file_durable(t, p, {}));
+    CHECK(read_string(p) == "first");
+}
+
+TEST_CASE("SPEC-010-R-43 a failed replace leaves the old content and maps the error", "[platform][file]") {
+    TempDir d;
+    const auto p = d.path() / "Song.jnx";
+    REQUIRE(write_file(p, bytes_of("old"), true));
+    auto r = replace_file_durable(d.path() / "missing.jnx", p, {});
+    REQUIRE_FALSE(r);
+    CHECK(r.error().code == IoErrc::not_found);
+    CHECK(read_string(p) == "old");
+}
+
+TEST_CASE("SPEC-010-R-45 errors are mapped to the categories of the failure table", "[platform][file]") {
+    TempDir d;
+    CHECK(read_file(d.path() / "nope").error().code == IoErrc::not_found);
+    CHECK(write_file(d.path() / "no-folder" / "x", bytes_of("x"), false).error().code == IoErrc::not_found);
+    CHECK(write_file(d.path() / std::string(300, 'a'), bytes_of("x"), false).error().code == IoErrc::path_too_long);
+    if (::geteuid() != 0) {
+        const auto ro = d.path() / "ro";
+        std::filesystem::create_directory(ro);
+        std::filesystem::permissions(ro, std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec);
+        CHECK(write_file(ro / "x", bytes_of("x"), false).error().code == IoErrc::permission_denied);
+        std::filesystem::permissions(ro, std::filesystem::perms::owner_all);
+    }
+}
+
+TEST_CASE("SPEC-010-R-117 file and folder flushes succeed and report their strength", "[platform][file]") {
+    TempDir d;
+    const auto p = d.path() / "a.bin";
+    auto w = write_file(p, bytes_of("data"), true);
+    REQUIRE(w);
+    CHECK(w.value() != FlushStrength::none);
+    auto ff = flush_file(p);
+    REQUIRE(ff);
+    auto fd = flush_directory(d.path());
+    REQUIRE(fd);
+    CHECK(fd.value() != FlushStrength::none);
+    CHECK(flush_directory(d.path() / "gone").error().code == IoErrc::not_found);
+    CHECK(flush_file(d.path() / "gone").error().code == IoErrc::not_found);
+}
+
+TEST_CASE("SPEC-010-R-117 replace is reported successful only after the flushes", "[platform][file]") {
+    // The hook records the order of the write path's points.
+    static std::vector<FaultPoint> seen;
+    seen.clear();
+    set_fault_hook([](FaultPoint p) { seen.push_back(p); return IoStatus::ok(); });
+    TempDir d;
+    const auto p = d.path() / "S.jnx";
+    auto r = save_file_atomically(p, bytes_of("content"), 1);
+    set_fault_hook(nullptr);
+    REQUIRE(r);
+    const std::vector<FaultPoint> expected{FaultPoint::temp_created, FaultPoint::temp_half_written,
+        FaultPoint::temp_written, FaultPoint::temp_flushed, FaultPoint::before_replace,
+        FaultPoint::after_replace, FaultPoint::after_file_flush, FaultPoint::after_dir_flush};
+    CHECK(seen == expected);
+}
+
+TEST_CASE("SPEC-010-R-117 a failing flush step fails the save and keeps the old or new file", "[platform][file]") {
+    TempDir d;
+    const auto p = d.path() / "S.jnx";
+    REQUIRE(write_file(p, bytes_of("old"), true));
+    set_fault_hook([](FaultPoint f) -> IoStatus {
+        return f == FaultPoint::temp_flushed ? IoStatus(IoError{IoErrc::disk_full, 28}) : IoStatus::ok();
+    });
+    auto r = save_file_atomically(p, bytes_of("new"), 2);
+    set_fault_hook(nullptr);
+    REQUIRE_FALSE(r);
+    CHECK(r.error().code == IoErrc::disk_full);
+    CHECK(read_string(p) == "old");
+    CHECK_FALSE(std::filesystem::exists(temp_name_for(p, 2))); // surplus temp removed
+
+    set_fault_hook([](FaultPoint f) -> IoStatus {
+        return f == FaultPoint::after_replace ? IoStatus(IoError{IoErrc::io_error, 5}) : IoStatus::ok();
+    });
+    r = save_file_atomically(p, bytes_of("newer"), 3);
+    set_fault_hook(nullptr);
+    REQUIRE_FALSE(r);                       // not reported as durable ...
+    CHECK(read_string(p) == "newer");       // ... but the file holds the new content, whole
+}
+
+TEST_CASE("SPEC-010-R-41 save_file_atomically round-trips content of several sizes", "[platform][file]") {
+    TempDir d;
+    const auto p = d.path() / "S.jnx";
+    for (std::size_t n : {std::size_t{0}, std::size_t{1}, std::size_t{4097}, std::size_t{300000}}) {
+        std::string s(n, 'x');
+        for (std::size_t i = 0; i < n; ++i) s[i] = static_cast<char>('a' + i % 26);
+        REQUIRE(save_file_atomically(p, bytes_of(s), static_cast<std::uint32_t>(n)));
+        CHECK(read_string(p) == s);
+    }
+}
+
+TEST_CASE("SPEC-002-R-06 file calls on E are contract violations in checked builds", "[platform][file]") {
+    TempDir d;
+    const auto p = d.path() / "a.bin";
+    REQUIRE(write_file(p, bytes_of("x"), false));
+    set_current_context(Context::E);
+    const auto before = contract_violation_count();
+    auto r = read_file(p);
+    set_current_context(Context::none);
+#if JUBELLE_CHECK_LEVEL >= 2
+    REQUIRE_FALSE(r);
+    CHECK(r.error().code == IoErrc::contract_violation);
+    CHECK(contract_violation_count() == before + 1);
+#else
+    CHECK(r);
+    CHECK(contract_violation_count() == before);
+#endif
+}
+
+TEST_CASE("SPEC-020-R-133 the journal folder can be flushed after creating and renaming files", "[platform][file]") {
+    TempDir d;
+    const auto seg = d.path() / "seg-1.tmp";
+    REQUIRE(write_file(seg, bytes_of("segment"), true));
+    std::filesystem::rename(seg, d.path() / "seg-1");
+    auto f = flush_directory(d.path());
+    REQUIRE(f);
+    CHECK(f.value() != FlushStrength::none);
+}

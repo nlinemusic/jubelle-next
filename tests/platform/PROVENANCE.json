@@ -1,0 +1,107 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-platform",
+  "kind": "test",
+  "title": "Tests of the platform layer: files, atomic replace, crash simulation, clocks, threads",
+  "scope": {
+    "dir": "tests/platform",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_platform_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-06",
+        "SPEC-002-R-09",
+        "SPEC-002-R-10",
+        "SPEC-002-R-11",
+        "SPEC-002-R-67",
+        "SPEC-002-R-122",
+        "SPEC-002-R-149"
+      ]
+    },
+    {
+      "spec": "SPEC-010",
+      "version": "0.6",
+      "sha256": "6787e25201e10df5f8d91446cffa0d755c141cc2f80ecde71d9106f940747d02",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-010-R-43",
+        "SPEC-010-R-45",
+        "SPEC-010-R-117"
+      ]
+    },
+    {
+      "spec": "SPEC-020",
+      "version": "0.7",
+      "sha256": "23c83c3ca5d125d0f5a55e392670a42538294f692cabfdaef06f45eed814a13a",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-020-R-133"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-platform",
+    "U-test-main"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "Microsoft Learn: ReplaceFileW, MoveFileExW, FlushFileBuffers, CreateFileW, QueryPerformanceCounter, GetSystemTimePreciseAsFileTime, SetThreadPriority, SetThreadDescription",
+      "edition": "public documentation",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers",
+      "retrieved": "FlushFileBuffers page fetched 15 Dec 2026; the other pages cited from prior knowledge, not fetched"
+    },
+    {
+      "title": "Apple fsync(2) and fcntl(2) F_FULLFSYNC; pthread QoS; Mach thread_policy_set",
+      "edition": "public documentation",
+      "url": "",
+      "retrieved": "not fetched in this session"
+    },
+    {
+      "title": "Linux man-pages fsync(2), pthread_setname_np(3); POSIX rename()",
+      "edition": "public documentation",
+      "url": "",
+      "retrieved": "not fetched in this session"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-05b",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-05b (OD-914); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-002@0.4",
+        "SPEC-010@0.6",
+        "SPEC-020@0.7"
+      ]
+    }
+  ],
+  "notes": "The crash-simulation test kills a forked child at each step of the write path (Linux). Windows and macOS runs are manual. It shows old-or-new atomicity, not power-loss durability (SPEC-010 T-47)."
+}

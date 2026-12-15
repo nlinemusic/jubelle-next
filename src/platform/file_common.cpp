@@ -1,0 +1,75 @@
+// jubelle_platform: parts of the file interface that are the same on every OS:
+// names, the test hook, the context check and the composed atomic save.
+#include "jubelle/platform/file.h"
+#include "file_internal.h"
+#include "jubelle/platform/thread.h"
+
+#include <atomic>
+#include <cstdio>
+
+namespace jubelle::platform {
+namespace {
+std::atomic<FaultHook> g_hook{nullptr};
+std::atomic<std::uint64_t> g_violations{0};
+
+std::filesystem::path hidden_name(const std::filesystem::path& p, std::uint32_t random, const char* suffix) {
+    char hex[16];
+    std::snprintf(hex, sizeof hex, "%08x", static_cast<unsigned>(random));
+    const std::string ext = p.extension().string(); // ".jnx" or empty
+    std::string full = std::string(".~") + hex + ext + suffix;
+    std::filesystem::path out = p.parent_path();
+    out /= full;
+    return out;
+}
+} // namespace
+
+void set_fault_hook(FaultHook hook) noexcept { g_hook.store(hook); }
+std::uint64_t contract_violation_count() noexcept { return g_violations.load(); }
+
+namespace detail {
+IoStatus fault(FaultPoint p) {
+    FaultHook h = g_hook.load();
+    return h ? h(p) : IoStatus::ok();
+}
+
+// SPEC-002-R-06: file calls on E are contract violations in Debug and Test builds.
+bool on_forbidden_context() noexcept {
+#if defined(JUBELLE_CHECK_LEVEL) && JUBELLE_CHECK_LEVEL >= 2
+    if (current_context() == Context::E) {
+        g_violations.fetch_add(1);
+        return true;
+    }
+#endif
+    return false;
+}
+} // namespace detail
+
+std::filesystem::path backup_name_for(const std::filesystem::path& p, std::uint32_t random) {
+    return hidden_name(p, random, ".old");
+}
+std::filesystem::path temp_name_for(const std::filesystem::path& p, std::uint32_t random) {
+    return hidden_name(p, random, ".tmp");
+}
+
+IoResult<FlushStrength> save_file_atomically(const std::filesystem::path& target,
+                                             std::span<const std::byte> data, std::uint32_t random) {
+    if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    const auto temp = temp_name_for(target, random);
+    auto written = detail::write_temp_with_faults(temp, data);
+    if (!written) {
+        (void)remove_file(temp);
+        return written.error();
+    }
+    if (auto f = detail::fault(FaultPoint::before_replace); !f) {
+        (void)remove_file(temp);
+        return f.error();
+    }
+    ReplaceOptions opt;
+    opt.backup = backup_name_for(target, random);
+    opt.delete_backup = true;
+    auto r = replace_file_durable(temp, target, opt);
+    if (!r) (void)remove_file(temp); // old content (or new) is at target; the temp is surplus
+    return r;
+}
+
+} // namespace jubelle::platform
