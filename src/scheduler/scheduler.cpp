@@ -71,9 +71,22 @@ class Scheduler final : public Executor {
             if (reaches(d,goal)) return true;
         return false;
     }
-    static void inherit(const Handle& h, Class p) {
-        if (h->finished || p >= h->job.priority) return;
+    // Updated under mutex whenever a job enters, leaves or changes
+    // a queue. Admission depends on document count, not backlog size.
+    std::map<std::pair<Class,Id>,unsigned> queued;
+    void entered(const Job& j) { ++queued[{j.priority,j.stamp.document}]; }
+    void left(const Job& j) {
+        auto it = queued.find({j.priority,j.stamp.document});
+        if (--it->second == 0) queued.erase(it);
+    }
+    void reprioritize(const Handle& h, Class p) {
+        if (!h->running) left(h->job);
         h->job.priority = p;
+        if (!h->running) entered(h->job);
+    }
+    void inherit(const Handle& h, Class p) {
+        if (h->finished || p >= h->job.priority) return;
+        reprioritize(h,p);
         for (auto& d : h->job.dependencies) inherit(d,p);
         for (auto& w : h->children)
             if (auto c = w.lock()) inherit(c,p);
@@ -81,6 +94,7 @@ class Scheduler final : public Executor {
     // Detach executable state under lock. Its captures are destroyed by
     // the caller after unlocking, including on queued cancellation.
     void finish(const Handle& h, Error error, std::vector<Job>& retired, bool detached = false) {
+        if (!h->running) left(h->job);
         h->finished = true;
         h->running = false;
         h->result.error = error;
@@ -131,10 +145,7 @@ class Scheduler final : public Executor {
             if (d->result.stamp.document && d->result.stamp.document == j.stamp.document &&
                 d->result.stamp != j.stamp) return {{},Error::invalid};
         }
-        if (std::count_if(active.begin(),active.end(),[&](auto& a){
-            return !a->running && a->job.priority == j.priority &&
-                a->job.stamp.document == j.stamp.document;
-        }) >= 10000) return {{},Error::busy};
+        if (queued[{j.priority,j.stamp.document}] >= 10000) return {{},Error::busy};
         if (j.key) remove_if([&](auto& a){
             return a->job.key == j.key && a->job.stamp.document == j.stamp.document &&
                 a->job.stamp.revision < j.stamp.revision;
@@ -144,6 +155,7 @@ class Scheduler final : public Executor {
         h->id = ++sequence;
         h->owner = parent ? lane : static_cast<unsigned>(sequence % count);
         active.push_back(h);
+        entered(j);
         lock.unlock();
         changed.notify_all();
         return {h,Error::none};
@@ -210,7 +222,9 @@ class Scheduler final : public Executor {
         if (options.replay) {
             while (cursor < options.replay->size()) {
                 auto c = (*options.replay)[cursor++];
-                auto& ids = targets.at(static_cast<unsigned>(c.event));
+                auto index = static_cast<unsigned>(c.event);
+                if (index >= targets.size()) continue;
+                auto& ids = targets[index];
                 if (std::find(ids.begin(),ids.end(),c.target)!=ids.end()) return c;
             }
             // Deterministic fallback for a shortened trace.
@@ -277,6 +291,7 @@ class Scheduler final : public Executor {
         auto p = j.priority;
         served[{p,j.stamp.document}] = ++turn;
         if (!lane && (p==Class::background || p==Class::bulk)) reserve_bulk = p==Class::background;
+        left(j);
         if (h->before_age) {
             j.priority = *h->before_age;
             h->before_age.reset();
@@ -326,6 +341,7 @@ class Scheduler final : public Executor {
             finish(h,error,retired);
         } else {
             h->running = false;
+            entered(j);
             h->queued = now();
             changed.notify_all();
         }
@@ -435,7 +451,7 @@ public:
         if (!owns(h)) return;
         h->before_age.reset();
         if (p < h->job.priority) inherit(h,p);
-        else if (h->parent.expired() && h->job.kind != Kind::script) h->job.priority = p;
+        else if (h->parent.expired() && h->job.kind != Kind::script) reprioritize(h,p);
         changed.notify_all();
     }
     std::vector<Result> join(std::vector<Job> jobs) override {

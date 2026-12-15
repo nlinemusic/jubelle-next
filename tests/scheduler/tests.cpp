@@ -195,6 +195,57 @@ Trace explore(Id seed, std::optional<std::vector<Choice>> replay={}) {
     return trace;
 }
 
+// SPEC-002-R-41 SPEC-002-R-43 SPEC-002-R-129. Retaining completed
+// handles must not keep the cancelled job's captures alive.
+void full_queue() {
+    auto e=create();
+    auto resource=std::make_shared<int>(42);
+    std::weak_ptr<int> released=resource;
+    std::vector<Handle> handles;
+    for (int i=0;i<10000;++i) {
+        auto j=once();
+        j.step=[resource](Context){ CHECK(false); return Slice{true,resource}; };
+        handles.push_back(submit(*e,std::move(j)));
+    }
+    resource.reset();
+    CHECK(!released.expired());
+    CHECK(e->submit(once()).error==Error::busy);
+    int completed=0;
+    auto other=once(Class::background,2);
+    other.on_worker=[&](Result){ ++completed; };
+    submit(*e,std::move(other));
+    e->close(1);
+    CHECK(released.expired());
+    CHECK(e->submit(once()).error==Error::shutdown);
+    drain(*e);
+    CHECK(completed==1);
+}
+
+// SPEC-002-R-186 Shrinking away the commit invalidates the subsequent
+// run choice. Replay skips it and completes with legal fallback events.
+void shortened_trace() {
+    Options options;
+    options.mode=Mode::deterministic;
+    std::vector<Choice> choices{{Event::commit,0},{Event::run,2},{Event::editor,0}};
+    choices.erase(choices.begin());
+    choices.push_back({static_cast<Event>(99),0});
+    options.replay=choices;
+    auto e=create(options);
+    int completed=0;
+    auto j=once();
+    j.on_editor=[&](Result){ ++completed; };
+    submit(*e,j);
+    e->script_commit([&]{submit(*e,j);});
+    drain(*e);
+    auto trace=e->trace();
+    CHECK(completed==2 && trace.choices.size()==5);
+    CHECK(trace.choices.front().event==Event::run && trace.choices.front().target==1);
+    auto shortened=explore(17).choices;
+    shortened.erase(shortened.begin(),shortened.begin()+3);
+    auto replay=explore(0,shortened);
+    CHECK(explore(1,replay.choices).choices==replay.choices);
+}
+
 // SPEC-002-R-47 SPEC-002-R-48 R-T06 R-T18
 void pool() {
     Options o;
@@ -222,6 +273,8 @@ void pool() {
 }
 } // namespace
 int main() {
+    full_queue();
+    shortened_trace();
     ordering();
     cancellation();
     for (Id i=0;i<1000;++i) {

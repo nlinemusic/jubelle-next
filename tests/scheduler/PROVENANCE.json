@@ -11,7 +11,8 @@
     "exclude": []
   },
   "build_targets": [
-    "jubelle_scheduler_tests", "jubelle_scheduler_bench"
+    "jubelle_scheduler_tests",
+    "jubelle_scheduler_bench"
   ],
   "implements": [
     {
@@ -47,6 +48,9 @@
   ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-scheduler: R-T04 synthetic seeded schedules, R-T06, pool contention, profiles, cooperative mode, B-RT-CANCEL, B-RT-SCHED"
+  ],
   "references": [],
   "history": [
     {
@@ -65,8 +69,5 @@
       ]
     }
   ],
-  "notes": "GPT Astra (GPT-6 Codex), AI-authored. R-186 explores checkpoint and continuation order on one thread, cannot detect data races or ordering faults. Synthetic jobs only.",
-  "tests": [
-    "U-test-scheduler: R-T04 synthetic seeded schedules, R-T06, pool contention, profiles, cooperative mode, B-RT-CANCEL, B-RT-SCHED"
-  ]
+  "notes": "GPT Astra (GPT-6 Codex), AI-authored. R-186 explores checkpoint and continuation order on one thread, cannot detect data races or ordering faults. Synthetic jobs only."
 }
