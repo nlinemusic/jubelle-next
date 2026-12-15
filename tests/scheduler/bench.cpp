@@ -16,7 +16,7 @@ bool report(const char* label, Samples& samples, double limit, double median=0) 
     std::sort(samples.begin(),samples.end());
     auto p50=samples[samples.size()/2], p99=samples[samples.size()*99/100];
     std::cout<<label<<" us median "<<p50<<" p99 "<<p99<<"\n";
-    return p99<=limit && (!median || p50<=median);
+    return p99<=limit && (median == 0.0 || p50<=median);
 }
 }
 int main() {
