@@ -12,7 +12,8 @@ using Clock = std::chrono::steady_clock;
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "%d: %s\n", __LINE__, #x); std::abort(); } } while (false)
 
 struct Host final : Services {
-    std::atomic<Word> now{}, logs{}, kind{}, charge{}, wakes{};
+    std::atomic<Word> now{};
+    alignas(64) std::atomic<Word> logs{}, kind{}, charge{}, wakes{};
     std::atomic<bool> high{};
     bool cancelled{}, dropped{};
     Word milliseconds() noexcept override { return now.load(); }
@@ -104,6 +105,45 @@ void serial() {
     CHECK(!a.inspect().live && !b.inspect().live);
 }
 
+// SPEC-002-R-19 SPEC-002-R-27 SPEC-002-R-32
+void accounting() {
+    Host host;
+    Document d(host, 2);
+    host.now = 100;
+    commit(d, 1);
+    auto first = d.acquire({0, 7});
+    commit(d, 2);
+    auto second = d.acquire({0, 8});
+    CHECK(d.inspect().live == 2 && !d.inspect().untracked);
+    auto excess = d.acquire({0, 9});
+    CHECK(d.inspect().untracked == 1);
+    excess = {};
+    first = {};
+    auto again = d.acquire({0, 10});
+    CHECK(!d.inspect().untracked && d.inspect().live == 1);
+    host.now = 10;
+    CHECK(!d.inspect().oldestMs && !host.logs);
+    d.batch();
+    CHECK(d.backlog() && !host.high);
+    host.now = 2101;
+    d.batch();
+    CHECK(d.backlog() && host.high);
+    drain(d);
+    host.now = 600101;
+    d.inspect();
+    CHECK(host.logs == 2);
+    second = {};
+    auto replacement = d.acquire({0, 11});
+    host.now = 1200102;
+    d.inspect();
+    CHECK(host.logs == 3 && host.kind == 11);
+    again = {};
+    replacement = {};
+    d.close();
+    CHECK(!host.high);
+    drain(d);
+}
+
 #if !JUBELLE_SINGLE_THREAD
 std::atomic<int> stage{};
 std::atomic<bool> stopped{};
@@ -114,8 +154,8 @@ void pauseAt(unsigned n) noexcept {
     }
 }
 // SPEC-002-R-14 SPEC-002-R-15 SPEC-002-R-17 SPEC-002-R-179
-void paused() {
-    for (int i = 0; i < 3; ++i) {
+void paused(bool closeEarly) {
+    for (int i = 0; i < 4; ++i) {
         Host host;
         Document d(host);
         commit(d, 1);
@@ -123,19 +163,27 @@ void paused() {
         stopped = false;
         std::thread reader([&] {
             auto h = d.acquire({0, 9, pauseAt});
+            if (closeEarly && i < 2) {
+                CHECK(!h);
+                return;
+            }
             verify(h);
-            if (i == 2) CHECK(h.revision() == 1);
+            if (i >= 2) CHECK(h.revision() == 1);
         });
         while (!stopped) std::this_thread::yield();
         for (Word j = 2; j <= 500; ++j) {
             commit(d, j);
             d.batch();
         }
+        if (closeEarly) {
+            d.close();
+            CHECK(!d.acquire({1, 9}));
+        }
         for (int k = 0; k < 20; ++k) d.batch();
-        CHECK(d.backlog() == (i ? 1U : 0U));
+        CHECK(d.backlog() == ((i == 1 || i == 2) ? 1U : 0U));
         stage = -1;
         reader.join();
-        d.close();
+        if (!closeEarly) d.close();
         drain(d);
     }
 }
@@ -149,7 +197,15 @@ void stress(unsigned threads) {
     std::atomic<bool> done{};
     std::vector<std::thread> pool;
     std::thread cleaner([&] {
-        while (!done || d.backlog()) d.batch();
+        unsigned iterations{};
+        while (!done || d.backlog()) {
+            d.batch();
+            if (++iterations % 64 == 0) {
+                // A concurrent clock sample may precede any observed publication.
+                auto m = d.inspect();
+                CHECK(m.live && m.oldestMs <= 3000 && !m.untracked);
+            }
+        }
     });
     for (unsigned i = 0; i < threads; ++i) pool.emplace_back([&, i] {
         auto old = d.acquire({i, 4});
@@ -167,7 +223,10 @@ void stress(unsigned threads) {
         CHECK(old.revision() == 1 && old.derived() == winner);
     });
     while (ready != threads) std::this_thread::yield();
-    for (Word j = 2; j <= 3000; ++j) commit(d, j);
+    for (Word j = 2; j <= 3000; ++j) {
+        host.now = (j % 2) ? j : 0;
+        commit(d, j);
+    }
     done = true;
     for (auto& t : pool) t.join();
     cleaner.join();
@@ -274,12 +333,14 @@ int main(int argc, char** argv) {
 int main() {
 #endif
     serial();
+    accounting();
     chain();
 #if !JUBELLE_SINGLE_THREAD
-    paused();
+    paused(false);
+    paused(true);
     for (unsigned n : {1U, 2U, 8U, 32U}) stress(n);
-    std::puts("7 scenarios passed");
+    std::puts("9 scenarios passed");
 #else
-    std::puts("2 serial scenarios passed");
+    std::puts("3 serial scenarios passed");
 #endif
 }

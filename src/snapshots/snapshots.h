@@ -96,12 +96,16 @@ class Document {
     const std::thread::id editor = std::this_thread::get_id();
     Services& services;
     alignas(64) std::atomic<Root*> cell{};
-    struct alignas(64) Hazard { std::atomic<Root*> pointer{}; std::atomic_flag busy{}; };
+    struct alignas(64) Hazard {
+        std::atomic<Root*> pointer{};
+        std::atomic_flag busy{};
+        std::size_t hint{};
+    };
     std::array<Hazard, 128> hazards{};
     std::unique_ptr<Ticket[]> tickets;
     const std::size_t capacity;
     std::vector<Subscriber*> subscribers;
-    Link stub;
+    alignas(64) Link stub;
     std::atomic<Link*> tail{&stub};
     Link* head = &stub;
     std::atomic<Word> queued{}, bytes{}, since{};
@@ -113,7 +117,7 @@ class Document {
     void enqueue(Work*) noexcept;
     void link(Link*) noexcept;
     Work* pop() noexcept;
-    Ticket* track(Root*, Word) noexcept;
+    Ticket* track(Root*, Word, std::size_t&) noexcept;
     template<class T> struct Node final : Work {
         Document& owner;
         T value;

@@ -15,13 +15,13 @@ struct alignas(64) Ticket {
 };
 struct Root final : Work {
     bool retired{};
-    Document& doc;
     alignas(64) Document::Commit commit;
+    Document& doc;
     Word born{};
     Word base{};
     alignas(64) std::atomic<Word> refs{1};
     std::atomic<Payload*> cache{};
-    Root(Document& d, Document::Commit c) : doc(d), commit(std::move(c)) {
+    Root(Document& d, Document::Commit c) : commit(std::move(c)), doc(d) {
         ++doc.outstanding;
         base = doc.generation;
         bytes = sizeof(Root) + commit.exclusiveBytes;
@@ -51,12 +51,17 @@ struct Root final : Work {
     }
 };
 
-Ticket* Document::track(Root* p, Word kind) noexcept {
-    static thread_local std::size_t cursor{};
+Ticket* Document::track(Root* p, Word kind, std::size_t& hint) noexcept {
+    // An index is only a locality hint. A moved handle can still own the
+    // preferred ticket, so every use must reserve a fresh serial by CAS.
+    std::size_t cursor = hint < capacity ? hint : 0;
     for (std::size_t n = 0; n < capacity; ++n) {
-        auto& t = tickets[cursor++ % capacity];
+        auto index = cursor;
+        if (++cursor == capacity) cursor = 0;
+        auto& t = tickets[index];
         Word old = t.serial.load();
         if ((old & 3U) || !t.serial.compare_exchange_strong(old, old + 1)) continue;
+        hint = index;
         t.kind = kind;
         t.start = services.milliseconds();
         t.revision = p->commit.revision;
@@ -71,7 +76,8 @@ Ticket* Document::track(Root* p, Word kind) noexcept {
 Handle::Handle(Root* p, Word kind) noexcept : root(p) {
     if (p) {
         p->refs.fetch_add(1, std::memory_order_relaxed);
-        ticket = p->doc.track(p, kind);
+        static thread_local std::size_t copyHint{};
+        ticket = p->doc.track(p, kind, copyHint);
     }
 }
 Handle::Handle(const Handle& h) noexcept : Handle(h.root, h.ticket ? h.ticket->kind.load() : 0) {}
@@ -109,6 +115,8 @@ const void* Handle::install(Payload result) const {
 Document::Document(Services& s, std::size_t n)
     : services(s), tickets(std::make_unique<Ticket[]>(n)), capacity(n) {
     if (!n) std::terminate();
+    for (std::size_t i = 0; i < hazards.size(); ++i)
+        hazards[i].hint = i * (n / hazards.size()) + std::min(i, n % hazards.size());
 }
 Document::~Document() {
     if (cell.load() || queued.load() || outstanding.load()) std::terminate();
@@ -173,9 +181,15 @@ Handle Document::acquire(Reader reader) noexcept {
             continue;
         }
         if (reader.checkpoint) reader.checkpoint(2);
-        Handle pin(validated, reader.kind);
+        Handle pin;
+        if (validated) validated->refs.fetch_add(1, std::memory_order_relaxed);
+        // The counted pin protects the root through diagnostics. Only the
+        // reader's exclusive claim on the hint remains until busy is cleared.
         slot.store(nullptr);
-        hazard.busy.clear();
+        if (reader.checkpoint) reader.checkpoint(3);
+        pin.root = validated;
+        if (validated) pin.ticket = track(validated, reader.kind, hazard.hint);
+        hazard.busy.clear(std::memory_order_release);
         return pin;
     }
 }
@@ -225,7 +239,8 @@ void Document::batch() noexcept {
         raised = false;
         return;
     }
-    auto age = services.milliseconds() - since.load();
+    const auto now = services.milliseconds();
+    const auto age = now - std::min(now, since.load());
     if (age > 2000 || bytes.load() > threshold) raised = true;
     else if (age < 1000 && bytes.load() < threshold / 2) raised = false;
     services.schedule(raised.load());
