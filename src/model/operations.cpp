@@ -1,0 +1,181 @@
+#include "jubelle/model/operations.h"
+
+#include <algorithm>
+#include <array>
+#include <limits>
+#include <vector>
+
+namespace jubelle::model {
+namespace {
+
+core::Error precondition(const char* operation) noexcept {
+    core::Error error(core::ErrorCode::model_precondition);
+    error.add_context(core::ContextKind::operation, operation);
+    return error;
+}
+
+core::Error invariant(const char* operation, Id id = {}) noexcept {
+    core::Error error(core::ErrorCode::model_invariant);
+    error.add_context(core::ContextKind::operation, operation);
+    if (id.is_valid()) error.add_context(core::ContextKind::object, id.value());
+    return error;
+}
+
+bool insert_unique(std::vector<std::uint64_t>& ids, Id id) {
+    if (!id.is_valid()) return false;
+    if (std::find(ids.begin(), ids.end(), id.value()) != ids.end()) return false;
+    ids.push_back(id.value());
+    return true;
+}
+
+bool valid_line_count(const Staff& staff) noexcept {
+    switch (staff.kind) {
+    case StaffKind::standard: return staff.line_count >= 1 && staff.line_count <= 12;
+    case StaffKind::percussion: return staff.line_count >= 1 && staff.line_count <= 5;
+    case StaffKind::tablature: return staff.line_count >= 1 && staff.line_count <= 12;
+    case StaffKind::slash: return staff.line_count >= 1 && staff.line_count <= 12;
+    }
+    return false;
+}
+
+} // namespace
+
+core::Result<void> validate_score_structure(const Score& score) noexcept {
+    if (!score.document_id.is_valid() || score.schema_version == 0 || score.flows.empty())
+        return core::fail(precondition("model.validate_score_structure.root"));
+
+    try {
+        std::vector<std::uint64_t> ids;
+        std::uint64_t largest_id = 0;
+        auto add = [&](Id id) {
+            if (!insert_unique(ids, id)) return false;
+            largest_id = std::max(largest_id, id.value());
+            return true;
+        };
+
+        for (const auto& player : score.players) {
+            if (!add(player.id) || player.instruments.empty())
+                return core::fail(invariant("model.player.identity_or_instruments", player.id));
+            for (const auto& instrument : player.instruments) {
+                if (!add(instrument.id) || instrument.staves.empty())
+                    return core::fail(invariant("model.instrument.identity_or_staves", instrument.id));
+                for (const auto& staff : instrument.staves) {
+                    if (!add(staff.id) || !valid_line_count(staff))
+                        return core::fail(invariant("model.staff.identity_or_line_count", staff.id));
+                    if (staff.mirror && !staff.mirror_source_staff.is_valid())
+                        return core::fail(invariant("model.staff.mirror_source", staff.id));
+                    if (!staff.mirror && staff.mirror_source_staff.is_valid())
+                        return core::fail(invariant("model.staff.unexpected_mirror_source", staff.id));
+                }
+            }
+        }
+
+        for (const auto& flow : score.flows) {
+            if (!add(flow.id) || flow.bars.empty())
+                return core::fail(invariant("model.flow.identity_or_bars", flow.id));
+            for (const auto& bar : flow.bars) {
+                if (!add(bar.id) || bar.actual_duration <= Rational{})
+                    return core::fail(invariant("model.bar.identity_or_duration", bar.id));
+            }
+
+            for (const auto player_id : flow.participating_players) {
+                const bool exists = std::any_of(score.players.begin(), score.players.end(),
+                    [&](const Player& p) { return p.id == player_id; });
+                if (!exists) return core::fail(invariant("model.flow.unknown_player", flow.id));
+            }
+
+            for (const auto& cell : flow.cells) {
+                const bool bar_exists = std::any_of(flow.bars.begin(), flow.bars.end(),
+                    [&](const Bar& b) { return b.id == cell.bar_id; });
+                if (!bar_exists) return core::fail(invariant("model.cell.unknown_bar", cell.bar_id));
+
+                const Staff* owner_staff = nullptr;
+                for (const auto& player : score.players) {
+                    for (const auto& instrument : player.instruments) {
+                        for (const auto& staff : instrument.staves) {
+                            if (staff.id == cell.staff_id) owner_staff = &staff;
+                        }
+                    }
+                }
+                if (!owner_staff) return core::fail(invariant("model.cell.unknown_staff", cell.staff_id));
+                if (owner_staff->mirror)
+                    return core::fail(invariant("model.mirror_staff_has_cell", cell.staff_id));
+
+                const auto bar_it = std::find_if(flow.bars.begin(), flow.bars.end(),
+                    [&](const Bar& b) { return b.id == cell.bar_id; });
+                for (const auto& voice : cell.voices) {
+                    if (voice.number < 1 || voice.number > 8)
+                        return core::fail(invariant("model.voice.number", cell.bar_id));
+                    Rational sum{};
+                    if (voice.items.empty())
+                        return core::fail(invariant("model.voice.empty", cell.bar_id));
+                    for (std::size_t i = 0; i < voice.items.size(); ++i) {
+                        const auto& event = voice.items[i];
+                        if (!event.id.is_valid() || !add(event.id))
+                            return core::fail(invariant("model.event.identity", event.id));
+                        if (event.kind == EventKind::chord && event.notes.empty())
+                            return core::fail(invariant("model.chord.empty", event.id));
+                        if (event.kind != EventKind::chord && !event.notes.empty())
+                            return core::fail(invariant("model.non_chord.has_notes", event.id));
+                        if (event.kind == EventKind::space && (event.visible || !event.notes.empty()))
+                            return core::fail(invariant("model.space.properties", event.id));
+                        if (event.is_bar_rest && (voice.items.size() != 1 || event.kind != EventKind::rest))
+                            return core::fail(invariant("model.bar_rest.exclusive", event.id));
+
+                        for (const auto& note : event.notes) {
+                            if (!note.id.is_valid() || !add(note.id))
+                                return core::fail(invariant("model.note.identity", note.id));
+                            if (note.pitch_kind == PitchKind::pitched) {
+                                const auto pitch = note.concert_pitch.semitone_pitch();
+                                if (!pitch || pitch.value() < Rational::integer(0) ||
+                                    pitch.value() > Rational::integer(127))
+                                    return core::fail(invariant("model.note.pitch_range", note.id));
+                            }
+                        }
+
+                        Rational duration = event.is_bar_rest ? bar_it->actual_duration
+                            : event.irregular_notation ? event.explicit_logical_duration
+                            : event.notated_value.plain_duration();
+                        const auto next = sum.add(duration);
+                        if (!next) return core::fail(next.error());
+                        sum = next.value();
+                    }
+                    if (sum != bar_it->actual_duration)
+                        return core::fail(invariant("model.voice.duration_sum", cell.bar_id));
+                }
+            }
+        }
+
+        if (largest_id >= score.id_allocator.next_value())
+            return core::fail(invariant("model.id_allocator.behind"));
+        return {};
+    } catch (const std::bad_alloc&) {
+        return core::fail(core::Error(core::ErrorCode::memory_nomem));
+    } catch (...) {
+        return core::fail(core::Error(core::ErrorCode::internal_contract));
+    }
+}
+
+core::Result<Score> make_score(DocumentId document_id) noexcept {
+    if (!document_id.is_valid()) return core::fail(precondition("model.make_score.document_id"));
+    Score score;
+    score.document_id = document_id;
+    score.schema_version = 1;
+    return score;
+}
+
+core::Result<Score> add_player(const Score& score, Player player) noexcept {
+    if (!score.document_id.is_valid() || !player.id.is_valid())
+        return core::fail(precondition("model.add_player.identity"));
+    for (const auto& existing : score.players) {
+        if (existing.id == player.id)
+            return core::fail(precondition("model.add_player.duplicate_id"));
+    }
+    auto players = score.players.push_back(player);
+    if (!players) return core::fail(players.error());
+    Score updated = score;
+    updated.players = std::move(players).value();
+    return updated;
+}
+
+} // namespace jubelle::model
