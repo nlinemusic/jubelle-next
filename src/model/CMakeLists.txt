@@ -1,5 +1,9 @@
-# jubelle_model: placeholder library (T-M01-00); its own task replaces the placeholder.
-add_library(jubelle_model STATIC placeholder.cpp pitch.cpp)
+# jubelle_model: first score hierarchy and musical value types (T-M01-06).
+add_library(jubelle_model STATIC
+    placeholder.cpp
+    model.cpp
+    include/jubelle/model/placeholder.h
+    include/jubelle/model/model.h)
 add_library(jubelle::model ALIAS jubelle_model)
 target_include_directories(jubelle_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(jubelle_model PUBLIC jubelle::core)
