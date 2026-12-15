@@ -1,8 +1,8 @@
 // jubelle_model: canonical text dump of a score (SPEC-001-R-208).
 #include "jubelle/model/dump.h"
 
-#include "score_internal.h"
 #include "jubelle/model/property.h"
+#include "score_internal.h"
 
 #include <algorithm>
 #include <set>
@@ -217,9 +217,9 @@ struct ValuePrinter {
     }
 };
 
-constexpr Slot root_slots[] = {Slot::score_players,  Slot::score_player_groups,
-                               Slot::score_flows,    Slot::score_drum_kits,
-                               Slot::score_tunings,  Slot::score_import_records};
+constexpr Slot root_slots[] = {Slot::score_players, Slot::score_player_groups,
+                               Slot::score_flows,   Slot::score_drum_kits,
+                               Slot::score_tunings, Slot::score_import_records};
 
 struct Dumper {
     const Score& s;

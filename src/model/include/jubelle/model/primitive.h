@@ -92,7 +92,8 @@ using Primitive = std::variant<CreatePrimitive, DeletePrimitive, SetPrimitive, M
 // Applies one primitive. On failure the error says which precondition failed
 // (model.E-PRECONDITION; model.E-OVERFLOW when the ID counter is exhausted;
 // memory.E-NOMEM) and `score` is, as always, unchanged.
-[[nodiscard]] core::Result<Score> apply_primitive(const Score& score, const Primitive& primitive) noexcept;
+[[nodiscard]] core::Result<Score> apply_primitive(const Score& score,
+                                                  const Primitive& primitive) noexcept;
 
 // Applies primitives in order; stops at the first failure.
 [[nodiscard]] core::Result<Score> apply_all(const Score& score,
@@ -122,6 +123,7 @@ struct Allocated {
     Score score;
     Id first;
 };
-[[nodiscard]] core::Result<Allocated> allocate_ids(const Score& score, std::uint64_t count) noexcept;
+[[nodiscard]] core::Result<Allocated> allocate_ids(const Score& score,
+                                                   std::uint64_t count) noexcept;
 
 } // namespace jubelle::model

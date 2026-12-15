@@ -36,9 +36,9 @@ constexpr StaticText R014 = "SPEC-001-R-014";
 constexpr std::array<StaticText, 11> checked = {INV001, INV002, INV003, INV004, INV005, INV006,
                                                 INV007, INV008, INV009, INV025, R014};
 
-constexpr Slot root_slots[] = {Slot::score_players,  Slot::score_player_groups,
-                               Slot::score_flows,    Slot::score_drum_kits,
-                               Slot::score_tunings,  Slot::score_import_records};
+constexpr Slot root_slots[] = {Slot::score_players, Slot::score_player_groups,
+                               Slot::score_flows,   Slot::score_drum_kits,
+                               Slot::score_tunings, Slot::score_import_records};
 
 struct Checker {
     const Score& s;
@@ -261,11 +261,10 @@ struct Checker {
                     }
                 }
             } else if (const auto* i = std::get_if<InstrumentData>(&o.data)) {
-                if (i->ranges &&
-                    !(concert_pitch_in_range(i->ranges->professional_low) &&
-                      concert_pitch_in_range(i->ranges->professional_high) &&
-                      concert_pitch_in_range(i->ranges->comfortable_low) &&
-                      concert_pitch_in_range(i->ranges->comfortable_high))) {
+                if (i->ranges && !(concert_pitch_in_range(i->ranges->professional_low) &&
+                                   concert_pitch_in_range(i->ranges->professional_high) &&
+                                   concert_pitch_in_range(i->ranges->comfortable_low) &&
+                                   concert_pitch_in_range(i->ranges->comfortable_high))) {
                     report(INV025, o.id, "instrument range pitch outside C-1 to G9");
                 }
             }
@@ -323,7 +322,8 @@ bool concert_pitch_in_range(const SpelledPitch& pitch) noexcept {
         return false;
     }
     return *semitone >= Rational::integer(0) && *semitone <= Rational::integer(127) &&
-           pitch.alteration() >= Rational::integer(-3) && pitch.alteration() <= Rational::integer(3);
+           pitch.alteration() >= Rational::integer(-3) &&
+           pitch.alteration() <= Rational::integer(3);
 }
 
 std::span<const StaticText> checked_invariants() noexcept {
@@ -331,22 +331,22 @@ std::span<const StaticText> checked_invariants() noexcept {
 }
 
 Result<std::vector<Violation>> find_violations(const Score& score) noexcept {
-    return detail::guarded<Result<std::vector<Violation>>>(
-        "find_violations", [&]() -> Result<std::vector<Violation>> {
-            Checker c{score, {}};
-            c.inv001();
-            c.inv002();
-            c.inv003();
-            JM_TRY(c.inv004());
-            c.inv005();
-            c.inv006();
-            c.inv007();
-            c.inv008();
-            c.inv009();
-            c.inv025();
-            c.r014();
-            return std::move(c.out);
-        });
+    return detail::guarded<Result<std::vector<Violation>>>("find_violations",
+                                                           [&]() -> Result<std::vector<Violation>> {
+                                                               Checker c{score, {}};
+                                                               c.inv001();
+                                                               c.inv002();
+                                                               c.inv003();
+                                                               JM_TRY(c.inv004());
+                                                               c.inv005();
+                                                               c.inv006();
+                                                               c.inv007();
+                                                               c.inv008();
+                                                               c.inv009();
+                                                               c.inv025();
+                                                               c.r014();
+                                                               return std::move(c.out);
+                                                           });
 }
 
 Result<void> validate(const Score& score) noexcept {

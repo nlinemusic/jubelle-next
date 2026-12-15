@@ -160,9 +160,9 @@ bool canonically_equal(const Score& a, const Score& b, CompareAllocator allocato
 // The save stamps (SPEC-001-R-007, R-008, R-217): set by a save outside the
 // undo history; never by a primitive. Absent fields are left unchanged.
 struct SaveStamps {
-    std::optional<std::string> last_modified; // ISO 8601
-    std::optional<std::string> saved_by;      // application version
-    std::optional<ProjectMetadata> project;   // refreshed from the project
+    std::optional<std::string> last_modified;  // ISO 8601
+    std::optional<std::string> saved_by;       // application version
+    std::optional<ProjectMetadata> project;    // refreshed from the project
     std::optional<DocumentId> new_document_id; // Save As, Duplicate
 };
 

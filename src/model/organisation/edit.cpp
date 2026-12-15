@@ -286,12 +286,14 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
             }
             return std::nullopt; // [confirm] no carried value: dropped
         case CopyPolicy::rebind: {
+            // Only the paste command knows the equivalent object; an ID
+            // alone does not tell whether source and destination are the
+            // same document (SPEC-001-R-217), so nothing is kept implicitly.
             if (auto it = rebound.find(t); it != rebound.end()) {
-                return it->second;
-            }
-            const Object* live = destination.find(t);
-            if (live != nullptr && live->kind() == info.target) {
-                return t;
+                const Object* live = destination.find(it->second);
+                if (live != nullptr && live->kind() == info.target) {
+                    return it->second;
+                }
             }
             return std::nullopt;
         }

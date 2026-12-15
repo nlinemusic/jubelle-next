@@ -93,7 +93,7 @@ struct ScoreMetadata {
     std::optional<std::string> orchestrator; // orchestrator or transcriber
     std::optional<std::string> copyright;
     std::optional<std::string> publisher;
-    std::optional<std::string> opus;        // opus or catalogue number
+    std::optional<std::string> opus; // opus or catalogue number
     std::optional<std::string> work_number;
     std::optional<std::string> dedication;
     std::optional<std::string> instructions; // instructions or notes
@@ -228,12 +228,12 @@ struct InstrumentData {
     std::string name_full;
     std::string name_short;
     std::optional<std::string> change_name; // used in "To Flute" labels
-    SpelledInterval transposition;           // concert = written + transposition
-    bool keep_octave_in_concert = false;     // octave-transposition flag
-    std::optional<InstrumentRanges> ranges;  // score-level override
+    SpelledInterval transposition;          // concert = written + transposition
+    bool keep_octave_in_concert = false;    // octave-transposition flag
+    std::optional<InstrumentRanges> ranges; // score-level override
     KeySignaturePolicy key_signature_policy = KeySignaturePolicy::normal;
-    Id drum_kit; // reference to a drum kit (unpitched percussion), or none
-    Id tuning;   // reference to a tablature tuning (fretted), or none
+    Id drum_kit;            // reference to a drum kit (unpitched percussion), or none
+    Id tuning;              // reference to a tablature tuning (fretted), or none
     std::vector<Id> staves; // children, ordered, at least one (SPEC-001-INV-005)
     friend bool operator==(const InstrumentData&, const InstrumentData&) = default;
 };
@@ -256,10 +256,10 @@ enum class TabRhythmDisplay : std::uint8_t { none, stems, full };
 // stored as a name (empty = style default); its vocabulary is SPEC-03x's.
 struct StaffTypeSpec {
     StaffKind kind = StaffKind::standard;
-    std::string notehead_set;                            // standard
-    FretNumberStyle fret_style = FretNumberStyle::numbers; // tablature
+    std::string notehead_set;                                 // standard
+    FretNumberStyle fret_style = FretNumberStyle::numbers;    // tablature
     TabRhythmDisplay rhythm_display = TabRhythmDisplay::none; // tablature
-    bool show_tab_clef = true;                           // tablature
+    bool show_tab_clef = true;                                // tablature
     friend bool operator==(const StaffTypeSpec&, const StaffTypeSpec&) = default;
 };
 
@@ -323,7 +323,7 @@ struct Anchor {
 // (object) An instrument change: from `position` on, `instrument` is the
 // player's active instrument in this flow (SPEC-001-R-016).
 struct InstrumentChangeData {
-    Id player;     // reference to a player
+    Id player; // reference to a player
     Anchor position;
     Id instrument; // reference to an instrument of that player
     friend bool operator==(const InstrumentChangeData&, const InstrumentChangeData&) = default;
@@ -339,7 +339,7 @@ struct FlowData {
     std::optional<std::string> title;
     std::optional<std::string> subtitle;
     std::optional<std::int64_t> number;
-    std::vector<Id> players; // references: the players taking part, sorted by ID
+    std::vector<Id> players;            // references: the players taking part, sorted by ID
     std::vector<Id> instrument_changes; // children; per player in list order
     friend bool operator==(const FlowData&, const FlowData&) = default;
 };
@@ -453,10 +453,9 @@ enum class ObjectKind : std::uint8_t {
 };
 inline constexpr std::size_t object_kind_count = 11;
 
-using ObjectData =
-    std::variant<PlayerData, PlayerGroupData, InstrumentData, StaffData, FlowData,
-                 InstrumentChangeData, DrumKitData, DrumComponentData, DrumVariantData,
-                 TuningData, ImportRecordData>;
+using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, StaffData, FlowData,
+                                InstrumentChangeData, DrumKitData, DrumComponentData,
+                                DrumVariantData, TuningData, ImportRecordData>;
 
 inline ObjectKind kind_of(const ObjectData& data) noexcept {
     return static_cast<ObjectKind>(data.index());

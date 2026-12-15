@@ -75,8 +75,8 @@ constexpr std::array<PropertyInfo, property_count> table = {{
      "instrument.change_name"},
     {Property::instrument_transposition, false, ObjectKind::instrument,
      type_index<SpelledInterval>(), "instrument.transposition"},
-    {Property::instrument_keep_octave_in_concert, false, ObjectKind::instrument,
-     type_index<bool>(), "instrument.keep_octave_in_concert"},
+    {Property::instrument_keep_octave_in_concert, false, ObjectKind::instrument, type_index<bool>(),
+     "instrument.keep_octave_in_concert"},
     {Property::instrument_ranges, false, ObjectKind::instrument,
      type_index<std::optional<InstrumentRanges>>(), "instrument.ranges"},
     {Property::instrument_key_signature_policy, false, ObjectKind::instrument,
@@ -133,8 +133,7 @@ constexpr std::array<PropertyInfo, property_count> table = {{
      "variant.midi_note"},
     {Property::tuning_strings, false, ObjectKind::tuning, type_index<std::vector<TuningString>>(),
      "tuning.strings"},
-    {Property::tuning_frets, false, ObjectKind::tuning, type_index<std::int64_t>(),
-     "tuning.frets"},
+    {Property::tuning_frets, false, ObjectKind::tuning, type_index<std::int64_t>(), "tuning.frets"},
     {Property::tuning_capo, false, ObjectKind::tuning, type_index<OptInt>(), "tuning.capo"},
     {Property::import_source, false, ObjectKind::import_record, type_index<ImportSourceKind>(),
      "import.source"},
@@ -166,99 +165,209 @@ bool with_field(Data& data, Property p, F&& f) {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, PlayerData>) {
                 switch (p) {
-                case Property::player_name_full: f(d.name_full); return true;
-                case Property::player_name_short: f(d.name_short); return true;
-                case Property::player_number: f(d.number); return true;
-                case Property::player_kind: f(d.kind); return true;
-                case Property::player_family_hint: f(d.family_hint); return true;
-                default: return false;
+                case Property::player_name_full:
+                    f(d.name_full);
+                    return true;
+                case Property::player_name_short:
+                    f(d.name_short);
+                    return true;
+                case Property::player_number:
+                    f(d.number);
+                    return true;
+                case Property::player_kind:
+                    f(d.kind);
+                    return true;
+                case Property::player_family_hint:
+                    f(d.family_hint);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, PlayerGroupData>) {
                 switch (p) {
-                case Property::group_name: f(d.name); return true;
-                case Property::group_members: f(d.members); return true;
-                case Property::group_bracket: f(d.bracket); return true;
-                case Property::group_join_barlines: f(d.join_barlines); return true;
-                default: return false;
+                case Property::group_name:
+                    f(d.name);
+                    return true;
+                case Property::group_members:
+                    f(d.members);
+                    return true;
+                case Property::group_bracket:
+                    f(d.bracket);
+                    return true;
+                case Property::group_join_barlines:
+                    f(d.join_barlines);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, InstrumentData>) {
                 switch (p) {
-                case Property::instrument_type_id: f(d.type_id); return true;
-                case Property::instrument_family: f(d.family); return true;
-                case Property::instrument_name_full: f(d.name_full); return true;
-                case Property::instrument_name_short: f(d.name_short); return true;
-                case Property::instrument_change_name: f(d.change_name); return true;
-                case Property::instrument_transposition: f(d.transposition); return true;
+                case Property::instrument_type_id:
+                    f(d.type_id);
+                    return true;
+                case Property::instrument_family:
+                    f(d.family);
+                    return true;
+                case Property::instrument_name_full:
+                    f(d.name_full);
+                    return true;
+                case Property::instrument_name_short:
+                    f(d.name_short);
+                    return true;
+                case Property::instrument_change_name:
+                    f(d.change_name);
+                    return true;
+                case Property::instrument_transposition:
+                    f(d.transposition);
+                    return true;
                 case Property::instrument_keep_octave_in_concert:
                     f(d.keep_octave_in_concert);
                     return true;
-                case Property::instrument_ranges: f(d.ranges); return true;
+                case Property::instrument_ranges:
+                    f(d.ranges);
+                    return true;
                 case Property::instrument_key_signature_policy:
                     f(d.key_signature_policy);
                     return true;
-                case Property::instrument_drum_kit: f(d.drum_kit); return true;
-                case Property::instrument_tuning: f(d.tuning); return true;
-                default: return false;
+                case Property::instrument_drum_kit:
+                    f(d.drum_kit);
+                    return true;
+                case Property::instrument_tuning:
+                    f(d.tuning);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, StaffData>) {
                 switch (p) {
-                case Property::staff_type: f(d.type); return true;
-                case Property::staff_line_count: f(d.line_count); return true;
-                case Property::staff_initial_clef: f(d.initial_clef); return true;
-                case Property::staff_mirror_source: f(d.mirror_source); return true;
-                case Property::staff_size_factor: f(d.size_factor); return true;
-                default: return false;
+                case Property::staff_type:
+                    f(d.type);
+                    return true;
+                case Property::staff_line_count:
+                    f(d.line_count);
+                    return true;
+                case Property::staff_initial_clef:
+                    f(d.initial_clef);
+                    return true;
+                case Property::staff_mirror_source:
+                    f(d.mirror_source);
+                    return true;
+                case Property::staff_size_factor:
+                    f(d.size_factor);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, FlowData>) {
                 switch (p) {
-                case Property::flow_title: f(d.title); return true;
-                case Property::flow_subtitle: f(d.subtitle); return true;
-                case Property::flow_number: f(d.number); return true;
-                case Property::flow_players: f(d.players); return true;
-                default: return false;
+                case Property::flow_title:
+                    f(d.title);
+                    return true;
+                case Property::flow_subtitle:
+                    f(d.subtitle);
+                    return true;
+                case Property::flow_number:
+                    f(d.number);
+                    return true;
+                case Property::flow_players:
+                    f(d.players);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, InstrumentChangeData>) {
                 switch (p) {
-                case Property::change_player: f(d.player); return true;
-                case Property::change_position: f(d.position); return true;
-                case Property::change_instrument: f(d.instrument); return true;
-                default: return false;
+                case Property::change_player:
+                    f(d.player);
+                    return true;
+                case Property::change_position:
+                    f(d.position);
+                    return true;
+                case Property::change_instrument:
+                    f(d.instrument);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, DrumComponentData>) {
                 switch (p) {
-                case Property::component_name: f(d.name); return true;
-                case Property::component_short_name: f(d.short_name); return true;
-                case Property::component_category: f(d.category); return true;
-                case Property::component_staff_position: f(d.staff_position); return true;
-                case Property::component_notehead: f(d.notehead); return true;
-                case Property::component_stem: f(d.stem); return true;
-                case Property::component_default_voice: f(d.default_voice); return true;
-                case Property::component_midi_note: f(d.midi_note); return true;
-                case Property::component_shortcut: f(d.shortcut); return true;
-                default: return false;
+                case Property::component_name:
+                    f(d.name);
+                    return true;
+                case Property::component_short_name:
+                    f(d.short_name);
+                    return true;
+                case Property::component_category:
+                    f(d.category);
+                    return true;
+                case Property::component_staff_position:
+                    f(d.staff_position);
+                    return true;
+                case Property::component_notehead:
+                    f(d.notehead);
+                    return true;
+                case Property::component_stem:
+                    f(d.stem);
+                    return true;
+                case Property::component_default_voice:
+                    f(d.default_voice);
+                    return true;
+                case Property::component_midi_note:
+                    f(d.midi_note);
+                    return true;
+                case Property::component_shortcut:
+                    f(d.shortcut);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, DrumVariantData>) {
                 switch (p) {
-                case Property::variant_name: f(d.name); return true;
-                case Property::variant_notehead: f(d.notehead); return true;
-                case Property::variant_articulation: f(d.articulation); return true;
-                case Property::variant_midi_note: f(d.midi_note); return true;
-                default: return false;
+                case Property::variant_name:
+                    f(d.name);
+                    return true;
+                case Property::variant_notehead:
+                    f(d.notehead);
+                    return true;
+                case Property::variant_articulation:
+                    f(d.articulation);
+                    return true;
+                case Property::variant_midi_note:
+                    f(d.midi_note);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, TuningData>) {
                 switch (p) {
-                case Property::tuning_strings: f(d.strings); return true;
-                case Property::tuning_frets: f(d.frets); return true;
-                case Property::tuning_capo: f(d.capo); return true;
-                default: return false;
+                case Property::tuning_strings:
+                    f(d.strings);
+                    return true;
+                case Property::tuning_frets:
+                    f(d.frets);
+                    return true;
+                case Property::tuning_capo:
+                    f(d.capo);
+                    return true;
+                default:
+                    return false;
                 }
             } else if constexpr (std::is_same_v<T, ImportRecordData>) {
                 switch (p) {
-                case Property::import_source: f(d.source); return true;
-                case Property::import_options: f(d.options); return true;
-                case Property::import_app_version: f(d.app_version); return true;
-                case Property::import_date: f(d.date); return true;
-                default: return false;
+                case Property::import_source:
+                    f(d.source);
+                    return true;
+                case Property::import_options:
+                    f(d.options);
+                    return true;
+                case Property::import_app_version:
+                    f(d.app_version);
+                    return true;
+                case Property::import_date:
+                    f(d.date);
+                    return true;
+                default:
+                    return false;
                 }
             } else {
                 return false; // drum kits have no settable properties
@@ -270,24 +379,59 @@ bool with_field(Data& data, Property p, F&& f) {
 template <class Meta, class Project, class F>
 bool with_root_field(Meta& m, Project& pr, Property p, F&& f) {
     switch (p) {
-    case Property::score_title: f(m.title); return true;
-    case Property::score_subtitle: f(m.subtitle); return true;
-    case Property::score_composer: f(m.composer); return true;
-    case Property::score_arranger: f(m.arranger); return true;
-    case Property::score_lyricist: f(m.lyricist); return true;
-    case Property::score_orchestrator: f(m.orchestrator); return true;
-    case Property::score_copyright: f(m.copyright); return true;
-    case Property::score_publisher: f(m.publisher); return true;
-    case Property::score_opus: f(m.opus); return true;
-    case Property::score_work_number: f(m.work_number); return true;
-    case Property::score_dedication: f(m.dedication); return true;
-    case Property::score_instructions: f(m.instructions); return true;
-    case Property::score_creation_date: f(m.creation_date); return true;
-    case Property::score_custom_fields: f(m.custom_fields); return true;
-    case Property::project_composition_name: f(pr.composition_name); return true;
-    case Property::project_tags: f(pr.tags); return true;
-    case Property::project_category_hint: f(pr.category_hint); return true;
-    default: return false;
+    case Property::score_title:
+        f(m.title);
+        return true;
+    case Property::score_subtitle:
+        f(m.subtitle);
+        return true;
+    case Property::score_composer:
+        f(m.composer);
+        return true;
+    case Property::score_arranger:
+        f(m.arranger);
+        return true;
+    case Property::score_lyricist:
+        f(m.lyricist);
+        return true;
+    case Property::score_orchestrator:
+        f(m.orchestrator);
+        return true;
+    case Property::score_copyright:
+        f(m.copyright);
+        return true;
+    case Property::score_publisher:
+        f(m.publisher);
+        return true;
+    case Property::score_opus:
+        f(m.opus);
+        return true;
+    case Property::score_work_number:
+        f(m.work_number);
+        return true;
+    case Property::score_dedication:
+        f(m.dedication);
+        return true;
+    case Property::score_instructions:
+        f(m.instructions);
+        return true;
+    case Property::score_creation_date:
+        f(m.creation_date);
+        return true;
+    case Property::score_custom_fields:
+        f(m.custom_fields);
+        return true;
+    case Property::project_composition_name:
+        f(pr.composition_name);
+        return true;
+    case Property::project_tags:
+        f(pr.tags);
+        return true;
+    case Property::project_category_hint:
+        f(pr.category_hint);
+        return true;
+    default:
+        return false;
     }
 }
 

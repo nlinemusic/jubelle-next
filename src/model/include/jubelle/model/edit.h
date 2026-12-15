@@ -63,12 +63,13 @@ struct PasteResult {
 //   otherwise the carried library object is created at the destination by
 //   value with new IDs, once per source object, and the reference rebound to
 //   it (SPEC-001-R-165, R-217);
-// - rebind: to rebind[source ID] if given; otherwise kept if the ID resolves
-//   at the destination to a live object of the declared kind; otherwise
-//   dropped (the reference cleared or the list entry removed; an
-//   instrument-change record whose player or instrument is dropped is not
-//   pasted) [confirm] SPEC-001-R-164 leaves "the equivalent object" to the
-//   paste command;
+// - rebind: to rebind[source ID] if the map names a live destination object
+//   of the declared kind (to paste within one document, the command maps
+//   objects to themselves); otherwise dropped (the reference cleared or the
+//   list entry removed; an instrument-change record whose player or
+//   instrument is dropped is not pasted). [confirm] SPEC-001-R-164 leaves
+//   "the equivalent object" to the paste command, and SPEC-001-R-217 forbids
+//   deciding "same document" from IDs, so nothing is kept implicitly;
 // - drop: cleared.
 // No foreign ID is ever reused for a new object (SPEC-001-R-165).
 [[nodiscard]] core::Result<PasteResult> paste_fragment(const Score& destination,

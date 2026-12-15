@@ -134,26 +134,26 @@ Result<void> ScoreAccess::erase(Score& s, Id id) noexcept {
 }
 
 Result<ScoreAccess::ReverseIndex> ScoreAccess::recompute_reverse(const Score& s) noexcept {
-    return detail::guarded<Result<ReverseIndex>>("score.recompute_reverse",
-                                                 [&]() -> Result<ReverseIndex> {
-        // Collect deterministically (std::map by target, then referrer), then
-        // build the persistent index.
-        std::map<Id, std::map<Id, std::uint32_t>> all;
-        for (const auto& entry : s.objects_) {
-            for (const auto& [target, count] : counted_refs(entry.second.data)) {
-                all[target][entry.first] += count;
+    return detail::guarded<Result<ReverseIndex>>(
+        "score.recompute_reverse", [&]() -> Result<ReverseIndex> {
+            // Collect deterministically (std::map by target, then referrer), then
+            // build the persistent index.
+            std::map<Id, std::map<Id, std::uint32_t>> all;
+            for (const auto& entry : s.objects_) {
+                for (const auto& [target, count] : counted_refs(entry.second.data)) {
+                    all[target][entry.first] += count;
+                }
             }
-        }
-        ReverseIndex index;
-        for (const auto& [target, referrers] : all) {
-            ReferrerSet set;
-            for (const auto& [referrer, count] : referrers) {
-                JM_ASSIGN(set, set.set(referrer, count));
+            ReverseIndex index;
+            for (const auto& [target, referrers] : all) {
+                ReferrerSet set;
+                for (const auto& [referrer, count] : referrers) {
+                    JM_ASSIGN(set, set.set(referrer, count));
+                }
+                JM_ASSIGN(index, index.set(target, set));
             }
-            JM_ASSIGN(index, index.set(target, set));
-        }
-        return index;
-    });
+            return index;
+        });
 }
 
 // --- Score ------------------------------------------------------------------------

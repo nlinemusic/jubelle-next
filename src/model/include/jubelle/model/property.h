@@ -104,18 +104,20 @@ inline constexpr std::size_t property_count = static_cast<std::size_t>(Property:
 
 // A property value. Enumerations travel as their own types; references as Id
 // (Id() = none); reference lists as std::vector<Id>.
-using PropertyValue = std::variant<
-    bool, std::int64_t, std::optional<std::int64_t>, std::string, std::optional<std::string>,
-    Rational, Id, std::vector<Id>, SpelledInterval, std::optional<InstrumentRanges>, Clef,
-    StaffTypeSpec, Anchor, StemExportCategory, std::vector<std::string>, std::vector<CustomField>,
-    std::vector<TuningString>, std::vector<ImportOption>, PlayerKind, std::optional<InstrumentFamily>,
-    InstrumentFamily, BracketHint, KeySignaturePolicy, StemDirection, ImportSourceKind>;
+using PropertyValue =
+    std::variant<bool, std::int64_t, std::optional<std::int64_t>, std::string,
+                 std::optional<std::string>, Rational, Id, std::vector<Id>, SpelledInterval,
+                 std::optional<InstrumentRanges>, Clef, StaffTypeSpec, Anchor, StemExportCategory,
+                 std::vector<std::string>, std::vector<CustomField>, std::vector<TuningString>,
+                 std::vector<ImportOption>, PlayerKind, std::optional<InstrumentFamily>,
+                 InstrumentFamily, BracketHint, KeySignaturePolicy, StemDirection,
+                 ImportSourceKind>;
 
 struct PropertyInfo {
     Property property;
-    bool on_root;        // a property of the Score root
-    ObjectKind owner;    // the object kind (meaningless when on_root)
-    std::size_t type;    // PropertyValue alternative index
+    bool on_root;     // a property of the Score root
+    ObjectKind owner; // the object kind (meaningless when on_root)
+    std::size_t type; // PropertyValue alternative index
     const char* name;
 };
 const PropertyInfo& property_info(Property property) noexcept;

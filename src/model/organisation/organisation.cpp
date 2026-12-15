@@ -78,9 +78,8 @@ constexpr std::array<SlotInfo, slot_count> slot_table = {{
 }};
 
 constexpr std::array<const char*, object_kind_count> kind_names = {
-    "player",      "player_group",   "instrument",     "staff",
-    "flow",        "instrument_change", "drum_kit",    "drum_component",
-    "drum_variant", "tuning",        "import_record"};
+    "player",   "player_group",   "instrument",   "staff",  "flow",         "instrument_change",
+    "drum_kit", "drum_component", "drum_variant", "tuning", "import_record"};
 
 constexpr Slot player_slots[] = {Slot::player_instruments};
 constexpr Slot group_slots[] = {Slot::group_subgroups};
@@ -377,7 +376,8 @@ core::Result<void> check(const DrumComponentData& d) {
     if (!midi_note_ok(d.midi_note)) {
         return bad("component.midi_note");
     }
-    if (d.shortcut && (d.shortcut->size() != 1 || (*d.shortcut)[0] < 'A' || (*d.shortcut)[0] > 'Z')) {
+    if (d.shortcut &&
+        (d.shortcut->size() != 1 || (*d.shortcut)[0] < 'A' || (*d.shortcut)[0] > 'Z')) {
         return bad("component.shortcut");
     }
     return {};

@@ -38,7 +38,9 @@ struct ScoreAccess {
     }
     static core::IdAllocator& allocator(Score& s) noexcept { return s.allocator_; }
     static const ReverseIndex& reverse(const Score& s) noexcept { return s.reverse_; }
-    static void set_reverse(Score& s, ReverseIndex index) noexcept { s.reverse_ = std::move(index); }
+    static void set_reverse(Score& s, ReverseIndex index) noexcept {
+        s.reverse_ = std::move(index);
+    }
 
     // Inserts or replaces an object, keeping the reverse index current.
     static core::Result<void> put(Score& s, const Object& object) noexcept;
