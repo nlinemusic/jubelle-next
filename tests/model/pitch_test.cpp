@@ -76,3 +76,14 @@ TEST_CASE("SPEC-001-R-004 transposition preserves exact enharmonic spelling", "[
     CHECK(e5_flat_flat->alteration() == r(-2));
     CHECK(d5->semitone_pitch().value() == e5_flat_flat->semitone_pitch().value());
 }
+
+
+TEST_CASE("SPEC-001-R-003 and R-004 default pitch values are valid neutral values", "[model][pitch]") {
+    const SpelledPitch pitch{};
+    const auto semitones = pitch.semitone_pitch();
+    REQUIRE(semitones);
+    CHECK(semitones.value() == core::Rational::integer(60));
+    const SpelledInterval interval{};
+    CHECK(interval.diatonic_steps() == 0);
+    CHECK(interval.semitones() == core::Rational{});
+}

@@ -15,6 +15,9 @@ enum class PitchLetter : std::uint8_t { C, D, E, F, G, A, B };
 // semitones; octave uses scientific pitch notation (C4 is middle C).
 class SpelledPitch final {
 public:
+    // C4 is the neutral default spelling used by default-constructed model values.
+    constexpr SpelledPitch() noexcept = default;
+
     [[nodiscard]] static core::Result<SpelledPitch> make(
         PitchLetter letter, core::Rational alteration, std::int32_t octave) noexcept;
 
@@ -47,6 +50,9 @@ private:
 // A spelled interval preserves both diatonic and chromatic identity.
 class SpelledInterval final {
 public:
+    // A zero-step, zero-semitone unison is the neutral default interval.
+    constexpr SpelledInterval() noexcept = default;
+
     [[nodiscard]] static core::Result<SpelledInterval> make(
         std::int32_t diatonic_steps, core::Rational semitones) noexcept;
 
