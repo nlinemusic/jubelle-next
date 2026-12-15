@@ -1,3 +1,5 @@
+> **WITHDRAWN 15 Dec 2026 (OD-914).** Outside commits on this task's branch are quarantined and must not be used. Replaced by T-M01-05b / T-M01-06b / T-M01-06c. Kept as the record of the original task.
+
 # T-M01-06 Model A: score structure, time, events and notes
 **Branch:** `impl/m01-t06-model-structure` from the reviewed T-M01-04c commit `ae01f97` (top of the reviewed stack; it contains the core values of T-M01-01 and the persistent containers of T-M01-02). **Owns:** `src/model/`, `tests/model/`, and the `src/model` entries in `src/CMakeLists.txt`/`tests/CMakeLists.txt`. Read `tasks/README.md` first. **Authorised by the owner** (OD-912, OD-913: score-model implementation against SPEC-001 v0.5).
 
