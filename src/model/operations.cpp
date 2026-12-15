@@ -62,10 +62,20 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                 for (const auto& staff : instrument.staves) {
                     if (!add(staff.id) || !valid_line_count(staff))
                         return core::fail(invariant("model.staff.identity_or_line_count", staff.id));
-                    if (staff.mirror && !staff.mirror_source_staff.is_valid())
-                        return core::fail(invariant("model.staff.mirror_source", staff.id));
-                    if (!staff.mirror && staff.mirror_source_staff.is_valid())
+                    if (staff.mirror) {
+                        if (!staff.mirror_source_staff.is_valid())
+                            return core::fail(invariant("model.staff.mirror_source", staff.id));
+                        const bool valid_source = std::any_of(
+                            instrument.staves.begin(), instrument.staves.end(),
+                            [&](const Staff& candidate) {
+                                return candidate.id == staff.mirror_source_staff &&
+                                       !candidate.mirror;
+                            });
+                        if (!valid_source)
+                            return core::fail(invariant("model.staff.mirror_source_same_instrument", staff.id));
+                    } else if (staff.mirror_source_staff.is_valid()) {
                         return core::fail(invariant("model.staff.unexpected_mirror_source", staff.id));
+                    }
                 }
             }
         }
@@ -103,9 +113,11 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
 
                 const auto bar_it = std::find_if(flow.bars.begin(), flow.bars.end(),
                     [&](const Bar& b) { return b.id == cell.bar_id; });
+                std::array<bool, 9> voice_numbers{};
                 for (const auto& voice : cell.voices) {
-                    if (voice.number < 1 || voice.number > 8)
-                        return core::fail(invariant("model.voice.number", cell.bar_id));
+                    if (voice.number < 1 || voice.number > 8 || voice_numbers[voice.number])
+                        return core::fail(invariant("model.voice.number_or_duplicate", cell.bar_id));
+                    voice_numbers[voice.number] = true;
                     Rational sum{};
                     if (voice.items.empty())
                         return core::fail(invariant("model.voice.empty", cell.bar_id));
@@ -117,12 +129,17 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                             return core::fail(invariant("model.chord.empty", event.id));
                         if (event.kind != EventKind::chord && !event.notes.empty())
                             return core::fail(invariant("model.non_chord.has_notes", event.id));
-                        if (event.kind == EventKind::space && (event.visible || !event.notes.empty()))
+                        if (event.kind == EventKind::rest && !event.notes.empty())
+                            return core::fail(invariant("model.rest.has_notes", event.id));
+                        if (event.kind == EventKind::space && event.visible)
                             return core::fail(invariant("model.space.properties", event.id));
+                        if (event.irregular_notation && event.explicit_logical_duration <= Rational{})
+                            return core::fail(invariant("model.irregular_event.duration", event.id));
                         if (event.is_bar_rest && (voice.items.size() != 1 || event.kind != EventKind::rest))
                             return core::fail(invariant("model.bar_rest.exclusive", event.id));
 
-                        for (const auto& note : event.notes) {
+                        for (std::size_t note_index = 0; note_index < event.notes.size(); ++note_index) {
+                            const auto& note = event.notes[note_index];
                             if (!note.id.is_valid() || !add(note.id))
                                 return core::fail(invariant("model.note.identity", note.id));
                             if (note.pitch_kind == PitchKind::pitched) {
@@ -130,6 +147,12 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                                 if (!pitch || pitch.value() < Rational::integer(0) ||
                                     pitch.value() > Rational::integer(127))
                                     return core::fail(invariant("model.note.pitch_range", note.id));
+                                for (std::size_t prior = 0; prior < note_index; ++prior) {
+                                    const auto& other = event.notes[prior];
+                                    if (other.pitch_kind == PitchKind::pitched &&
+                                        other.concert_pitch == note.concert_pitch)
+                                        return core::fail(invariant("model.chord.duplicate_pitch", note.id));
+                                }
                             }
                         }
 

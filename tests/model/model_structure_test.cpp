@@ -143,3 +143,83 @@ TEST_CASE("SPEC-001-R-028 appending a bar preserves prior score snapshots", "[mo
     CHECK(updated->flows[0].bars[1].id.is_valid());
     CHECK(validate_score_structure(updated.value()));
 }
+
+TEST_CASE("SPEC-001-INV-007 mirror staff source must be a non-mirror staff of the same instrument", "[model][invariants]") {
+    auto score = valid_minimal_score();
+    Player player;
+    Instrument instrument;
+    Staff source;
+    auto source_id = score.id_allocator.allocate();
+    REQUIRE(source_id);
+    source.id = source_id.value();
+    Staff mirror;
+    auto mirror_id = score.id_allocator.allocate();
+    REQUIRE(mirror_id);
+    mirror.id = mirror_id.value();
+    mirror.mirror = true;
+    mirror.mirror_source_staff = source.id;
+    auto staves = instrument.staves.push_back(source);
+    REQUIRE(staves);
+    staves = staves->push_back(mirror);
+    REQUIRE(staves);
+    instrument.staves = std::move(staves).value();
+    auto instrument_id = score.id_allocator.allocate();
+    REQUIRE(instrument_id);
+    instrument.id = instrument_id.value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto player_id = score.id_allocator.allocate();
+    REQUIRE(player_id);
+    player.id = player_id.value();
+    score.players = score.players.push_back(player).value();
+    CHECK(validate_score_structure(score));
+
+    auto other_instrument = Instrument{};
+    auto other_staff_id = score.id_allocator.allocate();
+    REQUIRE(other_staff_id);
+    Staff other_staff;
+    other_staff.id = other_staff_id.value();
+    other_instrument.staves = other_instrument.staves.push_back(other_staff).value();
+    other_instrument.id = score.id_allocator.allocate().value();
+    auto altered_player = score.players[0];
+    altered_player.instruments = altered_player.instruments.push_back(other_instrument).value();
+    score.players = score.players.set(0, altered_player).value();
+    auto altered_instrument = score.players[0].instruments[0];
+    auto altered_staves = altered_instrument.staves;
+    auto bad_mirror = altered_staves[1];
+    bad_mirror.mirror_source_staff = other_staff_id.value();
+    altered_staves = altered_staves.set(1, bad_mirror).value();
+    altered_instrument.staves = altered_staves;
+    altered_player.instruments = altered_player.instruments.set(0, altered_instrument).value();
+    score.players = score.players.set(0, altered_player).value();
+    CHECK_FALSE(validate_score_structure(score));
+}
+
+TEST_CASE("SPEC-001-INV-022 duplicate voice numbers in one cell are rejected", "[model][invariants]") {
+    auto score = valid_minimal_score();
+    Player player;
+    Instrument instrument;
+    Staff staff;
+    staff.id = score.id_allocator.allocate().value();
+    instrument.id = score.id_allocator.allocate().value();
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.id = score.id_allocator.allocate().value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    score.players = score.players.push_back(player).value();
+
+    auto flow = score.flows[0];
+    auto bar = flow.bars[0];
+    Event rest;
+    rest.id = score.id_allocator.allocate().value();
+    rest.kind = EventKind::rest;
+    rest.is_bar_rest = true;
+    auto items = core::PersistentVector<Event>{}.push_back(rest).value();
+    Voice first; first.number = 1; first.items = items;
+    Voice duplicate; duplicate.number = 1; duplicate.items = items;
+    auto voices = core::PersistentVector<Voice>{}.push_back(first).value();
+    voices = voices.push_back(duplicate).value();
+    Cell cell; cell.staff_id = staff.id; cell.bar_id = bar.id;
+    cell.voices = voices;
+    flow.cells = flow.cells.push_back(cell).value();
+    score.flows = score.flows.set(0, flow).value();
+    CHECK_FALSE(validate_score_structure(score));
+}
