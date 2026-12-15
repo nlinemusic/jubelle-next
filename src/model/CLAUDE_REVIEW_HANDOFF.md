@@ -1,57 +1,60 @@
 # Claude review handoff: T-M01-06 exploratory model implementation
 
 **Branch:** `impl/m01-t06-model-structure`  
-**Current head:** `42e3b713eb0d7d564de75a066dcbf8b9320afe07`  
-**Base/task:** T-M01-06, SPEC-001 v0.5, base `ae01f97` as stated in the task  
+**Current head:** `d4c9af701f6d8018bab4e55c8717c4e43f05d47b`  
+**Task:** T-M01-06, SPEC-001 v0.5  
 **Status:** Exploratory implementation only. It has NOT been compiled, tested, sanitizer-checked, clean-room checked, or accepted. Do not assume it builds.
 
-## Work added in this session
+## Work completed in this session
 
-The following commits are stacked on the existing feature branch; no merge or PR was created:
+The work is stacked on the existing feature branch. No merge, PR, or change to `main` was made.
 
-- `71002a0` — strengthened score validation for mirror staff sources, duplicate voices, irregular event duration, visible spaces and duplicate chord pitches; added tests.
-- `a14efb8` — added immutable `add_instrument`, `add_staff`, `add_cell`, `replace_voice_items`, and `remove_player` operations with full-score validation and snapshot-preservation tests.
-- `46eccc8` — added meter group/value types, exact meter-duration calculation, flow meter maps, default 4/4 maps for new scores, meter/bar consistency checks, `Position`, and position validation.
-- `6f88ac1` — added `add_flow` and `remove_instrument` lifecycle operations.
-- `81423c0` — made flow participation explicit for cells and added immutable `set_flow_participation`.
-- `42e3b71` — tightened meter validation, staff-shift target checks, staff size-factor checks, tuning-offset range checks and written-spelling override consistency; added tests.
+- Strengthened structural validation: global ID uniqueness, mirror-staff source constraints, duplicate cell keys, duplicate flow participants, flow participation ownership, voice number uniqueness/range, bar duration sums, chord emptiness and duplicate pitches, space visibility, irregular event duration, bar-rest exclusivity, staff-shift targets, pitch spelling and tuning-offset bounds.
+- Added immutable operations: `allocate_ids`, `add_player`, `add_instrument`, `add_staff`, `add_flow`, `set_flow_participation`, `add_cell`, `replace_voice_items`, `append_bar`, `remove_instrument`, and `remove_player`.
+- Added exact meter groups, beat grouping, meter maps, default 4/4 opening meter, same-duration global meter changes, and Position validation.
+- Added drum-kit/component/variant and tablature-tuning data structures and basic reference validation for percussion and tablature staves/notes.
+- Changed custom metadata fields to explicit ordered name/value pairs.
+- Added tests for the new operations, invariants, and snapshot immutability.
+- Added per-unit provenance JSON and this handoff.
 
-## New public model operations
+## Commit stack created by this session
 
-See `src/model/include/jubelle/model/operations.h`:
-- `meter_bar_duration`
-- `validate_position`
-- `add_flow`
-- `set_flow_participation`
-- `remove_instrument`
-- `add_instrument`
-- `add_staff`
-- `add_cell`
-- `replace_voice_items`
-- `remove_player`
-- Existing `make_score`, `add_player`, `append_bar`
+- `71002a0` — strengthened score invariants and tests.
+- `a14efb8` — immutable player/instrument/staff/cell operations, voice replacement, player deletion.
+- `46eccc8` — meter and Position data/validation.
+- `6f88ac1` — flow and instrument lifecycle operations.
+- `81423c0` — flow participation setter and strict cell participation invariant.
+- `42e3b71` — note, staff-shift and meter invariant tightening.
+- `d0a4009` — exploratory provenance records and initial handoff.
+- `0049e88` — corrected participation-specific invariant test setup and duplicate-cell test.
+- `52f121d` — mirror-source reference remapping when inserting instrument subtrees.
+- `5978457` — mirror-source remapping test.
+- `50006b0` — immutable ID reservation.
+- `087b792` — same-duration global meter-change operation.
+- `ea11ba7` — drum-kit, tablature-tuning and percussion references.
+- `ff0dd52` — range and library value validation.
+- `d4c9af7` — custom metadata field and staff insertion tests.
 
-Operations use persistent-vector path-copying and return a new `Score`. Full validation is run before returning a changed score. `add_cell` allocates fresh event/note IDs. `replace_voice_items` expects callers to supply IDs allocated by the score and validates the resulting snapshot.
+## Immediate review blockers
 
-## Immediate review / likely blockers
+1. **Build and run the tests first.** No local compiler/toolchain or GitHub Actions execution was available. The push returned no workflow runs. Run the configured CMake build and `jubelle_model_tests`; fix all compile/test failures before adding more code.
+2. Review the new `Meter`, `MeterGroup`, `MeterChange`, `Position`, `DrumKit`, `DrumKitComponent`, `TablatureTuning` and related fields against SPEC-001 v0.5, including enum ranges and exact defaults.
+3. Check `meter_bar_duration` and `set_meter_at_bar` carefully, especially open meters, additive/interchangeable groups, changes at the first bar, and changes inserted between existing meter changes.
+4. Check the new tests. In particular, the original voice-number tests were adjusted to include participating players so they exercise the intended invariant rather than failing on cell ownership first.
+5. `replace_voice_items` is not yet a complete SPEC-001-R-209 implementation. It validates the new score and allows surviving IDs, but does not produce a primitive/change summary, apply all on-delete reference policies, or prove that new IDs were allocated by the destination document. `allocate_ids` now provides an immutable reservation mechanism but still needs to be integrated with a formal transaction layer.
+6. `remove_player` and `remove_instrument` remove owned cells and update player participation where applicable, but complete §6.3 policies cannot be implemented until instrument changes, attachments, ties, spanners, linked passages, reverse references and other referenced objects exist.
+7. Meter support is partial: no local meter timelines, key map, clef timelines, meter changes with re-barring, O(log B) prefix-sum index, or Position/flow-time conversions.
+8. Other missing §5.5–§5.7 data includes player groups, full catalogue/range semantics, instrument-change maps, clef timelines, tuplet containers/nesting, grace groups, tremolos, tie references, note accidental/notehead/visibility/playback properties, and extension stores. The current unpitched component reference is an ID, but full kit import/export and playback semantics remain deferred.
+9. Full invariant coverage is not present. In particular, active-instrument constraints, all reference policies, written pitch edge cases, fret derivation, tuplets, grace notes, ties, and the full score-wide ownership/reference graph remain incomplete.
+10. Property tests for 10^5 seeded operation sequences, canonical equality/dump tests, inverse primitive tests, sanitizers/TSan, and performance benchmarks are not implemented.
+11. Task process gates are still outstanding: no `cleanroom_guard.py`, `provenance.py check --tier pr`, compiler, tests, sanitizer, or CI run was performed. Commits do not have the task-mandated Claude coauthor trailer; do not add a fabricated trailer. The per-unit provenance records are exploratory. Root `PROVENANCE.md` is outside the task's owned paths and needs the coordinator to add its rows/hash records.
 
-1. **Compile and test first.** No local toolchain or GitHub Actions execution was available in this session. Run the task's configured CMake build and `jubelle_model_tests`; report exact errors before extending features.
-2. Check whether the new public `meter_bar_duration` wrapper and internal helper have correct linkage and whether the model code compiles with the repository's compiler/warning policy.
-3. Check all tests in `tests/model/model_structure_test.cpp`, especially the tests that construct scores manually, and ensure all cells' player IDs are present in `flow.participating_players`.
-4. Review `replace_voice_items`: it does not yet implement the full SPEC-001-R-209 identity/delete-reference semantics or expose a formal ID allocation transaction. It only replaces the event sequence and validates the resulting score.
-5. Review deletion operations against the full §6.3 policies. `remove_player` and `remove_instrument` currently remove owned cells and the player participation entries (for player deletion), but the model does not yet contain instrument-change maps, ties, attachments, spanners, or reverse-reference indexes.
-6. Meter support is partial: no local meter timelines, no full additive/interchangeable display behavior, no meter-change mutation, no derived prefix-sum index, and no Position-to-flow-time / flow-time-to-Position conversions.
-7. The model still lacks major §5.5–§5.7 data: player groups, instrument range overrides, drum-kit definitions/components/variants, tablature tunings, clef timelines, tuplets and nested tuplets, grace groups, tremolos, tie references, note accidental/notehead/visibility/playback fields, and extension stores.
-8. Validator coverage is partial. Missing/deferred checks include meter/key start-state (key map not yet modeled), local meter alignment, tuplets, grace notes, tie invariants, string/fret assignment, drum-kit component references, and full cross-staff/active-instrument rules.
-9. Property-based tests (10^5 operation sequences), equality/canonical dump tests, inverse primitive tests, sanitizer/TSan presets, and performance benchmarks are not implemented.
-10. The task's provenance rules have not been satisfied: no `cleanroom_guard.py` or `provenance.py check --tier pr` was run; commit trailers required by the task were not added. The new per-unit JSON records are exploratory. Root `PROVENANCE.md` is outside the task's owned paths and needs the coordinator to add its rows and SHA-256 records.
+## Recommended next actions for Claude
 
-## Suggested next development pass
+1. Build the branch and fix every compiler/test failure.
+2. Review the diff against the exact approved SPEC-001 v0.5 text; reduce or correct any unsupported assumptions.
+3. Implement the missing score-model fields and invariants in §5.1–§5.7, especially clef timelines, tuplets, grace groups, ties, and instrument-specific ranges.
+4. Complete primitive semantics (Create/Delete/Set/Move/ReplaceItems/AllocateIds), inverse records, delete policies, canonical equality and deterministic dump.
+5. Add seeded property tests (at least 10^5 sequences), then run all required CI/sanitizer presets and process gates.
 
-- First build and fix every compiler/test failure.
-- Add explicit API for allocating IDs in a working score snapshot; make `replace_voice_items` reject foreign/unallocated IDs and implement R-209 identity semantics.
-- Implement remove-bar / remove-flow policies only after their reference semantics are represented.
-- Add local meter timelines and meter-change operations; then tuplets, grace groups, tremolos and complete note data.
-- Extend tests by invariant ID for every newly implemented field/operation, then add seeded 10^5-operation property tests.
-
-**Do not merge this branch or represent it as accepted/clean-room verified.**
+**Do not merge this branch or represent it as accepted or clean-room verified.**
