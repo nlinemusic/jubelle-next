@@ -2,6 +2,7 @@
 add_executable(jubelle_main_tests
     smoke_core_test.cpp
     smoke_platform_test.cpp
+    platform_layer_test.cpp
     smoke_model_test.cpp
     build_flavour_test.cpp)
 target_link_libraries(jubelle_main_tests PRIVATE
