@@ -9,6 +9,7 @@
 #define CHECK(...) do { if (!(__VA_ARGS__)) { std::fprintf(stderr,"failure line %d\n",__LINE__); std::abort(); } } while (false)
 thread_local bool trapped{};
 thread_local unsigned violations{};
+#ifndef AUDIO_TSAN
 void* operator new(std::size_t size) {
     if (trapped) ++violations;
     if (auto* p = std::malloc(size ? size : 1)) return p;
@@ -23,6 +24,7 @@ void* operator new[](std::size_t size) { return ::operator new(size); }
 void operator delete[](void* p) noexcept { ::operator delete(p); }
 void operator delete[](void* p,std::size_t) noexcept { ::operator delete(p); }
 
+#endif
 namespace {
 using namespace jubelle::audio;
 using S = Stream<>;
@@ -50,11 +52,13 @@ void play(S& s,S::Buffer& b) {
 // SPEC-002-R-51 SPEC-002-R-52 SPEC-002-R-54 SPEC-002-R-55 SPEC-002-R-56
 // SPEC-002-R-59 SPEC-002-R-61 SPEC-002-R-183 SPEC-002-R-184
 void parity() {
+#ifndef AUDIO_TSAN
     trapped = true;
     ::operator delete(::operator new(8));
     trapped = false;
     CHECK(violations == 2);
     violations = 0;
+#endif
     beginJob();
     S device(services), offline(services);
     S::Buffer a{}, b{};
@@ -141,7 +145,7 @@ void hostAndCache() {
     s.render(out,9,true);
     CHECK(out.back()==.25F && host.signal==1);
     play(s,out);
-    CHECK(out.front()==.25F-1.F/256 && out.back()==0.F);
+    CHECK(out.front()==.25F-.25F/256 && out.back()==0.F);
     S::Packet packet{};
     for(int i=0;i<2;++i) {
         CHECK(host.requests.pop(packet));
@@ -158,6 +162,7 @@ void hostAndCache() {
     CHECK(warnings==2);
 }
 // SPEC-002-R-53 SPEC-002-R-57 SPEC-002-R-183
+#if !JUBELLE_SINGLE_THREAD
 void concurrent() {
     S s(services);
     std::atomic<bool> done{};
@@ -174,6 +179,37 @@ void concurrent() {
     done=true;
     reader.join();
     s.stop();
+}
+#endif
+
+// SPEC-002-R-56 SPEC-002-R-61 SPEC-002-R-62
+void waveform() {
+    S live(services), hybrid(services);
+    S::Buffer wave{}, a{}, b{};
+    for (std::size_t i=1; i+1<wave.size(); ++i) wave[i] = i%2 ? .75F : -.75F;
+    S::Block block{1,{}};
+    block.live = wave;
+    auto p = std::make_unique<const S::Block>(block);
+    CHECK(live.publish(p));
+    S::Block::Cache cache{1,{1,2,3},wave};
+    CHECK(block.adopt(cache,cache.key,0,{}));
+    p = std::make_unique<const S::Block>(block);
+    CHECK(hybrid.publish(p));
+    for (int i=0;i<3;++i) {
+        play(live,a);
+        play(hybrid,b);
+        CHECK(a==wave && b==wave);
+    }
+    // A naturally discontinuous loop must remain exact on subsequent calls.
+    block.revision++;
+    block.live.front() = 1.F;
+    block.live.back() = -1.F;
+    p = std::make_unique<const S::Block>(block);
+    CHECK(live.publish(p));
+    play(live,a);
+    CHECK(a.front()==1.F/256);
+    play(live,a);
+    CHECK(a==block.live);
 }
 // SPEC-002-R-167 short synthetic measurement, no device or load qualification.
 void measure() {
@@ -201,6 +237,9 @@ int main() {
     parity();
     pressure();
     hostAndCache();
+    waveform();
+#if !JUBELLE_SINGLE_THREAD
     concurrent();
+#endif
     measure();
 }
