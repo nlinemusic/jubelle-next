@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <functional>
 #include <system_error>
+#include <string>
 #include <thread>
 #include <vector>
 

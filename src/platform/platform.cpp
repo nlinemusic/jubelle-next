@@ -46,7 +46,11 @@ void set_thread_name(const std::string& name) noexcept {
         }
     }
 #else
+    #if defined(__APPLE__)
+    (void)pthread_setname_np(name.substr(0, 63).c_str());
+#else
     (void)pthread_setname_np(pthread_self(), name.substr(0, 15).c_str());
+#endif
 #endif
 }
 
@@ -177,35 +181,37 @@ FileResult atomic_replace(const std::filesystem::path& source,
         // Microsoft Learn: ReplaceFileW preserves destination metadata and
         // supports a same-directory backup name for recovery after failure.
         if (!::ReplaceFileW(destination.c_str(), source.c_str(), backup.c_str(),
-                            REPLACEFILE_WRITE_THROUGH, nullptr, nullptr))
+                            0, nullptr, nullptr))
             return {win_error()};
     } else if (!::MoveFileExW(source.c_str(), destination.c_str(),
                               MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         return {win_error()};
     }
-    auto flushed = write_file_durable(destination, [&] {
-        std::vector<std::uint8_t> empty; return empty;
-    }());
-    if (!flushed) return flushed;
+    // ReplaceFileW is not a durability barrier: flush the resulting file handle.
+    HANDLE file = ::CreateFileW(destination.c_str(), GENERIC_READ | GENERIC_WRITE,
+        FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return {win_error()};
+    const bool file_ok = ::FlushFileBuffers(file) != 0;
+    const auto file_error = file_ok ? std::error_code{} : win_error();
+    ::CloseHandle(file);
+    if (file_error) return {file_error};
 #else
     std::error_code ec;
     const bool exists = std::filesystem::exists(destination, ec);
     if (ec) return {ec};
     if (exists) {
-        std::filesystem::remove(backup, ec);
-        ec.clear();
-        std::filesystem::rename(destination, backup, ec);
+        std::filesystem::copy_file(destination, backup,
+            std::filesystem::copy_options::overwrite_existing, ec);
         if (ec) return {ec};
+        std::vector<std::uint8_t> old_bytes;
+        const auto read_old = read_file(destination, old_bytes);
+        if (!read_old) return read_old;
+        const auto backup_flush = write_file_durable(backup, old_bytes);
+        if (!backup_flush) return backup_flush;
     }
+    // POSIX rename within one directory atomically replaces the destination.
     std::filesystem::rename(source, destination, ec);
-    if (ec) {
-        if (exists) {
-            std::error_code restore_error;
-            std::filesystem::rename(backup, destination, restore_error);
-            if (restore_error) return {restore_error};
-        }
-        return {ec};
-    }
+    if (ec) return {ec};
 #endif
     auto folder_result = flush_directory(destination.parent_path());
     if (!folder_result) return folder_result;
