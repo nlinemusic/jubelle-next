@@ -37,3 +37,34 @@ TEST_CASE("platform worker starts and joins", "[platform][SPEC-002-R-thread]") {
     CHECK(ran);
     CHECK_FALSE(worker.joinable());
 }
+
+TEST_CASE("SPEC-010-R-043 atomic replacement leaves new file and backup", "[platform][atomic]") {
+    const auto root = std::filesystem::temp_directory_path() / "jubelle-platform-atomic";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    std::filesystem::create_directories(root, ec);
+    REQUIRE_FALSE(ec);
+    const auto source = root / "pending";
+    const auto destination = root / "score.dat";
+    const auto backup = root / "score.bak";
+    const std::vector<std::uint8_t> old_data{'o','l','d'};
+    const std::vector<std::uint8_t> new_data{'n','e','w'};
+    REQUIRE(jubelle::platform::write_file_durable(destination, old_data));
+    REQUIRE(jubelle::platform::write_file_durable(source, new_data));
+    REQUIRE(jubelle::platform::atomic_replace(source, destination, backup));
+    std::vector<std::uint8_t> actual, saved;
+    REQUIRE(jubelle::platform::read_file(destination, actual));
+    REQUIRE(jubelle::platform::read_file(backup, saved));
+    CHECK(actual == new_data);
+    CHECK(saved == old_data);
+    std::filesystem::remove_all(root, ec);
+}
+
+TEST_CASE("SPEC-010-R-117 directory flush reports a result", "[platform][durability]") {
+    const auto root = std::filesystem::temp_directory_path() / "jubelle-platform-dirflush";
+    std::error_code ec;
+    std::filesystem::create_directories(root, ec);
+    REQUIRE_FALSE(ec);
+    CHECK(jubelle::platform::flush_directory(root));
+    std::filesystem::remove_all(root, ec);
+}
