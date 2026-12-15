@@ -1,9 +1,4 @@
-#include "jubelle/model/model.h"
+#include "jubelle/model/operations.h"
 
-namespace jubelle::model {
-
-const char* library_name() noexcept {
-    return "jubelle_model";
-}
-
-} // namespace jubelle::model
+// The library-name symbol remains in placeholder.cpp for the existing smoke
+// test until the application target replaces that compatibility check.

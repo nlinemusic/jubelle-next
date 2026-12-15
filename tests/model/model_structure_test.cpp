@@ -96,6 +96,6 @@ TEST_CASE("SPEC-001-R-006 new score construction requires a document identifier"
     CHECK_FALSE(make_score({}));
     const auto score = make_score({1, 2});
     REQUIRE(score);
-    CHECK(score->document_id == DocumentId{1, 2});
+    CHECK((score->document_id == DocumentId{1, 2}));
     CHECK(score->flows.empty());
 }

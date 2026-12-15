@@ -11,7 +11,8 @@ include(Catch)
 
 add_subdirectory(main)
 add_subdirectory(core/values)
-add_subdirectory(core/persistent)\nadd_subdirectory(model)
+add_subdirectory(core/persistent)
+add_subdirectory(model)
 
 # Build-system checks that run as CMake scripts (no compiler, no network).
 add_test(NAME "SPEC-901-R-137 pinned archive with a changed SHA-256 is rejected"
