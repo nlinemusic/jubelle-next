@@ -10,8 +10,8 @@ This branch contains exploratory implementation work from ChatGPT, not a complet
 ## Please do not restart or duplicate the work
 The owner explicitly asked ChatGPT to make a first implementation so you can review and continue it. Keep working on the existing branch `impl/m01-t05-platform`; do not discard these commits or start the task from scratch. Review the diff, correct it, and extend it to meet the task/specs.
 
-## Important review flags
-1. The code has **not** been compiled or tested by ChatGPT. Do not assume it builds.
+## Latest implementation update\n- Commit `fb08098` flushes the pending source file before atomic replacement, on Windows and POSIX/macOS, and avoids throwing `std::filesystem::exists` calls in the Windows `noexcept` replacement path by using `GetFileAttributesW`.\n- Added coverage for the destination-not-yet-existing path and for a missing source preserving the existing destination. These tests are in `tests/main/platform_layer_test.cpp` because the current test build integrates `tests/main`; this is outside the task's stated `tests/platform/` ownership and should be reconciled by the reviewer/coordinator before acceptance.\n\n## Important review flags
+1. The code has **not** been compiled or tested by ChatGPT. The new tests are authored but remain unexecuted. Do not assume it builds.
 2. The implementation is exploratory and **does not satisfy the repository's fresh-agent / clean-room provenance process**. Do not mark it clean, accepted, or monetization-ready. Decide with the owner/coordinator how to record or replace its provenance before acceptance.
 3. Durability behavior is not yet proven. In particular, verify the Windows directory-flush strategy against SPEC-010 R-117 / C-25; do not assume opening a directory and calling `FlushFileBuffers` works on supported Windows versions/filesystems.
 4. Add the required crash-interruption test (old-or-new complete file after interruption), platform-specific tests, and full requirement-ID coverage.
