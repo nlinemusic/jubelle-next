@@ -1,0 +1,286 @@
+// jubelle_model: the immutable score value (SPEC-001 sections 5.2, 6.1, 6.2,
+// 8.7) and canonical equality (SPEC-001-R-208).
+#include "jubelle/model/score.h"
+
+#include "score_internal.h"
+
+#include <algorithm>
+#include <map>
+
+namespace jubelle::model {
+
+using core::Result;
+using detail::ScoreAccess;
+
+namespace {
+
+std::size_t root_index(Slot slot) noexcept {
+    return static_cast<std::size_t>(slot);
+}
+
+// The references of an object, counted per target, sorted by target.
+std::vector<std::pair<Id, std::uint32_t>> counted_refs(const ObjectData& data) {
+    std::vector<OutgoingRef> refs = references_of(data);
+    std::sort(refs.begin(), refs.end(),
+              [](const OutgoingRef& a, const OutgoingRef& b) { return a.target < b.target; });
+    std::vector<std::pair<Id, std::uint32_t>> out;
+    for (const OutgoingRef& r : refs) {
+        if (!out.empty() && out.back().first == r.target) {
+            ++out.back().second;
+        } else {
+            out.emplace_back(r.target, 1u);
+        }
+    }
+    return out;
+}
+
+Result<void> adjust_referrer(ScoreAccess::ReverseIndex& index, Id target, Id referrer,
+                             std::int64_t delta) noexcept {
+    const ScoreAccess::ReferrerSet* existing = index.find(target);
+    ScoreAccess::ReferrerSet set = existing ? *existing : ScoreAccess::ReferrerSet();
+    const std::uint32_t* count = set.find(referrer);
+    const std::int64_t now = (count ? static_cast<std::int64_t>(*count) : 0) + delta;
+    if (now < 0) {
+        core::detail::contract_failure("reverse index count below zero");
+    }
+    if (now == 0) {
+        JM_ASSIGN(set, set.erase(referrer));
+    } else {
+        JM_ASSIGN(set, set.set(referrer, static_cast<std::uint32_t>(now)));
+    }
+    if (set.empty()) {
+        JM_ASSIGN(index, index.erase(target));
+    } else {
+        JM_ASSIGN(index, index.set(target, set));
+    }
+    return {};
+}
+
+bool roots_equal(const ScoreAccess::Root& a, const ScoreAccess::Root& b,
+                 CompareSaveStamps stamps) noexcept {
+    if (stamps == CompareSaveStamps::yes) {
+        return a == b;
+    }
+    // Save stamps (SPEC-001-R-007, R-008, R-217): the last-modified date, the
+    // version that last saved, the project metadata refreshed at save, and
+    // the document identifier.
+    ScoreMetadata ma = a.metadata;
+    ScoreMetadata mb = b.metadata;
+    ma.last_modified.reset();
+    mb.last_modified.reset();
+    ma.saved_by.reset();
+    mb.saved_by.reset();
+    return a.schema == b.schema && ma == mb && a.children == b.children;
+}
+
+} // namespace
+
+// --- ScoreAccess ----------------------------------------------------------------
+
+Result<void> ScoreAccess::add_referrer(ReverseIndex& index, Id target, Id referrer,
+                                       std::uint32_t count) noexcept {
+    return adjust_referrer(index, target, referrer, count);
+}
+
+Result<void> ScoreAccess::put(Score& s, const Object& object) noexcept {
+    return detail::guarded<Result<void>>("score.put", [&]() -> Result<void> {
+        std::vector<std::pair<Id, std::uint32_t>> before;
+        if (const Object* old = s.objects_.find(object.id)) {
+            before = counted_refs(old->data);
+        }
+        const std::vector<std::pair<Id, std::uint32_t>> after = counted_refs(object.data);
+        ReverseIndex index = s.reverse_;
+        // Merge the two sorted lists and apply the differences.
+        std::size_t i = 0;
+        std::size_t j = 0;
+        while (i < before.size() || j < after.size()) {
+            if (j == after.size() || (i < before.size() && before[i].first < after[j].first)) {
+                JM_TRY(adjust_referrer(index, before[i].first, object.id,
+                                       -static_cast<std::int64_t>(before[i].second)));
+                ++i;
+            } else if (i == before.size() || after[j].first < before[i].first) {
+                JM_TRY(adjust_referrer(index, after[j].first, object.id, after[j].second));
+                ++j;
+            } else {
+                const std::int64_t delta = static_cast<std::int64_t>(after[j].second) -
+                                           static_cast<std::int64_t>(before[i].second);
+                if (delta != 0) {
+                    JM_TRY(adjust_referrer(index, after[j].first, object.id, delta));
+                }
+                ++i;
+                ++j;
+            }
+        }
+        JM_ASSIGN(s.objects_, s.objects_.set(object.id, object));
+        s.reverse_ = std::move(index);
+        return {};
+    });
+}
+
+Result<void> ScoreAccess::erase(Score& s, Id id) noexcept {
+    return detail::guarded<Result<void>>("score.erase", [&]() -> Result<void> {
+        const Object* old = s.objects_.find(id);
+        if (old == nullptr) {
+            return core::fail(detail::precondition_at("score.erase", id));
+        }
+        ReverseIndex index = s.reverse_;
+        for (const auto& [target, count] : counted_refs(old->data)) {
+            JM_TRY(adjust_referrer(index, target, id, -static_cast<std::int64_t>(count)));
+        }
+        JM_ASSIGN(s.objects_, s.objects_.erase(id));
+        s.reverse_ = std::move(index);
+        return {};
+    });
+}
+
+Result<ScoreAccess::ReverseIndex> ScoreAccess::recompute_reverse(const Score& s) noexcept {
+    return detail::guarded<Result<ReverseIndex>>("score.recompute_reverse",
+                                                 [&]() -> Result<ReverseIndex> {
+        // Collect deterministically (std::map by target, then referrer), then
+        // build the persistent index.
+        std::map<Id, std::map<Id, std::uint32_t>> all;
+        for (const auto& entry : s.objects_) {
+            for (const auto& [target, count] : counted_refs(entry.second.data)) {
+                all[target][entry.first] += count;
+            }
+        }
+        ReverseIndex index;
+        for (const auto& [target, referrers] : all) {
+            ReferrerSet set;
+            for (const auto& [referrer, count] : referrers) {
+                JM_ASSIGN(set, set.set(referrer, count));
+            }
+            JM_ASSIGN(index, index.set(target, set));
+        }
+        return index;
+    });
+}
+
+// --- Score ------------------------------------------------------------------------
+
+Result<Score> Score::create(DocumentId document_id) noexcept {
+    if (!document_id.is_valid()) {
+        return core::fail(detail::precondition("score.create document identifier"));
+    }
+    return detail::guarded<Result<Score>>("score.create", [&]() -> Result<Score> {
+        Score s;
+        auto root = std::make_shared<Root>();
+        root->document_id = document_id;
+        root->schema = current_schema_version;
+        s.root_ = std::move(root);
+        return s;
+    });
+}
+
+Result<Score> Score::from_parts(const Parts& parts) noexcept {
+    JM_TRY(check_metadata_values(parts.metadata, parts.project));
+    return detail::guarded<Result<Score>>("score.from_parts", [&]() -> Result<Score> {
+        Score s;
+        auto root = std::make_shared<Root>();
+        root->document_id = parts.document_id;
+        root->schema = parts.schema;
+        root->metadata = parts.metadata;
+        root->project = parts.project;
+        root->children = parts.root_children;
+        s.root_ = std::move(root);
+        s.allocator_ = parts.allocator;
+        for (const Object& o : parts.objects) {
+            JM_TRY(check_object_values(o.data));
+            if (s.objects_.contains(o.id)) {
+                return core::fail(detail::invariant("SPEC-001-INV-001", o.id));
+            }
+            JM_ASSIGN(s.objects_, s.objects_.set(o.id, o));
+        }
+        JM_ASSIGN(s.reverse_, ScoreAccess::recompute_reverse(s));
+        return s;
+    });
+}
+
+Result<Score::Parts> Score::to_parts() const noexcept {
+    return detail::guarded<Result<Parts>>("score.to_parts", [&]() -> Result<Parts> {
+        Parts p;
+        p.document_id = root_->document_id;
+        p.schema = root_->schema;
+        p.allocator = allocator_;
+        p.metadata = root_->metadata;
+        p.project = root_->project;
+        p.root_children = root_->children;
+        p.objects.reserve(objects_.size());
+        for (const auto& entry : objects_) {
+            p.objects.push_back(entry.second);
+        }
+        std::sort(p.objects.begin(), p.objects.end(),
+                  [](const Object& a, const Object& b) { return a.id < b.id; });
+        return p;
+    });
+}
+
+std::span<const Id> Score::children(Id owner, Slot slot) const noexcept {
+    if (!owner.is_valid()) {
+        if (!slot_is_root(slot)) {
+            return {};
+        }
+        return root_->children[root_index(slot)];
+    }
+    const Object* o = objects_.find(owner);
+    if (o == nullptr) {
+        return {};
+    }
+    const std::vector<Id>* list = children_of(o->data, slot);
+    if (list == nullptr) {
+        return {};
+    }
+    return *list;
+}
+
+bool canonically_equal(const Score& a, const Score& b, CompareAllocator allocator,
+                       CompareSaveStamps stamps) noexcept {
+    if (allocator == CompareAllocator::yes && !(a.allocator() == b.allocator())) {
+        return false;
+    }
+    if (!roots_equal(ScoreAccess::root(a), ScoreAccess::root(b), stamps)) {
+        return false;
+    }
+    if (a.object_count() != b.object_count()) {
+        return false;
+    }
+    bool equal = true;
+    a.for_each_object([&](const Object& o) {
+        if (equal) {
+            const Object* other = b.find(o.id);
+            equal = other != nullptr && *other == o;
+        }
+    });
+    return equal;
+}
+
+bool operator==(const Score& a, const Score& b) noexcept {
+    return canonically_equal(a, b, CompareAllocator::yes, CompareSaveStamps::yes);
+}
+
+Result<Score> apply_save_stamps(const Score& score, const SaveStamps& stamps) noexcept {
+    if ((stamps.last_modified && !is_iso8601_date(*stamps.last_modified)) ||
+        (stamps.new_document_id && !stamps.new_document_id->is_valid())) {
+        return core::fail(detail::precondition("apply_save_stamps"));
+    }
+    return detail::guarded<Result<Score>>("apply_save_stamps", [&]() -> Result<Score> {
+        Score s = score;
+        auto root = std::make_shared<ScoreAccess::Root>(ScoreAccess::root(score));
+        if (stamps.last_modified) {
+            root->metadata.last_modified = stamps.last_modified;
+        }
+        if (stamps.saved_by) {
+            root->metadata.saved_by = stamps.saved_by;
+        }
+        if (stamps.project) {
+            root->project = *stamps.project;
+        }
+        if (stamps.new_document_id) {
+            root->document_id = *stamps.new_document_id;
+        }
+        ScoreAccess::set_root(s, std::move(root));
+        return s;
+    });
+}
+
+} // namespace jubelle::model

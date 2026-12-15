@@ -1,0 +1,174 @@
+// jubelle_model: the immutable score value (SPEC-001 section 5.2, 6.1, 6.2,
+// 8.7).
+//
+// A Score is a value: every change (jubelle/model/primitive.h) returns a new
+// Score and leaves the old one unchanged. Copying a Score is O(1) and shares
+// all storage (persistent containers of jubelle_core with path copying,
+// SPEC-001-R-183), so a copy is a snapshot that any thread may read without
+// locks while the writer goes on producing new values (SPEC-001-R-182). A
+// Score object itself is like a shared pointer: concurrent reads of one
+// object are safe; assigning to it while another thread reads it is not.
+//
+// Contents (SPEC-001-R-006): the document identifier, the schema version, the
+// ID allocator state, the metadata and project metadata, and the object table
+// holding players, player groups, flows, drum kits, tunings and import
+// records with everything they own. Layouts, style and engraving rules, the
+// other libraries, playback settings, proofread dismissals and extension
+// stores are later tasks' [confirm] (T-M01-06b boundary).
+#pragma once
+
+#include "jubelle/core/id.h"
+#include "jubelle/core/persistent_map.h"
+#include "jubelle/core/result.h"
+#include "jubelle/model/organisation.h"
+#include "jubelle/model/references.h"
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace jubelle::model {
+
+namespace detail {
+struct ScoreAccess;
+}
+
+inline constexpr std::size_t root_slot_count = 6;
+
+class Score {
+public:
+    // Everything a Score stores, as plain values: what a file loader builds
+    // before validation (SPEC-001-R-181 "on load"), and what tests use to
+    // build damaged documents for the validator.
+    struct Parts {
+        DocumentId document_id;
+        SchemaVersion schema = current_schema_version;
+        core::IdAllocator allocator;
+        ScoreMetadata metadata;
+        ProjectMetadata project;
+        // Child lists of the Score, indexed by root slot (Slot::score_players
+        // to Slot::score_import_records).
+        std::array<std::vector<Id>, root_slot_count> root_children;
+        std::vector<Object> objects; // any order
+    };
+
+    // A new, empty document with the given identifier (no players, no
+    // flows). An identifier that is not a version-4 UUID is
+    // model.E-PRECONDITION.
+    // [confirm] SPEC-001 section 4 ("a score has one or more flows"): no
+    // invariant requires a flow; a new empty document has none until the
+    // New Score command (SPEC-02x) creates them.
+    [[nodiscard]] static core::Result<Score> create(DocumentId document_id) noexcept;
+
+    // Builds a Score from parts without checking invariants (run the
+    // validator afterwards). Only what the representation cannot hold is
+    // refused: two objects with the same ID are model.E-INVARIANT naming
+    // SPEC-001-INV-001; object data failing check_object_values or metadata
+    // failing check_metadata_values is model.E-PRECONDITION.
+    [[nodiscard]] static core::Result<Score> from_parts(const Parts& parts) noexcept;
+
+    // The parts of this Score, objects sorted by ID.
+    [[nodiscard]] core::Result<Parts> to_parts() const noexcept;
+
+    Score(const Score&) noexcept = default;
+    Score(Score&&) noexcept = default;
+    Score& operator=(const Score&) noexcept = default;
+    Score& operator=(Score&&) noexcept = default;
+    ~Score() = default;
+
+    const DocumentId& document_id() const noexcept { return root_->document_id; }
+    SchemaVersion schema_version() const noexcept { return root_->schema; }
+    const core::IdAllocator& allocator() const noexcept { return allocator_; }
+    const ScoreMetadata& metadata() const noexcept { return root_->metadata; }
+    const ProjectMetadata& project() const noexcept { return root_->project; }
+
+    // The object with this ID, or nullptr.
+    const Object* find(Id id) const noexcept { return objects_.find(id); }
+    std::size_t object_count() const noexcept { return objects_.size(); }
+
+    // The child list of an owner's slot: owner = Id() for the Score's slots.
+    // Empty if the owner does not exist or does not own that slot.
+    std::span<const Id> children(Id owner, Slot slot) const noexcept;
+
+    // Calls f(const Object&) for every object, in the deterministic order of
+    // the object table (a function of the IDs alone, SPEC-002-R-116).
+    template <class F>
+    void for_each_object(F&& f) const {
+        for (const auto& entry : objects_) {
+            f(entry.second);
+        }
+    }
+
+    // The derived reverse-reference index (SPEC-001-R-160): calls
+    // f(Id referrer, std::uint32_t count) for every object holding a reference
+    // to target (count = number of its reference fields or list entries that
+    // name target). Runs in time proportional to the number of referrers.
+    template <class F>
+    void for_each_referrer(Id target, F&& f) const {
+        if (const ReferrerSet* set = reverse_.find(target)) {
+            for (const auto& entry : *set) {
+                f(entry.first, entry.second);
+            }
+        }
+    }
+    std::size_t referrer_count(Id target) const noexcept {
+        const ReferrerSet* set = reverse_.find(target);
+        return set == nullptr ? 0 : set->size();
+    }
+
+    // Canonical equality (SPEC-001-R-208), including the allocator counter.
+    friend bool operator==(const Score& a, const Score& b) noexcept;
+
+private:
+    friend struct detail::ScoreAccess;
+
+    struct Root {
+        DocumentId document_id;
+        SchemaVersion schema = current_schema_version;
+        ScoreMetadata metadata;
+        ProjectMetadata project;
+        std::array<std::vector<Id>, root_slot_count> children;
+        friend bool operator==(const Root&, const Root&) = default;
+    };
+    using ReferrerSet = core::PersistentMap<Id, std::uint32_t>;
+    using ReverseIndex = core::PersistentMap<Id, ReferrerSet>;
+
+    Score() noexcept = default;
+
+    std::shared_ptr<const Root> root_;
+    core::PersistentMap<Id, Object> objects_;
+    ReverseIndex reverse_;
+    core::IdAllocator allocator_;
+};
+
+// What canonical equality compares besides the objects (SPEC-001-R-208).
+enum class CompareAllocator : bool { no, yes };
+enum class CompareSaveStamps : bool { no, yes };
+
+// Canonical equality (SPEC-001-R-208): the same live objects with the same
+// IDs, kinds, owners and child order, the same property values and
+// references. The allocator counter is excluded for undo and redo
+// (SPEC-001-R-172) and included for a failed transaction (R-179); save stamps
+// are excluded from undo and redo equality (SPEC-001-R-007). Derived indexes
+// are never compared.
+bool canonically_equal(const Score& a, const Score& b, CompareAllocator allocator,
+                       CompareSaveStamps stamps) noexcept;
+
+// The save stamps (SPEC-001-R-007, R-008, R-217): set by a save outside the
+// undo history; never by a primitive. Absent fields are left unchanged.
+struct SaveStamps {
+    std::optional<std::string> last_modified; // ISO 8601
+    std::optional<std::string> saved_by;      // application version
+    std::optional<ProjectMetadata> project;   // refreshed from the project
+    std::optional<DocumentId> new_document_id; // Save As, Duplicate
+};
+
+// A Score equal to `score` except for the stamped values. An invalid date or
+// document identifier is model.E-PRECONDITION.
+[[nodiscard]] core::Result<Score> apply_save_stamps(const Score& score,
+                                                    const SaveStamps& stamps) noexcept;
+
+} // namespace jubelle::model

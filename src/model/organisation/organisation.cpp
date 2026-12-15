@@ -1,0 +1,446 @@
+// jubelle_model: organisation value types, slots and per-object value checks
+// (SPEC-001 sections 5.2 to 5.5).
+#include "jubelle/model/organisation.h"
+
+#include "errors.h"
+
+#include <algorithm>
+#include <array>
+
+namespace jubelle::model {
+
+namespace {
+
+template <class E>
+bool enum_le(E value, E last) noexcept {
+    return static_cast<std::uint32_t>(value) <= static_cast<std::uint32_t>(last);
+}
+
+bool is_digit(char c) noexcept {
+    return c >= '0' && c <= '9';
+}
+
+bool digits(std::string_view s, std::size_t at, std::size_t n) noexcept {
+    if (at + n > s.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        if (!is_digit(s[at + i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+int number(std::string_view s, std::size_t at, std::size_t n) noexcept {
+    int v = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+        v = v * 10 + (s[at + i] - '0');
+    }
+    return v;
+}
+
+// A SMuFL glyph name: a letter followed by letters and digits (SMuFL names
+// are lower camel case ASCII, e.g. noteheadXBlack).
+bool is_glyph_name(std::string_view s) noexcept {
+    if (s.empty() || !((s[0] >= 'a' && s[0] <= 'z'))) {
+        return false;
+    }
+    return std::all_of(s.begin(), s.end(), [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || is_digit(c);
+    });
+}
+
+bool midi_note_ok(std::int64_t n) noexcept {
+    return n >= 0 && n <= 127;
+}
+
+struct SlotInfo {
+    bool root;
+    ObjectKind owner;
+    ObjectKind child;
+    const char* name;
+};
+
+constexpr std::array<SlotInfo, slot_count> slot_table = {{
+    {true, ObjectKind::player, ObjectKind::player, "score.players"},
+    {true, ObjectKind::player, ObjectKind::player_group, "score.player_groups"},
+    {true, ObjectKind::player, ObjectKind::flow, "score.flows"},
+    {true, ObjectKind::player, ObjectKind::drum_kit, "score.drum_kits"},
+    {true, ObjectKind::player, ObjectKind::tuning, "score.tunings"},
+    {true, ObjectKind::player, ObjectKind::import_record, "score.import_records"},
+    {false, ObjectKind::player, ObjectKind::instrument, "player.instruments"},
+    {false, ObjectKind::player_group, ObjectKind::player_group, "group.subgroups"},
+    {false, ObjectKind::instrument, ObjectKind::staff, "instrument.staves"},
+    {false, ObjectKind::flow, ObjectKind::instrument_change, "flow.instrument_changes"},
+    {false, ObjectKind::drum_kit, ObjectKind::drum_component, "kit.components"},
+    {false, ObjectKind::drum_component, ObjectKind::drum_variant, "component.variants"},
+}};
+
+constexpr std::array<const char*, object_kind_count> kind_names = {
+    "player",      "player_group",   "instrument",     "staff",
+    "flow",        "instrument_change", "drum_kit",    "drum_component",
+    "drum_variant", "tuning",        "import_record"};
+
+constexpr Slot player_slots[] = {Slot::player_instruments};
+constexpr Slot group_slots[] = {Slot::group_subgroups};
+constexpr Slot instrument_slots[] = {Slot::instrument_staves};
+constexpr Slot flow_slots[] = {Slot::flow_instrument_changes};
+constexpr Slot kit_slots[] = {Slot::kit_components};
+constexpr Slot component_slots[] = {Slot::component_variants};
+
+core::Result<void> bad(core::StaticText what) noexcept {
+    return core::fail(detail::precondition(what));
+}
+
+bool optional_date_ok(const std::optional<std::string>& s) noexcept {
+    return !s || is_iso8601_date(*s);
+}
+
+} // namespace
+
+// --- DocumentId --------------------------------------------------------------
+
+DocumentId DocumentId::from_random_bytes(const std::array<std::uint8_t, 16>& bytes) noexcept {
+    std::array<std::uint8_t, 16> b = bytes;
+    b[6] = static_cast<std::uint8_t>((b[6] & 0x0Fu) | 0x40u); // version 4
+    b[8] = static_cast<std::uint8_t>((b[8] & 0x3Fu) | 0x80u); // RFC 4122 variant
+    return from_bytes(b);
+}
+
+bool DocumentId::is_valid() const noexcept {
+    return (bytes_[6] & 0xF0u) == 0x40u && (bytes_[8] & 0xC0u) == 0x80u;
+}
+
+std::string DocumentId::to_string() const {
+    static constexpr char hex[] = "0123456789abcdef";
+    std::string out;
+    out.reserve(36);
+    for (std::size_t i = 0; i < bytes_.size(); ++i) {
+        if (i == 4 || i == 6 || i == 8 || i == 10) {
+            out.push_back('-');
+        }
+        out.push_back(hex[bytes_[i] >> 4]);
+        out.push_back(hex[bytes_[i] & 0x0Fu]);
+    }
+    return out;
+}
+
+// --- ISO 8601 ----------------------------------------------------------------
+
+bool is_iso8601_date(std::string_view s) noexcept {
+    // YYYY-MM-DD
+    if (!digits(s, 0, 4) || s.size() < 10 || s[4] != '-' || !digits(s, 5, 2) || s[7] != '-' ||
+        !digits(s, 8, 2)) {
+        return false;
+    }
+    const int month = number(s, 5, 2);
+    const int day = number(s, 8, 2);
+    if (month < 1 || month > 12 || day < 1 || day > 31) {
+        return false;
+    }
+    if (s.size() == 10) {
+        return true;
+    }
+    // THH:MM[:SS[.fraction]]
+    if (s[10] != 'T' || !digits(s, 11, 2) || s.size() < 16 || s[13] != ':' || !digits(s, 14, 2)) {
+        return false;
+    }
+    if (number(s, 11, 2) > 23 || number(s, 14, 2) > 59) {
+        return false;
+    }
+    std::size_t at = 16;
+    if (at < s.size() && s[at] == ':') {
+        if (!digits(s, at + 1, 2) || number(s, at + 1, 2) > 60) {
+            return false;
+        }
+        at += 3;
+        if (at < s.size() && s[at] == '.') {
+            ++at;
+            const std::size_t start = at;
+            while (at < s.size() && is_digit(s[at])) {
+                ++at;
+            }
+            if (at == start) {
+                return false;
+            }
+        }
+    }
+    if (at == s.size()) {
+        return true;
+    }
+    if (s[at] == 'Z') {
+        return at + 1 == s.size();
+    }
+    if (s[at] == '+' || s[at] == '-') {
+        return s.size() == at + 6 && digits(s, at + 1, 2) && s[at + 3] == ':' &&
+               digits(s, at + 4, 2) && number(s, at + 1, 2) <= 23 && number(s, at + 4, 2) <= 59;
+    }
+    return false;
+}
+
+// --- Staff types ---------------------------------------------------------------
+
+LineCountRange line_count_range(StaffKind kind) noexcept {
+    switch (kind) {
+    case StaffKind::standard:
+    case StaffKind::percussion:
+    case StaffKind::slash:
+        return {1, 5};
+    case StaffKind::tablature:
+        return {1, 16}; // further: equal to the tuning's string count
+    }
+    return {1, 5};
+}
+
+// --- Slots ---------------------------------------------------------------------
+
+bool slot_is_root(Slot slot) noexcept {
+    return slot_table[static_cast<std::size_t>(slot)].root;
+}
+ObjectKind slot_owner_kind(Slot slot) noexcept {
+    return slot_table[static_cast<std::size_t>(slot)].owner;
+}
+ObjectKind slot_child_kind(Slot slot) noexcept {
+    return slot_table[static_cast<std::size_t>(slot)].child;
+}
+const char* slot_name(Slot slot) noexcept {
+    return slot_table[static_cast<std::size_t>(slot)].name;
+}
+const char* object_kind_name(ObjectKind kind) noexcept {
+    return kind_names[static_cast<std::size_t>(kind)];
+}
+
+namespace {
+template <class Data, class Vec>
+Vec* children_impl(Data& data, Slot slot) noexcept {
+    return std::visit(
+        [slot](auto& d) -> Vec* {
+            using T = std::remove_cvref_t<decltype(d)>;
+            if constexpr (std::is_same_v<T, PlayerData>) {
+                return slot == Slot::player_instruments ? &d.instruments : nullptr;
+            } else if constexpr (std::is_same_v<T, PlayerGroupData>) {
+                return slot == Slot::group_subgroups ? &d.subgroups : nullptr;
+            } else if constexpr (std::is_same_v<T, InstrumentData>) {
+                return slot == Slot::instrument_staves ? &d.staves : nullptr;
+            } else if constexpr (std::is_same_v<T, FlowData>) {
+                return slot == Slot::flow_instrument_changes ? &d.instrument_changes : nullptr;
+            } else if constexpr (std::is_same_v<T, DrumKitData>) {
+                return slot == Slot::kit_components ? &d.components : nullptr;
+            } else if constexpr (std::is_same_v<T, DrumComponentData>) {
+                return slot == Slot::component_variants ? &d.variants : nullptr;
+            } else {
+                return nullptr;
+            }
+        },
+        data);
+}
+} // namespace
+
+const std::vector<Id>* children_of(const ObjectData& data, Slot slot) noexcept {
+    return children_impl<const ObjectData, const std::vector<Id>>(data, slot);
+}
+std::vector<Id>* children_of(ObjectData& data, Slot slot) noexcept {
+    return children_impl<ObjectData, std::vector<Id>>(data, slot);
+}
+
+std::span<const Slot> slots_of(ObjectKind kind) noexcept {
+    switch (kind) {
+    case ObjectKind::player:
+        return player_slots;
+    case ObjectKind::player_group:
+        return group_slots;
+    case ObjectKind::instrument:
+        return instrument_slots;
+    case ObjectKind::flow:
+        return flow_slots;
+    case ObjectKind::drum_kit:
+        return kit_slots;
+    case ObjectKind::drum_component:
+        return component_slots;
+    default:
+        return {};
+    }
+}
+
+// --- Value checks ---------------------------------------------------------------
+
+namespace {
+
+core::Result<void> check(const PlayerData& d) {
+    if (d.number && *d.number < 1) {
+        return bad("player.number");
+    }
+    if (!enum_le(d.kind, PlayerKind::percussion_multi) ||
+        (d.family_hint && !enum_le(*d.family_hint, InstrumentFamily::other))) {
+        return bad("player.enumeration");
+    }
+    return {};
+}
+
+core::Result<void> check(const PlayerGroupData& d) {
+    if (!enum_le(d.bracket, BracketHint::sub_bracket)) {
+        return bad("group.bracket");
+    }
+    std::vector<Id> sorted = d.members;
+    std::sort(sorted.begin(), sorted.end());
+    if (std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end()) {
+        return bad("group.members duplicate");
+    }
+    return {};
+}
+
+core::Result<void> check_low_high(const SpelledPitch& low, const SpelledPitch& high) {
+    auto l = low.semitone();
+    auto h = high.semitone();
+    if (!l || !h) {
+        return core::fail(detail::overflow("instrument.ranges"));
+    }
+    if (*h < *l) {
+        return bad("instrument.ranges low above high");
+    }
+    return {};
+}
+
+core::Result<void> check(const InstrumentData& d) {
+    if (!enum_le(d.family, InstrumentFamily::other) ||
+        !enum_le(d.key_signature_policy, KeySignaturePolicy::none)) {
+        return bad("instrument.enumeration");
+    }
+    if (d.ranges) {
+        auto a = check_low_high(d.ranges->professional_low, d.ranges->professional_high);
+        if (!a) {
+            return a;
+        }
+        auto b = check_low_high(d.ranges->comfortable_low, d.ranges->comfortable_high);
+        if (!b) {
+            return b;
+        }
+    }
+    return {};
+}
+
+core::Result<void> check(const StaffData& d) {
+    if (!enum_le(d.type.kind, StaffKind::slash) ||
+        !enum_le(d.type.fret_style, FretNumberStyle::letters) ||
+        !enum_le(d.type.rhythm_display, TabRhythmDisplay::full) ||
+        !enum_le(d.initial_clef.kind, ClefKind::none)) {
+        return bad("staff.enumeration");
+    }
+    if (d.initial_clef.line < 1 || d.initial_clef.line > 5 || d.initial_clef.octave < -2 ||
+        d.initial_clef.octave > 2) {
+        return bad("staff.initial_clef");
+    }
+    if (d.size_factor.sign() <= 0) {
+        return bad("staff.size_factor");
+    }
+    return {};
+}
+
+core::Result<void> check(const FlowData& d) {
+    if (d.number && *d.number < 0) {
+        return bad("flow.number");
+    }
+    for (std::size_t i = 1; i < d.players.size(); ++i) {
+        if (!(d.players[i - 1] < d.players[i])) {
+            return bad("flow.players not a sorted set");
+        }
+    }
+    return {};
+}
+
+core::Result<void> check(const InstrumentChangeData& d) {
+    if (d.position.offset.sign() < 0 || d.position.grace_slot > 0) {
+        return bad("instrument_change.position");
+    }
+    return {};
+}
+
+core::Result<void> check(const DrumKitData&) {
+    return {};
+}
+
+core::Result<void> check(const DrumComponentData& d) {
+    if (!enum_le(d.category.kind, StemExportCategoryKind::user_defined) ||
+        !enum_le(d.stem, StemDirection::down)) {
+        return bad("component.enumeration");
+    }
+    if ((d.category.kind == StemExportCategoryKind::user_defined) == d.category.user_name.empty()) {
+        return bad("component.category");
+    }
+    if (!is_glyph_name(d.notehead)) {
+        return bad("component.notehead");
+    }
+    if (d.default_voice < 1 || d.default_voice > 8) {
+        return bad("component.default_voice");
+    }
+    if (!midi_note_ok(d.midi_note)) {
+        return bad("component.midi_note");
+    }
+    if (d.shortcut && (d.shortcut->size() != 1 || (*d.shortcut)[0] < 'A' || (*d.shortcut)[0] > 'Z')) {
+        return bad("component.shortcut");
+    }
+    return {};
+}
+
+core::Result<void> check(const DrumVariantData& d) {
+    if (!is_glyph_name(d.notehead) || (d.articulation && !is_glyph_name(*d.articulation))) {
+        return bad("variant.glyph");
+    }
+    if (!midi_note_ok(d.midi_note)) {
+        return bad("variant.midi_note");
+    }
+    return {};
+}
+
+core::Result<void> check(const TuningData& d) {
+    if (d.strings.empty() || d.strings.size() > 16) {
+        return bad("tuning.strings");
+    }
+    if (d.frets < 1 || d.frets > 36) {
+        return bad("tuning.frets");
+    }
+    if (d.capo && (*d.capo < 1 || *d.capo > d.frets)) {
+        return bad("tuning.capo");
+    }
+    for (const TuningString& s : d.strings) {
+        if (s.first_fret < 0 || s.first_fret > d.frets) {
+            return bad("tuning.first_fret");
+        }
+    }
+    return {};
+}
+
+core::Result<void> check(const ImportRecordData& d) {
+    if (!enum_le(d.source, ImportSourceKind::midi_file)) {
+        return bad("import.source");
+    }
+    for (std::size_t i = 0; i < d.options.size(); ++i) {
+        if (d.options[i].option_id.empty() ||
+            (i > 0 && !(d.options[i - 1].option_id < d.options[i].option_id))) {
+            return bad("import.options not sorted and unique");
+        }
+    }
+    if (!is_iso8601_date(d.date)) {
+        return bad("import.date");
+    }
+    return {};
+}
+
+} // namespace
+
+core::Result<void> check_object_values(const ObjectData& data) noexcept {
+    return detail::guarded<core::Result<void>>("check_object_values", [&] {
+        return std::visit([](const auto& d) { return check(d); }, data);
+    });
+}
+
+core::Result<void> check_metadata_values(const ScoreMetadata& metadata,
+                                         const ProjectMetadata&) noexcept {
+    if (!optional_date_ok(metadata.creation_date) || !optional_date_ok(metadata.last_modified)) {
+        return bad("metadata.date");
+    }
+    return {};
+}
+
+} // namespace jubelle::model
