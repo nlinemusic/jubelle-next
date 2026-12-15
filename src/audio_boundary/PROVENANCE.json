@@ -1,0 +1,67 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-audio-boundary",
+  "kind": "module",
+  "title": "Audio boundary",
+  "scope": {
+    "dir": "src/audio_boundary",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_audio_boundary"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-51",
+        "SPEC-002-R-52",
+        "SPEC-002-R-53",
+        "SPEC-002-R-54",
+        "SPEC-002-R-55",
+        "SPEC-002-R-56",
+        "SPEC-002-R-57",
+        "SPEC-002-R-58",
+        "SPEC-002-R-59",
+        "SPEC-002-R-60",
+        "SPEC-002-R-61",
+        "SPEC-002-R-62",
+        "SPEC-002-R-167",
+        "SPEC-002-R-183",
+        "SPEC-002-R-184"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-audio-boundary (tests/audio_boundary)"
+  ],
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-07d",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner delegated feature development. Task T-M01-07d defines scope.",
+      "spec_pins_used": [
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "GPT Astra (GPT-6 Codex). Synthetic runtime fixture. R-167 short measurement only."
+}

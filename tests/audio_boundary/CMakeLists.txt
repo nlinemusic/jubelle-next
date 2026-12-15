@@ -1,0 +1,5 @@
+find_package(Threads REQUIRED)
+add_executable(jubelle_audio_boundary_tests test.cpp)
+target_link_libraries(jubelle_audio_boundary_tests PRIVATE jubelle_audio_boundary Threads::Threads)
+jubelle_target_settings(jubelle_audio_boundary_tests)
+add_test(NAME audio_boundary COMMAND jubelle_audio_boundary_tests)
