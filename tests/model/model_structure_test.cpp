@@ -81,6 +81,7 @@ TEST_CASE("SPEC-001-INV-022 voice numbers are in the supported range", "[model][
     score.players = std::move(players).value();
 
     auto flow = score.flows[0];
+    flow.participating_players = flow.participating_players.push_back(player.id).value();
     auto bar = flow.bars[0];
     bar.actual_duration = Rational::integer(1);
     auto bars = flow.bars.set(0, bar); REQUIRE(bars);
@@ -214,6 +215,7 @@ TEST_CASE("SPEC-001-INV-022 duplicate voice numbers in one cell are rejected", "
     score.players = score.players.push_back(player).value();
 
     auto flow = score.flows[0];
+    flow.participating_players = flow.participating_players.push_back(player.id).value();
     auto bar = flow.bars[0];
     Event rest;
     rest.id = score.id_allocator.allocate().value();
@@ -432,7 +434,9 @@ TEST_CASE("SPEC-001-INV-008 flow participation rejects duplicate, unknown and ce
     const auto included = set_flow_participation(with_player.value(), flow_id, valid_participants);
     REQUIRE(included);
     CHECK(included->flows[0].participating_players.size() == 1);
-    CHECK_FALSE(set_flow_participation(included.value(), flow_id, {}));
+    const auto all_tacet = set_flow_participation(included.value(), flow_id, {});
+    REQUIRE(all_tacet);
+    CHECK(all_tacet->flows[0].participating_players.empty());
 }
 
 TEST_CASE("SPEC-001-INV-008 a cell cannot belong to a tacet player's staff", "[model][flows]") {
@@ -511,4 +515,30 @@ TEST_CASE("SPEC-001-INV-025 note tuning offsets stay within the specified cents 
     Voice voice; voice.items = voice.items.push_back(chord).value();
     cell.voices = cell.voices.push_back(voice).value();
     CHECK_FALSE(add_cell(working, flow.id, cell));
+}
+
+
+TEST_CASE("SPEC-001-INV-002 a staff/bar pair has at most one cell in a flow", "[model][invariants]") {
+    auto score = make_score({71, 72});
+    REQUIRE(score);
+    Player player;
+    Instrument instrument;
+    Staff staff;
+    instrument.staves = instrument.staves.push_back(staff).value();
+    player.instruments = player.instruments.push_back(instrument).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    auto working = with_player.value();
+    auto flow = working.flows[0];
+    flow.participating_players = flow.participating_players.push_back(working.players[0].id).value();
+    Cell cell;
+    cell.staff_id = working.players[0].instruments[0].staves[0].id;
+    cell.bar_id = flow.bars[0].id;
+    Event rest; rest.kind = EventKind::rest; rest.is_bar_rest = true;
+    Voice voice; voice.items = voice.items.push_back(rest).value();
+    cell.voices = cell.voices.push_back(voice).value();
+    flow.cells = flow.cells.push_back(cell).value();
+    flow.cells = flow.cells.push_back(cell).value();
+    working.flows = working.flows.set(0, flow).value();
+    CHECK_FALSE(validate_score_structure(working));
 }
