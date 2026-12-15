@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-mod-model",
   "kind": "module",
-  "title": "jubelle_model: score hierarchy, exact meter data, percussion/tablature libraries and immutable structural operations",
+  "title": "jubelle_model library (placeholder)",
   "scope": {
     "dir": "src/model",
     "include": [
@@ -15,56 +15,13 @@
   ],
   "implements": [
     {
-      "spec": "SPEC-001",
-      "version": "0.5",
-      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
-      "status_at_implementation": "Approved (owner)",
-      "dn03_provisional": false,
+      "spec": "SPEC-002",
+      "version": "0.3",
+      "sha256": "ac8e4c5d75d53dd1a4b8d54b62a0f50bf00f20ca142d3976d16dfb882d791493",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
       "requirements": [
-        "SPEC-001-R-003",
-        "SPEC-001-R-004",
-        "SPEC-001-R-006",
-        "SPEC-001-R-007",
-        "SPEC-001-R-008",
-        "SPEC-001-R-009",
-        "SPEC-001-R-010",
-        "SPEC-001-R-011",
-        "SPEC-001-R-012",
-        "SPEC-001-R-013",
-        "SPEC-001-R-015",
-        "SPEC-001-R-019",
-        "SPEC-001-R-020",
-        "SPEC-001-R-021",
-        "SPEC-001-R-025",
-        "SPEC-001-R-026",
-        "SPEC-001-R-027",
-        "SPEC-001-R-028",
-        "SPEC-001-R-029",
-        "SPEC-001-R-032",
-        "SPEC-001-R-035",
-        "SPEC-001-R-038",
-        "SPEC-001-R-045",
-        "SPEC-001-R-046",
-        "SPEC-001-R-047",
-        "SPEC-001-R-048",
-        "SPEC-001-R-050",
-        "SPEC-001-R-054",
-        "SPEC-001-R-056",
-        "SPEC-001-R-059",
-        "SPEC-001-R-060",
-        "SPEC-001-R-156",
-        "SPEC-001-INV-001",
-        "SPEC-001-INV-005",
-        "SPEC-001-INV-007",
-        "SPEC-001-INV-008",
-        "SPEC-001-INV-010",
-        "SPEC-001-INV-014",
-        "SPEC-001-INV-018",
-        "SPEC-001-INV-019",
-        "SPEC-001-INV-020",
-        "SPEC-001-INV-021",
-        "SPEC-001-INV-022",
-        "SPEC-001-INV-025"
+        "SPEC-002-R-91"
       ]
     }
   ],
@@ -72,8 +29,7 @@
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "tests": [
-    "jubelle_model_tests: pitch and score-model structure tests (not run in this session)",
-    "Exploratory coverage: immutable player/instrument/staff/flow/cell operations; meter maps and positions; drum-kit and tablature references; snapshot preservation"
+    "smoke: jubelle_model builds and links"
   ],
   "references": "none beyond the pinned specifications",
   "history": [
@@ -93,38 +49,7 @@
       "spec_pins_used": [
         "SPEC-002@0.3"
       ]
-    },
-    {
-      "session": "T-M01-06",
-      "env": "ENV-I",
-      "role": "exploratory-author",
-      "commits": [
-        "71002a006d254c7b8b1c268d9742841efa546a46",
-        "a14efb83e5d931de0a163de9ca44761544589663",
-        "46eccc8f6e11c0b930155763909c8d2839d4f4be",
-        "6f88ac14d07bf233da5698e77acaf653934249e5",
-        "81423c06e967a204cd636d7a136c9dfaac7a06f3",
-        "42e3b713eb0d7d564de75a066dcbf8b9320afe07",
-        "d0a40095bab5cb61bc5d253c2ddd175e993ab71b",
-        "0049e88e869723f609c5313bd6ecb69bcff4631b",
-        "52f121dbb866507414d3aa52281a4e5f40f7dd5f",
-        "59784572df4c58b807e89efb2277f36a4a1580ba",
-        "50006b0afbfbfeed33977389c94c9231990fd76a",
-        "087b7926dd691de58f111aae62dfaafbb26a1f93",
-        "ea11ba73ac58bea8726a1758375328a683b09f1d",
-        "ff0dd529685e1ec1ab8578c039d0fe84e7de735a",
-        "d4c9af701f6d8018bab4e55c8717c4e43f05d47b"
-      ],
-      "dates": {
-        "first": "2026-12-15",
-        "last": "2026-12-15"
-      },
-      "ai_involvement": "ChatGPT GPT-6 exploratory implementation, explicitly authorized by the owner; not a fresh Claude implementation session",
-      "human_contribution": "Owner authorized continued implementation on T-M01-06 feature branch. All changes are unreviewed and require independent review and testing.",
-      "spec_pins_used": [
-        "SPEC-001@0.5"
-      ]
     }
   ],
-  "notes": "Exploratory, partial implementation only. No cleanroom_guard, provenance.py check, compiler, unit test, sanitizer or CI run was performed by this session. The root PROVENANCE.md table is outside T-M01-06 ownership and still needs the coordinator to add the module/test rows and SHA-256 records. No claim is made that all listed requirements are complete; see src/model/CLAUDE_REVIEW_HANDOFF.md for exact coverage, limitations and review blockers."
+  "notes": "Placeholder created by T-M01-00 so that the build, flavours and smoke tests exist; it implements no engine behaviour. The task that implements this library replaces the placeholder and extends this record. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
 }

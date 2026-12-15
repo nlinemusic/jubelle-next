@@ -1,7 +1,7 @@
 # Claude review handoff: T-M01-06 exploratory model implementation
 
 **Branch:** `impl/m01-t06-model-structure`  
-**Current head:** `d4c9af701f6d8018bab4e55c8717c4e43f05d47b`  
+**Current head:** `9cc1605955aa6587cf4c9567bf463061bb010592`  
 **Task:** T-M01-06, SPEC-001 v0.5  
 **Status:** Exploratory implementation only. It has NOT been compiled, tested, sanitizer-checked, clean-room checked, or accepted. Do not assume it builds.
 
@@ -15,7 +15,7 @@ The work is stacked on the existing feature branch. No merge, PR, or change to `
 - Added drum-kit/component/variant and tablature-tuning data structures and basic reference validation for percussion and tablature staves/notes.
 - Changed custom metadata fields to explicit ordered name/value pairs.
 - Added tests for the new operations, invariants, and snapshot immutability.
-- Added per-unit provenance JSON and this handoff.
+- Added this handoff. The per-unit provenance record must be written by the coordinator, not this implementation session.
 
 ## Commit stack created by this session
 
@@ -34,6 +34,8 @@ The work is stacked on the existing feature branch. No merge, PR, or change to `
 - `ea11ba7` — drum-kit, tablature-tuning and percussion references.
 - `ff0dd52` — range and library value validation.
 - `d4c9af7` — custom metadata field and staff insertion tests.
+- `1254a7e` — default-constructible neutral pitch/interval values.
+- `9cc1605` — drum-kit and tablature library lifecycle operations.
 
 ## Immediate review blockers
 
@@ -47,7 +49,7 @@ The work is stacked on the existing feature branch. No merge, PR, or change to `
 8. Other missing §5.5–§5.7 data includes player groups, full catalogue/range semantics, instrument-change maps, clef timelines, tuplet containers/nesting, grace groups, tremolos, tie references, note accidental/notehead/visibility/playback properties, and extension stores. The current unpitched component reference is an ID, but full kit import/export and playback semantics remain deferred.
 9. Full invariant coverage is not present. In particular, active-instrument constraints, all reference policies, written pitch edge cases, fret derivation, tuplets, grace notes, ties, and the full score-wide ownership/reference graph remain incomplete.
 10. Property tests for 10^5 seeded operation sequences, canonical equality/dump tests, inverse primitive tests, sanitizers/TSan, and performance benchmarks are not implemented.
-11. Task process gates are still outstanding: no `cleanroom_guard.py`, `provenance.py check --tier pr`, compiler, tests, sanitizer, or CI run was performed. Commits do not have the task-mandated Claude coauthor trailer; do not add a fabricated trailer. The per-unit provenance records are exploratory. Root `PROVENANCE.md` is outside the task's owned paths and needs the coordinator to add its rows/hash records.
+11. Task process gates are still outstanding: no `cleanroom_guard.py`, `provenance.py check --tier pr`, compiler, tests, sanitizer, or CI run was performed. Commits do not have the task-mandated Claude coauthor trailer; do not add a fabricated trailer. The coordinator must update `src/model/PROVENANCE.json`, create `tests/model/PROVENANCE.json`, and update root `PROVENANCE.md` with the required hashes and attribution. ENV-I must not author those records.
 
 ## Recommended next actions for Claude
 
