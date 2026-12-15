@@ -1,0 +1,10 @@
+add_executable(jubelle_scheduler_tests tests.cpp)
+target_link_libraries(jubelle_scheduler_tests PRIVATE jubelle::scheduler)
+jubelle_target_settings(jubelle_scheduler_tests)
+add_test(NAME scheduler COMMAND jubelle_scheduler_tests)
+
+if(NOT JUBELLE_SINGLE_THREAD)
+    add_executable(jubelle_scheduler_bench bench.cpp)
+    target_link_libraries(jubelle_scheduler_bench PRIVATE jubelle::scheduler)
+    jubelle_target_settings(jubelle_scheduler_bench)
+endif()
