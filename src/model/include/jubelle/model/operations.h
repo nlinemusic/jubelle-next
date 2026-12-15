@@ -10,6 +10,18 @@ namespace jubelle::model {
 // layouts and playback) are intentionally not claimed by this checker.
 [[nodiscard]] core::Result<void> validate_score_structure(const Score& score) noexcept;
 
+// Result of immutable ID reservation: the returned score has an advanced
+// allocator and the returned IDs are reserved for the caller's next edit.
+struct IdReservation {
+    Score score;
+    PersistentVector<Id> ids;
+};
+
+// Advances the score allocator without changing any live objects. Allocation
+// is intentionally not rolled back if a later edit is abandoned.
+[[nodiscard]] core::Result<IdReservation> allocate_ids(
+    const Score& score, std::uint32_t count) noexcept;
+
 // Computes the exact nominal duration of a meter (the first/sounding group).
 [[nodiscard]] core::Result<Rational> meter_bar_duration(const Meter& meter) noexcept;
 

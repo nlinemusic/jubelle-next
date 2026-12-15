@@ -116,6 +116,23 @@ bool valid_line_count(const Staff& staff) noexcept {
 
 } // namespace
 
+
+core::Result<IdReservation> allocate_ids(const Score& score,
+                                          std::uint32_t count) noexcept {
+    if (!score.document_id.is_valid())
+        return core::fail(precondition("model.allocate_ids.document_id"));
+    IdReservation reservation;
+    reservation.score = score;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        auto id = reservation.score.id_allocator.allocate();
+        if (!id) return core::fail(id.error());
+        auto ids = reservation.ids.push_back(id.value());
+        if (!ids) return core::fail(ids.error());
+        reservation.ids = std::move(ids).value();
+    }
+    return reservation;
+}
+
 core::Result<Rational> meter_bar_duration(const Meter& meter) noexcept {
     return meter_bar_duration_impl(meter);
 }

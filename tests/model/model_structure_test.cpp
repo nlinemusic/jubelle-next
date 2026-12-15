@@ -564,3 +564,19 @@ TEST_CASE("SPEC-001-INV-007 adding an instrument tree remaps mirror source IDs",
     CHECK(stored[1].mirror_source_staff == stored[0].id);
     CHECK(validate_score_structure(updated.value()));
 }
+
+
+TEST_CASE("SPEC-001-R-168 AllocateIds advances only the immutable allocator state", "[model][ids]") {
+    auto score = make_score({91, 92});
+    REQUIRE(score);
+    const auto old_next = score->id_allocator.next_value();
+    const auto reservation = allocate_ids(score.value(), 3);
+    REQUIRE(reservation);
+    CHECK(score->id_allocator.next_value() == old_next);
+    CHECK(reservation->score.id_allocator.next_value() == old_next + 3);
+    REQUIRE(reservation->ids.size() == 3);
+    CHECK(reservation->ids[0].value() == old_next);
+    CHECK(reservation->ids[1].value() == old_next + 1);
+    CHECK(reservation->ids[2].value() == old_next + 2);
+    CHECK(validate_score_structure(reservation->score));
+}
