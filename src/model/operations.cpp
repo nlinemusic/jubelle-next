@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <new>
 #include <vector>
 #include <utility>
 
@@ -29,7 +30,7 @@ bool insert_unique(std::vector<std::uint64_t>& ids, Id id) {
     return true;
 }
 
-core::Result<Rational> meter_bar_duration_impl(const Meter& meter) noexcept {
+core::Result<Rational> meter_bar_duration_impl(const Meter& meter) noexcept try {
     if (meter.open) return Rational{};
     if (meter.groups.empty() || meter.groups[0].numerators.empty())
         return core::fail(precondition("model.meter.invalid_signature"));
@@ -64,9 +65,13 @@ core::Result<Rational> meter_bar_duration_impl(const Meter& meter) noexcept {
             return core::fail(precondition("model.meter.beat_grouping_sum"));
     }
     return total;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<void> assign_instrument_identity(Score& score, Instrument& instrument) noexcept {
+core::Result<void> assign_instrument_identity(Score& score, Instrument& instrument) noexcept try {
     if (instrument.staves.empty())
         return core::fail(precondition("model.assign_instrument_identity.requires_staff"));
     auto instrument_id = score.id_allocator.allocate();
@@ -102,6 +107,10 @@ core::Result<void> assign_instrument_identity(Score& score, Instrument& instrume
         }
     }
     return {};
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 bool valid_line_count(const Staff& staff) noexcept {
@@ -118,7 +127,7 @@ bool valid_line_count(const Staff& staff) noexcept {
 
 
 core::Result<IdReservation> allocate_ids(const Score& score,
-                                          std::uint32_t count) noexcept {
+                                          std::uint32_t count) noexcept try {
     if (!score.document_id.is_valid())
         return core::fail(precondition("model.allocate_ids.document_id"));
     IdReservation reservation;
@@ -131,13 +140,21 @@ core::Result<IdReservation> allocate_ids(const Score& score,
         reservation.ids = std::move(ids).value();
     }
     return reservation;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<Rational> meter_bar_duration(const Meter& meter) noexcept {
+core::Result<Rational> meter_bar_duration(const Meter& meter) noexcept try {
     return meter_bar_duration_impl(meter);
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<void> validate_score_structure(const Score& score) noexcept {
+core::Result<void> validate_score_structure(const Score& score) noexcept try {
     if (!score.document_id.is_valid() || score.schema_version == 0 || score.flows.empty())
         return core::fail(precondition("model.validate_score_structure.root"));
 
@@ -439,11 +456,15 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
     } catch (...) {
         return core::fail(core::Error(core::ErrorCode::internal_contract));
     }
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 
 core::Result<void> validate_position(const Flow& flow, Position position,
-                                     bool allow_end_of_bar) noexcept {
+                                     bool allow_end_of_bar) noexcept try {
     if (!position.bar_id.is_valid() || position.grace_slot > 0)
         return core::fail(precondition("model.position.arguments"));
     const Bar* bar = nullptr;
@@ -454,9 +475,13 @@ core::Result<void> validate_position(const Flow& flow, Position position,
         (position.offset == bar->actual_duration && !allow_end_of_bar))
         return core::fail(precondition("model.position.out_of_bounds"));
     return {};
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<Score> make_score(DocumentId document_id) noexcept {
+core::Result<Score> make_score(DocumentId document_id) noexcept try {
     if (!document_id.is_valid()) return core::fail(precondition("model.make_score.document_id"));
     Score score;
     score.document_id = document_id;
@@ -502,9 +527,13 @@ core::Result<Score> make_score(DocumentId document_id) noexcept {
     if (!flows) return core::fail(flows.error());
     score.flows = std::move(flows).value();
     return score;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<Score> add_player(const Score& score, Player player) noexcept {
+core::Result<Score> add_player(const Score& score, Player player) noexcept try {
     if (!score.document_id.is_valid())
         return core::fail(precondition("model.add_player.document_id"));
     if (player.instruments.empty())
@@ -530,11 +559,15 @@ core::Result<Score> add_player(const Score& score, Player player) noexcept {
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 
 core::Result<Score> add_instrument(const Score& score, Id player_id,
-                                   Instrument instrument) noexcept {
+                                   Instrument instrument) noexcept try {
     if (!player_id.is_valid() || instrument.staves.empty())
         return core::fail(precondition("model.add_instrument.arguments"));
     Score updated = score;
@@ -556,10 +589,14 @@ core::Result<Score> add_instrument(const Score& score, Id player_id,
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 core::Result<Score> add_staff(const Score& score, Id player_id,
-                              Id instrument_id, Staff staff) noexcept {
+                              Id instrument_id, Staff staff) noexcept try {
     if (!player_id.is_valid() || !instrument_id.is_valid())
         return core::fail(precondition("model.add_staff.arguments"));
     Score updated = score;
@@ -591,9 +628,13 @@ core::Result<Score> add_staff(const Score& score, Id player_id,
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<Score> add_cell(const Score& score, Id flow_id, Cell cell) noexcept {
+core::Result<Score> add_cell(const Score& score, Id flow_id, Cell cell) noexcept try {
     if (!flow_id.is_valid() || !cell.staff_id.is_valid() || !cell.bar_id.is_valid() ||
         cell.voices.empty())
         return core::fail(precondition("model.add_cell.arguments"));
@@ -640,11 +681,15 @@ core::Result<Score> add_cell(const Score& score, Id flow_id, Cell cell) noexcept
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 core::Result<Score> replace_voice_items(const Score& score, Id flow_id, Id staff_id,
                                         Id bar_id, std::uint8_t voice_number,
-                                        PersistentVector<Event> items) noexcept {
+                                        PersistentVector<Event> items) noexcept try {
     if (!flow_id.is_valid() || !staff_id.is_valid() || !bar_id.is_valid() ||
         voice_number < 1 || voice_number > 8 || items.empty())
         return core::fail(precondition("model.replace_voice_items.arguments"));
@@ -683,9 +728,13 @@ core::Result<Score> replace_voice_items(const Score& score, Id flow_id, Id staff
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<Score> remove_player(const Score& score, Id player_id) noexcept {
+core::Result<Score> remove_player(const Score& score, Id player_id) noexcept try {
     if (!player_id.is_valid())
         return core::fail(precondition("model.remove_player.player_id"));
     Score updated = score;
@@ -737,12 +786,16 @@ core::Result<Score> remove_player(const Score& score, Id player_id) noexcept {
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 
 
 core::Result<Score> set_flow_participation(
-    const Score& score, Id flow_id, PersistentVector<Id> player_ids) noexcept {
+    const Score& score, Id flow_id, PersistentVector<Id> player_ids) noexcept try {
     if (!flow_id.is_valid())
         return core::fail(precondition("model.set_flow_participation.flow_id"));
     Score updated = score;
@@ -782,11 +835,15 @@ core::Result<Score> set_flow_participation(
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 
 core::Result<Score> set_meter_at_bar(const Score& score, Id flow_id,
-                                     Id bar_id, Meter meter) noexcept {
+                                     Id bar_id, Meter meter) noexcept try {
     if (!flow_id.is_valid() || !bar_id.is_valid())
         return core::fail(precondition("model.set_meter_at_bar.arguments"));
     const auto duration = meter_bar_duration_impl(meter);
@@ -856,10 +913,14 @@ core::Result<Score> set_meter_at_bar(const Score& score, Id flow_id,
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 
-core::Result<Score> add_drum_kit(const Score& score, DrumKit kit) noexcept {
+core::Result<Score> add_drum_kit(const Score& score, DrumKit kit) noexcept try {
     if (!score.document_id.is_valid() || kit.components.empty())
         return core::fail(precondition("model.add_drum_kit.arguments"));
     Score updated = score;
@@ -881,10 +942,14 @@ core::Result<Score> add_drum_kit(const Score& score, DrumKit kit) noexcept {
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 core::Result<Score> add_tablature_tuning(const Score& score,
-                                         TablatureTuning tuning) noexcept {
+                                         TablatureTuning tuning) noexcept try {
     if (!score.document_id.is_valid() || tuning.strings.empty())
         return core::fail(precondition("model.add_tablature_tuning.arguments"));
     Score updated = score;
@@ -897,9 +962,13 @@ core::Result<Score> add_tablature_tuning(const Score& score,
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<Score> remove_drum_kit(const Score& score, Id kit_id) noexcept {
+core::Result<Score> remove_drum_kit(const Score& score, Id kit_id) noexcept try {
     if (!kit_id.is_valid())
         return core::fail(precondition("model.remove_drum_kit.id"));
     Score updated = score;
@@ -924,9 +993,13 @@ core::Result<Score> remove_drum_kit(const Score& score, Id kit_id) noexcept {
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<Score> remove_tablature_tuning(const Score& score, Id tuning_id) noexcept {
+core::Result<Score> remove_tablature_tuning(const Score& score, Id tuning_id) noexcept try {
     if (!tuning_id.is_valid())
         return core::fail(precondition("model.remove_tablature_tuning.id"));
     Score updated = score;
@@ -951,9 +1024,13 @@ core::Result<Score> remove_tablature_tuning(const Score& score, Id tuning_id) no
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
-core::Result<Score> add_flow(const Score& score, FlowHeader header) noexcept {
+core::Result<Score> add_flow(const Score& score, FlowHeader header) noexcept try {
     if (!score.document_id.is_valid())
         return core::fail(precondition("model.add_flow.document_id"));
     Score updated = score;
@@ -992,10 +1069,14 @@ core::Result<Score> add_flow(const Score& score, FlowHeader header) noexcept {
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 core::Result<Score> remove_instrument(const Score& score, Id player_id,
-                                      Id instrument_id) noexcept {
+                                      Id instrument_id) noexcept try {
     if (!player_id.is_valid() || !instrument_id.is_valid())
         return core::fail(precondition("model.remove_instrument.arguments"));
     Score updated = score;
@@ -1048,10 +1129,14 @@ core::Result<Score> remove_instrument(const Score& score, Id player_id,
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 core::Result<Score> append_bar(const Score& score, Id flow_id,
-                               Rational actual_duration, bool irregular) noexcept {
+                               Rational actual_duration, bool irregular) noexcept try {
     if (!flow_id.is_valid() || actual_duration <= Rational{})
         return core::fail(precondition("model.append_bar.arguments"));
 
@@ -1080,6 +1165,10 @@ core::Result<Score> append_bar(const Score& score, Id flow_id,
     const auto valid = validate_score_structure(updated);
     if (!valid) return core::fail(valid.error());
     return updated;
+} catch (const std::bad_alloc&) {
+    return core::fail(core::Error(core::ErrorCode::memory_nomem));
+} catch (...) {
+    return core::fail(core::Error(core::ErrorCode::internal_contract));
 }
 
 } // namespace jubelle::model
