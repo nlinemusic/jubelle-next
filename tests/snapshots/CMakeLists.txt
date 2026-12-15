@@ -1,0 +1,6 @@
+find_package(Threads REQUIRED)
+add_executable(jubelle_snapshots_tests tests.cpp)
+target_link_libraries(jubelle_snapshots_tests PRIVATE jubelle::snapshots Threads::Threads)
+jubelle_target_settings(jubelle_snapshots_tests)
+add_test(NAME snapshots COMMAND jubelle_snapshots_tests)
+set_tests_properties(snapshots PROPERTIES TIMEOUT 120)

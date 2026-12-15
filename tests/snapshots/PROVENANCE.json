@@ -1,0 +1,78 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-snapshots",
+  "kind": "test",
+  "title": "Snapshot publication, ownership and deferred retirement tests and benchmarks",
+  "scope": {
+    "dir": "tests/snapshots",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_snapshots_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-13",
+        "SPEC-002-R-14",
+        "SPEC-002-R-15",
+        "SPEC-002-R-16",
+        "SPEC-002-R-17",
+        "SPEC-002-R-18",
+        "SPEC-002-R-19",
+        "SPEC-002-R-20",
+        "SPEC-002-R-21",
+        "SPEC-002-R-22",
+        "SPEC-002-R-23",
+        "SPEC-002-R-24",
+        "SPEC-002-R-25",
+        "SPEC-002-R-26",
+        "SPEC-002-R-27",
+        "SPEC-002-R-28",
+        "SPEC-002-R-29",
+        "SPEC-002-R-30",
+        "SPEC-002-R-31",
+        "SPEC-002-R-32",
+        "SPEC-002-R-33",
+        "SPEC-002-R-159",
+        "SPEC-002-R-160",
+        "SPEC-002-R-161",
+        "SPEC-002-R-162",
+        "SPEC-002-R-165",
+        "SPEC-002-R-179"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-snapshots"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-07c",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner delegated continued development and task selection.",
+      "spec_pins_used": [
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "Provisional DN-03. Synthetic payloads and injected service interfaces. GPT Astra (GPT-6 Codex)."
+}
