@@ -166,14 +166,27 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                     return core::fail(invariant("model.instrument.unknown_drum_kit", instrument.id));
                 if (instrument.tablature_tuning_id.is_valid() && !tuning)
                     return core::fail(invariant("model.instrument.unknown_tuning", instrument.id));
+                if (instrument.has_professional_range_override) {
+                    const auto low = instrument.professional_range_low.semitone_pitch();
+                    const auto high = instrument.professional_range_high.semitone_pitch();
+                    if (!low || !high || low.value() > high.value())
+                        return core::fail(invariant("model.instrument.professional_range", instrument.id));
+                }
+                if (instrument.has_comfortable_range_override) {
+                    const auto low = instrument.comfortable_range_low.semitone_pitch();
+                    const auto high = instrument.comfortable_range_high.semitone_pitch();
+                    if (!low || !high || low.value() > high.value())
+                        return core::fail(invariant("model.instrument.comfortable_range", instrument.id));
+                }
                 for (const auto& staff : instrument.staves) {
                     if (staff.kind == StaffKind::percussion && !kit)
                         return core::fail(invariant("model.instrument.percussion_requires_kit", instrument.id));
                     if (staff.kind == StaffKind::tablature &&
                         (!tuning || staff.line_count != tuning->strings.size()))
                         return core::fail(invariant("model.staff.tablature_tuning_or_string_count", staff.id));
-                    if (!add(staff.id) || !valid_line_count(staff))
-                        return core::fail(invariant("model.staff.identity_or_line_count", staff.id));
+                    if (!add(staff.id) || !valid_line_count(staff) ||
+                        staff.default_size_factor <= Rational{})
+                        return core::fail(invariant("model.staff.identity_line_count_or_size", staff.id));
                     if (staff.mirror) {
                         if (!staff.mirror_source_staff.is_valid())
                             return core::fail(invariant("model.staff.mirror_source", staff.id));
@@ -193,20 +206,25 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
         }
 
         for (const auto& kit : score.drum_kits) {
-            if (!add(kit.id))
-                return core::fail(invariant("model.drum_kit.identity", kit.id));
+            if (!add(kit.id) || kit.components.empty())
+                return core::fail(invariant("model.drum_kit.identity_or_empty", kit.id));
             for (const auto& component : kit.components) {
-                if (!add(component.id) || component.default_voice < 1 || component.default_voice > 8)
-                    return core::fail(invariant("model.drum_component.identity_or_voice", component.id));
+                if (!add(component.id) || component.default_voice < 1 || component.default_voice > 8 ||
+                    component.midi_note_number > 127)
+                    return core::fail(invariant("model.drum_component.identity_voice_or_midi", component.id));
                 for (const auto& variant : component.variants)
                     if (variant.midi_note_number > 127)
                         return core::fail(invariant("model.drum_variant.midi_range", component.id));
             }
         }
         for (const auto& tuning : score.tablature_tunings) {
-            if (!add(tuning.id) || tuning.strings.empty() ||
+            if (!add(tuning.id) || tuning.strings.empty() || tuning.fret_count == 0 ||
                 (tuning.has_capo && tuning.capo_fret > tuning.fret_count))
                 return core::fail(invariant("model.tablature_tuning.identity_or_shape", tuning.id));
+            for (const auto& string : tuning.strings)
+                if (string.first_fret_offset < 0 ||
+                    string.first_fret_offset > static_cast<std::int32_t>(tuning.fret_count))
+                    return core::fail(invariant("model.tablature_tuning.string_offset", tuning.id));
         }
 
         for (const auto& flow : score.flows) {
@@ -258,6 +276,8 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
 
             std::vector<std::pair<std::uint64_t, std::uint64_t>> cell_keys;
             for (const auto& cell : flow.cells) {
+                if (!cell.staff_id.is_valid() || !cell.bar_id.is_valid())
+                    return core::fail(invariant("model.cell.invalid_reference"));
                 const auto key = std::pair{cell.staff_id.value(), cell.bar_id.value()};
                 if (std::find(cell_keys.begin(), cell_keys.end(), key) != cell_keys.end())
                     return core::fail(invariant("model.cell.duplicate_staff_bar", cell.staff_id));
@@ -283,8 +303,8 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                 }
                 if (!owner_staff || !owner_instrument)
                     return core::fail(invariant("model.cell.unknown_staff", cell.staff_id));
-                if (owner_staff->default_size_factor <= Rational{})
-                    return core::fail(invariant("model.staff.size_factor", cell.staff_id));
+                if (!cell.staff_id.is_valid() || !cell.bar_id.is_valid())
+                    return core::fail(invariant("model.cell.invalid_reference"));
                 if (owner_staff->mirror)
                     return core::fail(invariant("model.mirror_staff_has_cell", cell.staff_id));
                 bool participates = false;
