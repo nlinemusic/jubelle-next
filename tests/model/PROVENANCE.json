@@ -1,0 +1,86 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-model",
+  "kind": "test",
+  "title": "Score hierarchy, meter, position and immutable model operation tests",
+  "scope": {
+    "dir": "tests/model",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_model_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-006",
+        "SPEC-001-R-010",
+        "SPEC-001-R-012",
+        "SPEC-001-R-015",
+        "SPEC-001-R-028",
+        "SPEC-001-R-032",
+        "SPEC-001-R-038",
+        "SPEC-001-R-156",
+        "SPEC-001-INV-001",
+        "SPEC-001-INV-005",
+        "SPEC-001-INV-007",
+        "SPEC-001-INV-008",
+        "SPEC-001-INV-010",
+        "SPEC-001-INV-014",
+        "SPEC-001-INV-018",
+        "SPEC-001-INV-019",
+        "SPEC-001-INV-020",
+        "SPEC-001-INV-021",
+        "SPEC-001-INV-022",
+        "SPEC-001-INV-025"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-test-main"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "jubelle_model_tests (not run in this session)"
+  ],
+  "references": "Only the repository's approved SPEC-001 v0.5 and task instructions; no external source code used.",
+  "history": [
+    {
+      "session": "T-M01-06",
+      "env": "ENV-I",
+      "role": "exploratory-author",
+      "commits": [
+        "a14efb83e5d931de0a163de9ca44761544589663",
+        "46eccc8f6e11c0b930155763909c8d2839d4f4be",
+        "6f88ac14d07bf233da5698e77acaf653934249e5",
+        "81423c06e967a204cd636d7a136c9dfaac7a06f3",
+        "42e3b713eb0d7d564de75a066dcbf8b9320afe07"
+      ],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ChatGPT GPT-6 exploratory implementation; not a fresh Claude implementation session",
+      "human_contribution": "Owner explicitly authorized continued feature development; review and execution of the tests remain outstanding.",
+      "spec_pins_used": [
+        "SPEC-001@0.5"
+      ]
+    }
+  ],
+  "notes": "Tests are exploratory and unexecuted. Requirement coverage is partial; consult src/model/CLAUDE_REVIEW_HANDOFF.md. Root PROVENANCE.md still needs coordinator update."
+}
