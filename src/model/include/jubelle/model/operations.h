@@ -27,6 +27,15 @@ namespace jubelle::model {
 // unchanged on both success and failure.
 [[nodiscard]] core::Result<Score> add_player(const Score& score, Player player) noexcept;
 
+// Creates an additional flow with a default 4/4 opening bar and fresh IDs.
+[[nodiscard]] core::Result<Score> add_flow(
+    const Score& score, FlowHeader header = {}) noexcept;
+
+// Deletes an instrument and its staves/cells. A player's last instrument
+// cannot be removed; remove the player instead.
+[[nodiscard]] core::Result<Score> remove_instrument(
+    const Score& score, Id player_id, Id instrument_id) noexcept;
+
 // Adds an instrument to an existing player. The instrument and all of its
 // staves receive fresh document-wide IDs; the input score remains unchanged.
 [[nodiscard]] core::Result<Score> add_instrument(

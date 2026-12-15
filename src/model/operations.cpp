@@ -4,6 +4,7 @@
 #include <array>
 #include <limits>
 #include <vector>
+#include <utility>
 
 namespace jubelle::model {
 namespace {
@@ -28,7 +29,7 @@ bool insert_unique(std::vector<std::uint64_t>& ids, Id id) {
     return true;
 }
 
-core::Result<Rational> meter_bar_duration(const Meter& meter) noexcept {
+core::Result<Rational> meter_bar_duration_impl(const Meter& meter) noexcept {
     if (meter.open) return Rational{};
     if (meter.groups.empty() || meter.groups[0].numerators.empty() ||
         meter.groups[0].denominator == 0)
@@ -69,6 +70,10 @@ bool valid_line_count(const Staff& staff) noexcept {
 }
 
 } // namespace
+
+core::Result<Rational> meter_bar_duration(const Meter& meter) noexcept {
+    return meter_bar_duration_impl(meter);
+}
 
 core::Result<void> validate_score_structure(const Score& score) noexcept {
     if (!score.document_id.is_valid() || score.schema_version == 0 || score.flows.empty())
@@ -127,7 +132,7 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                     if (flow.bars[bi].id == change.bar_id) { bar_index = bi; break; }
                 if (bar_index == flow.bars.size() || (mi > 0 && bar_index <= previous_meter_bar))
                     return core::fail(invariant("model.meter.change_bar_or_order", change.bar_id));
-                const auto duration = meter_bar_duration(change.meter);
+                const auto duration = meter_bar_duration_impl(change.meter);
                 if (!duration) return core::fail(invariant("model.meter.invalid", change.bar_id));
                 previous_meter_bar = bar_index;
             }
@@ -141,7 +146,7 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
                     ++meter_index;
                 }
                 const auto& bar = flow.bars[bi];
-                const auto duration = meter_bar_duration(flow.meter_map[meter_index].meter);
+                const auto duration = meter_bar_duration_impl(flow.meter_map[meter_index].meter);
                 if (!duration) return core::fail(duration.error());
                 if (!flow.meter_map[meter_index].meter.open && !bar.irregular &&
                     bar.actual_duration != duration.value())
@@ -577,6 +582,102 @@ core::Result<Score> remove_player(const Score& score, Id player_id) noexcept {
             participants = std::move(next).value();
         }
         flow.participating_players = std::move(participants);
+        PersistentVector<Cell> cells;
+        for (const auto& cell : flow.cells) {
+            if (std::find(staff_ids.begin(), staff_ids.end(), cell.staff_id.value()) != staff_ids.end())
+                continue;
+            auto next = cells.push_back(cell);
+            if (!next) return core::fail(next.error());
+            cells = std::move(next).value();
+        }
+        flow.cells = std::move(cells);
+        auto flows = updated.flows.set(f, flow);
+        if (!flows) return core::fail(flows.error());
+        updated.flows = std::move(flows).value();
+    }
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+
+core::Result<Score> add_flow(const Score& score, FlowHeader header) noexcept {
+    if (!score.document_id.is_valid())
+        return core::fail(precondition("model.add_flow.document_id"));
+    Score updated = score;
+    auto flow_id = updated.id_allocator.allocate();
+    if (!flow_id) return core::fail(flow_id.error());
+    auto bar_id = updated.id_allocator.allocate();
+    if (!bar_id) return core::fail(bar_id.error());
+    Flow flow;
+    flow.id = flow_id.value();
+    flow.header = std::move(header);
+    Bar bar;
+    bar.id = bar_id.value();
+    auto bars = flow.bars.push_back(bar);
+    if (!bars) return core::fail(bars.error());
+    flow.bars = std::move(bars).value();
+    Meter meter;
+    MeterGroup group;
+    auto numerator = group.numerators.push_back(4);
+    if (!numerator) return core::fail(numerator.error());
+    group.numerators = std::move(numerator).value();
+    auto groups = meter.groups.push_back(group);
+    if (!groups) return core::fail(groups.error());
+    meter.groups = std::move(groups).value();
+    auto beat = meter.beat_grouping.push_back(Rational::integer(1));
+    if (!beat) return core::fail(beat.error());
+    meter.beat_grouping = std::move(beat).value();
+    MeterChange change; change.bar_id = bar.id; change.meter = meter;
+    auto meter_map = flow.meter_map.push_back(change);
+    if (!meter_map) return core::fail(meter_map.error());
+    flow.meter_map = std::move(meter_map).value();
+    auto flows = updated.flows.push_back(flow);
+    if (!flows) return core::fail(flows.error());
+    updated.flows = std::move(flows).value();
+    const auto valid = validate_score_structure(updated);
+    if (!valid) return core::fail(valid.error());
+    return updated;
+}
+
+core::Result<Score> remove_instrument(const Score& score, Id player_id,
+                                      Id instrument_id) noexcept {
+    if (!player_id.is_valid() || !instrument_id.is_valid())
+        return core::fail(precondition("model.remove_instrument.arguments"));
+    Score updated = score;
+    std::size_t player_index = updated.players.size(), instrument_index = 0;
+    std::vector<std::uint64_t> staff_ids;
+    for (std::size_t i = 0; i < updated.players.size(); ++i) {
+        if (updated.players[i].id != player_id) continue;
+        player_index = i;
+        const auto& instruments = updated.players[i].instruments;
+        for (std::size_t j = 0; j < instruments.size(); ++j) {
+            if (instruments[j].id != instrument_id) continue;
+            instrument_index = j + 1;
+            for (const auto& staff : instruments[j].staves)
+                staff_ids.push_back(staff.id.value());
+        }
+        break;
+    }
+    if (player_index == updated.players.size() || instrument_index == 0)
+        return core::fail(precondition("model.remove_instrument.not_found"));
+    Player player = updated.players[player_index];
+    if (player.instruments.size() <= 1)
+        return core::fail(precondition("model.remove_instrument.last_instrument"));
+    auto instruments = player.instruments;
+    for (std::size_t i = instrument_index; i < instruments.size(); ++i) {
+        auto next = instruments.set(i - 1, instruments[i]);
+        if (!next) return core::fail(next.error());
+        instruments = std::move(next).value();
+    }
+    auto shortened = instruments.pop_back();
+    if (!shortened) return core::fail(shortened.error());
+    player.instruments = std::move(shortened).value();
+    auto players = updated.players.set(player_index, player);
+    if (!players) return core::fail(players.error());
+    updated.players = std::move(players).value();
+    for (std::size_t f = 0; f < updated.flows.size(); ++f) {
+        Flow flow = updated.flows[f];
         PersistentVector<Cell> cells;
         for (const auto& cell : flow.cells) {
             if (std::find(staff_ids.begin(), staff_ids.end(), cell.staff_id.value()) != staff_ids.end())

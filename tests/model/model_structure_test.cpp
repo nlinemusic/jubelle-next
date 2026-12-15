@@ -370,3 +370,44 @@ TEST_CASE("SPEC-001-R-038 positions enforce bar bounds and grace-slot direction"
     CHECK_FALSE(validate_position(flow, Position{bar.id, Rational::integer(2), 0}));
     CHECK_FALSE(validate_position(flow, Position{bar.id, Rational{}, 1}));
 }
+
+
+TEST_CASE("SPEC-001-R-010 and R-012 adding a flow creates an independently identified, valid movement", "[model][flows]") {
+    auto score = make_score({41, 42});
+    REQUIRE(score);
+    FlowHeader header;
+    header.title = "Second movement";
+    header.number = 2;
+    const auto updated = add_flow(score.value(), header);
+    REQUIRE(updated);
+    CHECK(score->flows.size() == 1);
+    REQUIRE(updated->flows.size() == 2);
+    CHECK(updated->flows[1].header.title == "Second movement");
+    CHECK(updated->flows[1].bars.size() == 1);
+    CHECK(updated->flows[1].meter_map.size() == 1);
+    CHECK(updated->flows[0].id != updated->flows[1].id);
+    CHECK(validate_score_structure(updated.value()));
+}
+
+TEST_CASE("SPEC-001-R-015 removing an instrument deletes its staff cells but preserves the player", "[model][instruments]") {
+    auto score = make_score({43, 44});
+    REQUIRE(score);
+    Player player;
+    Instrument first, second;
+    Staff a, b;
+    first.staves = first.staves.push_back(a).value();
+    second.staves = second.staves.push_back(b).value();
+    player.instruments = player.instruments.push_back(first).value();
+    player.instruments = player.instruments.push_back(second).value();
+    auto with_player = add_player(score.value(), player);
+    REQUIRE(with_player);
+    const auto& stored = with_player->players[0];
+    const auto result = remove_instrument(with_player.value(), stored.id, stored.instruments[0].id);
+    REQUIRE(result);
+    CHECK(result->players.size() == 1);
+    CHECK(result->players[0].instruments.size() == 1);
+    CHECK(result->players[0].instruments[0].id == stored.instruments[1].id);
+    CHECK(with_player->players[0].instruments.size() == 2);
+    CHECK_FALSE(remove_instrument(result.value(), result->players[0].id,
+                                  result->players[0].instruments[0].id));
+}
