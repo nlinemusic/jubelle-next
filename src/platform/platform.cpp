@@ -12,10 +12,12 @@
 #elif defined(__APPLE__)
 #  include <fcntl.h>
 #  include <pthread.h>
+#  include <sched.h>
 #  include <sys/stat.h>
 #  include <unistd.h>
 #else
 #  include <pthread.h>
+#  include <sched.h>
 #  include <sys/stat.h>
 #  include <unistd.h>
 #endif
@@ -125,6 +127,7 @@ FileResult write_file_durable(const std::filesystem::path& path,
             if (errno == EINTR) continue;
             const auto error = last_error(); ::close(fd); return {error};
         }
+        if (count == 0) { const auto error = std::make_error_code(std::errc::io_error); ::close(fd); return {error}; }
         offset += static_cast<std::size_t>(count);
     }
 #if defined(__APPLE__)
@@ -173,10 +176,13 @@ FileResult flush_directory(const std::filesystem::path& directory) noexcept {
 FileResult atomic_replace(const std::filesystem::path& source,
                           const std::filesystem::path& destination,
                           const std::filesystem::path& backup) noexcept {
-    if (source.parent_path() != destination.parent_path() ||
+    if (source == destination || source == backup || destination == backup ||
+        source.parent_path() != destination.parent_path() ||
         source.parent_path() != backup.parent_path())
-        return {std::make_error_code(std::errc::cross_device_link)};
+        return {std::make_error_code(std::errc::invalid_argument)};
 #if defined(_WIN32)
+    if (std::filesystem::exists(backup) && !::DeleteFileW(backup.c_str()))
+        return {win_error()};
     if (std::filesystem::exists(destination)) {
         // Microsoft Learn: ReplaceFileW preserves destination metadata and
         // supports a same-directory backup name for recovery after failure.
@@ -213,7 +219,8 @@ FileResult atomic_replace(const std::filesystem::path& source,
     std::filesystem::rename(source, destination, ec);
     if (ec) return {ec};
 #endif
-    auto folder_result = flush_directory(destination.parent_path());
+    const auto parent = destination.parent_path().empty() ? std::filesystem::path{"."} : destination.parent_path();
+    auto folder_result = flush_directory(parent);
     if (!folder_result) return folder_result;
     return {};
 }
@@ -247,5 +254,15 @@ void Worker::join() noexcept {
     }
 }
 bool Worker::joinable() const noexcept { return thread_.joinable(); }
+
+Worker::Worker(Worker&& other) noexcept : thread_(std::move(other.thread_)) {}
+Worker& Worker::operator=(Worker&& other) noexcept {
+    if (this != &other) {
+        join();
+        thread_ = std::move(other.thread_);
+    }
+    return *this;
+}
+Worker::~Worker() { join(); }
 
 } // namespace jubelle::platform

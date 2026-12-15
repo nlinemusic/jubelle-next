@@ -47,9 +47,9 @@ public:
     Worker() = default;
     Worker(const Worker&) = delete;
     Worker& operator=(const Worker&) = delete;
-    Worker(Worker&&) noexcept = default;
-    Worker& operator=(Worker&&) noexcept = default;
-    ~Worker() = default;
+    Worker(Worker&& other) noexcept;
+    Worker& operator=(Worker&& other) noexcept;
+    ~Worker();
 
     [[nodiscard]] std::error_code start(std::string name, ThreadPriority priority,
                                         std::function<void()> work) noexcept;
