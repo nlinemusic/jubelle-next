@@ -66,6 +66,44 @@ core::Result<Rational> meter_bar_duration_impl(const Meter& meter) noexcept {
     return total;
 }
 
+core::Result<void> assign_instrument_identity(Score& score, Instrument& instrument) noexcept {
+    if (instrument.staves.empty())
+        return core::fail(precondition("model.assign_instrument_identity.requires_staff"));
+    auto instrument_id = score.id_allocator.allocate();
+    if (!instrument_id) return core::fail(instrument_id.error());
+    instrument.id = instrument_id.value();
+
+    const auto original_staves = instrument.staves;
+    for (std::size_t i = 0; i < original_staves.size(); ++i) {
+        Staff staff = original_staves[i];
+        auto staff_id = score.id_allocator.allocate();
+        if (!staff_id) return core::fail(staff_id.error());
+        staff.id = staff_id.value();
+        auto staves = instrument.staves.set(i, staff);
+        if (!staves) return core::fail(staves.error());
+        instrument.staves = std::move(staves).value();
+    }
+
+    for (std::size_t i = 0; i < original_staves.size(); ++i) {
+        Staff staff = instrument.staves[i];
+        if (staff.mirror && staff.mirror_source_staff.is_valid()) {
+            bool remapped = false;
+            for (std::size_t j = 0; j < original_staves.size(); ++j) {
+                if (original_staves[j].id != staff.mirror_source_staff) continue;
+                staff.mirror_source_staff = instrument.staves[j].id;
+                remapped = true;
+                break;
+            }
+            if (!remapped)
+                return core::fail(precondition("model.assign_instrument_identity.mirror_source_outside_subtree"));
+            auto staves = instrument.staves.set(i, staff);
+            if (!staves) return core::fail(staves.error());
+            instrument.staves = std::move(staves).value();
+        }
+    }
+    return {};
+}
+
 bool valid_line_count(const Staff& staff) noexcept {
     switch (staff.kind) {
     case StaffKind::standard: return staff.line_count >= 1 && staff.line_count <= 12;
@@ -389,21 +427,8 @@ core::Result<Score> add_player(const Score& score, Player player) noexcept {
 
     for (std::size_t i = 0; i < player.instruments.size(); ++i) {
         Instrument instrument = player.instruments[i];
-        auto instrument_id = updated.id_allocator.allocate();
-        if (!instrument_id) return core::fail(instrument_id.error());
-        instrument.id = instrument_id.value();
-        if (instrument.staves.empty())
-            return core::fail(precondition("model.add_player.instrument_requires_staff"));
-
-        for (std::size_t j = 0; j < instrument.staves.size(); ++j) {
-            Staff staff = instrument.staves[j];
-            auto staff_id = updated.id_allocator.allocate();
-            if (!staff_id) return core::fail(staff_id.error());
-            staff.id = staff_id.value();
-            auto staves = instrument.staves.set(j, staff);
-            if (!staves) return core::fail(staves.error());
-            instrument.staves = std::move(staves).value();
-        }
+        const auto assigned = assign_instrument_identity(updated, instrument);
+        if (!assigned) return core::fail(assigned.error());
         auto instruments = player.instruments.set(i, instrument);
         if (!instruments) return core::fail(instruments.error());
         player.instruments = std::move(instruments).value();
@@ -429,18 +454,8 @@ core::Result<Score> add_instrument(const Score& score, Id player_id,
     if (player_index == updated.players.size())
         return core::fail(precondition("model.add_instrument.player_not_found"));
 
-    auto instrument_id = updated.id_allocator.allocate();
-    if (!instrument_id) return core::fail(instrument_id.error());
-    instrument.id = instrument_id.value();
-    for (std::size_t i = 0; i < instrument.staves.size(); ++i) {
-        Staff staff = instrument.staves[i];
-        auto staff_id = updated.id_allocator.allocate();
-        if (!staff_id) return core::fail(staff_id.error());
-        staff.id = staff_id.value();
-        auto staves = instrument.staves.set(i, staff);
-        if (!staves) return core::fail(staves.error());
-        instrument.staves = std::move(staves).value();
-    }
+    const auto assigned = assign_instrument_identity(updated, instrument);
+    if (!assigned) return core::fail(assigned.error());
     Player player = updated.players[player_index];
     auto instruments = player.instruments.push_back(instrument);
     if (!instruments) return core::fail(instruments.error());
