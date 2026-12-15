@@ -104,6 +104,7 @@ void serial() {
     CHECK(!a.inspect().live && !b.inspect().live);
 }
 
+#if !JUBELLE_SINGLE_THREAD
 std::atomic<int> stage{};
 std::atomic<bool> stopped{};
 void pauseAt(unsigned n) noexcept {
@@ -174,6 +175,8 @@ void stress(unsigned threads) {
     drain(d);
 }
 
+#endif
+
 // SPEC-002-R-25 SPEC-002-R-26 SPEC-002-R-27 SPEC-002-R-30 SPEC-002-R-31
 void chain() {
     struct Edge {
@@ -196,6 +199,7 @@ void chain() {
     d.close();
 }
 
+#if !JUBELLE_SINGLE_THREAD
 using Samples = std::vector<long long>;
 long long elapsed(Clock::time_point t) {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - t).count();
@@ -225,7 +229,7 @@ void measure(bool loaded) {
     Pending key;
     auto start = Clock::now();
     for (Word i = 1; i <= 2000; ++i) {
-        if (loaded) std::this_thread::sleep_until(start + std::chrono::milliseconds(i));
+        std::this_thread::sleep_until(start + std::chrono::milliseconds(i));
         if (i == 1001) d.subscribe(key);
         auto draft = d.prepare({i, 8, d.makeNode<Word>(8, i), i});
         auto t = Clock::now();
@@ -266,6 +270,9 @@ int main(int argc, char** argv) {
         measure(true);
         return 0;
     }
+#else
+int main() {
+#endif
     serial();
     chain();
 #if !JUBELLE_SINGLE_THREAD

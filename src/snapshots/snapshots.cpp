@@ -14,13 +14,13 @@ struct alignas(64) Ticket {
     std::atomic<Word> serial{}, kind{}, start{}, revision{}, born{}, size{}, logged{};
 };
 struct Root final : Work {
+    bool retired{};
     Document& doc;
-    Document::Commit commit;
+    alignas(64) Document::Commit commit;
     Word born{};
     Word base{};
-    std::atomic<Word> refs{1};
+    alignas(64) std::atomic<Word> refs{1};
     std::atomic<Payload*> cache{};
-    bool retired{};
     Root(Document& d, Document::Commit c) : doc(d), commit(std::move(c)) {
         ++doc.outstanding;
         base = doc.generation;
