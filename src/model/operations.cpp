@@ -28,6 +28,36 @@ bool insert_unique(std::vector<std::uint64_t>& ids, Id id) {
     return true;
 }
 
+core::Result<Rational> meter_bar_duration(const Meter& meter) noexcept {
+    if (meter.open) return Rational{};
+    if (meter.groups.empty() || meter.groups[0].numerators.empty() ||
+        meter.groups[0].denominator == 0)
+        return core::fail(precondition("model.meter.invalid_signature"));
+    Rational total{};
+    for (const auto numerator : meter.groups[0].numerators) {
+        if (numerator == 0)
+            return core::fail(precondition("model.meter.zero_numerator"));
+        const auto value = Rational::make(numerator, meter.groups[0].denominator);
+        if (!value) return core::fail(value.error());
+        const auto sum = total.add(value.value());
+        if (!sum) return core::fail(sum.error());
+        total = sum.value();
+    }
+    if (!meter.beat_grouping.empty()) {
+        Rational beat_total{};
+        for (const auto beat : meter.beat_grouping) {
+            if (beat <= Rational{})
+                return core::fail(precondition("model.meter.invalid_beat_group"));
+            const auto sum = beat_total.add(beat);
+            if (!sum) return core::fail(sum.error());
+            beat_total = sum.value();
+        }
+        if (beat_total != total)
+            return core::fail(precondition("model.meter.beat_grouping_sum"));
+    }
+    return total;
+}
+
 bool valid_line_count(const Staff& staff) noexcept {
     switch (staff.kind) {
     case StaffKind::standard: return staff.line_count >= 1 && staff.line_count <= 12;
@@ -86,6 +116,36 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
             for (const auto& bar : flow.bars) {
                 if (!add(bar.id) || bar.actual_duration <= Rational{})
                     return core::fail(invariant("model.bar.identity_or_duration", bar.id));
+            }
+            if (flow.meter_map.empty() || flow.meter_map[0].bar_id != flow.bars[0].id)
+                return core::fail(invariant("model.flow.first_meter", flow.id));
+            std::size_t previous_meter_bar = 0;
+            for (std::size_t mi = 0; mi < flow.meter_map.size(); ++mi) {
+                const auto& change = flow.meter_map[mi];
+                std::size_t bar_index = flow.bars.size();
+                for (std::size_t bi = 0; bi < flow.bars.size(); ++bi)
+                    if (flow.bars[bi].id == change.bar_id) { bar_index = bi; break; }
+                if (bar_index == flow.bars.size() || (mi > 0 && bar_index <= previous_meter_bar))
+                    return core::fail(invariant("model.meter.change_bar_or_order", change.bar_id));
+                const auto duration = meter_bar_duration(change.meter);
+                if (!duration) return core::fail(invariant("model.meter.invalid", change.bar_id));
+                previous_meter_bar = bar_index;
+            }
+            std::size_t meter_index = 0;
+            for (std::size_t bi = 0; bi < flow.bars.size(); ++bi) {
+                while (meter_index + 1 < flow.meter_map.size()) {
+                    std::size_t next_bar = flow.bars.size();
+                    for (std::size_t j = 0; j < flow.bars.size(); ++j)
+                        if (flow.bars[j].id == flow.meter_map[meter_index + 1].bar_id) next_bar = j;
+                    if (next_bar > bi) break;
+                    ++meter_index;
+                }
+                const auto& bar = flow.bars[bi];
+                const auto duration = meter_bar_duration(flow.meter_map[meter_index].meter);
+                if (!duration) return core::fail(duration.error());
+                if (!flow.meter_map[meter_index].meter.open && !bar.irregular &&
+                    bar.actual_duration != duration.value())
+                    return core::fail(invariant("model.bar.duration_matches_meter", bar.id));
             }
 
             std::vector<std::uint64_t> participating_ids;
@@ -216,6 +276,21 @@ core::Result<void> validate_score_structure(const Score& score) noexcept {
     }
 }
 
+
+core::Result<void> validate_position(const Flow& flow, Position position,
+                                     bool allow_end_of_bar) noexcept {
+    if (!position.bar_id.is_valid() || position.grace_slot > 0)
+        return core::fail(precondition("model.position.arguments"));
+    const Bar* bar = nullptr;
+    for (const auto& candidate : flow.bars)
+        if (candidate.id == position.bar_id) { bar = &candidate; break; }
+    if (!bar || position.offset < Rational{} ||
+        position.offset > bar->actual_duration ||
+        (position.offset == bar->actual_duration && !allow_end_of_bar))
+        return core::fail(precondition("model.position.out_of_bounds"));
+    return {};
+}
+
 core::Result<Score> make_score(DocumentId document_id) noexcept {
     if (!document_id.is_valid()) return core::fail(precondition("model.make_score.document_id"));
     Score score;
@@ -237,6 +312,24 @@ core::Result<Score> make_score(DocumentId document_id) noexcept {
     auto bars = flow.bars.push_back(first_bar);
     if (!bars) return core::fail(bars.error());
     flow.bars = std::move(bars).value();
+
+    Meter meter;
+    MeterGroup common;
+    auto numerator = common.numerators.push_back(4);
+    if (!numerator) return core::fail(numerator.error());
+    common.numerators = std::move(numerator).value();
+    auto groups = meter.groups.push_back(common);
+    if (!groups) return core::fail(groups.error());
+    meter.groups = std::move(groups).value();
+    auto beat = meter.beat_grouping.push_back(Rational::integer(1));
+    if (!beat) return core::fail(beat.error());
+    meter.beat_grouping = std::move(beat).value();
+    MeterChange initial_meter;
+    initial_meter.bar_id = first_bar.id;
+    initial_meter.meter = meter;
+    auto meter_map = flow.meter_map.push_back(initial_meter);
+    if (!meter_map) return core::fail(meter_map.error());
+    flow.meter_map = std::move(meter_map).value();
 
     auto flows = score.flows.push_back(flow);
     if (!flows) return core::fail(flows.error());

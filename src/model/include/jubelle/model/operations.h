@@ -10,6 +10,13 @@ namespace jubelle::model {
 // layouts and playback) are intentionally not claimed by this checker.
 [[nodiscard]] core::Result<void> validate_score_structure(const Score& score) noexcept;
 
+// Computes the exact nominal duration of a meter (the first/sounding group).
+[[nodiscard]] core::Result<Rational> meter_bar_duration(const Meter& meter) noexcept;
+
+// Validates a position against a flow, including its bar and grace-slot bounds.
+[[nodiscard]] core::Result<void> validate_position(
+    const Flow& flow, Position position, bool allow_end_of_bar = false) noexcept;
+
 // Creates a new score value with a fresh document identity supplied by the
 // caller. Supplying identity explicitly keeps random generation at the
 // application boundary and makes tests deterministic.

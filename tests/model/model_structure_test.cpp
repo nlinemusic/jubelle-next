@@ -19,6 +19,13 @@ Score valid_minimal_score() {
     REQUIRE(flow_id);
     flow.id = flow_id.value();
     flow.bars = std::move(bars).value();
+    Meter meter;
+    MeterGroup group;
+    group.numerators = group.numerators.push_back(4).value();
+    meter.groups = meter.groups.push_back(group).value();
+    meter.beat_grouping = meter.beat_grouping.push_back(Rational::integer(1)).value();
+    MeterChange change; change.bar_id = bar.id; change.meter = meter;
+    flow.meter_map = flow.meter_map.push_back(change).value();
     auto flows = score.flows.push_back(flow);
     REQUIRE(flows);
     score.flows = std::move(flows).value();
@@ -334,4 +341,32 @@ TEST_CASE("SPEC-001-R-156 removing a player removes owned cells and participatio
     CHECK(removed->flows[0].participating_players.empty());
     CHECK(working.players.size() == 1);
     CHECK(working.flows[0].cells.size() == 1);
+}
+
+
+TEST_CASE("SPEC-001-R-032 meter duration is exact and beat grouping is checked", "[model][time]") {
+    Meter meter;
+    MeterGroup group;
+    group.numerators = group.numerators.push_back(6).value();
+    group.denominator = 8;
+    meter.groups = meter.groups.push_back(group).value();
+    meter.beat_grouping = meter.beat_grouping.push_back(Rational::make(3, 8).value()).value();
+    meter.beat_grouping = meter.beat_grouping.push_back(Rational::make(3, 8).value()).value();
+    const auto duration = meter_bar_duration(meter);
+    REQUIRE(duration);
+    CHECK(duration.value() == Rational::make(3, 4).value());
+    meter.beat_grouping = meter.beat_grouping.push_back(Rational::make(1, 8).value()).value();
+    CHECK_FALSE(meter_bar_duration(meter));
+}
+
+TEST_CASE("SPEC-001-R-038 positions enforce bar bounds and grace-slot direction", "[model][time]") {
+    auto score = make_score({31, 32});
+    REQUIRE(score);
+    const auto& flow = score->flows[0];
+    const auto bar = flow.bars[0];
+    CHECK(validate_position(flow, Position{bar.id, Rational{}, 0}));
+    CHECK(validate_position(flow, Position{bar.id, bar.actual_duration, 0}, true));
+    CHECK_FALSE(validate_position(flow, Position{bar.id, bar.actual_duration, 0}));
+    CHECK_FALSE(validate_position(flow, Position{bar.id, Rational::integer(2), 0}));
+    CHECK_FALSE(validate_position(flow, Position{bar.id, Rational{}, 1}));
 }

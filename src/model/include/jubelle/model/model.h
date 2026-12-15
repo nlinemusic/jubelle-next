@@ -59,6 +59,39 @@ struct ProjectMetadata {
     friend bool operator==(const ProjectMetadata&, const ProjectMetadata&) = default;
 };
 
+enum class MeterDisplayStyle : std::uint8_t {
+    numeric, common_time, cut_time, numerator_only, hidden, custom_glyphs
+};
+
+struct MeterGroup {
+    PersistentVector<std::uint32_t> numerators;
+    std::uint32_t denominator = 4;
+    friend bool operator==(const MeterGroup&, const MeterGroup&) = default;
+};
+
+struct Meter {
+    PersistentVector<MeterGroup> groups;
+    PersistentVector<Rational> beat_grouping;
+    MeterDisplayStyle display_style = MeterDisplayStyle::numeric;
+    PersistentVector<std::string> custom_glyphs;
+    bool open = false;
+    friend bool operator==(const Meter&, const Meter&) = default;
+};
+
+struct MeterChange {
+    Id bar_id;
+    Meter meter;
+    friend bool operator==(const MeterChange&, const MeterChange&) = default;
+};
+
+// Stable musical location; the bar index and displayed beat are derived.
+struct Position {
+    Id bar_id;
+    Rational offset{};
+    std::int32_t grace_slot = 0;
+    friend bool operator==(const Position&, const Position&) = default;
+};
+
 struct Bar {
     Id id;
     Rational actual_duration = Rational::integer(1);
@@ -67,6 +100,7 @@ struct Bar {
     std::uint32_t numbering_restart = 0;
     std::string display_number_override;
     bool section_start = false;
+    BarlineKind start_barline = BarlineKind::single;
     BarlineKind end_barline = BarlineKind::single;
     friend bool operator==(const Bar&, const Bar&) = default;
 };
@@ -160,6 +194,7 @@ struct Flow {
     FlowHeader header;
     PersistentVector<Id> participating_players;
     PersistentVector<Bar> bars;
+    PersistentVector<MeterChange> meter_map;
     PersistentVector<Cell> cells;
     friend bool operator==(const Flow&, const Flow&) = default;
 };
