@@ -1,3 +1,5 @@
+> **WITHDRAWN 15 Dec 2026 (OD-914).** Outside commits on this task's branch are quarantined and must not be used. Replaced by T-M01-05b / T-M01-06b / T-M01-06c. Kept as the record of the original task.
+
 # T-M01-05 Platform basics: files, atomic replace, clocks, threads
 **Branch:** `impl/m01-t05-platform` from `impl/m01-t00-build`. **Owns:** `src/platform/`, `tests/platform/`. Read `tasks/README.md` first.
 

@@ -5,8 +5,8 @@
 | ID | SPEC-040 |
 | Title | Pitch spelling (when Jubelle chooses a spelling, the shared spelling service, written spelling in transposed and concert layouts, written-key simplification); accidental state (which accidentals are printed, per staff and per bar); courtesy (cautionary) accidentals (rules, presets, overrides, parentheses); microtonal accidental display at the M06 level; the S0 sub-step contract (context, reach, invalidation); targets and tests |
 | Status | **Reviewed (agent)** |
-| Version | 0.2 |
-| Date | 9 Dec 2026 |
+| Version | 0.3 |
+| Date | 9 Dec 2026 (0.1, 0.2); 10 Dec 2026 (0.3) |
 | Authoring session | `sessions/2026-12-09-A-SPEC-040-spelling-accidentals.prompt.md`, fresh specification agent |
 | Reviewers | R20 (fresh agent, `reviews/SPEC-040-review-R20.md`): 0 Blocker, 9 Major, 10 Minor; all Majors applied in 0.2 |
 | Roadmap | order 19; milestone **M06** ("accidentals (with the courtesy-accidental rules engine)"; "microtonal accidental display (NOT-051)"); the courtesy-accidental interface is M13 |
@@ -38,7 +38,8 @@
 | Topic | Owner |
 |---|---|
 | Accidental glyph placement, stacking columns, collision with dots and seconds | SPEC-033 (S1) |
-| Key-signature drawing, cancellation naturals in the key signature, courtesy keys, clefs and meters at system ends | SPEC-033, SPEC-035 |
+| Key-signature drawing, cancellation naturals in the key signature | SPEC-033 |
+| Courtesy keys, clefs and meters at system ends: visibility, widths, horizontal placement *(0.3, R24: was "SPEC-033, SPEC-035" in the row above; C-034-03, C-035-05)* | SPEC-034 (R-43); the staff lines under them SPEC-035 (R-30); their glyphs SPEC-033 |
 | Editing commands (respell, transpose, accidental commands) and what they store | SPEC-021 (this spec supplies the algorithm and the state query) |
 | Courtesy-accidental dialog, menu toggle, live-example rendering | SPEC-094 (this spec supplies the rule list and example content, R-91) |
 | Shared-staff accidentals in condensing in detail | SPEC-083 (this spec supplies the state merge rule, R-55) |
@@ -363,21 +364,21 @@ Goldens are `verified` (SPEC-901-R-38): each expected result is written by hand 
 ### 10.2 Items to confirm `[confirm]`
 | ID | Item | Where settled |
 |---|---|---|
-| C-040-01 | SPEC-021-R-009's "with the instrument's spelled interval" to read "by SPEC-040-R-33", keeping its override clause (R-03; 0.2, R20 M2). No owner action: R-33 is a faithful reading of M R-056 and R-111 | SPEC-021 revision |
-| C-040-02 | SPEC-021 §12.6 to refer to §5.2; the refinements of R-15, in particular R-136 step 2's chromatic rule, which gives C D♭ E𝄫 … and is replaced by R-11 step 3 (R-15 (f)) | SPEC-021 revision (coordinator) |
+| C-040-01 | SPEC-021-R-009's "with the instrument's spelled interval" to read "by SPEC-040-R-33", keeping its override clause (R-03; 0.2, R20 M2). No owner action: R-33 is a faithful reading of M R-056 and R-111 — *applied in SPEC-021 v0.7 R-009 (R24)* | — (closed) |
+| C-040-02 | SPEC-021 §12.6 to refer to §5.2; the refinements of R-15, in particular R-136 step 2's chromatic rule, which gives C D♭ E𝄫 … and is replaced by R-11 step 3 (R-15 (f)) — *applied in SPEC-021 v0.7 R-136 (R24)* | — (closed) |
 | C-040-03 | Chord avoidance margin (3 positions) in R-12 | M06 goldens |
 | C-040-04 | Written-key tie side for t < 0 and t = 0 (R-31) | literature check; owner if it matters |
 | C-040-05 | `spelling.keylessWrittenSimplify` and its rule (R-32 item 2) | literature check (Gould, transposing parts) |
-| C-040-06 | Division of the S0 context between SPEC-033 and SPEC-040 (C-032-03) | SPEC-033 |
+| C-040-06 | Division of the S0 context between SPEC-033 and SPEC-040 (C-032-03) — *answered (0.3, R24):* SPEC-033-R-02 holds SPEC-033's part, R-81 this specification's; SPEC-032-R-26 cites both | — (closed) |
 | C-040-07 | Repeat-aware courtesy rules (second endings, backward jumps): non-local reads, later milestone | later revision |
 | C-040-08 | SMuFL glyph names of R-71 | SPEC-031 / SMuFL 1.4 |
 | C-040-09 | Custom and microtonal key signatures; alterations beyond quarter tones; microtonal written derivation (R-72) | later milestone |
 | C-040-10 | Literature claims stated from general knowledge of the books (mid-bar key and octave-line resets, tie restatement at systems, grace-note and clef-change cautionaries, voices, octave scope, brackets); section names, not page numbers | check against Gould, Read and Ross when available |
-| C-040-11 | SPEC-030 §5.9 row: `enabled` default per Q-040-01 (provisional false, not true); `preset` gains `custom`; footprint S0, plus S4 for `tieRestateAtSystemStart` and `acrossSystemBreakOnly` | SPEC-030 revision |
-| C-040-12 | Resolved-accidentals dump added to SPEC-901-R-69 (G10) | SPEC-901 revision |
-| C-040-13 | SPEC-032-R-10's S0 row to include partner entry contexts, the partner staves' next bar when `otherStaves` is on, mirror staves, and the conditional all-staves read (R-80); SPEC-032-R-26's chain to include those partner units (R-84) | SPEC-032 revision |
+| C-040-11 | SPEC-030 §5.9 row: `enabled` default per Q-040-01 (provisional false, not true); `preset` gains `custom`; footprint S0, plus S4 for `tieRestateAtSystemStart` and `acrossSystemBreakOnly` — *applied in SPEC-030 v0.3 (R24)* | — (closed) |
+| C-040-12 | Resolved-accidentals dump added to SPEC-901-R-69 (G10) — *applied in SPEC-901 v0.5 R-69 (R24)* | — (closed) |
+| C-040-13 | SPEC-032-R-10's S0 row to include partner entry contexts, the partner staves' next bar when `otherStaves` is on, mirror staves, and the conditional all-staves read (R-80); SPEC-032-R-26's chain to include those partner units (R-84) — *applied in SPEC-032 v0.3 (R24)* | — (closed) |
 | C-040-14 | Performance figures of §8 | M06 measurement |
-| C-040-15 | `maxBeats` beats counted with SPEC-033's beat grouping of each bar's meter | SPEC-033 |
+| C-040-15 | `maxBeats` beats counted with SPEC-033's beat grouping of each bar's meter — *answered (0.3, R24) by SPEC-033 C-033-16:* the meter's beat grouping (M R-032), not the beaming record's spans, so a beaming preference never changes which courtesy accidentals print | — (closed) |
 
 ### 10.3 Proposed changes to SPEC-001 (for the owner)
 SPEC-001 v0.4 is approved (OD-901); nothing here changes it without the owner's approval.
@@ -393,6 +394,7 @@ SPEC-001 v0.4 is approved (OD-901); nothing here changes it without the owner's 
 |---|---|---|---|
 | 0.1 | 9 Dec 2026 | fresh specification agent (session `2026-12-09-A-SPEC-040-spelling-accidentals`) | First draft. |
 | 0.2 | 9 Dec 2026 | Review R20 (fresh agent, not the author; `reviews/SPEC-040-review-R20.md`): 0 Blocker, 9 Major, 10 Minor. **Majors applied:** M1 chromatic rule rewritten (R-11 step 3, step 5, R-15 (f)) and the service's key domain named by the caller (R-11); M2 R-03 and R-33 reconciled with SPEC-021-R-009 (SPEC-040 owns the conversion function, SPEC-021 what is stored), P-040-01 downgraded to optional, C-040-01 retargeted; M3 INV-03 and T-040-11 restated (overflow, keyless); M4 tie chains keep one written spelling (R-32 item 3, R-81 item 3); M5 octave-line boundary marks altered slots conflicted (R-40 item 8); M6 end-of-bar result includes tie continuations (R-81); M7 pure addition stated on S0 results, exact restoration from determinism (DP4, R-53, T-040-22); M8 invalidation: partner next bars, mirror staves, ties, local keys, staff types, condensing (R-80, R-84, C-040-13, T-040-40); M9 `enabled` default owned by SPEC-040, provisional false (R-50, Q-040-01, Appendix A). **Minors applied:** m1 (§0 item 5), m4 (beat distance only when `maxBeats` > 0), m6 (octave-transposing clefs, R-40 item 2), m9 (C-040-02), m10 (header). Tests T-040-02, -10, -11, -22, -30, -31, -40 amended. Requirement numbering unchanged. Status set to **Reviewed (agent)**. |
+| 0.3 | 10 Dec 2026 | Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`) | §1.2: courtesy keys, clefs and meters at system ends owned by SPEC-034 (C-034-03, C-035-05); C-040-06 and C-040-15 answered (SPEC-033-R-02, C-033-16); C-040-11 and C-040-13 applied in SPEC-030 v0.3 and SPEC-032 v0.3. C-040-01, -02 applied in SPEC-021 v0.7 and C-040-12 in SPEC-901 v0.5; rows marked closed. No requirement or owner question changed; status stays **Reviewed (agent)**. |
 
 ---
 ## Appendix A. Registry descriptors (namespaces `accidentals.`, `spelling.`)
