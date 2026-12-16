@@ -309,8 +309,13 @@ Result<std::vector<Primitive>> plan_markings_in_deleted_bars(const Score& s, Id 
     // deleted when nothing of them survives.
     for (Id id : fd->spanners) {
         const Object* o = plan.w.find(id);
-        const auto* d = o ? std::get_if<SpannerData>(&o->data) : nullptr;
-        if (d == nullptr || d->ends.kind != AnchorKind::time) {
+        if (o == nullptr || !std::holds_alternative<SpannerData>(o->data)) {
+            continue;
+        }
+        // A copy: emitting a primitive replaces plan.w and its objects.
+        const SpannerData original = std::get<SpannerData>(o->data);
+        const SpannerData* d = &original;
+        if (d->ends.kind != AnchorKind::time) {
             continue;
         }
         const auto si = map.index_of(d->ends.start.position.bar);

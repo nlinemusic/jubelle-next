@@ -98,6 +98,22 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-06d",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06d (OD-917); the task file grants edits of this unit's files: values.cpp (generation tag check, anchor_of for attachments), extension_internal.h (declarations), bar_edit.cpp (capo changes under R-211, markings in deleted bars).",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "T-M01-06c. The stored types are declared in time_data.h, a part of organisation.h (U-mod-model), which T-M01-06c extended append-only under the task's 15 Dec amendment; the value checks of the content objects (event_data.h) are also in values.cpp here. Partly implemented: SPEC-001-INV-011 (global meter only; keys are section 5.12, a later task), R-162 (items 1 and 5 and R-211 for this task's objects; ranges, point anchors and structure are later tasks' objects), R-210 (meter and instrument changes; key and tempo are later tasks')."

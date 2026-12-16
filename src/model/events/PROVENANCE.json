@@ -130,6 +130,22 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-06d",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06d (OD-917); the task file grants edits of this unit's files: fields_internal.h (attachment, spanner and generation-tag properties), content.cpp (plan_replace_items: nullify and retarget-nearest for markings), checks.cpp (labels, ossia cells, call of check_markings).",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "T-M01-06c. registry.cpp is the registration list of the full validator's extra checkers (the hook added to validate.cpp, U-mod-model). Partly implemented: SPEC-001-R-055 (the invariant; removing overrides when a transposition changes is the editing command's), R-048 (attachments and the generation tag are later tasks'), INV-019 and INV-029 (attachments: later), INV-027 (the volta rule needs structure objects: later)."
