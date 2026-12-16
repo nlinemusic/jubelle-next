@@ -72,7 +72,110 @@ void midiTest() { // SPEC-002-R-66 SPEC-002-R-129
     CHECK(monitor.bytes == off && editor.bytes == off);
 }
 
+void boundedMidi() { // SPEC-002-R-66
+    jubelle::platform::ManualClock clock;
+    LiveMidi pipe(clock);
+    std::array<MidiEvent, LiveMidi::capacity> events{};
+    for (unsigned i = 0; i < LiveMidi::capacity; ++i) {
+        const auto r = pipe.post({0xf8});
+        CHECK(r.monitor == MidiDelivery::queued && r.editor == MidiDelivery::queued);
+    }
+    CHECK(pipe.drainMonitor({}) == 0);
+    CHECK(pipe.drainMonitor(events) == LiveMidi::monitorLimit);
+    CHECK(pipe.drainEditor(events) == LiveMidi::editorLimit);
+    CHECK(pipe.drainEditor(std::span(events).first(3)) == 3);
+    pipe.reset();
+    CHECK(pipe.drainMonitor(events) == 1 && events[0].kind == MidiKind::reset);
+    CHECK(pipe.drainEditor(events) == 1 && events[0].kind == MidiKind::reset);
+    CHECK(pipe.monitorLoss().discarded == LiveMidi::capacity - LiveMidi::monitorLimit);
+    CHECK(pipe.editorLoss().discarded == LiveMidi::capacity - LiveMidi::editorLimit - 3);
+
+    // One pedal-held note and another key down. Release both on the very
+    // next buffer even if the dropped note-off is the final incoming event.
+    std::array<bool, 128> keys{}, sounding{};
+    bool pedal = false;
+    auto render = [&] {
+        const unsigned count = pipe.drainMonitor(events);
+        for (unsigned i = 0; i < count; ++i) {
+            if (events[i].kind == MidiKind::reset) {
+                keys.fill(false);
+                sounding.fill(false);
+                pedal = false;
+                continue;
+            }
+            const auto m = events[i].bytes;
+            if (m.status == 0xb0 && m.first == 64) pedal = m.second >= 64;
+            if (m.status == 0x90) keys[m.first] = sounding[m.first] = true;
+            if (m.status == 0x80) {
+                keys[m.first] = false;
+                if (!pedal) sounding[m.first] = false;
+            }
+        }
+    };
+    constexpr MidiMessage chord[]{{0xb0, 64, 127}, {0x90, 60, 90}, {0x90, 64, 90}, {0x80, 60}};
+    for (auto message : chord) CHECK(pipe.post(message).monitor == MidiDelivery::queued);
+    render();
+    CHECK(pedal && !keys[60] && keys[64] && sounding[60] && sounding[64]);
+    CHECK(pipe.drainEditor(events) == 4);
+    for (unsigned i = 0; i < LiveMidi::capacity; ++i) {
+        CHECK(pipe.post({0xf8}).monitor == MidiDelivery::queued);
+        CHECK(pipe.drainEditor(events) == 1);
+    }
+    CHECK(pipe.post({0x80, 64}).monitor == MidiDelivery::overflow);
+    render();
+    CHECK(!pedal && !keys[64] && !sounding[60] && !sounding[64]);
+    CHECK(pipe.monitorLoss().overflow == 1 && !pipe.editorLoss().overflow);
+    CHECK(pipe.monitorLoss().discarded == 2 * LiveMidi::capacity - LiveMidi::monitorLimit);
+    pipe.disconnect();
+    pipe.reconnect();
+    CHECK(pipe.drainEditor(events) == 1);
+    CHECK(pipe.post({0xf8}).monitor == MidiDelivery::resetting);
+    CHECK(pipe.monitorLoss().suppressed == 1 && !pipe.editorLoss().suppressed);
+}
+
 #if !JUBELLE_SINGLE_THREAD
+void midiPressure() { // SPEC-002-R-66
+    jubelle::platform::SystemClock clock;
+    LiveMidi pipe(clock);
+    std::atomic<bool> done{};
+    constexpr unsigned attempts = 25'000;
+    // Force overflow on both paths before the readers start.
+    for (unsigned i = 0; i <= LiveMidi::capacity; ++i) (void)pipe.post({0xf8});
+    auto reader = [&](bool rt) {
+        std::array<MidiEvent, LiveMidi::capacity> events{};
+        std::uint64_t delivered = 0;
+        bool reset = false;
+        for (;;) {
+            const auto finished = done.load();
+            const auto n = rt ? pipe.drainMonitor(events) : pipe.drainEditor(events);
+            CHECK(n <= (rt ? LiveMidi::monitorLimit : LiveMidi::editorLimit));
+            if (finished && !n) break;
+            for (unsigned i = 0; i < n; ++i) {
+                reset = events[i].kind == MidiKind::reset;
+                if (!reset) ++delivered;
+            }
+        }
+        const auto lost = rt ? pipe.monitorLoss() : pipe.editorLoss();
+        CHECK(reset && lost.overflow > 0);
+        CHECK(delivered + lost.overflow + lost.discarded + lost.suppressed ==
+              attempts + LiveMidi::capacity + 1);
+    };
+    std::thread monitor(reader, true);
+    std::thread editor(reader, false);
+    for (unsigned i = 0; i < attempts; ++i) {
+        if (i % 73 == 0) {
+            pipe.disconnect();
+            pipe.reconnect();
+        }
+        if (i % 139 == 0) pipe.reset();
+        (void)pipe.post({0x90, 69, 100});
+    }
+    pipe.disconnect();
+    done = true;
+    monitor.join();
+    editor.join();
+}
+
 void concurrentMidi() { // SPEC-002-R-66
     jubelle::platform::SystemClock clock;
     LiveMidi pipe(clock);

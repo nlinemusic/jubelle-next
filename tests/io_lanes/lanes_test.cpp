@@ -733,8 +733,10 @@ int main() {
 #endif
     foreign();
     midiTest();
+    boundedMidi();
 #if !JUBELLE_SINGLE_THREAD
     concurrentMidi();
+    midiPressure();
 #endif
     pressure();
     emergencySave();
