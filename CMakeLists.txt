@@ -27,6 +27,7 @@ message(STATUS "Jubelle Next ${PROJECT_VERSION}: sanitize=${JUBELLE_SANITIZE} "
 # Libraries (placeholders until their tasks fill them) and the command-line driver.
 add_subdirectory(src/core)
 add_subdirectory(src/platform)
+add_subdirectory(src/io_lanes)
 add_subdirectory(src/model)
 add_subdirectory(src/cli)
 

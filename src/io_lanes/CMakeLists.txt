@@ -1,0 +1,5 @@
+add_library(jubelle_io_lanes STATIC lanes.cpp include/jubelle/io_lanes.h)
+add_library(jubelle::io_lanes ALIAS jubelle_io_lanes)
+target_include_directories(jubelle_io_lanes PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(jubelle_io_lanes PUBLIC jubelle::platform)
+jubelle_target_settings(jubelle_io_lanes)

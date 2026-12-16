@@ -1,0 +1,61 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-io-lanes",
+  "kind": "module",
+  "title": "Runtime I/O lanes",
+  "scope": {
+    "dir": "src/io_lanes",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_io_lanes"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-63",
+        "SPEC-002-R-64",
+        "SPEC-002-R-65",
+        "SPEC-002-R-66",
+        "SPEC-002-R-68",
+        "SPEC-002-R-168",
+        "SPEC-002-R-177"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-platform"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-io-lanes (tests/io_lanes): routing, ordering, deadlines, pressure and isolation"
+  ],
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-07e",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner delegated task selection. T-M01-07e defines scope.",
+      "spec_pins_used": [
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "Injected adapters and synthetic isolation only. Coordinator records commits."
+}
