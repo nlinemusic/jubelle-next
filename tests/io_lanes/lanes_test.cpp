@@ -16,7 +16,10 @@ struct Fake : Services {
     std::atomic<bool> stall{}, entered{};
     bool fail{}, pending{}, visible{};
     std::atomic<bool> holdIntent{}, inIntent{};
-    Id generation{}, retries{}, notices{};
+    Id retries{}, notices{}, brokenFile{}, deferred{};
+    std::array<Id, 512> captured{};
+    Id segments{};
+    bool badRecord{}, holdAck{}, failBase{};
     Result reason{};
     platform::IoError warning{};
     void recoveryNotice(bool show, Result why, platform::IoError err) noexcept override {
@@ -26,16 +29,22 @@ struct Fake : Services {
         reason = why;
         warning = err;
     }
-    void retryFreshBase(Id, Id token) noexcept override {
+    platform::IoStatus captureBase(Id file, Id) noexcept override {
         CHECK(visible);
-        generation = token;
-        ++retries;
+        captured.at(retries++) = file;
+        return {};
+    }
+    void markDeferred(Id file) noexcept override { CHECK(!deferred || deferred == file); deferred = file; }
+    bool takeDeferred(Id& file) noexcept override {
+        file = deferred;
+        deferred = 0;
+        return file != 0;
     }
     unsigned received{}, snapshots{}, finished{}, retiredCount{}, replacements{};
     Id missing{}, last{}, recordFile{};
     Result result{};
     platform::IoError error{};
-    std::array<Stage, 512> stages{};
+    std::array<Stage, 2048> stages{};
     std::atomic<unsigned> index{};
 
     Step run(Lane lane, Work work) noexcept override {
@@ -48,6 +57,20 @@ struct Fake : Services {
             while (stall) std::this_thread::yield();
 #endif
         }
+        if (work.stage == Stage::encodeBase) CHECK(lane == Lane::worker);
+        if (work.stage == Stage::durableBase) {
+            CHECK(lane == Lane::bulk);
+            if (failBase || work.request.file == brokenFile)
+                return {platform::IoError{platform::IoErrc::disk_full, 8}};
+        }
+        if (work.stage == Stage::segment || work.stage == Stage::checkpointBegin)
+            CHECK(lane == Lane::journal);
+        if (work.stage == Stage::checkpointBegin) {
+            if (holdAck) return {{}, true};
+            ++segments;
+        }
+        if (work.stage == Stage::record && badRecord)
+            return {platform::IoError{platform::IoErrc::disk_full, 8}};
         if (work.stage == Stage::replace) {
             CHECK(lane == Lane::bulk);
             CHECK(work.id > last);
@@ -92,6 +115,11 @@ struct Loop {
         lanes.tick();
         for (Lane lane : {Lane::worker, Lane::bulk, Lane::journal}) (void)lanes.pump(lane);
     }
+    void recover() {
+        clock.advance(100'000'000);
+        step();
+        drain();
+    }
     void drain() {
         for (int n = 0; n < 500 && !lanes.drained(); ++n) step();
         CHECK(lanes.drained());
@@ -117,7 +145,7 @@ void gate() { // SPEC-002-R-64 SPEC-002-R-65
     t.drain();
     CHECK(t.fake.result == Result::ok && t.fake.warning.code == platform::IoErrc::disk_full);
     CHECK(t.fake.visible && t.fake.replacements == 1);
-    const Id first = t.fake.generation;
+
     t.fake.fail = false;
     CHECK(t.lanes.submit({Job::save, 1}));
     t.step();
@@ -128,19 +156,19 @@ void gate() { // SPEC-002-R-64 SPEC-002-R-65
     CHECK(t.lanes.pump(Lane::bulk));
     t.clock.advance(2'000'000'000);
     t.lanes.tick();
-    CHECK(t.fake.finished == 2 && t.fake.retries == 2 && t.fake.notices == 1);
+    CHECK(t.fake.finished == 2 && t.fake.retries == 0 && t.fake.notices == 1);
     CHECK(t.lanes.pump(Lane::bulk));
     t.lanes.tick();
     CHECK(t.fake.finished == 3 && t.fake.retiredCount == 2);
-    t.lanes.recovered(first);
+
     CHECK(t.fake.visible);
     const auto before = t.fake.index.load();
     CHECK(t.lanes.pump(Lane::journal));
     CHECK(t.fake.index == before);
     t.drain();
-    CHECK(t.fake.replacements == 2 && t.fake.finished == 3 && t.fake.retiredCount == 3);
-    t.lanes.recovered(t.fake.generation);
-    t.lanes.recovered(t.fake.generation);
+    CHECK(t.fake.replacements == 2 && t.fake.finished == 3 && t.fake.retiredCount == 4 && t.fake.retries == 1);
+    t.recover();
+    CHECK(t.fake.segments == 1);
     CHECK(!t.fake.visible && t.fake.notices == 2);
     t.fake.pending = true;
     CHECK(t.lanes.submit({Job::save, 1}));
@@ -212,9 +240,76 @@ void pressure() { // SPEC-002-R-63
     CHECK(!t.lanes.submit({Job::flush, 1}));
     t.drain();
     CHECK(t.fake.finished == 128);
-    CHECK(t.fake.visible && t.fake.retries == 1 && t.fake.warning.code == platform::IoErrc::busy);
-    t.lanes.recovered(t.fake.generation);
+    CHECK(t.fake.visible && t.fake.retries == 0 && t.fake.warning.code == platform::IoErrc::busy);
+    t.recover();
     CHECK(!t.fake.visible); // SPEC-020-R-53
+}
+
+void retryTest() { // SPEC-020-R-53 SPEC-020-R-55 SPEC-020-R-128 SPEC-020-R-133
+    Loop t;
+    t.fake.badRecord = true;
+    for (Id file : {1U, 1U, 2U}) CHECK(t.lanes.submit({Job::append, file}));
+    t.drain();
+    t.fake.brokenFile = 1;
+    t.clock.advance(99'999'999);
+    t.step();
+    CHECK(!t.fake.retries);
+    t.clock.advance(1);
+    t.step();
+    t.drain();
+    CHECK(t.fake.retries == 2 && t.fake.segments == 1 && t.fake.visible);
+    CHECK(t.fake.captured[0] == 1 && t.fake.captured[1] == 2);
+    Time delay = 200'000'000;
+    for (Id n = 0; n < 11; ++n) {
+        t.clock.advance(delay - 1);
+        t.step();
+        CHECK(t.fake.retries == 2 + n);
+        t.clock.advance(1);
+        t.step();
+        t.drain();
+        CHECK(t.fake.retries == 3 + n && t.fake.visible);
+        delay = std::min<Time>(30'000'000'000, delay * 2);
+    }
+    t.fake.brokenFile = 0;
+    t.clock.advance(delay);
+    t.step();
+    t.drain();
+    CHECK(!t.fake.visible && t.fake.segments == 2 && t.fake.notices == 2);
+
+    // Invalidate an acknowledgement already in the mailbox via pressure.
+    CHECK(t.lanes.submit({Job::append, 5}));
+    t.drain();
+    t.fake.badRecord = false;
+    t.clock.advance(100'000'000);
+    for (int n = 0; n < 4; ++n) t.step();
+    CHECK(t.fake.segments == 3);
+    for (int n = 0; n < 128; ++n) CHECK(t.lanes.submit({Job::append, 5}));
+    CHECK(!t.lanes.submit({Job::flush, 5}));
+    t.drain();
+    CHECK(t.fake.visible);
+    t.recover();
+    CHECK(!t.fake.visible && t.fake.segments == 4);
+
+    t.fake.badRecord = true;
+    CHECK(t.lanes.submit({Job::append, 4}));
+    t.drain();
+    t.clock.advance(100'000'000);
+    t.step();
+    t.lanes.shutdown();
+    t.drain();
+    CHECK(t.fake.visible && t.lanes.recoveryPending());
+}
+
+void overflowRecovery() {
+    Loop t;
+    for (int n = 0; n < 128; ++n) CHECK(t.lanes.submit({Job::append, 1}));
+    for (Id file = 1; file <= 129; ++file) CHECK(!t.lanes.submit({Job::flush, file}));
+    CHECK(t.fake.deferred == 129 && t.fake.notices == 1);
+    t.drain();
+    t.recover();
+    CHECK(t.fake.visible && t.fake.segments == 128 && !t.fake.deferred);
+    t.recover();
+    CHECK(!t.fake.visible && t.fake.segments == 129 && t.fake.notices == 2);
 }
 
 void emergencySave() { // SPEC-020-R-53 SPEC-020-R-60
@@ -244,10 +339,10 @@ void emergencySave() { // SPEC-020-R-53 SPEC-020-R-60
         CHECK(t.lanes.pump(Lane::bulk));
         t.lanes.tick();
         CHECK(t.fake.replacements == 1 && t.fake.finished == bulk + 1);
-        CHECK(t.fake.result == Result::ok && t.fake.retries == 2 && t.fake.notices == 1);
+        CHECK(t.fake.result == Result::ok && t.fake.retries == 1 && t.fake.notices == 1);
         t.drain();
-        CHECK(t.fake.retiredCount == 129 && t.fake.finished == 129);
-        t.lanes.recovered(t.fake.generation);
+        CHECK(t.fake.retiredCount == 130 && t.fake.finished == 129);
+        t.recover();
         CHECK(!t.fake.visible && t.fake.notices == 2);
         CHECK(t.lanes.submit({Job::flush, 999}));
         t.drain();
@@ -270,8 +365,26 @@ struct Disk : Fake {
 
     Step run(Lane lane, Work work) noexcept override {
         using namespace platform;
-        if (work.stage == Stage::prepare) return Fake::run(lane, work);
+        if (work.stage == Stage::prepare || work.stage == Stage::encodeBase) return Fake::run(lane, work);
         CHECK(current_context() == Context::IO);
+        if (work.stage == Stage::durableBase || work.stage == Stage::segment ||
+            work.stage == Stage::checkpointBegin) {
+            const auto base = root / "base";
+            const auto segment = root / "segment";
+            if (work.stage == Stage::durableBase) {
+                CHECK(save_file_atomically(base, newBytes, 123));
+            } else if (work.stage == Stage::segment) {
+                CHECK(read_file(base));
+                CHECK(write_file(segment, {}, true));
+            } else {
+                CHECK(read_file(segment));
+                CHECK(write_file(root / "checkpoint", intent, true));
+                CHECK(write_file(segment, intent, true));
+            }
+            auto flush = flush_directory(root);
+            CHECK(flush && flush.value() == FlushStrength::full);
+            return Fake::run(lane, work);
+        }
         if (work.stage == Stage::stageFile) {
             CHECK(lane == Lane::bulk);
             auto original = read_file(target);
@@ -327,12 +440,27 @@ void diskTest() {
         CHECK(lanes.drained() && disk.finished == 1);
         CHECK(disk.result == (fault >= 2 ? Result::failed : Result::ok));
         CHECK(disk.replacements == (disk.stagingFault ? 0U : 1U));
-        CHECK(disk.visible == disk.fail && disk.retries == (disk.fail ? 1U : 0U));
+        CHECK(disk.visible == disk.fail && disk.retries == 0);
         set_current_context(Context::IO);
         const auto bytes = read_file(disk.target);
         CHECK(bytes && bytes.value() == (fault >= 2 ? disk.oldBytes : disk.newBytes));
         const auto previous = read_file(disk.root / "previous");
         CHECK(previous && previous.value() == disk.oldBytes);
+        if (disk.fail) {
+            clock.advance(100'000'000);
+            for (int n = 0; n < 8; ++n) {
+                set_current_context(Context::E);
+                lanes.tick();
+                set_current_context(Context::W);
+                (void)lanes.pump(Lane::worker);
+                set_current_context(Context::IO);
+                (void)lanes.pump(Lane::bulk);
+                (void)lanes.pump(Lane::journal);
+            }
+            const auto segment = read_file(disk.root / "segment");
+            CHECK(segment && segment.value() == disk.intent);
+            CHECK(!disk.visible && disk.segments == 1 && lanes.drained());
+        }
         CHECK(std::filesystem::remove_all(disk.root) > 0);
         set_current_context(Context::none);
     }
@@ -409,6 +537,8 @@ int main() {
     foreign();
     pressure();
     emergencySave();
+    retryTest();
+    overflowRecovery();
     diskTest();
     isolation();
 }

@@ -1,5 +1,6 @@
 #include <jubelle/io_lanes.h>
 #include <bit>
+#include <algorithm>
 
 namespace jubelle::io {
 namespace {
@@ -9,8 +10,11 @@ constexpr Time hostLimit = 500'000'000;
 
 Lane route(Stage stage) noexcept {
     switch (stage) {
+    case Stage::segment:
+    case Stage::checkpointBegin:
     case Stage::intent:
     case Stage::record: return Lane::journal;
+    case Stage::encodeBase:
     case Stage::prepare:
     case Stage::decode:
     case Stage::scan: return Lane::worker;
@@ -39,12 +43,13 @@ bool Port::pop(Event& event) noexcept {
 Id Lanes::submit(Request request) noexcept {
     const bool journal = request.job == Job::append || request.job == Job::flush;
     if (closing_) return 0;
-    const Id ordinary = count_ - (entries_.back().work.id ? 1U : 0U);
+    const Id ordinary = count_ - (entries_[saveSlot].work.id ? 1U : 0U);
     const bool reserve = !journal && ordinary >= 112;
     if (reserve && request.job != Job::save) return 0;
     if (request.job == Job::process && request.processBudgetNs <= 0) return 0;
-    for (auto& entry : entries_) {
-        if (entry.work.id || (&entry == &entries_.back()) != reserve) continue;
+    for (unsigned i = 0; i <= saveSlot; ++i) {
+        auto& entry = entries_[i];
+        if (entry.work.id || (&entry == &entries_[saveSlot]) != reserve) continue;
         Stage stage = journal ? Stage::record : Stage::bulk;
         if (request.job == Job::save || request.job == Job::process) stage = Stage::hosts;
         if (request.job == Job::scan) stage = Stage::scan;
@@ -90,16 +95,86 @@ bool Lanes::pump(Lane lane) noexcept {
     return true;
 }
 
-void Lanes::degraded(Id file, Result reason, platform::IoError error) noexcept {
-    if (!recovery_) services_.recoveryNotice(true, reason, error);
-    recovery_ = ++serial_;
-    services_.retryFreshBase(file, recovery_);
+// [confirm] SPEC-020-R-53: 100 ms initial delay, doubling to 30 s.
+// Repeated edits during an outage invalidate a snapshot without postponing
+// the next attempt. The table is independent of admission pressure.
+void Lanes::track(Retry& r, Id file) noexcept {
+    ++affected_;
+    r = {file, ++serial_, clock_.monotonic_ns(), 100'000'000};
 }
 
-void Lanes::recovered(Id generation) noexcept {
-    if (!generation || generation != recovery_) return;
-    recovery_ = 0;
-    services_.recoveryNotice(false, Result::ok, {});
+void Lanes::degraded(Id file, Result reason, platform::IoError error) noexcept {
+    if (!recoveryPending()) services_.recoveryNotice(true, reason, error);
+    Retry* free = nullptr;
+    for (auto& r : retries_) {
+        if (!r.generation && !free) free = &r;
+        if (r.generation && r.file == file) {
+            r.generation = ++serial_;
+            return;
+        }
+    }
+    if (free && !overflow_) track(*free, file);
+    else {
+        overflow_ = true;
+        services_.markDeferred(file);
+    }
+}
+
+void Lanes::retryTick(Time now) noexcept {
+    if (closing_ || !recoveryPending()) return;
+    for (unsigned i = 0; i < retrySlots; ++i) {
+        auto& r = retries_[i];
+        if (!r.generation && overflow_) {
+            Id file{};
+            if (services_.takeDeferred(file)) track(r, file);
+            else {
+                overflow_ = false;
+                if (!affected_) services_.recoveryNotice(false, Result::ok, {});
+            }
+            return;
+        }
+        auto& e = entries_[retryStart + i];
+        if (!r.generation || e.work.id || now - r.since < r.delay) continue;
+        bool fenced = false;
+        for (const auto& prior : entries_) {
+            if (prior.work.id && prior.work.request.file == r.file &&
+                (prior.lateIntent || prior.work.request.job == Job::save)) fenced = true;
+        }
+        if (fenced) continue;
+        const Id id = ++serial_;
+        e = {{id, {Job::checkpoint, r.file}, Stage::encodeBase}, id, r.generation, id};
+        ++runningRetries_;
+        const auto capture = services_.captureBase(r.file, id);
+        if (!capture) advanceRetry(e, {capture});
+        return; // bound snapshot work per editor turn
+    }
+}
+
+void Lanes::advanceRetry(Entry& e, Step step) noexcept {
+    auto& r = retries_[static_cast<unsigned>(&e - entries_.data()) - retryStart];
+    const bool current = e.missing == r.generation;
+    if (step.status && current && !closing_) {
+        e.order = ++serial_;
+        if (step.pending) return;
+        e.journalOrder = e.order;
+        switch (e.work.stage) {
+        case Stage::encodeBase: e.work.stage = Stage::durableBase; return;
+        case Stage::durableBase: e.work.stage = Stage::segment; return;
+        case Stage::segment: e.work.stage = Stage::checkpointBegin; return;
+        default: break;
+        }
+    }
+    services_.retired(e.work.id);
+    e = {};
+    --runningRetries_;
+    if (step.status && current && !closing_) {
+        r = {};
+        --affected_;
+        if (!recoveryPending()) services_.recoveryNotice(false, Result::ok, {});
+    } else {
+        r.since = clock_.monotonic_ns();
+        if (!step.status) r.delay = std::min<Time>(30'000'000'000, r.delay * 2);
+    }
 }
 
 // SPEC-010-R-41 step 8a / SPEC-020-R-60 step 3: failed safety copies
@@ -160,7 +235,7 @@ bool Lanes::eligible(const Entry& e) const noexcept {
         if (!prior.work.id || prior.finished || prior.work.request.file != e.work.request.file) continue;
         if (route(e.work.stage) == Lane::journal) {
             if (route(prior.work.stage) == Lane::journal && prior.journalOrder < e.journalOrder) return false;
-        } else if (prior.work.id < e.work.id && prior.work.request.job != Job::append
+        } else if (&prior < &entries_[retryStart] && prior.work.id < e.work.id && prior.work.request.job != Job::append
                    && prior.work.request.job != Job::flush) return false;
     }
     return true;
@@ -177,7 +252,8 @@ void Lanes::tick() noexcept {
                 break;
             }
             e.active = false;
-            if (e.work.stage == Stage::intent && mail.completed - e.start >= intentLimit)
+            if (&e >= &entries_[retryStart]) advanceRetry(e, mail.step);
+            else if (e.work.stage == Stage::intent && mail.completed - e.start >= intentLimit)
                 bypass(e, Result::timeout);
             else advance(e, mail.step);
             break;
@@ -185,6 +261,12 @@ void Lanes::tick() noexcept {
         mail.state.store(State::idle);
     }
     const Time now = clock_.monotonic_ns();
+    for (unsigned i = 0; i < retrySlots && runningRetries_; ++i) {
+        auto& retry = entries_[retryStart + i];
+        if (retry.work.id && !retry.active && (closing_ || retry.missing != retries_[i].generation))
+            advanceRetry(retry, {});
+    }
+    retryTick(now);
     for (auto& e : entries_) {
         if (!e.work.id || e.finished) continue;
         if (e.work.stage == Stage::intent && now - e.start >= intentLimit) {

@@ -48,7 +48,10 @@
       "dn03_provisional": true,
       "requirements": [
         "SPEC-020-R-53",
-        "SPEC-020-R-60"
+        "SPEC-020-R-55",
+        "SPEC-020-R-60",
+        "SPEC-020-R-128",
+        "SPEC-020-R-133"
       ]
     }
   ],
@@ -80,5 +83,5 @@
       ]
     }
   ],
-  "notes": "Runtime routing only: SPEC-010 step 8a and SPEC-020 safety-copy notice and retry handoff. Platform file integration with synthetic bytes. Coordinator records commits."
+  "notes": "Runtime scheduling, bounded retries and acknowledgement ordering. Snapshot sequence capture, encoding, file durability and segment format are injected. Platform file tests use synthetic bytes. Coordinator records commits."
 }

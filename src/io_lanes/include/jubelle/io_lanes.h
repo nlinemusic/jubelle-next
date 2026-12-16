@@ -12,7 +12,7 @@ namespace jubelle::io {
 using Id = std::uint64_t;
 using Time = std::int64_t;
 enum class Job { save, append, flush, checkpoint, output, backup, folder, load, scan, process };
-enum class Stage { hosts, prepare, stageFile, intent, replace, record, bulk, decode, scan };
+enum class Stage { hosts, prepare, stageFile, intent, replace, record, bulk, decode, scan, encodeBase, durableBase, segment, checkpointBegin };
 enum class Lane : unsigned { journal, bulk, worker };
 enum class Result { ok, failed, timeout }; // timeout maps to E-TIMEOUT
 struct Request {
@@ -69,10 +69,16 @@ struct Services {
     virtual void finish(Work, Result, platform::IoError) noexcept = 0;
     // SPEC-020-R-53: one persistent, nonmodal safety-copy notice.
     virtual void recoveryNotice(bool visible, Result, platform::IoError) noexcept = 0;
-    // Enqueue background retries until every affected file has a fresh base
-    // and new segment. Coalesce by file, retain the newest generation, fence
-    // late intents before publishing the base and call recovered() on E.
-    virtual void retryFreshBase(Id file, Id generation) noexcept = 0;
+    // O(1) checkpoint barrier: pin current snapshot and last enqueued
+    // record sequence (SPEC-020-R-128). run() then encodes on W, installs
+    // durableBase (rename + folder flush) on bulk, creates segment and
+    // flushes its folder on journal before checkpointBegin appends and
+    // flushes Checkpoint/Begin. Keep appending to old segment until then.
+    virtual platform::IoStatus captureBase(Id file, Id attempt) noexcept = 0;
+    // Overflow beyond the fixed retry table uses one bit on the document.
+    // Take clears one such bit. Both hooks are bounded and editor-only.
+    virtual void markDeferred(Id file) noexcept = 0;
+    virtual bool takeDeferred(Id& file) noexcept = 0;
     virtual void retired(Id) noexcept = 0;
 };
 
@@ -85,12 +91,12 @@ class Lanes {
 public:
     Lanes(const platform::Clock& clock, Services& services) : clock_(clock), services_(services) {}
     [[nodiscard]] Id submit(Request request) noexcept; // zero: rejected, caller retains work
-    void recovered(Id generation) noexcept;
+    bool recoveryPending() const noexcept { return affected_ || overflow_; }
     void deliver(Port& port) noexcept;
     void tick() noexcept;
     bool pump(Lane lane) noexcept;
     void shutdown() noexcept { closing_ = true; }
-    bool drained() const noexcept { return count_ == 0; }
+    bool drained() const noexcept { return count_ == 0 && !runningRetries_; }
 private:
     struct Entry {
         Work work{};
@@ -107,11 +113,23 @@ private:
     };
     const platform::Clock& clock_;
     Services& services_;
-    std::array<Entry, 129> entries_{};
+    static constexpr unsigned saveSlot = 128;
+    static constexpr unsigned retryStart = saveSlot + 1;
+    static constexpr unsigned retrySlots = 128;
+    struct Retry {
+        Id file{}, generation{};
+        Time since{}, delay{};
+    };
+    std::array<Entry, retryStart + retrySlots> entries_{};
+    std::array<Retry, retrySlots> retries_{};
     std::array<Mail, 3> mail_{};
     Id serial_{}, count_{};
     bool closing_{};
-    Id recovery_{};
+    unsigned affected_{}, runningRetries_{};
+    bool overflow_{};
+    void retryTick(Time now) noexcept;
+    void advanceRetry(Entry&, Step) noexcept;
+    void track(Retry&, Id file) noexcept;
     void degraded(Id file, Result reason, platform::IoError error = {}) noexcept;
     void bypass(Entry&, Result, platform::IoError = {}) noexcept;
     void retire(Entry&) noexcept;
