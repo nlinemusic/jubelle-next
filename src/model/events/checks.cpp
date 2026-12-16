@@ -434,8 +434,14 @@ struct Checker {
             const auto& list = per_player[inst->parent];
             const core::FlowInstant at{p.flow_start, p.grace_slot};
             Id active;
+            // [confirm] SPEC-001-INV-006: a change at grace slot 0 also
+            // covers the grace notes at its time (they lead into the
+            // incoming instrument's note); a change at a grace slot covers
+            // the later grace slots.
             for (const Change& c : list) {
-                if (c.at <= at) {
+                if (c.at.flow_time < at.flow_time ||
+                    (c.at.flow_time == at.flow_time &&
+                     (c.at.grace_slot == 0 || c.at.grace_slot <= at.grace_slot))) {
                     active = c.instrument;
                 }
             }

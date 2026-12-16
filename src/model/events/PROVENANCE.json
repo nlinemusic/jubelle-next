@@ -103,7 +103,9 @@
   ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
-  "tests": [],
+  "tests": [
+    "U-test-model-events (tests/model/events): content, invariants, ReplaceItems, policies, full validator, 100 000 random primitive sequences"
+  ],
   "references": [
     {
       "title": "E. Gould, Behind Bars: The Definitive Guide to Music Notation (compound meters beat in dotted values; additive meters by their groups; pickups)",

@@ -70,7 +70,10 @@
   ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
-  "tests": [],
+  "tests": [
+    "U-test-model-time (tests/model/time): bars, meters, pickups, positions, the bar map, clef changes, bar insertion and deletion",
+    "U-test-model-events (tests/model/events): random sequences over the combined primitives"
+  ],
   "references": [
     {
       "title": "E. Gould, Behind Bars: The Definitive Guide to Music Notation (compound meters beat in dotted values; additive meters by their groups; pickups)",

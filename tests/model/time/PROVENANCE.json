@@ -1,0 +1,96 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-model-time",
+  "kind": "test",
+  "title": "Tests of time in a flow: bars, meters, pickups, positions, the bar map, staff timelines, clef changes, bar insertion and deletion",
+  "scope": {
+    "dir": "tests/model/time",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_model_time_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-INV-009",
+        "SPEC-001-INV-010",
+        "SPEC-001-INV-011",
+        "SPEC-001-INV-012",
+        "SPEC-001-INV-013",
+        "SPEC-001-R-001",
+        "SPEC-001-R-002",
+        "SPEC-001-R-012",
+        "SPEC-001-R-023",
+        "SPEC-001-R-028",
+        "SPEC-001-R-029",
+        "SPEC-001-R-030",
+        "SPEC-001-R-031",
+        "SPEC-001-R-032",
+        "SPEC-001-R-033",
+        "SPEC-001-R-034",
+        "SPEC-001-R-038",
+        "SPEC-001-R-039",
+        "SPEC-001-R-040",
+        "SPEC-001-R-044",
+        "SPEC-001-R-162",
+        "SPEC-001-R-210",
+        "SPEC-001-R-211"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-time",
+    "U-mod-core",
+    "U-test-model-organisation"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "K. Claessen and J. Hughes, QuickCheck: a lightweight tool for random testing of Haskell programs, ICFP 2000",
+      "edition": "2000",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-001-R-201"
+    },
+    {
+      "title": "G. L. Steele, D. Lea and C. H. Flood, Fast splittable pseudorandom number generators (SplitMix64), OOPSLA 2014",
+      "edition": "2014",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-002-R-121; the tests use jubelle_core's mix64 finaliser"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-06c",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06c (OD-914); the task file and its 15 Dec amendment (coordinator) define the scope.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "time_support.h builds on tests/model/organisation/support.h (T-M01-06b, used unchanged) and is shared with U-test-model-events. In the session that wrote them the tests were run against a local stand-in for the Catch2 macros because the pinned Catch2 archive could not be downloaded there; CI builds them with the pinned Catch2 (D-03)."
+}
