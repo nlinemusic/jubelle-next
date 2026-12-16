@@ -1,0 +1,104 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-model-spanners",
+  "kind": "test",
+  "title": "Tests of spanners: kinds, anchors, scopes, the spanner invariants, retarget-nearest, clipping on bar deletion, copy, the canonical dump, and 100 000 seeded random primitive sequences over every primitive so far",
+  "scope": {
+    "dir": "tests/model/spanners",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_model_spanners_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-INV-013",
+        "SPEC-001-INV-030",
+        "SPEC-001-INV-031",
+        "SPEC-001-R-022",
+        "SPEC-001-R-083",
+        "SPEC-001-R-084",
+        "SPEC-001-R-085",
+        "SPEC-001-R-086",
+        "SPEC-001-R-087",
+        "SPEC-001-R-088",
+        "SPEC-001-R-089",
+        "SPEC-001-R-161",
+        "SPEC-001-R-162",
+        "SPEC-001-R-164",
+        "SPEC-001-R-168",
+        "SPEC-001-R-172",
+        "SPEC-001-R-181",
+        "SPEC-001-R-200",
+        "SPEC-001-R-201",
+        "SPEC-001-R-208",
+        "SPEC-001-R-209",
+        "SPEC-001-R-221"
+      ]
+    },
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-115"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-time",
+    "U-mod-model-events",
+    "U-mod-model-attachments",
+    "U-mod-model-spanners",
+    "U-mod-core",
+    "U-test-model-time",
+    "U-test-model-organisation",
+    "U-test-model-attachments"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [
+    {
+      "title": "K. Claessen and J. Hughes, QuickCheck: a lightweight tool for random testing of Haskell programs, ICFP 2000",
+      "edition": "2000",
+      "url": "",
+      "retrieved": "not fetched in this session; cited by SPEC-001-R-201"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-06d",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06d (OD-917); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "The random-sequence property test runs 100 000 cases by default; JUBELLE_PROPERTY_CASES raises the count; JUBELLE_TEST_VERBOSE prints the statistics. In the session that wrote them the tests were run against a local stand-in for the Catch2 macros because the pinned Catch2 archive could not be downloaded there (HTTP 403); CI builds them with the pinned Catch2 (D-03)."
+}

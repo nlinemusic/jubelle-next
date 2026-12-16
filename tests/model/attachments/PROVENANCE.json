@@ -1,0 +1,107 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-model-attachments",
+  "kind": "test",
+  "title": "Tests of attachments: hosts, common properties, every kind's data and value rules, the attachment invariants, deletion, copy and bar-deletion policies, ReplaceItems, the canonical dump",
+  "scope": {
+    "dir": "tests/model/attachments",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_model_attachments_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-INV-009",
+        "SPEC-001-INV-013",
+        "SPEC-001-INV-019",
+        "SPEC-001-INV-029",
+        "SPEC-001-INV-032",
+        "SPEC-001-INV-033",
+        "SPEC-001-INV-034",
+        "SPEC-001-R-005",
+        "SPEC-001-R-027",
+        "SPEC-001-R-048",
+        "SPEC-001-R-054",
+        "SPEC-001-R-063",
+        "SPEC-001-R-064",
+        "SPEC-001-R-065",
+        "SPEC-001-R-066",
+        "SPEC-001-R-067",
+        "SPEC-001-R-068",
+        "SPEC-001-R-069",
+        "SPEC-001-R-070",
+        "SPEC-001-R-071",
+        "SPEC-001-R-072",
+        "SPEC-001-R-073",
+        "SPEC-001-R-074",
+        "SPEC-001-R-075",
+        "SPEC-001-R-076",
+        "SPEC-001-R-077",
+        "SPEC-001-R-079",
+        "SPEC-001-R-080",
+        "SPEC-001-R-081",
+        "SPEC-001-R-082",
+        "SPEC-001-R-159",
+        "SPEC-001-R-160",
+        "SPEC-001-R-161",
+        "SPEC-001-R-162",
+        "SPEC-001-R-164",
+        "SPEC-001-R-168",
+        "SPEC-001-R-187",
+        "SPEC-001-R-200",
+        "SPEC-001-R-208",
+        "SPEC-001-R-209",
+        "SPEC-001-R-211",
+        "SPEC-001-R-215",
+        "SPEC-001-R-221"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-time",
+    "U-mod-model-events",
+    "U-mod-model-attachments",
+    "U-mod-model-spanners",
+    "U-mod-core",
+    "U-test-model-time",
+    "U-test-model-organisation"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-06d",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06d (OD-917); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "marking_support.h is the shared test support of attachments and spanners. In the session that wrote them the tests were run against a local stand-in for the Catch2 macros because the pinned Catch2 archive could not be downloaded there (HTTP 403); CI builds them with the pinned Catch2 (D-03)."
+}

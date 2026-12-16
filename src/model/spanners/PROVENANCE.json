@@ -25,6 +25,10 @@
       "status_at_implementation": "Approved (owner)",
       "dn03_provisional": false,
       "requirements": [
+        "SPEC-001-INV-009",
+        "SPEC-001-INV-013",
+        "SPEC-001-INV-030",
+        "SPEC-001-INV-031",
         "SPEC-001-R-022",
         "SPEC-001-R-083",
         "SPEC-001-R-084",
@@ -34,6 +38,7 @@
         "SPEC-001-R-088",
         "SPEC-001-R-089",
         "SPEC-001-R-159",
+        "SPEC-001-R-160",
         "SPEC-001-R-161",
         "SPEC-001-R-162",
         "SPEC-001-R-164",
@@ -41,11 +46,7 @@
         "SPEC-001-R-181",
         "SPEC-001-R-209",
         "SPEC-001-R-211",
-        "SPEC-001-R-221",
-        "SPEC-001-INV-009",
-        "SPEC-001-INV-013",
-        "SPEC-001-INV-030",
-        "SPEC-001-INV-031"
+        "SPEC-001-R-221"
       ]
     },
     {
