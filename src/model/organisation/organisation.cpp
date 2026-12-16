@@ -90,31 +90,49 @@ constexpr std::array<SlotInfo, slot_count> slot_table = {{
     {false, ObjectKind::event, ObjectKind::note, "event.notes"},
     {false, ObjectKind::event, ObjectKind::grace_group, "event.grace_groups"},
     {false, ObjectKind::grace_group, ObjectKind::event, "grace_group.events"},
+    // T-M01-06d.
+    {false, ObjectKind::note, ObjectKind::attachment, "note.attachments"},
+    {false, ObjectKind::event, ObjectKind::attachment, "event.attachments"},
+    {false, ObjectKind::staff_timeline, ObjectKind::attachment, "timeline.attachments"},
+    {false, ObjectKind::flow, ObjectKind::attachment, "flow.attachments"},
+    {false, ObjectKind::flow, ObjectKind::spanner, "flow.spanners"},
+    {false, ObjectKind::spanner, ObjectKind::cell, "spanner.cells"},
 }};
 
-constexpr std::array<const char*, all_object_kind_count> kind_names = {
+constexpr std::array<const char*, model_object_kind_count> kind_names = {
     "player",   "player_group",   "instrument",   "staff",  "flow",         "instrument_change",
     "drum_kit", "drum_component", "drum_variant", "tuning", "import_record",
     // T-M01-06c.
     "bar", "meter_change", "staff_timeline", "clef_change", "local_meter_change", "cell", "voice",
-    "event", "tuplet", "tremolo", "grace_group", "note"};
+    "event", "tuplet", "tremolo", "grace_group", "note",
+    // T-M01-06d.
+    "attachment", "spanner"};
 
 constexpr Slot player_slots[] = {Slot::player_instruments};
 constexpr Slot group_slots[] = {Slot::group_subgroups};
 constexpr Slot instrument_slots[] = {Slot::instrument_staves};
 constexpr Slot flow_slots[] = {Slot::flow_instrument_changes, Slot::flow_bars,
-                               Slot::flow_meter_changes, Slot::flow_staff_timelines};
+                               Slot::flow_meter_changes, Slot::flow_staff_timelines,
+                               // T-M01-06d.
+                               Slot::flow_attachments, Slot::flow_spanners};
 constexpr Slot kit_slots[] = {Slot::kit_components};
 constexpr Slot component_slots[] = {Slot::component_variants};
 // T-M01-06c.
 constexpr Slot timeline_slots[] = {Slot::timeline_clef_changes, Slot::timeline_local_meters,
-                                   Slot::timeline_cells};
+                                   Slot::timeline_cells,
+                                   // T-M01-06d.
+                                   Slot::timeline_attachments};
 constexpr Slot cell_slots[] = {Slot::cell_voices};
 constexpr Slot voice_slots[] = {Slot::voice_items};
 constexpr Slot tuplet_slots[] = {Slot::tuplet_items};
 constexpr Slot tremolo_slots[] = {Slot::tremolo_items};
-constexpr Slot event_slots[] = {Slot::event_notes, Slot::event_grace_groups};
+constexpr Slot event_slots[] = {Slot::event_notes, Slot::event_grace_groups,
+                                // T-M01-06d.
+                                Slot::event_attachments};
 constexpr Slot grace_slots[] = {Slot::grace_events};
+// T-M01-06d.
+constexpr Slot note_slots[] = {Slot::note_attachments};
+constexpr Slot spanner_slots[] = {Slot::spanner_cells};
 
 core::Result<void> bad(core::StaticText what) noexcept {
     return core::fail(detail::precondition(what));
@@ -267,6 +285,10 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                     return &d.meter_changes;
                 case Slot::flow_staff_timelines:
                     return &d.staff_timelines;
+                case Slot::flow_attachments: // T-M01-06d
+                    return &d.system_attachments;
+                case Slot::flow_spanners: // T-M01-06d
+                    return &d.spanners;
                 default:
                     return nullptr;
                 }
@@ -282,6 +304,8 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                     return &d.local_meters;
                 case Slot::timeline_cells:
                     return &d.cells;
+                case Slot::timeline_attachments: // T-M01-06d
+                    return &d.attachments;
                 default:
                     return nullptr;
                 }
@@ -297,9 +321,16 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                 if (slot == Slot::event_notes) {
                     return &d.notes;
                 }
+                if (slot == Slot::event_attachments) { // T-M01-06d
+                    return &d.attachments;
+                }
                 return slot == Slot::event_grace_groups ? &d.grace_groups : nullptr;
             } else if constexpr (std::is_same_v<T, GraceGroupData>) {
                 return slot == Slot::grace_events ? &d.events : nullptr;
+            } else if constexpr (std::is_same_v<T, NoteData>) { // T-M01-06d
+                return slot == Slot::note_attachments ? &d.attachments : nullptr;
+            } else if constexpr (std::is_same_v<T, SpannerData>) { // T-M01-06d
+                return slot == Slot::spanner_cells ? &d.cells : nullptr;
             } else {
                 return nullptr;
             }
@@ -343,6 +374,10 @@ std::span<const Slot> slots_of(ObjectKind kind) noexcept {
         return event_slots;
     case ObjectKind::grace_group:
         return grace_slots;
+    case ObjectKind::note: // T-M01-06d
+        return note_slots;
+    case ObjectKind::spanner: // T-M01-06d
+        return spanner_slots;
     default:
         return {};
     }
@@ -513,7 +548,9 @@ core::Result<void> check(const ImportRecordData& d) {
     return {};
 }
 
-// The time and content kinds of T-M01-06c (src/model/time, src/model/events).
+// The time and content kinds of T-M01-06c (src/model/time, src/model/events),
+// and the attachments and spanners of T-M01-06d (src/model/attachments,
+// src/model/spanners).
 template <class T>
 core::Result<void> check(const T& d) {
     return detail::check_extended_values(d);

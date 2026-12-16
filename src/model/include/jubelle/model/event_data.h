@@ -101,6 +101,13 @@ struct EventData {
     std::optional<Colour> colour;
     std::vector<Id> notes;        // children
     std::vector<Id> grace_groups; // children: at most one before and one after
+    // T-M01-06d (SPEC-001-R-048): the event-level attachments, and the
+    // generation tag (a reference to a generation record, SPEC-001-R-149).
+    // [confirm] SPEC-001-R-149: generation records (section 5.15.9) are a
+    // later task's; the tag is the reference type only and must be none
+    // until they exist (model.E-UNSUPPORTED otherwise).
+    std::vector<Id> attachments; // children
+    Id generation_tag;
     friend bool operator==(const EventData&, const EventData&) = default;
 };
 
@@ -205,6 +212,8 @@ struct NoteData {
     bool playback_skip = false;
     Id component; // reference to a drum component (unpitched notes)
     Id variant;   // reference to a drum variant of that component, or none
+    // T-M01-06d (SPEC-001-R-054): the note-level attachments.
+    std::vector<Id> attachments; // children
     friend bool operator==(const NoteData&, const NoteData&) = default;
 };
 

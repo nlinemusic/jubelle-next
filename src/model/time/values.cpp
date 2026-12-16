@@ -173,6 +173,11 @@ Result<void> check_extended_values(const EventData& d) {
     if (!strokes_ok) {
         return bad("event.tremolo strokes");
     }
+    // T-M01-06d: the generation tag's target (a generation record,
+    // SPEC-001-R-149) is a later task's object [confirm].
+    if (d.generation_tag.is_valid()) {
+        return core::fail(unsupported("event.generation_tag: generation records"));
+    }
     return {};
 }
 
@@ -242,7 +247,10 @@ Anchor* anchor_of(ObjectData& data) noexcept {
             if constexpr (std::is_same_v<T, InstrumentChangeData> ||
                           std::is_same_v<T, MeterChangeData> ||
                           std::is_same_v<T, LocalMeterChangeData> ||
-                          std::is_same_v<T, ClefChangeData>) {
+                          std::is_same_v<T, ClefChangeData> ||
+                          // T-M01-06d: a staff or system attachment's
+                          // position (note and event hosts keep the default).
+                          std::is_same_v<T, AttachmentData>) {
                 return &d.position;
             } else {
                 return nullptr;

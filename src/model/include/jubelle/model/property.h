@@ -168,6 +168,28 @@ enum class Property : std::uint8_t {
     note_playback_skip,
     note_component,
     note_variant,
+    // T-M01-06d: the event's generation tag (SPEC-001-R-048, R-149),
+    // attachments (SPEC-001-R-063 to R-082, R-215, R-221) and spanners
+    // (R-083 to R-089).
+    event_generation_tag,
+    attachment_content,
+    attachment_position,
+    attachment_voice,
+    attachment_placement,
+    attachment_visible,
+    attachment_layout_scope,
+    attachment_colour,
+    attachment_playback,
+    spanner_content,
+    spanner_ends,
+    spanner_scope,
+    spanner_staff,
+    spanner_voice,
+    spanner_placement,
+    spanner_visible,
+    spanner_layout_scope,
+    spanner_colour,
+    spanner_playback,
 };
 // The number of the organisation properties (T-M01-06b, score_title to
 // import_date).
@@ -175,6 +197,12 @@ inline constexpr std::size_t property_count = static_cast<std::size_t>(Property:
 // The number of all properties, those of the time and content objects of
 // T-M01-06c included.
 inline constexpr std::size_t all_property_count = static_cast<std::size_t>(Property::note_variant) + 1;
+// The number of every property, those of T-M01-06d included (the
+// generation tag, attachments and spanners). all_property_count keeps its
+// T-M01-06c value (up to note_variant), because the tests of T-M01-06c use
+// it as the bound of the time and content properties.
+inline constexpr std::size_t model_property_count =
+    static_cast<std::size_t>(Property::spanner_playback) + 1;
 
 // A property value. Enumerations travel as their own types; references as Id
 // (Id() = none); reference lists as std::vector<Id>.
@@ -191,7 +219,10 @@ using PropertyValue =
                  EventVariant, NoteValue, BeamMode, Feather, SingleTremolo,
                  std::optional<Colour>, TupletNumber, TupletBracket, GracePosition, GraceKind,
                  GracePlayback, std::optional<GraceDuration>, PitchKind, SpelledPitch,
-                 std::optional<SpelledPitch>, AccidentalDisplay>;
+                 std::optional<SpelledPitch>, AccidentalDisplay,
+                 // T-M01-06d (appended; the indices above are unchanged).
+                 AttachmentContent, Placement, LayoutScope, PlaybackOverrides,
+                 SpannerContent, SpannerEnds, SpannerScope>;
 
 struct PropertyInfo {
     Property property;

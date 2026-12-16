@@ -4,6 +4,7 @@
 
 #include "score_internal.h"
 #include "../time/extension_internal.h"
+#include "../spanners/markings_internal.h"
 
 #include <algorithm>
 #include <map>
@@ -59,6 +60,9 @@ void rewrite_refs(ObjectData& data, F&& f) {
                 one(RefField::note_tie, d.tie_target);
                 one(RefField::note_component, d.component);
                 one(RefField::note_variant, d.variant);
+            } else if constexpr (std::is_same_v<T, AttachmentData> ||
+                                 std::is_same_v<T, SpannerData>) {
+                detail::rewrite_marking_refs(d, one); // T-M01-06d
             }
         },
         data);
@@ -111,6 +115,7 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
             }
             bool cascade = false;
             bool nullify = false;
+            bool retarget = false; // T-M01-06d
             for (const OutgoingRef& ref : references_of(ro->data)) {
                 if (inside.count(ref.target) == 0) {
                     continue;
@@ -124,10 +129,36 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
                 case DeletePolicy::nullify:
                     nullify = true;
                     break;
+                case DeletePolicy::retarget_nearest: // T-M01-06d
+                    retarget = true;
+                    break;
                 }
             }
             if (cascade) {
                 pending.push_back(r);
+                continue;
+            }
+            if (retarget) {
+                // T-M01-06d: a spanner end moves to the nearest surviving
+                // event (SPEC-001-R-161 retarget-nearest), else the spanner
+                // is deleted (cascade).
+                std::optional<SetPrimitive> moved;
+                JM_ASSIGN(moved, detail::spanner_retarget(w, w, r, inside));
+                if (moved) {
+                    JM_TRY(emit(std::move(*moved)));
+                } else {
+                    pending.push_back(r);
+                }
+                continue;
+            }
+            if (nullify && detail::is_marking(ro->data)) {
+                // T-M01-06d: an attachment's lyric extender or fretboard
+                // link to a deleted object is cleared.
+                std::vector<SetPrimitive> sets;
+                JM_ASSIGN(sets, detail::marking_nullify(w, r, inside));
+                for (SetPrimitive& set : sets) {
+                    JM_TRY(emit(std::move(set)));
+                }
                 continue;
             }
             if (nullify) {
@@ -339,11 +370,22 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
             // T-M01-06c: an anchor on a bar inside the fragment follows the
             // pasted bar; an anchor on a bar outside it is left unchanged
             // (the paste command re-anchors it) [confirm].
-            if (Anchor* anchor = detail::anchor_of(c.data)) {
-                if (auto it = fresh.find(anchor->bar);
-                    it != fresh.end() && fragment_ids.count(anchor->bar) != 0) {
-                    anchor->bar = it->second;
+            auto remap_anchor = [&](Anchor& anchor) {
+                if (auto it = fresh.find(anchor.bar);
+                    it != fresh.end() && fragment_ids.count(anchor.bar) != 0) {
+                    anchor.bar = it->second;
                 }
+            };
+            if (Anchor* anchor = detail::anchor_of(c.data)) {
+                remap_anchor(*anchor);
+            }
+            // T-M01-06d: a spanner's time anchors and pedal change points
+            // follow the same rule; a spanner that lost an anchored note or
+            // event, and everything it owns, is not pasted [confirm].
+            detail::for_each_extra_anchor(c.data, remap_anchor);
+            if (skipped.count(c.parent) != 0 || !detail::marking_pastable(c.data)) {
+                skipped.insert(c.id);
+                continue;
             }
             if (const auto* ch = std::get_if<InstrumentChangeData>(&c.data)) {
                 if (!ch->player.is_valid() || !ch->instrument.is_valid()) {

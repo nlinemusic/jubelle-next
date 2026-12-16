@@ -91,6 +91,7 @@ bool with_extended_field(T& d, Property p, F&& f) {
             JM_FIELD(event_rest_position, rest_position);
             JM_FIELD(event_tremolo, tremolo);
             JM_FIELD(event_colour, colour);
+            JM_FIELD(event_generation_tag, generation_tag); // T-M01-06d
         default:
             return false;
         }
@@ -141,6 +142,34 @@ bool with_extended_field(T& d, Property p, F&& f) {
             JM_FIELD(note_playback_skip, playback_skip);
             JM_FIELD(note_component, component);
             JM_FIELD(note_variant, variant);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, AttachmentData>) { // T-M01-06d
+        switch (p) {
+            JM_FIELD(attachment_content, content);
+            JM_FIELD(attachment_position, position);
+            JM_FIELD(attachment_voice, voice);
+            JM_FIELD(attachment_placement, placement);
+            JM_FIELD(attachment_visible, visible);
+            JM_FIELD(attachment_layout_scope, layout_scope);
+            JM_FIELD(attachment_colour, colour);
+            JM_FIELD(attachment_playback, playback);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, SpannerData>) { // T-M01-06d
+        switch (p) {
+            JM_FIELD(spanner_content, content);
+            JM_FIELD(spanner_ends, ends);
+            JM_FIELD(spanner_scope, scope);
+            JM_FIELD(spanner_staff, staff);
+            JM_FIELD(spanner_voice, voice);
+            JM_FIELD(spanner_placement, placement);
+            JM_FIELD(spanner_visible, visible);
+            JM_FIELD(spanner_layout_scope, layout_scope);
+            JM_FIELD(spanner_colour, colour);
+            JM_FIELD(spanner_playback, playback);
         default:
             return false;
         }

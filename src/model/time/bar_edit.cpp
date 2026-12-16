@@ -6,6 +6,7 @@
 #include "../organisation/errors.h"
 #include "../organisation/score_internal.h"
 #include "extension_internal.h"
+#include "../spanners/markings_internal.h"
 #include "jubelle/model/edit.h"
 #include "jubelle/model/events.h"
 
@@ -44,6 +45,8 @@ Property position_property(ObjectKind kind) {
         return Property::meter_position;
     case ObjectKind::local_meter_change:
         return Property::local_meter_position;
+    case ObjectKind::attachment: // T-M01-06d: capo changes
+        return Property::attachment_position;
     default:
         return Property::clef_position;
     }
@@ -192,6 +195,8 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
             if (td != nullptr) {
                 scopes.push_back(Scoped{td->local_meters});
                 scopes.push_back(Scoped{td->clef_changes});
+                // T-M01-06d: capo changes are state-carrying (R-211).
+                scopes.push_back(Scoped{detail::capo_changes(score, td->attachments)});
             }
         }
     }
@@ -239,6 +244,14 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
                 }
             }
         }
+    }
+    // T-M01-06d: item 1 for the other staff- and system-position
+    // attachments in the deleted bars (deleted), item 2 for time-anchored
+    // spanners (clipped, or deleted when wholly inside the deleted bars).
+    {
+        std::vector<Primitive> markings;
+        JM_ASSIGN(markings, detail::plan_markings_in_deleted_bars(plan.w, flow, map, deleted));
+        JM_TRY(plan.emit_all(std::move(markings)));
     }
     // Item 1: the cells of the deleted bars (ties to their notes are removed
     // by the note_tie policy), then the bars.

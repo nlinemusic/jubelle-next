@@ -188,7 +188,7 @@ Result<Score> apply_delete(const Score& score, const DeletePrimitive& p) {
 }
 
 Result<Score> apply_set(const Score& score, const SetPrimitive& p) {
-    if (static_cast<std::size_t>(p.property) >= all_property_count) {
+    if (static_cast<std::size_t>(p.property) >= model_property_count) {
         return core::fail(detail::precondition_at("set: property", p.id));
     }
     const PropertyInfo& info = property_info(p.property);

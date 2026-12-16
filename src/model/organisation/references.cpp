@@ -34,6 +34,27 @@ constexpr std::array<RefFieldInfo, ref_field_count> ref_table = {{
      DeletePolicy::forbid, CopyPolicy::rebind, "note.component"},
     {RefField::note_variant, ObjectKind::note, ObjectKind::drum_variant, DeletePolicy::forbid,
      CopyPolicy::rebind, "note.variant"},
+    // T-M01-06d.
+    {RefField::lyric_extender, ObjectKind::attachment, ObjectKind::event, DeletePolicy::nullify,
+     CopyPolicy::drop, "lyric.extender"},
+    {RefField::fretboard_chord, ObjectKind::attachment, ObjectKind::attachment,
+     DeletePolicy::nullify, CopyPolicy::drop, "fretboard.chord_symbol"},
+    {RefField::spanner_start_note, ObjectKind::spanner, ObjectKind::note,
+     DeletePolicy::retarget_nearest, CopyPolicy::drop, "spanner.start_note"},
+    {RefField::spanner_end_note, ObjectKind::spanner, ObjectKind::note,
+     DeletePolicy::retarget_nearest, CopyPolicy::drop, "spanner.end_note"},
+    {RefField::spanner_start_event, ObjectKind::spanner, ObjectKind::event,
+     DeletePolicy::retarget_nearest, CopyPolicy::drop, "spanner.start_event"},
+    {RefField::spanner_end_event, ObjectKind::spanner, ObjectKind::event,
+     DeletePolicy::retarget_nearest, CopyPolicy::drop, "spanner.end_event"},
+    {RefField::spanner_staff, ObjectKind::spanner, ObjectKind::staff, DeletePolicy::cascade,
+     CopyPolicy::rebind, "spanner.staff"},
+    {RefField::cue_player, ObjectKind::spanner, ObjectKind::player, DeletePolicy::cascade,
+     CopyPolicy::rebind, "cue.player"},
+    {RefField::cue_instrument, ObjectKind::spanner, ObjectKind::instrument, DeletePolicy::cascade,
+     CopyPolicy::rebind, "cue.instrument"},
+    {RefField::cue_staff, ObjectKind::spanner, ObjectKind::staff, DeletePolicy::cascade,
+     CopyPolicy::rebind, "cue.staff"},
 }};
 
 void push(std::vector<OutgoingRef>& out, RefField field, Id target) {
@@ -79,6 +100,26 @@ std::vector<OutgoingRef> references_of(const ObjectData& data) {
                 push(out, RefField::note_tie, d.tie_target);
                 push(out, RefField::note_component, d.component);
                 push(out, RefField::note_variant, d.variant);
+            } else if constexpr (std::is_same_v<T, AttachmentData>) { // T-M01-06d
+                if (const auto* lyric = std::get_if<LyricSyllable>(&d.content)) {
+                    push(out, RefField::lyric_extender, lyric->extender);
+                } else if (const auto* diagram = std::get_if<FretboardDiagram>(&d.content)) {
+                    push(out, RefField::fretboard_chord, diagram->chord_symbol);
+                }
+            } else if constexpr (std::is_same_v<T, SpannerData>) { // T-M01-06d
+                if (d.ends.kind == AnchorKind::note) {
+                    push(out, RefField::spanner_start_note, d.ends.start.element);
+                    push(out, RefField::spanner_end_note, d.ends.end.element);
+                } else if (d.ends.kind == AnchorKind::event) {
+                    push(out, RefField::spanner_start_event, d.ends.start.element);
+                    push(out, RefField::spanner_end_event, d.ends.end.element);
+                }
+                push(out, RefField::spanner_staff, d.staff);
+                if (const auto* cue = std::get_if<Cue>(&d.content)) {
+                    push(out, RefField::cue_player, cue->player);
+                    push(out, RefField::cue_instrument, cue->instrument);
+                    push(out, RefField::cue_staff, cue->staff);
+                }
             }
         },
         data);

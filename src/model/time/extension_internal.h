@@ -25,10 +25,13 @@ core::Result<void> check_extended_values(const TupletData& d);
 core::Result<void> check_extended_values(const TremoloData& d);
 core::Result<void> check_extended_values(const GraceGroupData& d);
 core::Result<void> check_extended_values(const NoteData& d);
+// T-M01-06d (src/model/attachments, src/model/spanners).
+core::Result<void> check_extended_values(const AttachmentData& d);
+core::Result<void> check_extended_values(const SpannerData& d);
 
 // The anchor (SPEC-001-R-038) stored in an object's data, or nullptr: the
 // position of an instrument change, a global or local meter change or a clef
-// change. Anchors are not reference fields (their bars are resolved through
+// change, or (T-M01-06d) an attachment's position. Anchors are not reference fields (their bars are resolved through
 // the bar map, SPEC-001-INV-013), so a paste remaps them separately.
 const Anchor* anchor_of(const ObjectData& data) noexcept;
 Anchor* anchor_of(ObjectData& data) noexcept;

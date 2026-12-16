@@ -125,6 +125,9 @@ struct StaffTimelineData {
     std::vector<Id> clef_changes;  // children
     std::vector<Id> local_meters;  // children
     std::vector<Id> cells;         // children, any order (keyed by bar)
+    // T-M01-06d (SPEC-001-R-063; section 4.1 "staff attachments"): the
+    // staff-position attachments, any order.
+    std::vector<Id> attachments; // children
     friend bool operator==(const StaffTimelineData&, const StaffTimelineData&) = default;
 };
 

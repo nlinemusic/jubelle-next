@@ -5,6 +5,7 @@
 
 #include "../organisation/errors.h"
 #include "../organisation/score_internal.h"
+#include "../spanners/markings_internal.h"
 #include "jubelle/model/events.h"
 #include "jubelle/model/time.h"
 #include "jubelle/model/validate.h"
@@ -52,7 +53,13 @@ constexpr StaticText INV028 = "SPEC-001-INV-028";
 constexpr StaticText labels[] = {R012,   R045,   INV009, INV010, INV011, INV012, INV013,
                                  INV006, R018,   INV007, INV008, INV014, INV015, INV016,
                                  INV017, INV018, INV019, INV020, INV021, INV022, INV023,
-                                 INV024, INV025, INV026, INV027, INV028};
+                                 INV024, INV025, INV026, INV027, INV028,
+                                 // T-M01-06d: attachments and spanners (the checks
+                                 // of src/model/spanners/checks.cpp, run below).
+                                 "SPEC-001-INV-029", "SPEC-001-INV-030", "SPEC-001-INV-031",
+                                 "SPEC-001-INV-032", "SPEC-001-INV-033", "SPEC-001-INV-034",
+                                 "SPEC-001-R-081", "SPEC-001-R-087", "SPEC-001-R-088",
+                                 "SPEC-001-R-089"};
 
 struct Checker {
     const Score& s;
@@ -740,6 +747,51 @@ struct Checker {
         }
     }
 
+    // --- Ossia cells (T-M01-06d, SPEC-001-R-088) ------------------------------------------
+    //
+    // The cells an ossia owns follow the cell invariants: each voice is
+    // checked as a voice of a staff timeline is. Their placement (bars
+    // covered by the ossia, one cell per bar) is checked with the spanners.
+    void ossia_cells(Id flow) {
+        const auto& fd = *data_of<FlowData>(flow);
+        auto mit = maps.find(flow);
+        if (mit == maps.end()) {
+            return;
+        }
+        for (Id sp : fd.spanners) {
+            const auto* sd = data_of<SpannerData>(sp);
+            if (sd == nullptr || sd->cells.empty()) {
+                continue;
+            }
+            Ctx c{flow, sd->staff, data_of<StaffData>(sd->staff), nullptr, Rational()};
+            if (const Object* st = s.find(sd->staff)) {
+                c.instrument = s.find(st->parent);
+            }
+            for (Id cell : sd->cells) {
+                const auto* cd = data_of<CellData>(cell);
+                const auto index_of_bar = cd ? mit->second.index_of(cd->bar) : std::nullopt;
+                if (!index_of_bar) {
+                    continue; // R-088 (the spanner checks)
+                }
+                c.bar_duration = mit->second.duration_of(*index_of_bar);
+                std::set<std::int64_t> numbers;
+                for (Id v : cd->voices) {
+                    const auto* vd = data_of<VoiceData>(v);
+                    if (vd == nullptr) {
+                        continue;
+                    }
+                    if (vd->number < 1 || vd->number > 8) {
+                        report(INV022, v, "voice number outside 1-8");
+                    }
+                    if (!numbers.insert(vd->number).second) {
+                        report(INV022, v, "two voices with one number in a cell");
+                    }
+                    voice(c, v, *vd);
+                }
+            }
+        }
+    }
+
     // --- Ties (INV-026 to INV-028) --------------------------------------------------------
 
     void ties() {
@@ -805,8 +857,12 @@ struct Checker {
             cell_structure(f);
             instrument_changes(f);
             cells(f);
+            ossia_cells(f); // T-M01-06d
         }
         ties();
+        // T-M01-06d: attachments and spanners, with the same bar maps and
+        // content index.
+        JM_TRY(check_markings(s, maps, index, out));
         return {};
     }
 };

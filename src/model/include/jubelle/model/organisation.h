@@ -345,6 +345,10 @@ struct FlowData {
     std::vector<Id> bars;            // children: the bar map, in order
     std::vector<Id> meter_changes;   // children: global meter changes, any order
     std::vector<Id> staff_timelines; // children: per-staff timelines, any order
+    // T-M01-06d (SPEC-001-R-010; section 4.1 "SystemAttachments",
+    // "Spanners[]"):
+    std::vector<Id> system_attachments; // children: system-position attachments, any order
+    std::vector<Id> spanners;           // children: spanners, any order
     friend bool operator==(const FlowData&, const FlowData&) = default;
 };
 
@@ -445,6 +449,9 @@ struct TuningData {
 #define JUBELLE_MODEL_ORGANISATION_TYPES 1
 #include "jubelle/model/event_data.h"
 #include "jubelle/model/time_data.h"
+// T-M01-06d: attachments (section 5.8) and spanners (section 5.9).
+#include "jubelle/model/attachment_data.h"
+#include "jubelle/model/spanner_data.h"
 
 namespace jubelle::model {
 
@@ -478,18 +485,28 @@ enum class ObjectKind : std::uint8_t {
     tremolo,
     grace_group,
     note,
+    // T-M01-06d: attachments (SPEC-001 section 5.8) and spanners (5.9).
+    attachment,
+    spanner,
 };
 // The number of organisation kinds (T-M01-06b, player to import_record).
 inline constexpr std::size_t object_kind_count = 11;
 // The number of all kinds, the time and content kinds of T-M01-06c included.
 inline constexpr std::size_t all_object_kind_count = static_cast<std::size_t>(ObjectKind::note) + 1;
+// The number of every kind, the attachments and spanners of T-M01-06d
+// included. (all_object_kind_count keeps its T-M01-06c value, the kinds up
+// to `note`, because the tests of T-M01-06c use it as that bound.)
+inline constexpr std::size_t model_object_kind_count =
+    static_cast<std::size_t>(ObjectKind::spanner) + 1;
 
 using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, StaffData, FlowData,
                                 InstrumentChangeData, DrumKitData, DrumComponentData,
                                 DrumVariantData, TuningData, ImportRecordData, BarData,
                                 MeterChangeData, StaffTimelineData, ClefChangeData,
                                 LocalMeterChangeData, CellData, VoiceData, EventData, TupletData,
-                                TremoloData, GraceGroupData, NoteData>;
+                                TremoloData, GraceGroupData, NoteData,
+                                // T-M01-06d.
+                                AttachmentData, SpannerData>;
 
 inline ObjectKind kind_of(const ObjectData& data) noexcept {
     return static_cast<ObjectKind>(data.index());
@@ -524,8 +541,15 @@ enum class Slot : std::uint8_t {
     event_notes,
     event_grace_groups,
     grace_events,
+    // T-M01-06d: the hosts of attachments (SPEC-001-R-063) and the spanners.
+    note_attachments,     // note-level attachments
+    event_attachments,    // event-level attachments
+    timeline_attachments, // staff-position attachments
+    flow_attachments,     // system-position attachments
+    flow_spanners,
+    spanner_cells, // the cells of an ossia (SPEC-001-R-088)
 };
-inline constexpr std::size_t slot_count = static_cast<std::size_t>(Slot::grace_events) + 1;
+inline constexpr std::size_t slot_count = static_cast<std::size_t>(Slot::spanner_cells) + 1;
 
 // Whether a slot belongs to the Score root (owner ID 0) or to an object.
 bool slot_is_root(Slot slot) noexcept;

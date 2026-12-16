@@ -1,0 +1,114 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-model-attachments",
+  "kind": "module",
+  "title": "jubelle_model: attachments (SPEC-001 section 5.8): data, value checks, hosts, derived values, canonical text and invariant checks",
+  "scope": {
+    "dir": "src/model/attachments",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "files": [
+    "src/model/include/jubelle/model/attachment_data.h",
+    "src/model/include/jubelle/model/attachments.h"
+  ],
+  "build_targets": [
+    "jubelle_model"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-005",
+        "SPEC-001-R-048",
+        "SPEC-001-R-054",
+        "SPEC-001-R-063",
+        "SPEC-001-R-064",
+        "SPEC-001-R-065",
+        "SPEC-001-R-066",
+        "SPEC-001-R-067",
+        "SPEC-001-R-068",
+        "SPEC-001-R-069",
+        "SPEC-001-R-070",
+        "SPEC-001-R-071",
+        "SPEC-001-R-072",
+        "SPEC-001-R-073",
+        "SPEC-001-R-074",
+        "SPEC-001-R-075",
+        "SPEC-001-R-076",
+        "SPEC-001-R-077",
+        "SPEC-001-R-079",
+        "SPEC-001-R-080",
+        "SPEC-001-R-081",
+        "SPEC-001-R-082",
+        "SPEC-001-R-187",
+        "SPEC-001-R-208",
+        "SPEC-001-R-215",
+        "SPEC-001-R-221",
+        "SPEC-001-INV-009",
+        "SPEC-001-INV-013",
+        "SPEC-001-INV-019",
+        "SPEC-001-INV-029",
+        "SPEC-001-INV-032",
+        "SPEC-001-INV-033",
+        "SPEC-001-INV-034"
+      ]
+    },
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-76",
+        "SPEC-002-R-78"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-time",
+    "U-mod-model-events",
+    "U-mod-model-spanners",
+    "U-mod-core"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-model-attachments (tests/model/attachments): kinds, hosts, invariants, policies, dump"
+  ],
+  "references": [
+    {
+      "title": "W3C Music Notation Community Group, Standard Music Font Layout (SMuFL), articulation glyph table",
+      "edition": "latest",
+      "url": "https://smufl.formats.music/latest/tables/articulation.html",
+      "retrieved": "2026-12-16 (glyph names only)"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M01-06d",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06d (OD-917); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "T-M01-06d. Partly implemented: SPEC-001-R-073 and R-078 (the text-style and chord-convention libraries need root slots of the Score, jubelle/model/score.h, outside this task's grant; the references are defined and must be none), R-215 (no technique library, same reason), R-063 (figured bass and harp pedal diagrams have no fields in SPEC-001; tempo marks, swing markings and structure items are sections 5.10 and 5.11's), R-064 (explicit layout sets must be empty until layouts exist), R-048 (the generation tag must be none until generation records exist)."
+}

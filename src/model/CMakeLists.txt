@@ -5,6 +5,7 @@
 # T-M01-06c adds time (bars, meters, staff timelines, clef changes) and
 # content (cells, voices, events, tuplets, tremolos, grace groups, notes),
 # the ReplaceItems primitive and the registered checkers.
+# T-M01-06d adds attachments and spanners, with their policies and checks.
 add_library(jubelle_model STATIC
     placeholder.cpp
     include/jubelle/model/placeholder.h
@@ -45,7 +46,21 @@ add_library(jubelle_model STATIC
     events/content.cpp
     events/checks_internal.h
     events/checks.cpp
-    events/registry.cpp)
+    events/registry.cpp
+    # T-M01-06d: attachments (SPEC-001 section 5.8) and spanners (5.9).
+    include/jubelle/model/attachment_data.h
+    include/jubelle/model/spanner_data.h
+    include/jubelle/model/attachments.h
+    include/jubelle/model/spanners.h
+    attachments/print_internal.h
+    attachments/values_internal.h
+    attachments/print.cpp
+    attachments/values.cpp
+    attachments/checks.cpp
+    spanners/markings_internal.h
+    spanners/values.cpp
+    spanners/checks.cpp
+    spanners/policies.cpp)
 add_library(jubelle::model ALIAS jubelle_model)
 target_include_directories(jubelle_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(jubelle_model PUBLIC jubelle::core)

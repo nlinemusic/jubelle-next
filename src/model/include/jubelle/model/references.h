@@ -24,12 +24,25 @@ enum class RefField : std::uint8_t {
     note_tie,       // note -> the note its tie goes to
     note_component, // unpitched note -> drum component
     note_variant,   // unpitched note -> drum variant
+    // T-M01-06d.
+    lyric_extender,      // lyric syllable -> the last event of its melisma
+    fretboard_chord,     // fretboard diagram -> the chord symbol at its position
+    spanner_start_note,  // note-anchored spanner -> its start note
+    spanner_end_note,    // note-anchored spanner -> its end note
+    spanner_start_event, // event-anchored spanner -> its start event
+    spanner_end_event,   // event-anchored spanner -> its end event
+    spanner_staff,       // staff- or voice-scoped time-anchored spanner -> its staff
+    cue_player,          // cue -> its source player
+    cue_instrument,      // cue -> its source instrument
+    cue_staff,           // cue -> its source staff
 };
-inline constexpr std::size_t ref_field_count = static_cast<std::size_t>(RefField::note_variant) + 1;
+inline constexpr std::size_t ref_field_count = static_cast<std::size_t>(RefField::cue_staff) + 1;
 
-// SPEC-001-R-161. Only the policies used by this task's fields are listed;
-// retarget-nearest and clip belong to time-anchored data (T-M01-06c onwards).
-enum class DeletePolicy : std::uint8_t { cascade, nullify, forbid };
+// SPEC-001-R-161. Only the policies used by reference fields are listed;
+// clip belongs to time-anchored ranges, which are not reference fields
+// (T-M01-06d: plan_delete_bars clips them). retarget_nearest was added by
+// T-M01-06d for the ends of note- and event-anchored spanners.
+enum class DeletePolicy : std::uint8_t { cascade, nullify, forbid, retarget_nearest };
 
 // SPEC-001-R-164.
 enum class CopyPolicy : std::uint8_t { keep, rebind, drop };
@@ -73,6 +86,23 @@ struct RefFieldInfo {
 //   else the reference is dropped and the paste reports an unmapped note)
 //   [confirm] R-164 also allows `keep` within the same instrument; the
 //   paste's rebind map expresses that by mapping the component to itself.
+// T-M01-06d:
+// - lyric_extender: nullify (SPEC-001-R-161, "lyric extender end (extender
+//   reverts to none)"); copy: drop when the end event is outside the
+//   fragment [confirm] (R-164 names no policy).
+// - fretboard_chord: nullify (SPEC-001-R-161, "chord symbol <-> fretboard
+//   link"); copy: drop outside the fragment [confirm].
+// - spanner_start_note, spanner_end_note, spanner_start_event,
+//   spanner_end_event: retarget_nearest (SPEC-001-R-161, "spanner end
+//   note/event"): the end moves to the nearest surviving event of the same
+//   staff and voice number within the original span, else cascade; a
+//   spanner whose both ends are deleted is deleted (cascade). Copy: drop
+//   outside the fragment, and a spanner that loses an end is not pasted
+//   [confirm] (R-164 names no policy; a spanner needs both ends).
+// - spanner_staff: cascade (the spanner goes with its staff) [confirm];
+//   copy: rebind (R-164 "staff").
+// - cue_player, cue_instrument, cue_staff: cascade (a cue without its source
+//   shows nothing) [confirm]; copy: rebind (R-164 "instrument, staff").
 // Anchors (SPEC-001-R-038: the bar of an instrument change's, meter
 // change's or clef change's position) are not reference fields: they are
 // resolved through the bar map and checked by SPEC-001-INV-013, and the

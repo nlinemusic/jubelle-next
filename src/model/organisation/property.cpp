@@ -32,7 +32,7 @@ using OptPitch = std::optional<SpelledPitch>;
 // Root properties have no owner kind; the field holds an unused value.
 constexpr ObjectKind R = ObjectKind::player;
 
-constexpr std::array<PropertyInfo, all_property_count> table = {{
+constexpr std::array<PropertyInfo, model_property_count> table = {{
     {Property::score_title, true, R, type_index<OptString>(), "score.title"},
     {Property::score_subtitle, true, R, type_index<OptString>(), "score.subtitle"},
     {Property::score_composer, true, R, type_index<OptString>(), "score.composer"},
@@ -213,6 +213,26 @@ constexpr std::array<PropertyInfo, all_property_count> table = {{
     {Property::note_playback_skip, false, ObjectKind::note, type_index<bool>(), "note.playback_skip"},
     {Property::note_component, false, ObjectKind::note, type_index<Id>(), "note.component"},
     {Property::note_variant, false, ObjectKind::note, type_index<Id>(), "note.variant"},
+    // T-M01-06d.
+    {Property::event_generation_tag, false, ObjectKind::event, type_index<Id>(), "event.generation_tag"},
+    {Property::attachment_content, false, ObjectKind::attachment, type_index<AttachmentContent>(), "attachment.content"},
+    {Property::attachment_position, false, ObjectKind::attachment, type_index<Anchor>(), "attachment.position"},
+    {Property::attachment_voice, false, ObjectKind::attachment, type_index<OptInt>(), "attachment.voice"},
+    {Property::attachment_placement, false, ObjectKind::attachment, type_index<Placement>(), "attachment.placement"},
+    {Property::attachment_visible, false, ObjectKind::attachment, type_index<bool>(), "attachment.visible"},
+    {Property::attachment_layout_scope, false, ObjectKind::attachment, type_index<LayoutScope>(), "attachment.layout_scope"},
+    {Property::attachment_colour, false, ObjectKind::attachment, type_index<OptColour>(), "attachment.colour"},
+    {Property::attachment_playback, false, ObjectKind::attachment, type_index<PlaybackOverrides>(), "attachment.playback"},
+    {Property::spanner_content, false, ObjectKind::spanner, type_index<SpannerContent>(), "spanner.content"},
+    {Property::spanner_ends, false, ObjectKind::spanner, type_index<SpannerEnds>(), "spanner.ends"},
+    {Property::spanner_scope, false, ObjectKind::spanner, type_index<SpannerScope>(), "spanner.scope"},
+    {Property::spanner_staff, false, ObjectKind::spanner, type_index<Id>(), "spanner.staff"},
+    {Property::spanner_voice, false, ObjectKind::spanner, type_index<OptInt>(), "spanner.voice"},
+    {Property::spanner_placement, false, ObjectKind::spanner, type_index<Placement>(), "spanner.placement"},
+    {Property::spanner_visible, false, ObjectKind::spanner, type_index<bool>(), "spanner.visible"},
+    {Property::spanner_layout_scope, false, ObjectKind::spanner, type_index<LayoutScope>(), "spanner.layout_scope"},
+    {Property::spanner_colour, false, ObjectKind::spanner, type_index<OptColour>(), "spanner.colour"},
+    {Property::spanner_playback, false, ObjectKind::spanner, type_index<PlaybackOverrides>(), "spanner.playback"},
 }};
 
 constexpr bool table_in_order() {
@@ -440,8 +460,9 @@ bool with_field(Data& data, Property p, F&& f) {
                     return false;
                 }
             } else {
-                // T-M01-06c: the time and content kinds; drum kits have no
-                // settable properties.
+                // T-M01-06c: the time and content kinds (and T-M01-06d:
+                // attachments and spanners); drum kits have no settable
+                // properties.
                 return detail::with_extended_field(d, p, f);
             }
         },
@@ -523,7 +544,7 @@ const PropertyInfo& property_info(Property property) noexcept {
 }
 
 core::Result<PropertyValue> get_property(const Score& score, Id id, Property property) noexcept {
-    if (static_cast<std::size_t>(property) >= all_property_count) {
+    if (static_cast<std::size_t>(property) >= model_property_count) {
         return core::fail(detail::precondition("get_property"));
     }
     return detail::guarded<core::Result<PropertyValue>>(

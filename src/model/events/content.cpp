@@ -5,6 +5,7 @@
 
 #include "../organisation/errors.h"
 #include "../organisation/score_internal.h"
+#include "../spanners/markings_internal.h"
 #include "jubelle/model/edit.h"
 #include "jubelle/model/time.h"
 
@@ -290,8 +291,28 @@ Result<std::vector<Primitive>> plan_replace_items(const Score& score, Id voice,
                     }
                 }
             }
+            // T-M01-06d: kept or new lyric syllables whose extender ends on
+            // a deleted event lose the extender (nullify).
+            detail::clear_marking_refs(replace.new_items, gone);
+            std::vector<Id> retarget_later; // T-M01-06d: spanners
             for (Id r : referrers) {
                 const Object* ro = w.find(r);
+                if (std::holds_alternative<SpannerData>(ro->data)) {
+                    // T-M01-06d: spanner ends on deleted notes or events are
+                    // retargeted after the replacement (SPEC-001-R-161).
+                    retarget_later.push_back(r);
+                    continue;
+                }
+                if (std::holds_alternative<AttachmentData>(ro->data)) {
+                    // T-M01-06d: lyric extenders to deleted events (nullify).
+                    std::vector<SetPrimitive> sets;
+                    JM_ASSIGN(sets, detail::marking_nullify(w, r, gone));
+                    for (SetPrimitive& set : sets) {
+                        JM_ASSIGN(w, apply_primitive(w, set));
+                        out.push_back(std::move(set));
+                    }
+                    continue;
+                }
                 for (const OutgoingRef& ref : references_of(ro->data)) {
                     if (gone.count(ref.target) == 0) {
                         continue;
@@ -320,6 +341,30 @@ Result<std::vector<Primitive>> plan_replace_items(const Score& score, Id voice,
                 }
             }
             out.push_back(std::move(replace));
+            // T-M01-06d: retarget the spanner ends that named deleted notes
+            // or events to the nearest surviving event (in the document
+            // after the replacement), or delete the spanner (cascade).
+            if (!retarget_later.empty()) {
+                Score after = w;
+                JM_ASSIGN(after, apply_primitive(w, out.back()));
+                for (Id r : retarget_later) {
+                    if (after.find(r) == nullptr) {
+                        continue;
+                    }
+                    std::optional<SetPrimitive> moved;
+                    JM_ASSIGN(moved, detail::spanner_retarget(w, after, r, gone));
+                    std::vector<Primitive> steps;
+                    if (moved) {
+                        steps.push_back(std::move(*moved));
+                    } else {
+                        JM_ASSIGN(steps, plan_delete(after, r));
+                    }
+                    for (Primitive& p : steps) {
+                        JM_ASSIGN(after, apply_primitive(after, p));
+                        out.push_back(std::move(p));
+                    }
+                }
+            }
             return out;
         });
 }

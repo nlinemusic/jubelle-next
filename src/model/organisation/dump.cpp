@@ -3,6 +3,7 @@
 
 #include "jubelle/model/property.h"
 #include "score_internal.h"
+#include "../attachments/print_internal.h"
 
 #include <algorithm>
 #include <set>
@@ -287,6 +288,12 @@ struct ValuePrinter {
         put_rational(out, v->value);
     }
     void operator()(const SpelledPitch& v) const { put_pitch(out, v); }
+    // T-M01-06d: attachment and spanner values.
+    template <class T>
+        requires detail::is_marking_value<T>
+    void operator()(const T& v) const {
+        detail::print_marking_value(out, v);
+    }
     void operator()(const std::optional<SpelledPitch>& v) const {
         if (v) {
             put_pitch(out, *v);
@@ -330,7 +337,7 @@ struct Dumper {
         out += ' ';
         out += slot_name(o.slot);
         out += '\n';
-        for (std::size_t i = 0; i < all_property_count; ++i) {
+        for (std::size_t i = 0; i < model_property_count; ++i) {
             const auto p = static_cast<Property>(i);
             const PropertyInfo& info = property_info(p);
             if (!info.on_root && info.owner == o.kind()) {
@@ -376,7 +383,7 @@ Result<std::string> canonical_dump(const Score& score, CompareAllocator allocato
         if (allocator == CompareAllocator::yes) {
             d.out += "  allocator.next " + std::to_string(score.allocator().next_value()) + "\n";
         }
-        for (std::size_t i = 0; i < all_property_count; ++i) {
+        for (std::size_t i = 0; i < model_property_count; ++i) {
             const auto p = static_cast<Property>(i);
             if (!property_info(p).on_root) {
                 continue;
