@@ -33,6 +33,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-06 | (withdrawn: outside contribution quarantined, OD-914) | | `impl/m01-t06-model-structure` | not used |
 | T-M01-05b | Platform basics (fresh) | ae01f97 | `impl/m01-t05b-platform` | **reviewed and accepted 15 Dec** (3c07c33) |
 | T-M01-06b | Model A1: value types, root, metadata, flows, players, instruments, staves | 3c07c33 | `impl/m01-t06b-model-org` | **reviewed and accepted 15 Dec** (3209dd0) |
-| T-M01-06c | Model A2: time, voices, events, notes | 3209dd0 | `impl/m01-t06c-model-time` | **authorised** (OD-914; OD-909 satisfied by the 06b record above) |
+| T-M01-06c | Model A2: time, voices, events, notes | 3209dd0 | `impl/m01-t06c-model-time` | **reviewed and accepted 15 Dec** (03f5366) |
 | T-M01-07a | Runtime A1: logging (SPEC-002 §5.10), **by Astra (GPT), parallel stream** | 3c07c33 + coordinator commit | `impl/m01-t07a-runtime-log` | **authorised 15 Dec** (OD-916), for this task only |
+| T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **authorised 15 Dec** (OD-917) |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
