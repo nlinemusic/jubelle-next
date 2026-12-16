@@ -38,10 +38,13 @@ bool Port::pop(Event& event) noexcept {
 
 Id Lanes::submit(Request request) noexcept {
     const bool journal = request.job == Job::append || request.job == Job::flush;
-    if (closing_ || (!journal && count_ >= 112)) return 0;
+    if (closing_) return 0;
+    const Id ordinary = count_ - (entries_.back().work.id ? 1U : 0U);
+    const bool reserve = !journal && ordinary >= 112;
+    if (reserve && request.job != Job::save) return 0;
     if (request.job == Job::process && request.processBudgetNs <= 0) return 0;
     for (auto& entry : entries_) {
-        if (entry.work.id) continue;
+        if (entry.work.id || (&entry == &entries_.back()) != reserve) continue;
         Stage stage = journal ? Stage::record : Stage::bulk;
         if (request.job == Job::save || request.job == Job::process) stage = Stage::hosts;
         if (request.job == Job::scan) stage = Stage::scan;

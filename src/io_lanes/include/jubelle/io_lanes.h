@@ -78,7 +78,8 @@ struct Services {
 
 // Host drives tick on E and one serial pump per lane (or all in one loop).
 // Keep services alive through drain and stop pumps before destruction.
-// [confirm] SPEC-002-R-63: 128 descriptors, last 16 reserved for journal;
+// [confirm] SPEC-002-R-63: 112 shared descriptors, 16 journal-only,
+// and one extra save-only slot so a safety-copy failure cannot crowd out Save;
 // payload byte limits are enforced by the injected journal owner.
 class Lanes {
 public:
@@ -106,7 +107,7 @@ private:
     };
     const platform::Clock& clock_;
     Services& services_;
-    std::array<Entry, 128> entries_{};
+    std::array<Entry, 129> entries_{};
     std::array<Mail, 3> mail_{};
     Id serial_{}, count_{};
     bool closing_{};

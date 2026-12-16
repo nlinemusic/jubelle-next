@@ -217,6 +217,43 @@ void pressure() { // SPEC-002-R-63
     CHECK(!t.fake.visible); // SPEC-020-R-53
 }
 
+void emergencySave() { // SPEC-020-R-53 SPEC-020-R-60
+    for (unsigned bulk : {0U, 112U}) {
+        Loop t;
+        for (unsigned i = 0; i < bulk; ++i) CHECK(t.lanes.submit({Job::output, i}));
+        for (unsigned i = bulk; i < 128; ++i) CHECK(t.lanes.submit({Job::append, 999}));
+        CHECK(!t.lanes.submit({Job::flush, 999}));
+        CHECK(t.fake.visible);
+        CHECK(t.lanes.submit({Job::save, 999}));
+        CHECK(!t.lanes.submit({Job::save, 999}));
+        CHECK(!t.lanes.submit({Job::output, 999}));
+
+        // Withhold the journal pump through staging and the whole gate.
+        t.lanes.tick();
+        CHECK(t.lanes.pump(Lane::worker));
+        for (unsigned i = 0; i <= bulk; ++i) {
+            t.lanes.tick();
+            CHECK(t.lanes.pump(Lane::bulk));
+        }
+        t.lanes.tick();
+        t.clock.advance(1'999'999'999);
+        t.lanes.tick();
+        CHECK(!t.lanes.pump(Lane::bulk));
+        t.clock.advance(1);
+        t.lanes.tick();
+        CHECK(t.lanes.pump(Lane::bulk));
+        t.lanes.tick();
+        CHECK(t.fake.replacements == 1 && t.fake.finished == bulk + 1);
+        CHECK(t.fake.result == Result::ok && t.fake.retries == 2 && t.fake.notices == 1);
+        t.drain();
+        CHECK(t.fake.retiredCount == 129 && t.fake.finished == 129);
+        t.lanes.recovered(t.fake.generation);
+        CHECK(!t.fake.visible && t.fake.notices == 2);
+        CHECK(t.lanes.submit({Job::flush, 999}));
+        t.drain();
+    }
+}
+
 // SPEC-002-R-64 SPEC-002-R-65. Exercise actual file calls on an IO
 // context using fixed bytes. No model, encoder or journal format required.
 struct Disk : Fake {
@@ -371,6 +408,7 @@ int main() {
 #endif
     foreign();
     pressure();
+    emergencySave();
     diskTest();
     isolation();
 }
