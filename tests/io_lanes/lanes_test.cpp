@@ -1,4 +1,6 @@
 #include <jubelle/io_lanes.h>
+#include <jubelle/platform/file.h>
+#include <jubelle/platform/thread.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -10,7 +12,7 @@ using namespace jubelle::io;
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "failed line %d\n", __LINE__); std::abort(); } } while (false)
 
 namespace {
-struct Fake final : Services {
+struct Fake : Services {
     std::atomic<bool> stall{}, entered{};
     bool fail{}, pending{};
     unsigned received{}, snapshots{}, finished{}, retiredCount{}, replacements{};
@@ -24,7 +26,11 @@ struct Fake final : Services {
         stages.at(index++) = work.stage;
         if (lane == Lane::bulk) {
             entered = true;
+#if JUBELLE_SINGLE_THREAD
+            if (stall) return {{}, true};
+#else
             while (stall) std::this_thread::yield();
+#endif
         }
         if (work.stage == Stage::replace) {
             CHECK(lane == Lane::bulk);
@@ -151,6 +157,101 @@ void pressure() { // SPEC-002-R-63
     CHECK(t.fake.finished == 128);
 }
 
+// SPEC-002-R-64 SPEC-002-R-65. Exercise actual file calls on an IO
+// context using fixed bytes. No model, encoder or journal format required.
+struct Disk : Fake {
+    std::filesystem::path root = std::filesystem::temp_directory_path() /
+        ("jubelle-lanes-" + std::to_string(platform::monotonic_ns()));
+    const std::filesystem::path target = root / "target";
+    const std::filesystem::path staged = root / "staged";
+    const std::filesystem::path journal = root / "journal";
+    const platform::Bytes oldBytes{std::byte{1}};
+    const platform::Bytes newBytes{std::byte{2}};
+    const platform::Bytes intent{std::byte{3}};
+    bool durable{};
+    bool missingSource{};
+
+    Step run(Lane lane, Work work) noexcept override {
+        using namespace platform;
+        if (work.stage == Stage::prepare) return Fake::run(lane, work);
+        CHECK(current_context() == Context::IO);
+        if (work.stage == Stage::stageFile) {
+            CHECK(lane == Lane::bulk);
+            auto written = write_file(staged, newBytes, true);
+            if (!written) return {written.error()};
+            CHECK(written.value() == FlushStrength::full);
+        } else if (work.stage == Stage::intent) {
+            CHECK(lane == Lane::journal);
+            auto written = write_file(fail ? root / "missing" / "journal" : journal, intent, true);
+            if (!written) return {written.error()};
+            CHECK(written.value() == FlushStrength::full);
+            auto flushed = flush_directory(root);
+            CHECK(flushed && flushed.value() == FlushStrength::full);
+            durable = true;
+        } else {
+            CHECK(work.stage == Stage::replace && lane == Lane::bulk && durable);
+            const auto record = read_file(journal);
+            CHECK(record && record.value() == intent);
+            ++replacements;
+            auto replaced = replace_file_durable(missingSource ? root / "absent" : staged,
+                                                  target, {root / "backup", true});
+            if (!replaced) return {replaced.error()};
+        }
+        return {};
+    }
+};
+
+void diskTest() {
+    using namespace platform;
+    for (int fault = 0; fault < 3; ++fault) {
+        Disk disk;
+        disk.fail = fault == 1;
+        disk.missingSource = fault == 2;
+        set_current_context(Context::IO);
+        CHECK(std::filesystem::create_directory(disk.root));
+        CHECK(write_file(disk.target, disk.oldBytes, true));
+        ManualClock clock;
+        Lanes lanes(clock, disk);
+        set_current_context(Context::E);
+        CHECK(lanes.submit({Job::save, 1}));
+        for (int i = 0; i < 8 && !lanes.drained(); ++i) {
+            lanes.tick();
+            set_current_context(Context::W);
+            (void)lanes.pump(Lane::worker);
+            set_current_context(Context::IO);
+            (void)lanes.pump(Lane::bulk);
+            (void)lanes.pump(Lane::journal);
+            set_current_context(Context::E);
+        }
+        CHECK(lanes.drained() && disk.finished == 1);
+        CHECK(disk.result == (fault ? Result::failed : Result::ok));
+        CHECK(disk.replacements == (disk.fail ? 0U : 1U));
+        set_current_context(Context::IO);
+        const auto bytes = read_file(disk.target);
+        CHECK(bytes && bytes.value() == (fault ? disk.oldBytes : disk.newBytes));
+        CHECK(std::filesystem::remove_all(disk.root) > 0);
+        set_current_context(Context::none);
+    }
+}
+
+#if JUBELLE_SINGLE_THREAD
+void isolation() { // SPEC-002-R-168 cooperative pending bulk operation
+    Loop t;
+    t.fake.stall = true;
+    CHECK(t.lanes.submit({Job::save, 1}));
+    t.step();
+    t.step();
+    CHECK(t.fake.entered);
+    CHECK(t.lanes.submit({Job::output, 2}));
+    CHECK(t.lanes.submit({Job::append, 1}));
+    CHECK(t.lanes.submit({Job::flush, 1}));
+    for (int i = 0; i < 5; ++i) t.step();
+    CHECK(t.fake.finished == 2 && !t.fake.replacements);
+    t.fake.stall = false;
+    t.drain();
+    CHECK(t.fake.finished == 4 && t.fake.replacements == 1);
+}
+#else
 void isolation() { // SPEC-002-R-168 synthetic stalled save + queued export
     platform::SystemClock clock;
     Fake fake;
@@ -192,6 +293,7 @@ void isolation() { // SPEC-002-R-168 synthetic stalled save + queued export
     }
     CHECK(lanes.drained() && fake.replacements == 1);
 }
+#endif
 } // namespace
 
 int main() {
@@ -199,5 +301,6 @@ int main() {
     gate();
     foreign();
     pressure();
+    diskTest();
     isolation();
 }
