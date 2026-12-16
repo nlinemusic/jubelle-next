@@ -51,6 +51,11 @@ struct Step {
     bool pending = false;
 };
 
+struct Deferred {
+    Id file{};
+    Time since{}, delay{};
+};
+
 struct Services {
     virtual ~Services() = default;
     // Called only by the indicated pump. File adapters use platform exclusively.
@@ -75,10 +80,11 @@ struct Services {
     // flushes its folder on journal before checkpointBegin appends and
     // flushes Checkpoint/Begin. Keep appending to old segment until then.
     virtual platform::IoStatus captureBase(Id file, Id attempt) noexcept = 0;
-    // Overflow beyond the fixed retry table uses one bit on the document.
-    // Take clears one such bit. Both hooks are bounded and editor-only.
-    virtual void markDeferred(Id file) noexcept = 0;
-    virtual bool takeDeferred(Id& file) noexcept = 0;
+    // Overflow uses a bounded intrusive FIFO on open documents. One
+    // timing record per file; repeated marks preserve position and backoff.
+    // Both hooks are O(1), editor-only; take unlinks the oldest record.
+    virtual void markDeferred(Deferred) noexcept = 0;
+    virtual bool takeDeferred(Deferred&) noexcept = 0;
     virtual void retired(Id) noexcept = 0;
 };
 
@@ -125,7 +131,7 @@ private:
     std::array<Mail, 3> mail_{};
     Id serial_{}, count_{};
     bool closing_{};
-    unsigned affected_{}, runningRetries_{};
+    unsigned affected_{}, runningRetries_{}, cursor_{};
     bool overflow_{};
     void retryTick(Time now) noexcept;
     void advanceRetry(Entry&, Step) noexcept;

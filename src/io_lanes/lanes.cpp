@@ -56,6 +56,14 @@ Id Lanes::submit(Request request) noexcept {
         const Id id = ++serial_;
         entry = {{id, request, stage}, id, request.hosts, id, clock_.monotonic_ns()};
         ++count_;
+        // Supersede an unfinished rotation rather than letting a pending
+        // segment acknowledgement hold a new save intent behind it.
+        if (request.job == Job::save && runningRetries_) {
+            for (unsigned n = 0; n < retrySlots; ++n) {
+                if (entries_[retryStart + n].work.id && retries_[n].file == request.file)
+                    retries_[n].generation = ++serial_;
+            }
+        }
         if (stage == Stage::hosts && request.hosts) services_.send(id, request.hosts);
         return id;
     }
@@ -116,18 +124,21 @@ void Lanes::degraded(Id file, Result reason, platform::IoError error) noexcept {
     if (free && !overflow_) track(*free, file);
     else {
         overflow_ = true;
-        services_.markDeferred(file);
+        services_.markDeferred({file, clock_.monotonic_ns(), 100'000'000});
     }
 }
 
 void Lanes::retryTick(Time now) noexcept {
     if (closing_ || !recoveryPending()) return;
-    for (unsigned i = 0; i < retrySlots; ++i) {
+    for (unsigned n = 0; n < retrySlots; ++n) {
+        const unsigned i = (cursor_ + n) % retrySlots;
         auto& r = retries_[i];
         if (!r.generation && overflow_) {
-            Id file{};
-            if (services_.takeDeferred(file)) track(r, file);
-            else {
+            Deferred next;
+            if (services_.takeDeferred(next)) {
+                ++affected_;
+                r = {next.file, ++serial_, next.since, next.delay};
+            } else {
                 overflow_ = false;
                 if (!affected_) services_.recoveryNotice(false, Result::ok, {});
             }
@@ -143,6 +154,7 @@ void Lanes::retryTick(Time now) noexcept {
         if (fenced) continue;
         const Id id = ++serial_;
         e = {{id, {Job::checkpoint, r.file}, Stage::encodeBase}, id, r.generation, id};
+        cursor_ = (i + 1) % retrySlots;
         ++runningRetries_;
         const auto capture = services_.captureBase(r.file, id);
         if (!capture) advanceRetry(e, {capture});
@@ -174,6 +186,15 @@ void Lanes::advanceRetry(Entry& e, Step step) noexcept {
     } else {
         r.since = clock_.monotonic_ns();
         if (!step.status) r.delay = std::min<Time>(30'000'000'000, r.delay * 2);
+        // Only swap retired attempts. A permanently failing group cannot
+        // monopolize all slots, and no in-flight generation can migrate.
+        if (overflow_ && !closing_) {
+            Deferred next;
+            if (services_.takeDeferred(next)) {
+                services_.markDeferred({r.file, r.since, r.delay});
+                r = {next.file, ++serial_, next.since, next.delay};
+            } else overflow_ = false;
+        }
     }
 }
 

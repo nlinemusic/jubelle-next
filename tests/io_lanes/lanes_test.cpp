@@ -34,11 +34,17 @@ struct Fake : Services {
         captured.at(retries++) = file;
         return {};
     }
-    void markDeferred(Id file) noexcept override { CHECK(!deferred || deferred == file); deferred = file; }
-    bool takeDeferred(Id& file) noexcept override {
-        file = deferred;
+    Deferred timing{};
+    void markDeferred(Deferred item) noexcept override {
+        CHECK(!deferred || deferred == item.file);
+        if (!deferred) timing = item;
+        deferred = item.file;
+    }
+    bool takeDeferred(Deferred& item) noexcept override {
+        if (!deferred) return false;
+        item = timing;
         deferred = 0;
-        return file != 0;
+        return true;
     }
     unsigned received{}, snapshots{}, finished{}, retiredCount{}, replacements{};
     Id missing{}, last{}, recordFile{};
@@ -60,7 +66,7 @@ struct Fake : Services {
         if (work.stage == Stage::encodeBase) CHECK(lane == Lane::worker);
         if (work.stage == Stage::durableBase) {
             CHECK(lane == Lane::bulk);
-            if (failBase || work.request.file == brokenFile)
+            if ((failBase && work.request.file <= 128) || work.request.file == brokenFile)
                 return {platform::IoError{platform::IoErrc::disk_full, 8}};
         }
         if (work.stage == Stage::segment || work.stage == Stage::checkpointBegin)
@@ -307,9 +313,43 @@ void overflowRecovery() {
     CHECK(t.fake.deferred == 129 && t.fake.notices == 1);
     t.drain();
     t.recover();
-    CHECK(t.fake.visible && t.fake.segments == 128 && !t.fake.deferred);
-    t.recover();
+    CHECK(!t.fake.deferred && t.fake.retries == 129);
     CHECK(!t.fake.visible && t.fake.segments == 129 && t.fake.notices == 2);
+}
+
+void retryFairness() {
+    Loop t;
+    t.fake.failBase = true;
+    for (int n = 0; n < 128; ++n) CHECK(t.lanes.submit({Job::append, 1}));
+    for (Id file = 1; file <= 129; ++file) CHECK(!t.lanes.submit({Job::flush, file}));
+    CHECK(!t.lanes.submit({Job::flush, 129}));
+    t.drain();
+    t.recover();
+    CHECK(t.fake.visible && t.fake.segments == 1 && t.fake.retries == 129);
+    std::array<unsigned, 130> seen{};
+    for (unsigned i = 0; i < 129; ++i) CHECK(++seen.at(t.fake.captured[i]) == 1);
+    t.clock.advance(199'999'999);
+    t.step();
+    CHECK(t.fake.retries == 129);
+    t.fake.failBase = false;
+    t.clock.advance(1);
+    t.step();
+    t.drain();
+    CHECK(!t.fake.visible && t.fake.segments == 129 && t.fake.retries == 257);
+
+    t.fake.badRecord = true;
+    CHECK(t.lanes.submit({Job::append, 1}));
+    t.drain();
+    t.fake.holdAck = true;
+    t.clock.advance(100'000'000);
+    for (int i = 0; i < 6; ++i) t.step();
+    CHECK(t.fake.visible && !t.lanes.drained());
+    CHECK(t.lanes.submit({Job::save, 1}));
+    t.drain();
+    CHECK(t.fake.replacements == 1 && t.fake.result == Result::ok && t.fake.visible);
+    t.fake.holdAck = false;
+    t.recover();
+    CHECK(!t.fake.visible && t.fake.segments == 130);
 }
 
 void emergencySave() { // SPEC-020-R-53 SPEC-020-R-60
@@ -539,6 +579,7 @@ int main() {
     emergencySave();
     retryTest();
     overflowRecovery();
+    retryFairness();
     diskTest();
     isolation();
 }
