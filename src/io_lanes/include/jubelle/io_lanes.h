@@ -6,13 +6,15 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <optional>
+#include <string_view>
 
 namespace jubelle::io {
 
 using Id = std::uint64_t;
 using Time = std::int64_t;
-enum class Job { save, append, flush, checkpoint, output, backup, folder, load, scan, process };
-enum class Stage { hosts, prepare, stageFile, intent, replace, record, bulk, decode, scan, encodeBase, durableBase, segment, checkpointBegin };
+enum class Job { save, append, flush, checkpoint, output, backup, folder, load, scan, process, journalSpace };
+enum class Stage { preflight, hosts, prepare, stageFile, intent, replace, record, bulk, decode, scan, encodeBase, durableBase, segment, checkpointBegin };
 enum class Lane : unsigned { journal, bulk, worker };
 enum class Result { ok, failed, timeout }; // timeout maps to E-TIMEOUT
 struct Request {
@@ -20,6 +22,7 @@ struct Request {
     Id file; // stable destination identity, independent of spelling
     Id hosts = 0; // bit per requested host
     Time processBudgetNs = 0;
+    std::optional<Id> estimatedBytes{}; // peak additional bytes including temporaries
 };
 struct Work {
     Id id;
@@ -56,6 +59,12 @@ struct Deferred {
     Time since{}, delay{};
 };
 
+struct Capacity {
+    Step query{};
+    std::optional<Id> available{};
+    std::optional<Id> estimate{}; // injected estimate if omitted in request
+};
+
 struct Services {
     virtual ~Services() = default;
     // Called only by the indicated pump. File adapters use platform exclusively.
@@ -64,7 +73,12 @@ struct Services {
     // immutable input independent of replace, which may run after timeout.
     // Cooperative adapters MUST return pending instead of blocking.
     virtual Step run(Lane, Work) noexcept = 0;
+    // Bulk only. Query the destination volume via platform. For checkpoints
+    // and journalSpace use the application-data volume. Host may submit
+    // journalSpace periodically between rotations without delaying appends.
+    virtual Capacity capacity(Work) noexcept = 0;
     // Remaining hooks are bounded, non-reentrant editor continuations.
+    virtual void spaceError(Work, std::string_view message) noexcept = 0;
     virtual void send(Id, Id) noexcept = 0;
     virtual void receive(Event) noexcept = 0;
     // Commit pulled states, then capture snapshot. Missing bits use cached state.
@@ -115,6 +129,7 @@ private:
         std::atomic<State> state{State::idle};
         Work work{};
         Step step{};
+        Capacity space{};
         Time started{}, completed{};
     };
     const platform::Clock& clock_;
@@ -132,7 +147,8 @@ private:
     Id serial_{}, count_{};
     bool closing_{};
     unsigned affected_{}, runningRetries_{}, cursor_{};
-    bool overflow_{};
+    bool overflow_{}, lowSpace_{};
+    Step preflight(Work, Capacity) noexcept;
     void retryTick(Time now) noexcept;
     void advanceRetry(Entry&, Step) noexcept;
     void track(Retry&, Id file) noexcept;

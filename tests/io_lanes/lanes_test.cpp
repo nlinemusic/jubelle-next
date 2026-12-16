@@ -19,7 +19,18 @@ struct Fake : Services {
     Id retries{}, notices{}, brokenFile{}, deferred{};
     std::array<Id, 512> captured{};
     Id segments{};
-    bool badRecord{}, holdAck{}, failBase{};
+    bool badRecord{}, holdAck{}, failBase{}, failOutput{};
+    Capacity space{{}, 1'000'000'000, 42};
+    unsigned queries{}, errors{}, writes{};
+    Capacity capacity(Work w) noexcept override {
+        CHECK(w.stage == Stage::preflight);
+        ++queries;
+        return space;
+    }
+    void spaceError(Work, std::string_view message) noexcept override {
+        CHECK(message.find("disk space") != std::string_view::npos);
+        ++errors;
+    }
     Result reason{};
     platform::IoError warning{};
     void recoveryNotice(bool show, Result why, platform::IoError err) noexcept override {
@@ -62,6 +73,10 @@ struct Fake : Services {
 #else
             while (stall) std::this_thread::yield();
 #endif
+        }
+        if (work.stage == Stage::bulk || work.stage == Stage::durableBase) {
+            ++writes;
+            if (failOutput) return {platform::IoError{platform::IoErrc::disk_full, 8}};
         }
         if (work.stage == Stage::encodeBase) CHECK(lane == Lane::worker);
         if (work.stage == Stage::durableBase) {
@@ -127,7 +142,7 @@ struct Loop {
         drain();
     }
     void drain() {
-        for (int n = 0; n < 500 && !lanes.drained(); ++n) step();
+        for (int n = 0; n < 1000 && !lanes.drained(); ++n) step();
         CHECK(lanes.drained());
     }
 };
@@ -158,6 +173,8 @@ void gate() { // SPEC-002-R-64 SPEC-002-R-65
     t.step();
     t.lanes.tick();
     CHECK(t.lanes.submit({Job::output, 2}));
+    t.lanes.tick();
+    CHECK(t.lanes.pump(Lane::bulk));
     t.lanes.tick();
     CHECK(t.lanes.pump(Lane::bulk));
     t.clock.advance(2'000'000'000);
@@ -287,7 +304,7 @@ void retryTest() { // SPEC-020-R-53 SPEC-020-R-55 SPEC-020-R-128 SPEC-020-R-133
     t.drain();
     t.fake.badRecord = false;
     t.clock.advance(100'000'000);
-    for (int n = 0; n < 4; ++n) t.step();
+    for (int n = 0; n < 5; ++n) t.step();
     CHECK(t.fake.segments == 3);
     for (int n = 0; n < 128; ++n) CHECK(t.lanes.submit({Job::append, 5}));
     CHECK(!t.lanes.submit({Job::flush, 5}));
@@ -352,6 +369,71 @@ void retryFairness() {
     CHECK(!t.fake.visible && t.fake.segments == 130);
 }
 
+void spaceTest() { // SPEC-002-R-140 SPEC-020-R-58
+    Loop t;
+    auto& f = t.fake;
+    Request output{Job::output, 1};
+    output.estimatedBytes = 43;
+    f.space.available = 42;
+    CHECK(t.lanes.submit(output));
+    CHECK(!f.queries);
+    t.lanes.tick();
+    CHECK(!t.lanes.pump(Lane::worker) && !t.lanes.pump(Lane::journal));
+    t.drain();
+    CHECK(f.errors == 1 && f.error.code == platform::IoErrc::disk_full && !f.visible);
+    f.space.available.reset();
+    CHECK(t.lanes.submit(output));
+    t.drain();
+    CHECK(f.error.code == platform::IoErrc::not_supported);
+    f.space.query.status = platform::IoError{platform::IoErrc::volume_gone, 17};
+    CHECK(t.lanes.submit(output));
+    t.drain();
+    CHECK(f.error.os_error == 17);
+    f.space = {{}, 43, {}};
+    CHECK(t.lanes.submit({Job::output, 1}));
+    t.drain();
+    CHECK(f.errors == 4 && !f.writes);
+    f.space.query.pending = true;
+    CHECK(t.lanes.submit(output));
+    t.step();
+    t.step();
+    CHECK(!f.writes);
+    f.space.query.pending = false;
+    t.drain();
+    CHECK(f.writes == 1 && f.result == Result::ok);
+    f.failOutput = true;
+    CHECK(t.lanes.submit(output));
+    t.drain();
+    CHECK(f.writes == 2 && f.result == Result::failed && f.error.os_error == 8);
+    f.failOutput = false;
+    f.space = {{}, 499'999'999, 42};
+    CHECK(t.lanes.submit({Job::checkpoint, 4}));
+    t.drain();
+    CHECK(f.visible && !t.lanes.recoveryPending() && f.writes == 3);
+    f.space.available = 500'000'000;
+    CHECK(t.lanes.submit({Job::journalSpace, 4}));
+    t.drain();
+    CHECK(!f.visible && f.writes == 3);
+    f.space.available = 0;
+    CHECK(t.lanes.submit({Job::checkpoint, 4}));
+    t.drain();
+    CHECK(f.visible && t.lanes.recoveryPending() && f.writes == 3);
+    t.recover();
+    CHECK(f.writes == 3 && f.errors == 6 && f.visible);
+    const auto q = f.queries;
+    CHECK(t.lanes.submit({Job::save, 4}));
+    t.drain();
+    CHECK(f.replacements == 1 && f.queries == q);
+    f.space.available = 500'000'000;
+    CHECK(t.lanes.submit({Job::journalSpace, 4}));
+    t.drain();
+    CHECK(f.visible);
+    t.clock.advance(200'000'000);
+    t.step();
+    t.drain();
+    CHECK(!f.visible && f.segments == 1 && f.writes == 4);
+}
+
 void emergencySave() { // SPEC-020-R-53 SPEC-020-R-60
     for (unsigned bulk : {0U, 112U}) {
         Loop t;
@@ -366,7 +448,7 @@ void emergencySave() { // SPEC-020-R-53 SPEC-020-R-60
         // Withhold the journal pump through staging and the whole gate.
         t.lanes.tick();
         CHECK(t.lanes.pump(Lane::worker));
-        for (unsigned i = 0; i <= bulk; ++i) {
+        for (unsigned i = 0; i <= bulk * 2; ++i) {
             t.lanes.tick();
             CHECK(t.lanes.pump(Lane::bulk));
         }
@@ -578,6 +660,7 @@ int main() {
     pressure();
     emergencySave();
     retryTest();
+    spaceTest();
     overflowRecovery();
     retryFairness();
     diskTest();

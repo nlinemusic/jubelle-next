@@ -52,6 +52,8 @@ Id Lanes::submit(Request request) noexcept {
         if (entry.work.id || (&entry == &entries_[saveSlot]) != reserve) continue;
         Stage stage = journal ? Stage::record : Stage::bulk;
         if (request.job == Job::save || request.job == Job::process) stage = Stage::hosts;
+        if (request.job == Job::output || request.job == Job::checkpoint ||
+            request.job == Job::journalSpace) stage = Stage::preflight;
         if (request.job == Job::scan) stage = Stage::scan;
         const Id id = ++serial_;
         entry = {{id, request, stage}, id, request.hosts, id, clock_.monotonic_ns()};
@@ -97,10 +99,41 @@ bool Lanes::pump(Lane lane) noexcept {
     if (mail.state.load() != State::ready) return false;
     if (mail.work.stage == Stage::intent && clock_.monotonic_ns() - mail.started >= intentLimit)
         mail.step = {};
+    else if (mail.work.stage == Stage::preflight) mail.space = services_.capacity(mail.work);
     else mail.step = services_.run(lane, mail.work);
     mail.completed = clock_.monotonic_ns();
     mail.state.store(State::done);
     return true;
+}
+
+// [confirm] SPEC-002-R-140: fail closed on an unknown capacity or estimate.
+// SPEC-020-R-58: decimal MB, advisory only. A healthy observation cannot
+// dismiss the safety-copy notice while a failed journal still needs repair.
+Step Lanes::preflight(Work work, Capacity space) noexcept {
+    if (space.query.status && space.query.pending) return space.query;
+    const auto job = work.request.job;
+    if (space.query.status && space.available && job != Job::output) {
+        const bool low = *space.available < 500'000'000;
+        if (low != lowSpace_ && !recoveryPending())
+            services_.recoveryNotice(low, low ? Result::failed : Result::ok,
+                                     {platform::IoErrc::disk_full, 0});
+        lowSpace_ = low;
+        if (job == Job::journalSpace) return {};
+    }
+    const auto estimate = work.request.estimatedBytes ? work.request.estimatedBytes : space.estimate;
+    if (!space.query.status || !space.available || !estimate) {
+        services_.spaceError(work, "Jubelle couldn't check whether there's enough disk space. "
+                                   "Check the drive and try again.");
+        if (!space.query.status) return {space.query.status.error()};
+        return {platform::IoError{platform::IoErrc::not_supported, 0}};
+    }
+    if (*space.available < *estimate) {
+        services_.spaceError(work, job == Job::output
+            ? "There isn't enough disk space to export. Free some space or choose another drive."
+            : "There isn't enough disk space for a safety copy. Free some space on the drive.");
+        return {platform::IoError{platform::IoErrc::disk_full, 0}};
+    }
+    return {};
 }
 
 // [confirm] SPEC-020-R-53: 100 ms initial delay, doubling to 30 s.
@@ -112,7 +145,7 @@ void Lanes::track(Retry& r, Id file) noexcept {
 }
 
 void Lanes::degraded(Id file, Result reason, platform::IoError error) noexcept {
-    if (!recoveryPending()) services_.recoveryNotice(true, reason, error);
+    if (!lowSpace_ && !recoveryPending()) services_.recoveryNotice(true, reason, error);
     Retry* free = nullptr;
     for (auto& r : retries_) {
         if (!r.generation && !free) free = &r;
@@ -140,7 +173,7 @@ void Lanes::retryTick(Time now) noexcept {
                 r = {next.file, ++serial_, next.since, next.delay};
             } else {
                 overflow_ = false;
-                if (!affected_) services_.recoveryNotice(false, Result::ok, {});
+                if (!lowSpace_ && !affected_) services_.recoveryNotice(false, Result::ok, {});
             }
             return;
         }
@@ -153,7 +186,7 @@ void Lanes::retryTick(Time now) noexcept {
         }
         if (fenced) continue;
         const Id id = ++serial_;
-        e = {{id, {Job::checkpoint, r.file}, Stage::encodeBase}, id, r.generation, id};
+        e = {{id, {Job::checkpoint, r.file}, Stage::preflight}, id, r.generation, id};
         cursor_ = (i + 1) % retrySlots;
         ++runningRetries_;
         const auto capture = services_.captureBase(r.file, id);
@@ -170,6 +203,7 @@ void Lanes::advanceRetry(Entry& e, Step step) noexcept {
         if (step.pending) return;
         e.journalOrder = e.order;
         switch (e.work.stage) {
+        case Stage::preflight: e.work.stage = Stage::encodeBase; return;
         case Stage::encodeBase: e.work.stage = Stage::durableBase; return;
         case Stage::durableBase: e.work.stage = Stage::segment; return;
         case Stage::segment: e.work.stage = Stage::checkpointBegin; return;
@@ -182,7 +216,7 @@ void Lanes::advanceRetry(Entry& e, Step step) noexcept {
     if (step.status && current && !closing_) {
         r = {};
         --affected_;
-        if (!recoveryPending()) services_.recoveryNotice(false, Result::ok, {});
+        if (!lowSpace_ && !recoveryPending()) services_.recoveryNotice(false, Result::ok, {});
     } else {
         r.since = clock_.monotonic_ns();
         if (!step.status) r.delay = std::min<Time>(30'000'000'000, r.delay * 2);
@@ -232,6 +266,10 @@ void Lanes::advance(Entry& e, Step step) noexcept {
         return;
     }
     switch (e.work.stage) {
+    case Stage::preflight:
+        if (e.work.request.job == Job::journalSpace) return complete(e, Result::ok);
+        e.work.stage = Stage::bulk;
+        break;
     case Stage::prepare: e.work.stage = Stage::stageFile; break;
     case Stage::stageFile:
         e.work.stage = Stage::intent;
@@ -273,6 +311,7 @@ void Lanes::tick() noexcept {
                 break;
             }
             e.active = false;
+            if (mail.work.stage == Stage::preflight) mail.step = preflight(mail.work, mail.space);
             if (&e >= &entries_[retryStart]) advanceRetry(e, mail.step);
             else if (e.work.stage == Stage::intent && mail.completed - e.start >= intentLimit)
                 bypass(e, Result::timeout);
