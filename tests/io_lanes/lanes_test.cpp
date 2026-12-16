@@ -10,6 +10,7 @@ using namespace jubelle;
 using namespace jubelle::io;
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "failed line %d\n", __LINE__); std::abort(); } } while (false)
+#include "midi_test.h"
 
 namespace {
 struct Fake : Services {
@@ -731,6 +732,10 @@ int main() {
     activeTimeout();
 #endif
     foreign();
+    midiTest();
+#if !JUBELLE_SINGLE_THREAD
+    concurrentMidi();
+#endif
     pressure();
     emergencySave();
     retryTest();

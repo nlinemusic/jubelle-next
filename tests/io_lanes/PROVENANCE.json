@@ -65,7 +65,8 @@
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "tests": [
-    "U-test-io-lanes (tests/io_lanes): routing, ordering, deadlines, pressure and isolation"
+    "U-test-io-lanes (tests/io_lanes): routing, ordering, deadlines, pressure and isolation",
+    "U-test-io-lanes: MIDI delivery, independent saturation, reset and concurrent order"
   ],
   "references": [],
   "history": [
@@ -87,5 +88,5 @@
       ]
     }
   ],
-  "notes": "Runtime scheduling, bounded retries and acknowledgement ordering. Snapshot sequence capture, encoding, file durability and segment format are injected. Platform file tests use synthetic bytes. Coordinator records commits. Bulk capacity checks use injected platform queries and peak estimates. The host can submit journalSpace polls between checkpoint checks. Journal admission uses host-supplied retained byte estimates and a process-wide default budget."
+  "notes": "Runtime scheduling, bounded retries and acknowledgement ordering. Snapshot sequence capture, encoding, file durability and segment format are injected. Platform file tests use synthetic bytes. Coordinator records commits. Bulk capacity checks use injected platform queries and peak estimates. The host can submit journalSpace polls between checkpoint checks. Journal admission uses host-supplied retained byte estimates and a process-wide default budget. Dedicated live MIDI short-message queues. Host owns device permission, framing, and reset handling."
 }
