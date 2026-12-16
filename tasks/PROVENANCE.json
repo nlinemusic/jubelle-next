@@ -1,0 +1,47 @@
+{
+  "schema": "1.0",
+  "unit": "U-process-tasks",
+  "kind": "process",
+  "title": "Coordinator task records: task files, ledger of reviewed commits, launch log, launch preamble",
+  "scope": {
+    "dir": "tasks",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "implements": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "coordinator",
+      "env": "ENV-C2",
+      "role": "author",
+      "commits": [
+        "5eb777fd65b82f42e19f5dbae0204195c7007593",
+        "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+        "ed561f3d38de5bf456d280b6f5035b3d6ae14584",
+        "4ec19c10480be638d1b74d0734e15cb98d661e17",
+        "1a462be375f4472ecc9e27149d6890a9235f4eb6",
+        "c32cc59cdb8959f6bb25cfc25dccde9d9906b87a",
+        "46f526a41fed3a1782f0d71d6038a84f7cf7351d",
+        "932d1fd8ec5db972e026106ac7a22e4bf3ad6c0a",
+        "9058526b786de70032a0ef7bfc320a65f323a210",
+        "dc3442ceee64418033704a757aa1f6d4a9a85023",
+        "c760304056a332f1f29b0ca1f88e3faf4ee85864",
+        "7da72559dcb6580bdd3b7ac0be36816a4f46e20b",
+        "82004d775d1d45d8b7cef9ad2f198772dea6f321",
+        "fa6ee14fc91902f3541de69061e8a1d8ba7abd77"
+      ],
+      "dates": {
+        "first": "2026-12-09",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner decisions OD-908 to OD-916 govern these records; the coordinator writes them (process documents only, CLEANROOM.md section 3).",
+      "spec_pins_used": []
+    }
+  ],
+  "notes": "Process record added 15 Dec 2026 by the coordinator. Some coordinator commits touching tasks/ carry a `Jubelle-Session: coordinator` line, so PV-01's pre-baseline exemption no longer applied; this record covers tasks/ explicitly (SPEC-906-R-01, R-24). These files are coordinator process records, not ENV-I work. Later coordinator commits to tasks/ are recorded by the coordinator (SPEC-906-R-25)."
+}
