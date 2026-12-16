@@ -55,6 +55,8 @@ struct Services {
     virtual ~Services() = default;
     // Called only by the indicated pump. File adapters use platform exclusively.
     // intent success certifies durable flush. Pending resumes by id on next pump.
+    // Pending steps retain no borrowed storage between calls. Intent uses
+    // immutable input independent of replace, which may run after timeout.
     // Cooperative adapters MUST return pending instead of blocking.
     virtual Step run(Lane, Work) noexcept = 0;
     // Remaining hooks are bounded, non-reentrant editor continuations.
@@ -65,6 +67,12 @@ struct Services {
     // On save success apply stamps before dirty notification. On timeout retain
     // backing storage for running work until retired().
     virtual void finish(Work, Result, platform::IoError) noexcept = 0;
+    // SPEC-020-R-53: one persistent, nonmodal safety-copy notice.
+    virtual void recoveryNotice(bool visible, Result, platform::IoError) noexcept = 0;
+    // Enqueue background retries until every affected file has a fresh base
+    // and new segment. Coalesce by file, retain the newest generation, fence
+    // late intents before publishing the base and call recovered() on E.
+    virtual void retryFreshBase(Id file, Id generation) noexcept = 0;
     virtual void retired(Id) noexcept = 0;
 };
 
@@ -76,6 +84,7 @@ class Lanes {
 public:
     Lanes(const platform::Clock& clock, Services& services) : clock_(clock), services_(services) {}
     [[nodiscard]] Id submit(Request request) noexcept; // zero: rejected, caller retains work
+    void recovered(Id generation) noexcept;
     void deliver(Port& port) noexcept;
     void tick() noexcept;
     bool pump(Lane lane) noexcept;
@@ -86,7 +95,7 @@ private:
         Work work{};
         Id order{}, missing{}, journalOrder{};
         Time start{};
-        bool active{}, expired{};
+        bool active{}, lateIntent{}, finished{};
     };
     enum class State { idle, ready, done };
     struct Mail {
@@ -101,6 +110,10 @@ private:
     std::array<Mail, 3> mail_{};
     Id serial_{}, count_{};
     bool closing_{};
+    Id recovery_{};
+    void degraded(Id file, Result reason, platform::IoError error = {}) noexcept;
+    void bypass(Entry&, Result, platform::IoError = {}) noexcept;
+    void retire(Entry&) noexcept;
     void complete(Entry&, Result, platform::IoError = {}) noexcept;
     bool eligible(const Entry&) const noexcept;
     void advance(Entry&, Step) noexcept;

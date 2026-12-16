@@ -51,6 +51,7 @@ Id Lanes::submit(Request request) noexcept {
         if (stage == Stage::hosts && request.hosts) services_.send(id, request.hosts);
         return id;
     }
+    if (journal) degraded(request.file, Result::failed, {platform::IoErrc::busy, 0});
     return 0;
 }
 
@@ -86,19 +87,47 @@ bool Lanes::pump(Lane lane) noexcept {
     return true;
 }
 
+void Lanes::degraded(Id file, Result reason, platform::IoError error) noexcept {
+    if (!recovery_) services_.recoveryNotice(true, reason, error);
+    recovery_ = ++serial_;
+    services_.retryFreshBase(file, recovery_);
+}
+
+void Lanes::recovered(Id generation) noexcept {
+    if (!generation || generation != recovery_) return;
+    recovery_ = 0;
+    services_.recoveryNotice(false, Result::ok, {});
+}
+
+// SPEC-010-R-41 step 8a / SPEC-020-R-60 step 3: failed safety copies
+// never veto an explicit save. Retain any outstanding journal borrow.
+void Lanes::bypass(Entry& e, Result reason, platform::IoError error) noexcept {
+    degraded(e.work.request.file, reason, error);
+    e.lateIntent = e.active;
+    e.active = false;
+    e.work.stage = Stage::replace;
+    e.order = ++serial_;
+}
+
 void Lanes::complete(Entry& e, Result result, platform::IoError error) noexcept {
-    if (!e.expired) services_.finish(e.work, result, error);
-    if (e.active) {
-        e.expired = true;
-        return;
-    }
+    services_.finish(e.work, result, error);
+    e.finished = true;
+    if (!e.lateIntent) retire(e);
+}
+
+void Lanes::retire(Entry& e) noexcept {
     services_.retired(e.work.id);
     e = {};
     --count_;
 }
 
 void Lanes::advance(Entry& e, Step step) noexcept {
-    if (!step.status) return complete(e, Result::failed, step.status.error());
+    if (!step.status) {
+        if (e.work.stage == Stage::intent) return bypass(e, Result::failed, step.status.error());
+        if (e.work.stage == Stage::record || e.work.request.job == Job::checkpoint)
+            degraded(e.work.request.file, Result::failed, step.status.error());
+        return complete(e, Result::failed, step.status.error());
+    }
     if (step.pending) {
         e.order = ++serial_; // yield to unrelated files
         return;
@@ -125,7 +154,7 @@ bool Lanes::eligible(const Entry& e) const noexcept {
     // Reserve bulk destinations from initial submission through adoption.
     // Journal dependencies enter journal FIFO only once bytes are staged.
     for (const auto& prior : entries_) {
-        if (!prior.work.id || prior.work.request.file != e.work.request.file) continue;
+        if (!prior.work.id || prior.finished || prior.work.request.file != e.work.request.file) continue;
         if (route(e.work.stage) == Lane::journal) {
             if (route(prior.work.stage) == Lane::journal && prior.journalOrder < e.journalOrder) return false;
         } else if (prior.work.id < e.work.id && prior.work.request.job != Job::append
@@ -139,9 +168,14 @@ void Lanes::tick() noexcept {
         if (mail.state.load() != State::done) continue;
         for (auto& e : entries_) {
             if (e.work.id != mail.work.id) continue;
+            if (mail.work.stage == Stage::intent && e.lateIntent) {
+                e.lateIntent = false;
+                if (e.finished) retire(e);
+                break;
+            }
             e.active = false;
-            if (e.expired || (e.work.stage == Stage::intent && mail.completed - e.start >= intentLimit))
-                complete(e, Result::timeout);
+            if (e.work.stage == Stage::intent && mail.completed - e.start >= intentLimit)
+                bypass(e, Result::timeout);
             else advance(e, mail.step);
             break;
         }
@@ -149,9 +183,9 @@ void Lanes::tick() noexcept {
     }
     const Time now = clock_.monotonic_ns();
     for (auto& e : entries_) {
-        if (!e.work.id || e.expired) continue;
+        if (!e.work.id || e.finished) continue;
         if (e.work.stage == Stage::intent && now - e.start >= intentLimit) {
-            complete(e, Result::timeout);
+            bypass(e, Result::timeout);
         } else if (e.work.stage == Stage::hosts) {
             const auto request = e.work.request;
             if (request.job == Job::process) {
@@ -169,7 +203,7 @@ void Lanes::tick() noexcept {
         if (mail.state.load() != State::idle) continue;
         Entry* next = nullptr;
         for (auto& e : entries_) {
-            if (!e.work.id || e.active || e.work.stage == Stage::hosts
+            if (!e.work.id || e.finished || e.active || e.work.stage == Stage::hosts
                 || static_cast<unsigned>(route(e.work.stage)) != i) continue;
             if ((!next || e.order < next->order) && eligible(e)) next = &e;
         }

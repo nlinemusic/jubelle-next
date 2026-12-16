@@ -29,6 +29,27 @@
         "SPEC-002-R-168",
         "SPEC-002-R-177"
       ]
+    },
+    {
+      "spec": "SPEC-010",
+      "version": "0.6",
+      "sha256": "6787e25201e10df5f8d91446cffa0d755c141cc2f80ecde71d9106f940747d02",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-010-R-41"
+      ]
+    },
+    {
+      "spec": "SPEC-020",
+      "version": "0.7",
+      "sha256": "23c83c3ca5d125d0f5a55e392670a42538294f692cabfdaef06f45eed814a13a",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-020-R-53",
+        "SPEC-020-R-60"
+      ]
     }
   ],
   "uses_units": [
@@ -53,9 +74,11 @@
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner delegated task selection. T-M01-07e defines scope.",
       "spec_pins_used": [
-        "SPEC-002@0.4"
+        "SPEC-002@0.4",
+        "SPEC-010@0.6",
+        "SPEC-020@0.7"
       ]
     }
   ],
-  "notes": "Injected adapters and synthetic isolation only. Coordinator records commits."
+  "notes": "Runtime routing only: SPEC-010 step 8a and SPEC-020 safety-copy notice and retry handoff. Platform file integration with synthetic bytes. Coordinator records commits."
 }

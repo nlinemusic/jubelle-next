@@ -14,7 +14,23 @@ using namespace jubelle::io;
 namespace {
 struct Fake : Services {
     std::atomic<bool> stall{}, entered{};
-    bool fail{}, pending{};
+    bool fail{}, pending{}, visible{};
+    std::atomic<bool> holdIntent{}, inIntent{};
+    Id generation{}, retries{}, notices{};
+    Result reason{};
+    platform::IoError warning{};
+    void recoveryNotice(bool show, Result why, platform::IoError err) noexcept override {
+        CHECK(visible != show);
+        visible = show;
+        ++notices;
+        reason = why;
+        warning = err;
+    }
+    void retryFreshBase(Id, Id token) noexcept override {
+        CHECK(visible);
+        generation = token;
+        ++retries;
+    }
     unsigned received{}, snapshots{}, finished{}, retiredCount{}, replacements{};
     Id missing{}, last{}, recordFile{};
     Result result{};
@@ -41,6 +57,12 @@ struct Fake : Services {
         if (work.stage == Stage::record) recordFile = work.request.file;
         if (work.stage == Stage::prepare) CHECK(lane == Lane::worker);
         if (work.stage == Stage::record || work.stage == Stage::intent) CHECK(lane == Lane::journal);
+#if !JUBELLE_SINGLE_THREAD
+        if (work.stage == Stage::intent && holdIntent) {
+            inIntent = true;
+            while (holdIntent) std::this_thread::yield();
+        }
+#endif
         if (work.stage == Stage::intent && fail)
             return {platform::IoError{platform::IoErrc::disk_full, 8}};
         if (work.stage == Stage::intent && pending) return {{}, true};
@@ -93,7 +115,9 @@ void gate() { // SPEC-002-R-64 SPEC-002-R-65
     t.fake.fail = true;
     CHECK(t.lanes.submit({Job::save, 1}));
     t.drain();
-    CHECK(t.fake.result == Result::failed && t.fake.error.code == platform::IoErrc::disk_full);
+    CHECK(t.fake.result == Result::ok && t.fake.warning.code == platform::IoErrc::disk_full);
+    CHECK(t.fake.visible && t.fake.replacements == 1);
+    const Id first = t.fake.generation;
     t.fake.fail = false;
     CHECK(t.lanes.submit({Job::save, 1}));
     t.step();
@@ -104,16 +128,24 @@ void gate() { // SPEC-002-R-64 SPEC-002-R-65
     CHECK(t.lanes.pump(Lane::bulk));
     t.clock.advance(2'000'000'000);
     t.lanes.tick();
-    CHECK(t.fake.result == Result::timeout && t.fake.finished == 3);
+    CHECK(t.fake.finished == 2 && t.fake.retries == 2 && t.fake.notices == 1);
+    CHECK(t.lanes.pump(Lane::bulk));
+    t.lanes.tick();
+    CHECK(t.fake.finished == 3 && t.fake.retiredCount == 2);
+    t.lanes.recovered(first);
+    CHECK(t.fake.visible);
     const auto before = t.fake.index.load();
     CHECK(t.lanes.pump(Lane::journal));
     CHECK(t.fake.index == before);
     t.drain();
-    CHECK(!t.fake.replacements && t.fake.finished == 3);
+    CHECK(t.fake.replacements == 2 && t.fake.finished == 3 && t.fake.retiredCount == 3);
+    t.lanes.recovered(t.fake.generation);
+    t.lanes.recovered(t.fake.generation);
+    CHECK(!t.fake.visible && t.fake.notices == 2);
     t.fake.pending = true;
     CHECK(t.lanes.submit({Job::save, 1}));
     for (int n = 0; n < 6; ++n) t.step();
-    CHECK(!t.fake.replacements);
+    CHECK(t.fake.replacements == 2);
     CHECK(t.lanes.submit({Job::append, 1}));
     CHECK(t.lanes.submit({Job::flush, 2}));
     t.step();
@@ -122,8 +154,33 @@ void gate() { // SPEC-002-R-64 SPEC-002-R-65
     CHECK(t.fake.finished == 4 && t.fake.recordFile == 2); // unrelated flush only
     t.fake.pending = false;
     t.drain();
-    CHECK(t.fake.replacements == 1);
+    CHECK(t.fake.replacements == 3);
 }
+
+#if !JUBELLE_SINGLE_THREAD
+void activeTimeout() { // SPEC-020-R-60 SPEC-010-R-41
+    Loop t;
+    t.fake.holdIntent = true;
+    CHECK(t.lanes.submit({Job::save, 1}));
+    CHECK(t.lanes.submit({Job::save, 1}));
+    t.step();
+    t.step();
+    t.lanes.tick();
+    std::thread journal([&] { CHECK(t.lanes.pump(Lane::journal)); });
+    while (!t.fake.inIntent) std::this_thread::yield();
+    t.clock.advance(2'000'000'000);
+    t.lanes.tick();
+    CHECK(t.fake.visible && t.fake.reason == Result::timeout && t.fake.snapshots == 1);
+    CHECK(t.lanes.pump(Lane::bulk));
+    t.lanes.tick();
+    CHECK(t.fake.finished == 1 && t.fake.retiredCount == 0 && t.fake.snapshots == 2);
+    t.fake.holdIntent = false;
+    journal.join();
+    t.drain();
+    CHECK(t.fake.finished == 2 && t.fake.replacements == 2 && t.fake.retiredCount == 2);
+    CHECK(t.fake.visible && t.fake.notices == 1);
+}
+#endif
 
 void foreign() { // SPEC-002-R-66 SPEC-002-R-68 SPEC-002-R-177
     Loop t;
@@ -155,6 +212,9 @@ void pressure() { // SPEC-002-R-63
     CHECK(!t.lanes.submit({Job::flush, 1}));
     t.drain();
     CHECK(t.fake.finished == 128);
+    CHECK(t.fake.visible && t.fake.retries == 1 && t.fake.warning.code == platform::IoErrc::busy);
+    t.lanes.recovered(t.fake.generation);
+    CHECK(!t.fake.visible); // SPEC-020-R-53
 }
 
 // SPEC-002-R-64 SPEC-002-R-65. Exercise actual file calls on an IO
@@ -169,7 +229,7 @@ struct Disk : Fake {
     const platform::Bytes newBytes{std::byte{2}};
     const platform::Bytes intent{std::byte{3}};
     bool durable{};
-    bool missingSource{};
+    bool missingSource{}, stagingFault{};
 
     Step run(Lane lane, Work work) noexcept override {
         using namespace platform;
@@ -177,7 +237,10 @@ struct Disk : Fake {
         CHECK(current_context() == Context::IO);
         if (work.stage == Stage::stageFile) {
             CHECK(lane == Lane::bulk);
-            auto written = write_file(staged, newBytes, true);
+            auto original = read_file(target);
+            CHECK(original && original.value() == oldBytes);
+            CHECK(write_file(root / "previous", original.value(), true));
+            auto written = write_file(stagingFault ? root / "missing" / "stage" : staged, newBytes, true);
             if (!written) return {written.error()};
             CHECK(written.value() == FlushStrength::full);
         } else if (work.stage == Stage::intent) {
@@ -189,9 +252,9 @@ struct Disk : Fake {
             CHECK(flushed && flushed.value() == FlushStrength::full);
             durable = true;
         } else {
-            CHECK(work.stage == Stage::replace && lane == Lane::bulk && durable);
+            CHECK(work.stage == Stage::replace && lane == Lane::bulk && (durable || visible));
             const auto record = read_file(journal);
-            CHECK(record && record.value() == intent);
+            CHECK(fail ? !record : (record && record.value() == intent));
             ++replacements;
             auto replaced = replace_file_durable(missingSource ? root / "absent" : staged,
                                                   target, {root / "backup", true});
@@ -203,10 +266,11 @@ struct Disk : Fake {
 
 void diskTest() {
     using namespace platform;
-    for (int fault = 0; fault < 3; ++fault) {
+    for (int fault = 0; fault < 4; ++fault) {
         Disk disk;
         disk.fail = fault == 1;
         disk.missingSource = fault == 2;
+        disk.stagingFault = fault == 3;
         set_current_context(Context::IO);
         CHECK(std::filesystem::create_directory(disk.root));
         CHECK(write_file(disk.target, disk.oldBytes, true));
@@ -224,11 +288,14 @@ void diskTest() {
             set_current_context(Context::E);
         }
         CHECK(lanes.drained() && disk.finished == 1);
-        CHECK(disk.result == (fault ? Result::failed : Result::ok));
-        CHECK(disk.replacements == (disk.fail ? 0U : 1U));
+        CHECK(disk.result == (fault >= 2 ? Result::failed : Result::ok));
+        CHECK(disk.replacements == (disk.stagingFault ? 0U : 1U));
+        CHECK(disk.visible == disk.fail && disk.retries == (disk.fail ? 1U : 0U));
         set_current_context(Context::IO);
         const auto bytes = read_file(disk.target);
-        CHECK(bytes && bytes.value() == (fault ? disk.oldBytes : disk.newBytes));
+        CHECK(bytes && bytes.value() == (fault >= 2 ? disk.oldBytes : disk.newBytes));
+        const auto previous = read_file(disk.root / "previous");
+        CHECK(previous && previous.value() == disk.oldBytes);
         CHECK(std::filesystem::remove_all(disk.root) > 0);
         set_current_context(Context::none);
     }
@@ -299,6 +366,9 @@ void isolation() { // SPEC-002-R-168 synthetic stalled save + queued export
 int main() {
     competing();
     gate();
+#if !JUBELLE_SINGLE_THREAD
+    activeTimeout();
+#endif
     foreign();
     pressure();
     diskTest();
