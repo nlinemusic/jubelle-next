@@ -35,6 +35,7 @@ struct Fake : Services {
     platform::IoError warning{};
     void recoveryNotice(bool show, Result why, platform::IoError err) noexcept override {
         CHECK(visible != show);
+        if (!show) CHECK(err.code == platform::IoError{}.code && !err.os_error);
         visible = show;
         ++notices;
         reason = why;
@@ -369,6 +370,61 @@ void retryFairness() {
     CHECK(!t.fake.visible && t.fake.segments == 130);
 }
 
+void journalBudgetTest() { // SPEC-002-R-129 SPEC-020-R-53
+    Loop a;
+    Loop b;
+    auto& shared = JournalBudget::process();
+    Request full{Job::append, 1};
+    full.journalBytes = 64'000'000;
+    CHECK(a.lanes.submit(full));
+    full.journalBytes = 1;
+    CHECK(shared.used() == 64'000'000 && !b.lanes.submit(full));
+    full.journalBytes = ~Id{0};
+    CHECK(!b.lanes.submit(full) && b.fake.visible && b.fake.notices == 1);
+    Request save{Job::save, 1};
+    save.journalBytes = 10;
+    CHECK(b.lanes.submit(save));
+    b.drain();
+    CHECK(b.fake.replacements == 1 && b.fake.result == Result::ok);
+    CHECK(shared.used() == 64'000'000);
+    a.fake.badRecord = true;
+    a.step();
+    CHECK(shared.used() == 64'000'000);
+    a.drain();
+    CHECK(!shared.used());
+    a.recover();
+    b.recover();
+    CHECK(!a.fake.visible && !b.fake.visible);
+
+    JournalBudget small(10);
+    Lanes lanes(a.clock, a.fake, small);
+    CHECK(lanes.submit(save));
+    lanes.tick();
+    CHECK(lanes.pump(Lane::worker));
+    lanes.tick();
+    CHECK(lanes.pump(Lane::bulk));
+    lanes.tick();
+    CHECK(small.used() == 10);
+    a.clock.advance(2'000'000'000);
+    lanes.tick();
+    CHECK(lanes.pump(Lane::bulk));
+    lanes.tick();
+    CHECK(small.used() == 10 && !lanes.drained());
+    lanes.shutdown();
+    CHECK(lanes.pump(Lane::journal));
+    lanes.tick();
+    CHECK(!small.used() && lanes.drained() && !shared.used());
+
+    full.journalBytes = 7;
+    CHECK(b.lanes.submit(full));
+    full.journalBytes = 64'000'000 - 7;
+    CHECK(b.lanes.submit(full));
+    CHECK(shared.used() == 64'000'000);
+    b.lanes.shutdown();
+    b.drain();
+    CHECK(!shared.used());
+}
+
 void spaceTest() { // SPEC-002-R-140 SPEC-020-R-58
     Loop t;
     auto& f = t.fake;
@@ -419,7 +475,11 @@ void spaceTest() { // SPEC-002-R-140 SPEC-020-R-58
     t.drain();
     CHECK(f.visible && t.lanes.recoveryPending() && f.writes == 3);
     t.recover();
-    CHECK(f.writes == 3 && f.errors == 6 && f.visible);
+    CHECK(f.writes == 3 && f.errors == 5 && f.visible);
+    t.clock.advance(200'000'000);
+    t.step();
+    t.drain();
+    CHECK(f.errors == 5 && f.visible && f.writes == 3);
     const auto q = f.queries;
     CHECK(t.lanes.submit({Job::save, 4}));
     t.drain();
@@ -428,10 +488,24 @@ void spaceTest() { // SPEC-002-R-140 SPEC-020-R-58
     CHECK(t.lanes.submit({Job::journalSpace, 4}));
     t.drain();
     CHECK(f.visible);
-    t.clock.advance(200'000'000);
+    t.clock.advance(400'000'000);
     t.step();
     t.drain();
     CHECK(!f.visible && f.segments == 1 && f.writes == 4);
+
+    // A superseded low-space result must not leave a spurious advisory.
+    f.badRecord = true;
+    CHECK(t.lanes.submit({Job::append, 4}));
+    t.drain();
+    f.space.available = 0;
+    t.clock.advance(100'000'000);
+    t.step();
+    CHECK(t.lanes.submit({Job::save, 4}));
+    t.drain();
+    CHECK(f.errors == 5 && f.visible);
+    f.space.available = 500'000'000;
+    t.recover();
+    CHECK(!f.visible && f.segments == 2);
 }
 
 void emergencySave() { // SPEC-020-R-53 SPEC-020-R-60
@@ -661,6 +735,7 @@ int main() {
     emergencySave();
     retryTest();
     spaceTest();
+    journalBudgetTest();
     overflowRecovery();
     retryFairness();
     diskTest();

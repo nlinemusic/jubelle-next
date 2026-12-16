@@ -26,6 +26,7 @@
         "SPEC-002-R-65",
         "SPEC-002-R-66",
         "SPEC-002-R-68",
+        "SPEC-002-R-129",
         "SPEC-002-R-140",
         "SPEC-002-R-168",
         "SPEC-002-R-177"
@@ -86,5 +87,5 @@
       ]
     }
   ],
-  "notes": "Runtime scheduling, bounded retries and acknowledgement ordering. Snapshot sequence capture, encoding, file durability and segment format are injected. Platform file tests use synthetic bytes. Coordinator records commits. Bulk capacity checks use injected platform queries and peak estimates. The host can submit journalSpace polls between checkpoint checks."
+  "notes": "Runtime scheduling, bounded retries and acknowledgement ordering. Snapshot sequence capture, encoding, file durability and segment format are injected. Platform file tests use synthetic bytes. Coordinator records commits. Bulk capacity checks use injected platform queries and peak estimates. The host can submit journalSpace polls between checkpoint checks. Journal admission uses host-supplied retained byte estimates and a process-wide default budget."
 }

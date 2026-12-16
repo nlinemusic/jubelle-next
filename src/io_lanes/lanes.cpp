@@ -40,6 +40,22 @@ bool Port::pop(Event& event) noexcept {
     return true;
 }
 
+JournalBudget& JournalBudget::process() noexcept {
+    static JournalBudget shared;
+    return shared;
+}
+
+bool JournalBudget::charge(Id bytes) noexcept {
+    if (!bytes) return true;
+    Id used = used_.load();
+    // Bound contention on E just like capacity pressure. Test by subtraction
+    // before addition, even for an untrusted maximum-width estimate.
+    for (unsigned attempt = 0; attempt < 8 && bytes <= limit_ - used; ++attempt) {
+        if (used_.compare_exchange_strong(used, used + bytes)) return true;
+    }
+    return false;
+}
+
 Id Lanes::submit(Request request) noexcept {
     const bool journal = request.job == Job::append || request.job == Job::flush;
     if (closing_) return 0;
@@ -50,6 +66,7 @@ Id Lanes::submit(Request request) noexcept {
     for (unsigned i = 0; i <= saveSlot; ++i) {
         auto& entry = entries_[i];
         if (entry.work.id || (&entry == &entries_[saveSlot]) != reserve) continue;
+        if (journal && !budget_.charge(request.journalBytes)) break;
         Stage stage = journal ? Stage::record : Stage::bulk;
         if (request.job == Job::save || request.job == Job::process) stage = Stage::hosts;
         if (request.job == Job::output || request.job == Job::checkpoint ||
@@ -57,6 +74,7 @@ Id Lanes::submit(Request request) noexcept {
         if (request.job == Job::scan) stage = Stage::scan;
         const Id id = ++serial_;
         entry = {{id, request, stage}, id, request.hosts, id, clock_.monotonic_ns()};
+        if (journal) entry.charged = request.journalBytes;
         ++count_;
         // Supersede an unfinished rotation rather than letting a pending
         // segment acknowledgement hold a new save intent behind it.
@@ -109,26 +127,26 @@ bool Lanes::pump(Lane lane) noexcept {
 // [confirm] SPEC-002-R-140: fail closed on an unknown capacity or estimate.
 // SPEC-020-R-58: decimal MB, advisory only. A healthy observation cannot
 // dismiss the safety-copy notice while a failed journal still needs repair.
-Step Lanes::preflight(Work work, Capacity space) noexcept {
+Step Lanes::preflight(Work work, Capacity space, bool retry) noexcept {
     if (space.query.status && space.query.pending) return space.query;
     const auto job = work.request.job;
     if (space.query.status && space.available && job != Job::output) {
         const bool low = *space.available < 500'000'000;
         if (low != lowSpace_ && !recoveryPending())
             services_.recoveryNotice(low, low ? Result::failed : Result::ok,
-                                     {platform::IoErrc::disk_full, 0});
+                                     low ? platform::IoError{platform::IoErrc::disk_full, 0} : platform::IoError{});
         lowSpace_ = low;
         if (job == Job::journalSpace) return {};
     }
     const auto estimate = work.request.estimatedBytes ? work.request.estimatedBytes : space.estimate;
     if (!space.query.status || !space.available || !estimate) {
-        services_.spaceError(work, "Jubelle couldn't check whether there's enough disk space. "
+        if (!retry) services_.spaceError(work, "Jubelle couldn't check whether there's enough disk space. "
                                    "Check the drive and try again.");
         if (!space.query.status) return {space.query.status.error()};
         return {platform::IoError{platform::IoErrc::not_supported, 0}};
     }
     if (*space.available < *estimate) {
-        services_.spaceError(work, job == Job::output
+        if (!retry) services_.spaceError(work, job == Job::output
             ? "There isn't enough disk space to export. Free some space or choose another drive."
             : "There isn't enough disk space for a safety copy. Free some space on the drive.");
         return {platform::IoError{platform::IoErrc::disk_full, 0}};
@@ -250,6 +268,7 @@ void Lanes::complete(Entry& e, Result result, platform::IoError error) noexcept 
 
 void Lanes::retire(Entry& e) noexcept {
     services_.retired(e.work.id);
+    budget_.release(e.charged);
     e = {};
     --count_;
 }
@@ -283,6 +302,16 @@ void Lanes::advance(Entry& e, Step step) noexcept {
         break;
     default: return complete(e, Result::ok);
     }
+    if (e.work.stage == Stage::intent || e.work.stage == Stage::record) {
+        const Id bytes = e.work.request.journalBytes;
+        if (!budget_.charge(bytes)) {
+            const platform::IoError busy{platform::IoErrc::busy, 0};
+            if (e.work.stage == Stage::intent) return bypass(e, Result::failed, busy);
+            degraded(e.work.request.file, Result::failed, busy);
+            return complete(e, Result::failed, busy);
+        }
+        e.charged = bytes;
+    }
     e.order = ++serial_;
     e.journalOrder = e.order;
 }
@@ -311,7 +340,12 @@ void Lanes::tick() noexcept {
                 break;
             }
             e.active = false;
-            if (mail.work.stage == Stage::preflight) mail.step = preflight(mail.work, mail.space);
+            if (mail.work.stage == Stage::preflight) {
+                const auto slot = static_cast<unsigned>(&e - entries_.data());
+                const bool retry = slot >= retryStart;
+                const bool stale = retry && (closing_ || retries_[slot - retryStart].generation != e.missing);
+                mail.step = stale ? Step{} : preflight(mail.work, mail.space, retry);
+            }
             if (&e >= &entries_[retryStart]) advanceRetry(e, mail.step);
             else if (e.work.stage == Stage::intent && mail.completed - e.start >= intentLimit)
                 bypass(e, Result::timeout);

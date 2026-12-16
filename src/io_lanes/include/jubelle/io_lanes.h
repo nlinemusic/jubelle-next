@@ -23,6 +23,9 @@ struct Request {
     Id hosts = 0; // bit per requested host
     Time processBudgetNs = 0;
     std::optional<Id> estimatedBytes{}; // peak additional bytes including temporaries
+    // Immutable upper bound on external bytes retained by the queued journal
+    // record or intent. Zero means a control-only request with no payload.
+    Id journalBytes = 0;
 };
 struct Work {
     Id id;
@@ -102,14 +105,32 @@ struct Services {
     virtual void retired(Id) noexcept = 0;
 };
 
+// [confirm] SPEC-002-R-129: decimal MB. Fixed descriptors are separately
+// bounded. All producers sharing a process use the same budget by default.
+class JournalBudget {
+public:
+    explicit constexpr JournalBudget(Id limit = 64'000'000) : limit_(limit) {}
+    Id used() const noexcept { return used_.load(); }
+    static JournalBudget& process() noexcept;
+private:
+    friend class Lanes;
+    static_assert(std::atomic<Id>::is_always_lock_free);
+    const Id limit_;
+    std::atomic<Id> used_{0};
+    bool charge(Id bytes) noexcept;
+    void release(Id bytes) noexcept { if (bytes) used_.fetch_sub(bytes); }
+};
+
 // Host drives tick on E and one serial pump per lane (or all in one loop).
 // Keep services alive through drain and stop pumps before destruction.
 // [confirm] SPEC-002-R-63: 112 shared descriptors, 16 journal-only,
 // and one extra save-only slot so a safety-copy failure cannot crowd out Save;
-// payload byte limits are enforced by the injected journal owner.
+// the budget must outlive the drained lanes.
 class Lanes {
 public:
-    Lanes(const platform::Clock& clock, Services& services) : clock_(clock), services_(services) {}
+    Lanes(const platform::Clock& clock, Services& services,
+          JournalBudget& budget = JournalBudget::process())
+        : clock_(clock), services_(services), budget_(budget) {}
     [[nodiscard]] Id submit(Request request) noexcept; // zero: rejected, caller retains work
     bool recoveryPending() const noexcept { return affected_ || overflow_; }
     void deliver(Port& port) noexcept;
@@ -123,6 +144,7 @@ private:
         Id order{}, missing{}, journalOrder{};
         Time start{};
         bool active{}, lateIntent{}, finished{};
+        Id charged{};
     };
     enum class State { idle, ready, done };
     struct Mail {
@@ -134,6 +156,7 @@ private:
     };
     const platform::Clock& clock_;
     Services& services_;
+    JournalBudget& budget_;
     static constexpr unsigned saveSlot = 128;
     static constexpr unsigned retryStart = saveSlot + 1;
     static constexpr unsigned retrySlots = 128;
@@ -148,7 +171,7 @@ private:
     bool closing_{};
     unsigned affected_{}, runningRetries_{}, cursor_{};
     bool overflow_{}, lowSpace_{};
-    Step preflight(Work, Capacity) noexcept;
+    Step preflight(Work, Capacity, bool retry) noexcept;
     void retryTick(Time now) noexcept;
     void advanceRetry(Entry&, Step) noexcept;
     void track(Retry&, Id file) noexcept;
