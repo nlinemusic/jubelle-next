@@ -312,6 +312,66 @@ enum class Property : std::uint16_t {
     condensing_change_players,
     condensing_change_action,
     condensing_change_overrides,
+    // T-M01-06g: linked-passage groups, passages and followers (SPEC-001-R-131,
+    // SPEC-141-R-03 to R-05), timeline markers (R-141), dismissals (R-142),
+    // styles (R-143), engraving rules (R-145), applied-style records (R-146),
+    // generation records (R-149), playback setups (R-152), stem-export
+    // setups (R-153) and articulation-playback levels (R-134, R-139).
+    link_group_categories,
+    link_group_restored_from,
+    link_passage_staff,
+    link_passage_voices,
+    link_passage_start,
+    link_passage_end,
+    link_follower_categories,
+    link_follower_pitch,
+    link_follower_correspondence,
+    link_follower_own_marks,
+    link_follower_guessed_notes,
+    timeline_marker_name,
+    timeline_marker_position,
+    timeline_marker_colour,
+    timeline_marker_comment,
+    timeline_marker_created,
+    dismissal_check,
+    dismissal_check_version,
+    dismissal_elements,
+    dismissal_position,
+    dismissal_kind,
+    dismissal_fingerprint,
+    style_settings,
+    rule_scope,
+    rule_target,
+    rule_setting,
+    rule_value,
+    rule_enabled,
+    rule_layouts,
+    applied_style_kind,
+    applied_style_name,
+    applied_style_library_id,
+    applied_style_version,
+    applied_style_date,
+    generation_technique,
+    generation_options,
+    generation_melody,
+    generation_targets,
+    generation_chord_sources,
+    generation_rule_set_version,
+    generation_created,
+    generation_report,
+    playback_setup_instrument,
+    playback_setup_source,
+    playback_setup_plugin_state,
+    playback_setup_mixer,
+    playback_setup_trim,
+    playback_setup_bend_range,
+    playback_setup_keyswitch_map,
+    stem_export_instrument,
+    stem_export_groups,
+    articulation_playback_instrument,
+    articulation_playback_blocks,
+    articulation_playback_dynamic_levels,
+    articulation_playback_dynamic_trim,
 };
 // The number of the organisation properties (T-M01-06b, score_title to
 // import_date).
@@ -335,6 +395,11 @@ inline constexpr std::size_t structure_property_count =
 // T-M01-06e use it as the bound of their properties.
 inline constexpr std::size_t layout_property_count =
     static_cast<std::size_t>(Property::condensing_change_overrides) + 1;
+// The number of every property, those of T-M01-06g included.
+// layout_property_count keeps its T-M01-06f value, because the tests of
+// T-M01-06f use it as the bound of their properties.
+inline constexpr std::size_t jubelle_property_count =
+    static_cast<std::size_t>(Property::articulation_playback_dynamic_trim) + 1;
 
 // A property value. Enumerations travel as their own types; references as Id
 // (Id() = none); reference lists as std::vector<Id>.
@@ -367,7 +432,14 @@ using PropertyValue =
                  LayoutKind, PageSetup, BarNumberShow, InstrumentNameSettings, PageTemplates,
                  LayoutMarkContent, StaffOverrideValues, OverrideTarget, OverrideValues,
                  FrameKind, FramePlacement, FrameSize, FrameItemContent, FrameItemPlacement,
-                 CondensingOptions, CondensingAction, CondensingOptionOverrides>;
+                 CondensingOptions, CondensingAction, CondensingOptionOverrides,
+                 // T-M01-06g (appended; the indices above are unchanged).
+                 CategorySet, std::vector<std::int64_t>, std::optional<CategorySet>,
+                 PitchRelation, std::vector<CorrespondenceEntry>, std::vector<OwnMark>,
+                 DismissalKind, StyleSettings, RuleScope, StyleValue, AppliedStyleKind,
+                 GenerationRange, std::vector<GenerationRange>, SoundSource,
+                 std::optional<PluginState>, MixerState, std::vector<StemGroup>,
+                 std::vector<ArticulationOverrideBlock>, std::vector<DynamicLevel>>;
 
 struct PropertyInfo {
     Property property;

@@ -85,9 +85,9 @@ TEST_CASE("SPEC-001-R-083 SPEC-001-R-085 SPEC-001-R-022 every spanner kind with 
     d.set(slur, Property::spanner_playback, PlaybackOverrides{{"legato", rat(1)}});
     d.set(slur, Property::spanner_visible, false);
     CHECK(valid_all(d.score));
-    CHECK(d.fails_with(make_set(d.score, slur, Property::spanner_layout_scope,
+    CHECK(violates_all(apply_primitive(d.score, make_set(d.score, slur, Property::spanner_layout_scope,
                                 LayoutScope{LayoutScopeKind::explicit_set, {fx.flow}})
-                           .value()) == ErrorCode::model_unsupported);
+                           .value()).value(), "SPEC-001-INV-003"));
     // The rules table.
     CHECK(rules_allow(spanner_rules(SpannerKind::slur), AnchorKind::event));
     CHECK_FALSE(rules_allow(spanner_rules(SpannerKind::glissando), AnchorKind::event));

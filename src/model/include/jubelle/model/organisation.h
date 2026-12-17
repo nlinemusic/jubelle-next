@@ -360,6 +360,11 @@ struct FlowData {
     std::vector<Id> swing_overrides; // children: per-instrument swing overrides (R-105)
     std::vector<Id> swing_markings;  // children: swing markings (R-107)
     std::vector<Id> key_changes;     // children: the global key map (R-109)
+    // T-M01-06g (SPEC-001-R-131, R-141, R-149): linked-passage groups (in
+    // order), timeline markers and generation records (any order).
+    std::vector<Id> link_groups;        // children: linked-passage groups
+    std::vector<Id> timeline_markers;   // children: custom timeline markers
+    std::vector<Id> generation_records; // children: Big Band Harmony records
     friend bool operator==(const FlowData&, const FlowData&) = default;
 };
 
@@ -473,6 +478,9 @@ struct TuningData {
 // TextRun, Anchor and the organisation enumerations above.
 #include "jubelle/model/condensing_data.h"
 #include "jubelle/model/layout_data.h"
+// T-M01-06g: the Jubelle-specific records (section 5.15), which use
+// LayoutScope, ArticulationOverrideBlock, ImportOption and Anchor.
+#include "jubelle/model/jubelle_data.h"
 
 namespace jubelle::model {
 
@@ -538,6 +546,19 @@ enum class ObjectKind : std::uint8_t {
     condensing_settings,
     condensing_group,
     condensing_change,
+    // T-M01-06g: the Jubelle-specific records (SPEC-001 section 5.15).
+    link_group,
+    link_passage,
+    link_follower,
+    timeline_marker,
+    dismissal,
+    style,
+    engraving_rule,
+    applied_style,
+    generation_record,
+    playback_setup,
+    stem_export,
+    articulation_playback,
 };
 // The number of organisation kinds (T-M01-06b, player to import_record).
 inline constexpr std::size_t object_kind_count = 11;
@@ -558,6 +579,11 @@ inline constexpr std::size_t structure_object_kind_count =
 // the tests of T-M01-06e check it.
 inline constexpr std::size_t layout_object_kind_count =
     static_cast<std::size_t>(ObjectKind::condensing_change) + 1;
+// The number of every kind, the Jubelle-specific records of T-M01-06g
+// included. layout_object_kind_count keeps its T-M01-06f value, because the
+// tests of T-M01-06f check it.
+inline constexpr std::size_t jubelle_object_kind_count =
+    static_cast<std::size_t>(ObjectKind::articulation_playback) + 1;
 
 using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, StaffData, FlowData,
                                 InstrumentChangeData, DrumKitData, DrumComponentData,
@@ -577,7 +603,12 @@ using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, Sta
                                 LayoutData, LayoutMarkData, StaffOverrideData,
                                 ElementOverrideData, FrameData, FrameItemData,
                                 CondensingSettingsData, CondensingGroupData,
-                                CondensingChangeData>;
+                                CondensingChangeData,
+                                // T-M01-06g.
+                                LinkGroupData, LinkPassageData, LinkFollowerData,
+                                TimelineMarkerData, DismissalData, StyleData,
+                                EngravingRuleData, AppliedStyleData, GenerationRecordData,
+                                PlaybackSetupData, StemExportData, ArticulationPlaybackData>;
 
 inline ObjectKind kind_of(const ObjectData& data) noexcept {
     return static_cast<ObjectKind>(data.index());
@@ -648,9 +679,28 @@ enum class Slot : std::uint8_t {
     layout_condensing_settings,
     layout_condensing_groups,
     layout_condensing_changes,
+    // T-M01-06g: the flow's linked-passage groups, timeline markers and
+    // generation records; the group's leader and followers and the
+    // follower's passage; the Score's dismissals, style, engraving rules,
+    // applied-style records, playback setups, stem-export setups and
+    // articulation-playback levels (root slots after score_layouts); the
+    // layout's style overrides.
+    flow_link_groups,
+    link_group_leader,
+    link_group_followers,
+    link_follower_passage,
+    flow_timeline_markers,
+    flow_generation_records,
+    score_dismissals,
+    score_style,
+    score_engraving_rules,
+    score_applied_styles,
+    score_playback_setups,
+    score_stem_exports,
+    score_articulation_playback,
+    layout_style,
 };
-inline constexpr std::size_t slot_count =
-    static_cast<std::size_t>(Slot::layout_condensing_changes) + 1;
+inline constexpr std::size_t slot_count = static_cast<std::size_t>(Slot::layout_style) + 1;
 
 // Whether a slot belongs to the Score root (owner ID 0) or to an object.
 bool slot_is_root(Slot slot) noexcept;
@@ -658,7 +708,9 @@ bool slot_is_root(Slot slot) noexcept;
 // root_slot_count - 1, jubelle/model/score.h): the six root slots of
 // T-M01-06b keep their enumeration values as indices; the library and
 // settings slots of T-M01-06e follow, then (T-M01-06f) score_layouts at
-// index 11 (score_root_slot_count, score.h). Meaningless for other slots.
+// index 11 (score_root_slot_count, score.h), then (T-M01-06g) the seven
+// root slots from score_dismissals at indices 12 to 18
+// (jubelle_root_slot_count, score.h). Meaningless for other slots.
 // T-M01-06e.
 std::size_t root_slot_index(Slot slot) noexcept;
 // The kind of owner of an object slot (meaningless for root slots).

@@ -5,6 +5,7 @@
 
 #include "jubelle/model/organisation.h"
 #include "jubelle/model/property.h"
+#include "../jubelle/fields_internal.h" // T-M01-06g
 
 #include <type_traits>
 
@@ -408,6 +409,8 @@ bool with_extended_field(T& d, Property p, F&& f) {
         default:
             return false;
         }
+    } else if constexpr (is_jubelle_data<D>) { // T-M01-06g
+        return with_jubelle_field(d, p, f);
     } else {
         (void)p;
         (void)f;

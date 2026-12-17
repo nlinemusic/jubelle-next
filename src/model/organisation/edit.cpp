@@ -7,6 +7,7 @@
 #include "../spanners/markings_internal.h"
 #include "../structure/structure_internal.h"
 #include "../layouts/layouts_internal.h"
+#include "../jubelle/jubelle_internal.h"
 
 #include <algorithm>
 #include <map>
@@ -70,6 +71,7 @@ void rewrite_refs(ObjectData& data, F&& f) {
         data);
     detail::rewrite_structure_refs(data, f); // T-M01-06e (nothing for other kinds)
     detail::rewrite_layout_refs(data, f);    // T-M01-06f (nothing for other kinds)
+    detail::rewrite_jubelle_refs(data, f);   // T-M01-06g (nothing for other kinds)
 }
 
 PropertyValue list_value(const ObjectData& data) {
@@ -91,11 +93,25 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
         out.push_back(std::move(p));
         return {};
     };
+    std::set<Id> link_groups; // T-M01-06g: groups that lost a follower
     while (!pending.empty()) {
         const Id x = pending.front();
         pending.erase(pending.begin());
         if (w.find(x) == nullptr) {
             continue; // already deleted with another subtree
+        }
+        if (detail::is_link_passage(w, x)) {
+            // T-M01-06g: a removed passage removes its follower record, or
+            // promotes a follower when it leads (SPEC-141-R-08, R-15).
+            std::vector<Primitive> steps;
+            JM_ASSIGN(steps, detail::plan_passage_removal(w, x));
+            for (Primitive& p : steps) {
+                JM_TRY(emit(std::move(p)));
+            }
+            continue;
+        }
+        if (w.find(x)->kind() == ObjectKind::link_follower) {
+            link_groups.insert(w.find(x)->parent); // T-M01-06g
         }
         Subtree sub;
         JM_ASSIGN(sub, subtree_of(w, x));
@@ -154,6 +170,27 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
                     pending.push_back(r);
                 }
                 continue;
+            }
+            if (nullify && detail::has_jubelle_refs(ro->data)) {
+                // T-M01-06g: correspondence entries, own marks, guessed
+                // notes, generation targets, stem-group components and
+                // explicit layout-set entries that name a gone object are
+                // removed (SPEC-141-R-08, SPEC-001-R-064, R-145).
+                detail::JubelleNullifyPlan plan;
+                JM_ASSIGN(plan, detail::jubelle_nullify(w, r, inside));
+                if (plan.delete_referrer) {
+                    pending.push_back(r);
+                    continue;
+                }
+                for (SetPrimitive& set : plan.sets) {
+                    JM_TRY(emit(std::move(set)));
+                }
+                ro = w.find(r);
+                // Attachments and spanners go on to their own nullify
+                // policies (lyric extenders, fretboard links).
+                if (ro == nullptr || !detail::is_marking(ro->data)) {
+                    continue;
+                }
             }
             if (nullify && detail::is_layout(ro->data)) {
                 // T-M01-06f: a layout's player, flow and system-item lists
@@ -228,6 +265,15 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
         DeletePrimitive del;
         JM_ASSIGN(del, make_delete(w, x));
         JM_TRY(emit(std::move(del)));
+    }
+    if (!link_groups.empty()) {
+        // T-M01-06g: a group left without followers is deleted
+        // (SPEC-141-R-15 item 2).
+        std::vector<Primitive> steps;
+        JM_ASSIGN(steps, detail::plan_empty_link_groups(w, link_groups));
+        for (Primitive& p : steps) {
+            JM_TRY(emit(std::move(p)));
+        }
     }
     return out;
 }
@@ -424,8 +470,12 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
             // T-M01-06f: condensing changes' Positions likewise; layout
             // objects that lost a reference they need are not pasted.
             detail::for_each_layout_anchor(c.data, remap_anchor);
+            // T-M01-06g: passages', markers', dismissals' and generation
+            // records' anchors likewise.
+            detail::for_each_jubelle_anchor(c.data, remap_anchor);
             if (skipped.count(c.parent) != 0 || !detail::marking_pastable(c.data) ||
-                !detail::structure_pastable(o.data, c.data) || !detail::layout_pastable(c.data)) {
+                !detail::structure_pastable(o.data, c.data) || !detail::layout_pastable(c.data) ||
+                !detail::jubelle_pastable(o.data, c.data)) {
                 skipped.insert(c.id);
                 continue;
             }

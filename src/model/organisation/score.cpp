@@ -3,6 +3,7 @@
 #include "jubelle/model/score.h"
 
 #include "score_internal.h"
+#include "../jubelle/jubelle_internal.h"
 
 #include <algorithm>
 #include <map>
@@ -182,6 +183,9 @@ Result<Score> Score::from_parts(const Parts& parts) noexcept {
         root->metadata = parts.metadata;
         root->project = parts.project;
         root->children = parts.root_children;
+        // T-M01-06g: the last-resolved font records (SPEC-001-R-219).
+        JM_TRY(detail::check_font_records(parts.font_records));
+        root->font_records = parts.font_records;
         s.root_ = std::move(root);
         s.allocator_ = parts.allocator;
         for (const Object& o : parts.objects) {
@@ -205,6 +209,7 @@ Result<Score::Parts> Score::to_parts() const noexcept {
         p.metadata = root_->metadata;
         p.project = root_->project;
         p.root_children = root_->children;
+        p.font_records = root_->font_records; // T-M01-06g
         p.objects.reserve(objects_.size());
         for (const auto& entry : objects_) {
             p.objects.push_back(entry.second);
@@ -277,6 +282,10 @@ Result<Score> apply_save_stamps(const Score& score, const SaveStamps& stamps) no
         }
         if (stamps.new_document_id) {
             root->document_id = *stamps.new_document_id;
+        }
+        if (stamps.fonts) {
+            // T-M01-06g (SPEC-001-R-219, SPEC-031-R-116).
+            JM_ASSIGN(root->font_records, refresh_font_records(root->font_records, *stamps.fonts));
         }
         ScoreAccess::set_root(s, std::move(root));
         return s;

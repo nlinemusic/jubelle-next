@@ -9,6 +9,7 @@
 #include "../spanners/markings_internal.h"
 #include "../structure/structure_internal.h"
 #include "../layouts/layouts_internal.h"
+#include "../jubelle/jubelle_internal.h"
 #include "jubelle/model/edit.h"
 #include "jubelle/model/events.h"
 
@@ -279,6 +280,14 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
         std::vector<Primitive> layouts;
         JM_ASSIGN(layouts, detail::plan_layouts_in_deleted_bars(plan.w, flow, map, deleted));
         JM_TRY(plan.emit_all(std::move(layouts)));
+    }
+    // T-M01-06g: linked passages and generation ranges are clipped,
+    // timeline markers move (R-162 items 2 and 3), dismissals anchored in
+    // deleted bars go.
+    {
+        std::vector<Primitive> jubelle;
+        JM_ASSIGN(jubelle, detail::plan_jubelle_in_deleted_bars(plan.w, flow, map, deleted));
+        JM_TRY(plan.emit_all(std::move(jubelle)));
     }
     // T-M01-06d: item 1 for the other staff- and system-position
     // attachments in the deleted bars (deleted), item 2 for time-anchored

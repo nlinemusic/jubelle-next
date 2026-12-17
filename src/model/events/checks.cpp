@@ -8,6 +8,7 @@
 #include "../spanners/markings_internal.h"
 #include "../structure/structure_internal.h"
 #include "../layouts/layouts_internal.h"
+#include "../jubelle/jubelle_internal.h"
 #include "jubelle/model/events.h"
 #include "jubelle/model/time.h"
 #include "jubelle/model/validate.h"
@@ -78,7 +79,15 @@ constexpr StaticText labels[] = {R012,   R045,   INV009, INV010, INV011, INV012,
                                  "SPEC-001-INV-045", "SPEC-001-INV-052", "SPEC-001-R-112",
                                  "SPEC-001-R-117", "SPEC-001-R-118", "SPEC-001-R-120",
                                  "SPEC-001-R-121", "SPEC-001-R-123", "SPEC-001-R-126",
-                                 "SPEC-001-R-128"};
+                                 "SPEC-001-R-128",
+                                 // T-M01-06g: the Jubelle-specific records (the
+                                 // checks of src/model/jubelle, run below).
+                                 "SPEC-001-INV-047", "SPEC-001-INV-049", "SPEC-141-INV-01",
+                                 "SPEC-141-INV-02", "SPEC-141-INV-03", "SPEC-141-INV-04",
+                                 "SPEC-141-INV-05", "SPEC-141-INV-06", "SPEC-001-R-134",
+                                 "SPEC-001-R-139", "SPEC-001-R-141", "SPEC-001-R-142",
+                                 "SPEC-001-R-143", "SPEC-001-R-145", "SPEC-001-R-149",
+                                 "SPEC-001-R-152", "SPEC-001-R-153"};
 
 struct Checker {
     const Score& s;
@@ -888,6 +897,9 @@ struct Checker {
         // T-M01-06f: layouts and condensing data, with the same bar maps
         // and content index.
         JM_TRY(check_layouts(s, maps, index, out));
+        // T-M01-06g: the Jubelle-specific records, with the same bar maps
+        // and content index.
+        JM_TRY(check_jubelle(s, maps, index, out));
         return {};
     }
 };

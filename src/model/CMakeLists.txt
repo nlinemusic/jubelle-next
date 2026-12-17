@@ -10,6 +10,7 @@
 # key signatures, the text-style, chord-convention and technique libraries
 # and the playback settings.
 # T-M01-06f adds layouts and condensing data.
+# T-M01-06g adds the Jubelle-specific records.
 add_library(jubelle_model STATIC
     placeholder.cpp
     include/jubelle/model/placeholder.h
@@ -103,7 +104,17 @@ add_library(jubelle_model STATIC
     layouts/checks.cpp
     layouts/layouts.cpp
     condensing/values.cpp
-    condensing/condensing.cpp)
+    condensing/condensing.cpp
+    # T-M01-06g: the Jubelle-specific records (SPEC-001 section 5.15).
+    include/jubelle/model/jubelle_data.h
+    include/jubelle/model/jubelle.h
+    jubelle/jubelle_internal.h
+    jubelle/fields_internal.h
+    jubelle/values.cpp
+    jubelle/print.cpp
+    jubelle/policies.cpp
+    jubelle/checks.cpp
+    jubelle/jubelle.cpp)
 add_library(jubelle::model ALIAS jubelle_model)
 target_include_directories(jubelle_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(jubelle_model PUBLIC jubelle::core)

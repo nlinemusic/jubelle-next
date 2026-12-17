@@ -33,10 +33,10 @@ enum class Placement : std::uint8_t { automatic, above, below };
 
 // Which layouts show a marking (SPEC-001-R-064): all, the full score only,
 // the parts only, or an explicit set of layout IDs.
-// [confirm] SPEC-001-R-064: layouts (section 5.13) are a later task's; the
-// explicit set is the reference type only. An explicit set must be empty
-// until layouts exist (a non-empty set is model.E-UNSUPPORTED); an empty
-// explicit set is valid and applies to no layout (OD-913).
+// T-M01-06g: the explicit set's layout IDs are references
+// (RefField::attachment_layouts, spanner_layouts: nullify, OD-913), sorted,
+// without duplicates; an empty explicit set is valid and applies to no
+// layout (OD-913).
 enum class LayoutScopeKind : std::uint8_t { all, score_only, parts_only, explicit_set };
 struct LayoutScope {
     LayoutScopeKind kind = LayoutScopeKind::all;

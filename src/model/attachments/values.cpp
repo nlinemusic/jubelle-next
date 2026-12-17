@@ -340,8 +340,14 @@ Result<void> check_common(Placement placement, const LayoutScope& scope,
     if (scope.kind != LayoutScopeKind::explicit_set && !scope.layouts.empty()) {
         return bad("marking.layout_scope: layouts listed without an explicit set");
     }
-    if (!scope.layouts.empty()) {
-        return core::fail(unsupported("marking.layout_scope: layouts"));
+    // T-M01-06g (SPEC-001-R-064): an explicit set holds layout IDs, sorted,
+    // without duplicates; they are references (RefField::attachment_layouts,
+    // spanner_layouts: nullify), checked by SPEC-001-INV-003.
+    for (std::size_t i = 0; i < scope.layouts.size(); ++i) {
+        if (!scope.layouts[i].is_valid() ||
+            (i > 0 && !(scope.layouts[i - 1] < scope.layouts[i]))) {
+            return bad("marking.layout_scope: layouts sorted, unique");
+        }
     }
     for (std::size_t i = 0; i < playback.size(); ++i) {
         if (!is_identifier(playback[i].id) ||

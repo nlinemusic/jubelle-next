@@ -124,9 +124,24 @@ constexpr std::array<SlotInfo, slot_count> slot_table = {{
     {false, ObjectKind::layout, ObjectKind::condensing_settings, "layout.condensing_settings"},
     {false, ObjectKind::layout, ObjectKind::condensing_group, "layout.condensing_groups"},
     {false, ObjectKind::layout, ObjectKind::condensing_change, "layout.condensing_changes"},
+    // T-M01-06g.
+    {false, ObjectKind::flow, ObjectKind::link_group, "flow.link_groups"},
+    {false, ObjectKind::link_group, ObjectKind::link_passage, "link_group.leader"},
+    {false, ObjectKind::link_group, ObjectKind::link_follower, "link_group.followers"},
+    {false, ObjectKind::link_follower, ObjectKind::link_passage, "link_follower.passage"},
+    {false, ObjectKind::flow, ObjectKind::timeline_marker, "flow.timeline_markers"},
+    {false, ObjectKind::flow, ObjectKind::generation_record, "flow.generation_records"},
+    {true, ObjectKind::player, ObjectKind::dismissal, "score.dismissals"},
+    {true, ObjectKind::player, ObjectKind::style, "score.style"},
+    {true, ObjectKind::player, ObjectKind::engraving_rule, "score.engraving_rules"},
+    {true, ObjectKind::player, ObjectKind::applied_style, "score.applied_styles"},
+    {true, ObjectKind::player, ObjectKind::playback_setup, "score.playback_setups"},
+    {true, ObjectKind::player, ObjectKind::stem_export, "score.stem_exports"},
+    {true, ObjectKind::player, ObjectKind::articulation_playback, "score.articulation_playback"},
+    {false, ObjectKind::layout, ObjectKind::style, "layout.style"},
 }};
 
-constexpr std::array<const char*, layout_object_kind_count> kind_names = { // T-M01-06f
+constexpr std::array<const char*, jubelle_object_kind_count> kind_names = { // T-M01-06g
     "player",   "player_group",   "instrument",   "staff",  "flow",         "instrument_change",
     "drum_kit", "drum_component", "drum_variant", "tuning", "import_record",
     // T-M01-06c.
@@ -140,7 +155,11 @@ constexpr std::array<const char*, layout_object_kind_count> kind_names = { // T-
     "local_key_change", "text_style", "chord_convention", "technique",
     // T-M01-06f.
     "layout", "layout_mark", "staff_override", "element_override", "frame", "frame_item",
-    "condensing_settings", "condensing_group", "condensing_change"};
+    "condensing_settings", "condensing_group", "condensing_change",
+    // T-M01-06g.
+    "link_group", "link_passage", "link_follower", "timeline_marker", "dismissal", "style",
+    "engraving_rule", "applied_style", "generation_record", "playback_setup", "stem_export",
+    "articulation_playback"};
 
 constexpr Slot player_slots[] = {Slot::player_instruments};
 constexpr Slot group_slots[] = {Slot::group_subgroups};
@@ -153,7 +172,10 @@ constexpr Slot flow_slots[] = {Slot::flow_instrument_changes, Slot::flow_bars,
                                Slot::flow_markers, Slot::flow_jumps, Slot::flow_tempo_marks,
                                Slot::flow_tempo_tracks, Slot::flow_swing_changes,
                                Slot::flow_swing_overrides, Slot::flow_swing_markings,
-                               Slot::flow_key_changes};
+                               Slot::flow_key_changes,
+                               // T-M01-06g.
+                               Slot::flow_link_groups, Slot::flow_timeline_markers,
+                               Slot::flow_generation_records};
 constexpr Slot kit_slots[] = {Slot::kit_components};
 constexpr Slot component_slots[] = {Slot::component_variants};
 // T-M01-06c.
@@ -184,8 +206,12 @@ constexpr Slot layout_slots[] = {Slot::layout_marks,
                                  Slot::layout_frames,
                                  Slot::layout_condensing_settings,
                                  Slot::layout_condensing_groups,
-                                 Slot::layout_condensing_changes};
+                                 Slot::layout_condensing_changes,
+                                 Slot::layout_style}; // T-M01-06g
 constexpr Slot frame_slots[] = {Slot::frame_items};
+// T-M01-06g.
+constexpr Slot link_group_slots[] = {Slot::link_group_leader, Slot::link_group_followers};
+constexpr Slot link_follower_slots[] = {Slot::link_follower_passage};
 
 core::Result<void> bad(core::StaticText what) noexcept {
     return core::fail(detail::precondition(what));
@@ -303,6 +329,9 @@ std::size_t root_slot_index(Slot slot) noexcept {
     if (slot == Slot::score_layouts) { // T-M01-06f
         return 11;
     }
+    if (slot >= Slot::score_dismissals && slot <= Slot::score_articulation_playback) { // T-M01-06g
+        return 12 + (value - static_cast<std::size_t>(Slot::score_dismissals));
+    }
     if (value >= first_library) {
         return 6 + (value - first_library);
     }
@@ -371,6 +400,13 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                     return &d.swing_markings;
                 case Slot::flow_key_changes:
                     return &d.key_changes;
+                // T-M01-06g.
+                case Slot::flow_link_groups:
+                    return &d.link_groups;
+                case Slot::flow_timeline_markers:
+                    return &d.timeline_markers;
+                case Slot::flow_generation_records:
+                    return &d.generation_records;
                 default:
                     return nullptr;
                 }
@@ -435,11 +471,19 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                     return &d.condensing_groups;
                 case Slot::layout_condensing_changes:
                     return &d.condensing_changes;
+                case Slot::layout_style: // T-M01-06g
+                    return &d.style;
                 default:
                     return nullptr;
                 }
             } else if constexpr (std::is_same_v<T, FrameData>) { // T-M01-06f
                 return slot == Slot::frame_items ? &d.items : nullptr;
+            } else if constexpr (std::is_same_v<T, LinkGroupData>) { // T-M01-06g
+                return slot == Slot::link_group_leader      ? &d.leader
+                       : slot == Slot::link_group_followers ? &d.followers
+                                                            : nullptr;
+            } else if constexpr (std::is_same_v<T, LinkFollowerData>) { // T-M01-06g
+                return slot == Slot::link_follower_passage ? &d.passage : nullptr;
             } else {
                 return nullptr;
             }
@@ -495,6 +539,10 @@ std::span<const Slot> slots_of(ObjectKind kind) noexcept {
         return layout_slots;
     case ObjectKind::frame: // T-M01-06f
         return frame_slots;
+    case ObjectKind::link_group: // T-M01-06g
+        return link_group_slots;
+    case ObjectKind::link_follower: // T-M01-06g
+        return link_follower_slots;
     default:
         return {};
     }

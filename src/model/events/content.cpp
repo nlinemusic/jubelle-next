@@ -6,6 +6,7 @@
 #include "../organisation/errors.h"
 #include "../organisation/score_internal.h"
 #include "../spanners/markings_internal.h"
+#include "../jubelle/jubelle_internal.h"
 #include "jubelle/model/edit.h"
 #include "jubelle/model/time.h"
 
@@ -302,6 +303,21 @@ Result<std::vector<Primitive>> plan_replace_items(const Score& score, Id voice,
                     // retargeted after the replacement (SPEC-001-R-161).
                     retarget_later.push_back(r);
                     continue;
+                }
+                if (detail::is_jubelle(ro->data)) {
+                    // T-M01-06g: correspondence entries, own marks and
+                    // guessed notes naming deleted events or notes are
+                    // removed (SPEC-141-R-08); a dismissal of a deleted
+                    // element is deleted (cascade).
+                    detail::JubelleNullifyPlan plan;
+                    JM_ASSIGN(plan, detail::jubelle_nullify(w, r, gone));
+                    if (!plan.delete_referrer) {
+                        for (SetPrimitive& set : plan.sets) {
+                            JM_ASSIGN(w, apply_primitive(w, set));
+                            out.push_back(std::move(set));
+                        }
+                        continue;
+                    }
                 }
                 if (std::holds_alternative<AttachmentData>(ro->data)) {
                     // T-M01-06d: lyric extenders to deleted events (nullify).

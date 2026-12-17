@@ -152,9 +152,11 @@ struct PageTemplates {
 // - page_templates (SPEC-001-R-125).
 // Children: layout marks, staff overrides, element overrides, frames, the
 // condensing settings (exactly one), condensing groups and changes.
-// The style overrides of R-112 (section 5.15.6) are a later task's.
+// The style overrides of R-112 (section 5.15.6): T-M01-06g, the child
+// style object (slot layout_style).
 // [confirm] SPEC-001-R-078: the per-layout chord-symbol convention is a
-// style setting (T-M01-06e's decision), stored with the style overrides.
+// style setting (T-M01-06e's decision), stored with the style overrides
+// (setting chord_convention_setting, jubelle_data.h).
 struct LayoutData {
     std::string name = "Layout"; // not empty
     LayoutKind kind = LayoutKind::custom;
@@ -175,6 +177,9 @@ struct LayoutData {
     std::vector<Id> condensing_settings; // child: exactly one
     std::vector<Id> condensing_groups;   // children, in order
     std::vector<Id> condensing_changes;  // children, any order
+    // T-M01-06g: the layout's style overrides (SPEC-001-R-112, section
+    // 5.15.6): a style object, at most one (jubelle_data.h).
+    std::vector<Id> style;               // child: at most one style
     friend bool operator==(const LayoutData&, const LayoutData&) = default;
 };
 

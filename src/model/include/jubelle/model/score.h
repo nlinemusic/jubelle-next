@@ -44,6 +44,11 @@ inline constexpr std::size_t root_slot_count = 11;
 // included (score_layouts, index 11). root_slot_count keeps its T-M01-06e
 // value, because the tests of T-M01-06e check it.
 inline constexpr std::size_t score_root_slot_count = 12;
+// The number of all the Score's child lists, the seven root slots of
+// T-M01-06g included (score_dismissals to score_articulation_playback,
+// indices 12 to 18). score_root_slot_count keeps its T-M01-06f value,
+// because the tests of T-M01-06f check it.
+inline constexpr std::size_t jubelle_root_slot_count = 19;
 
 class Score {
 public:
@@ -60,8 +65,11 @@ public:
         // (Slot::score_players to Slot::score_import_records at their
         // enumeration values, then the T-M01-06e library slots, then the
         // T-M01-06f layouts).
-        std::array<std::vector<Id>, score_root_slot_count> root_children; // T-M01-06f
+        std::array<std::vector<Id>, jubelle_root_slot_count> root_children; // T-M01-06g
         std::vector<Object> objects; // any order
+        // T-M01-06g: the last-resolved font records (SPEC-001-R-219), save
+        // stamps, sorted by reference (font_record_less, jubelle.h).
+        std::vector<FontRecord> font_records;
     };
 
     // A new, empty document with the given identifier (no players, no
@@ -93,6 +101,9 @@ public:
     const core::IdAllocator& allocator() const noexcept { return allocator_; }
     const ScoreMetadata& metadata() const noexcept { return root_->metadata; }
     const ProjectMetadata& project() const noexcept { return root_->project; }
+    // The last-resolved font records (SPEC-001-R-219): save stamps, set only
+    // by apply_save_stamps. T-M01-06g.
+    const std::vector<FontRecord>& font_records() const noexcept { return root_->font_records; }
 
     // The object with this ID, or nullptr.
     const Object* find(Id id) const noexcept { return objects_.find(id); }
@@ -139,7 +150,8 @@ private:
         SchemaVersion schema = current_schema_version;
         ScoreMetadata metadata;
         ProjectMetadata project;
-        std::array<std::vector<Id>, score_root_slot_count> children; // T-M01-06f
+        std::array<std::vector<Id>, jubelle_root_slot_count> children; // T-M01-06g
+        std::vector<FontRecord> font_records; // T-M01-06g: save stamps (R-219)
         friend bool operator==(const Root&, const Root&) = default;
     };
     using ReferrerSet = core::PersistentMap<Id, std::uint32_t>;
@@ -173,10 +185,17 @@ struct SaveStamps {
     std::optional<std::string> saved_by;       // application version
     std::optional<ProjectMetadata> project;    // refreshed from the project
     std::optional<DocumentId> new_document_id; // Save As, Duplicate
+    // T-M01-06g (SPEC-001-R-219, SPEC-031-R-116): the font references the
+    // document uses at this save, each with what it resolved to (face none
+    // = missing). The stored records become exactly these references'; a
+    // missing reference keeps its previous record unchanged if it has one
+    // (refresh_font_records, jubelle/model/jubelle.h).
+    std::optional<std::vector<FontRecord>> fonts;
 };
 
 // A Score equal to `score` except for the stamped values. An invalid date or
-// document identifier is model.E-PRECONDITION.
+// document identifier, or (T-M01-06g) an invalid font record, is
+// model.E-PRECONDITION.
 [[nodiscard]] core::Result<Score> apply_save_stamps(const Score& score,
                                                     const SaveStamps& stamps) noexcept;
 

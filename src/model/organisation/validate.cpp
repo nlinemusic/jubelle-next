@@ -46,7 +46,12 @@ constexpr Slot root_slots[] = {Slot::score_players, Slot::score_player_groups,
                                Slot::score_chord_conventions, Slot::score_techniques,
                                Slot::score_playback_settings,
                                // T-M01-06f: layouts.
-                               Slot::score_layouts};
+                               Slot::score_layouts,
+                               // T-M01-06g: the Jubelle-specific root slots.
+                               Slot::score_dismissals, Slot::score_style,
+                               Slot::score_engraving_rules, Slot::score_applied_styles,
+                               Slot::score_playback_setups, Slot::score_stem_exports,
+                               Slot::score_articulation_playback};
 
 struct Checker {
     const Score& s;

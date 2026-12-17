@@ -68,9 +68,30 @@ enum class RefField : std::uint8_t {
     condensing_change_players,  // condensing change -> each player of its set
     run_style,                  // attachment text run -> its text style (R-073)
     chord_convention,           // chord symbol -> its display convention (R-078)
+    // T-M01-06g.
+    passage_staff,                     // linked passage -> its staff
+    correspondence_leader,             // follower -> a leader event of its correspondence
+    correspondence_follower,           // follower -> a follower event of its correspondence
+    own_mark_element,                  // follower -> an own-marked element (event, note, attachment, spanner)
+    guessed_note,                      // follower -> a pitch-guessed note
+    dismissal_element,                 // dismissal -> an element of its finding (any kind)
+    style_library,                     // style setting -> a text style or chord convention
+    rule_group,                        // engraving rule -> the player group of its scope
+    rule_instrument,                   // engraving rule -> the instrument of its scope
+    rule_layouts,                      // engraving rule -> each layout of its explicit layout set
+    rule_library,                      // engraving rule value -> a text style or chord convention
+    generation_melody_staff,           // generation record -> its melody staff
+    generation_target_staff,           // generation record -> a target staff
+    generation_chord_source,           // generation record -> a chord-symbol source staff
+    playback_setup_instrument,         // playback setup -> its instrument
+    stem_export_instrument,            // stem-export setup -> its instrument
+    stem_export_component,             // stem-export group -> a drum component
+    articulation_playback_instrument,  // instrument-level playback settings -> the instrument
+    attachment_layouts,                // attachment -> each layout of its explicit layout set (R-064)
+    spanner_layouts,                   // spanner -> each layout of its explicit layout set (R-064)
 };
 inline constexpr std::size_t ref_field_count =
-    static_cast<std::size_t>(RefField::chord_convention) + 1;
+    static_cast<std::size_t>(RefField::spanner_layouts) + 1;
 
 // SPEC-001-R-161. Only the policies used by reference fields are listed;
 // clip belongs to time-anchored ranges, which are not reference fields
@@ -94,6 +115,9 @@ struct RefFieldInfo {
 // declared target kind, or (T-M01-06f) any kind for override_element, whose
 // `target` in the table is meaningless (an element override's element or
 // derived-key source, SPEC-001-R-121, R-213).
+// T-M01-06g: also any kind for dismissal_element; an event, note,
+// attachment or spanner for own_mark_element; a text style or chord
+// convention for style_library and rule_library.
 bool ref_target_accepts(RefField field, ObjectKind kind) noexcept;
 
 // The declared policies (SPEC-001-R-161, R-164). SPEC-001's tables name none
@@ -200,9 +224,39 @@ bool ref_target_accepts(RefField field, ObjectKind kind) noexcept;
 // - condensing_change_group: cascade (the change goes with its group)
 //   [confirm]; copy: rebind.
 // The layout IDs of attachments' and spanners' explicit layout sets
-// (SPEC-001-R-064, nullify) are not reference fields yet: T-M01-06d's value
-// check still refuses a non-empty set (its tests require that), see the
-// task report.
+// (SPEC-001-R-064, nullify) are reference fields from T-M01-06g
+// (attachment_layouts, spanner_layouts, below).
+// T-M01-06g (SPEC-001 section 5.15; SPEC-141-R-08 for the linked-passage
+// fields):
+// - passage_staff: cascade the passage, then group repair (SPEC-141-R-08,
+//   R-15: a deleted leader passage promotes the first remaining follower in
+//   score order; a group left without followers is deleted); copy: drop.
+// - correspondence_leader, correspondence_follower, own_mark_element,
+//   guessed_note: SPEC-141-R-08 "cascade the entry / the mark / the ID" and
+//   "nullify (remove the ID from the entry's list)" act on entries inside
+//   the follower, not on the follower: declared nullify, and the nullify
+//   step removes the entry, mark or ID (an entry left with no follower
+//   event is removed); copy: drop. own_mark_element accepts an event, note,
+//   attachment or spanner (ref_target_accepts).
+// - dismissal_element: cascade (SPEC-001-R-142, R-161 "dismissals"); any
+//   element kind; copy: drop (R-164 "proofread dismissals").
+// - style_library, rule_library: forbid (R-161 "a ... text style in use";
+//   a convention in use likewise, as chord_convention); copy: keep. Either
+//   accepts a text style or a chord convention.
+// - rule_group, rule_instrument: cascade (a rule whose scope object is
+//   deleted no longer applies to anything) [confirm]; copy: rebind.
+// - rule_layouts, attachment_layouts, spanner_layouts: nullify (the layout
+//   ID is removed from the explicit set; an empty set is kept and applies to
+//   no layout, R-064, R-145, OD-912, OD-913); copy: rebind.
+// - generation_melody_staff: cascade [confirm]; generation_target_staff:
+//   nullify (the target range is removed) [confirm];
+//   generation_chord_source: nullify; copy: rebind.
+// - playback_setup_instrument, stem_export_instrument,
+//   articulation_playback_instrument: cascade (R-161 "the playback setup and
+//   stem-export setup of a deleted instrument"; the instrument level of
+//   articulation playback likewise [confirm]); copy: rebind.
+// - stem_export_component: nullify (the component is removed from its
+//   group; a group left empty is removed) [confirm]; copy: rebind.
 // Anchors (SPEC-001-R-038: the bar of an instrument change's, meter
 // change's or clef change's position) are not reference fields: they are
 // resolved through the bar map and checked by SPEC-001-INV-013, and the

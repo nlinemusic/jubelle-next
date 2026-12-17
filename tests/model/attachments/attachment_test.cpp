@@ -147,10 +147,10 @@ TEST_CASE("SPEC-001-R-064 SPEC-001-R-065 SPEC-001-R-005 common properties: place
     // An empty explicit set applies to no layout (OD-913) and is valid.
     d.set(dyn, Property::attachment_layout_scope, LayoutScope{LayoutScopeKind::explicit_set, {}});
     CHECK(valid_all(d.score));
-    // A non-empty explicit set refers to layouts, a later task's objects.
+    // A non-empty explicit set refers to layouts (T-M01-06g): a flow is not one.
     auto layouts = make_set(d.score, dyn, Property::attachment_layout_scope,
                             LayoutScope{LayoutScopeKind::explicit_set, {fx.flow}});
-    CHECK(d.fails_with(*layouts) == ErrorCode::model_unsupported);
+    CHECK(violates_all(apply_primitive(d.score, *layouts).value(), "SPEC-001-INV-003"));
     // Layouts listed without an explicit set; an unsorted playback block; a
     // voice outside 1-8; a placement outside the enumeration.
     CHECK(d.fails_with(make_set(d.score, dyn, Property::attachment_layout_scope,

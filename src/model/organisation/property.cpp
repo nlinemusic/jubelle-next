@@ -32,7 +32,7 @@ using OptPitch = std::optional<SpelledPitch>;
 // Root properties have no owner kind; the field holds an unused value.
 constexpr ObjectKind R = ObjectKind::player;
 
-constexpr std::array<PropertyInfo, layout_property_count> table = {{ // T-M01-06f
+constexpr std::array<PropertyInfo, jubelle_property_count> table = {{ // T-M01-06g
     {Property::score_title, true, R, type_index<OptString>(), "score.title"},
     {Property::score_subtitle, true, R, type_index<OptString>(), "score.subtitle"},
     {Property::score_composer, true, R, type_index<OptString>(), "score.composer"},
@@ -344,6 +344,62 @@ constexpr std::array<PropertyInfo, layout_property_count> table = {{ // T-M01-06
     {Property::condensing_change_players, false, ObjectKind::condensing_change, type_index<std::vector<Id>>(), "condensing_change.players"},
     {Property::condensing_change_action, false, ObjectKind::condensing_change, type_index<CondensingAction>(), "condensing_change.action"},
     {Property::condensing_change_overrides, false, ObjectKind::condensing_change, type_index<CondensingOptionOverrides>(), "condensing_change.overrides"},
+    // T-M01-06g.
+    {Property::link_group_categories, false, ObjectKind::link_group, type_index<CategorySet>(), "link_group.categories"},
+    {Property::link_group_restored_from, false, ObjectKind::link_group, type_index<Id>(), "link_group.restored_from"},
+    {Property::link_passage_staff, false, ObjectKind::link_passage, type_index<Id>(), "link_passage.staff"},
+    {Property::link_passage_voices, false, ObjectKind::link_passage, type_index<std::vector<std::int64_t>>(), "link_passage.voices"},
+    {Property::link_passage_start, false, ObjectKind::link_passage, type_index<Anchor>(), "link_passage.start"},
+    {Property::link_passage_end, false, ObjectKind::link_passage, type_index<Anchor>(), "link_passage.end"},
+    {Property::link_follower_categories, false, ObjectKind::link_follower, type_index<std::optional<CategorySet>>(), "link_follower.categories"},
+    {Property::link_follower_pitch, false, ObjectKind::link_follower, type_index<PitchRelation>(), "link_follower.pitch"},
+    {Property::link_follower_correspondence, false, ObjectKind::link_follower, type_index<std::vector<CorrespondenceEntry>>(), "link_follower.correspondence"},
+    {Property::link_follower_own_marks, false, ObjectKind::link_follower, type_index<std::vector<OwnMark>>(), "link_follower.own_marks"},
+    {Property::link_follower_guessed_notes, false, ObjectKind::link_follower, type_index<std::vector<Id>>(), "link_follower.guessed_notes"},
+    {Property::timeline_marker_name, false, ObjectKind::timeline_marker, type_index<std::string>(), "timeline_marker.name"},
+    {Property::timeline_marker_position, false, ObjectKind::timeline_marker, type_index<Anchor>(), "timeline_marker.position"},
+    {Property::timeline_marker_colour, false, ObjectKind::timeline_marker, type_index<std::optional<Colour>>(), "timeline_marker.colour"},
+    {Property::timeline_marker_comment, false, ObjectKind::timeline_marker, type_index<std::optional<std::string>>(), "timeline_marker.comment"},
+    {Property::timeline_marker_created, false, ObjectKind::timeline_marker, type_index<std::string>(), "timeline_marker.created"},
+    {Property::dismissal_check, false, ObjectKind::dismissal, type_index<std::string>(), "dismissal.check"},
+    {Property::dismissal_check_version, false, ObjectKind::dismissal, type_index<std::int64_t>(), "dismissal.check_version"},
+    {Property::dismissal_elements, false, ObjectKind::dismissal, type_index<std::vector<Id>>(), "dismissal.elements"},
+    {Property::dismissal_position, false, ObjectKind::dismissal, type_index<std::optional<Anchor>>(), "dismissal.position"},
+    {Property::dismissal_kind, false, ObjectKind::dismissal, type_index<DismissalKind>(), "dismissal.kind"},
+    {Property::dismissal_fingerprint, false, ObjectKind::dismissal, type_index<std::string>(), "dismissal.fingerprint"},
+    {Property::style_settings, false, ObjectKind::style, type_index<StyleSettings>(), "style.settings"},
+    {Property::rule_scope, false, ObjectKind::engraving_rule, type_index<RuleScope>(), "engraving_rule.scope"},
+    {Property::rule_target, false, ObjectKind::engraving_rule, type_index<std::string>(), "engraving_rule.target"},
+    {Property::rule_setting, false, ObjectKind::engraving_rule, type_index<std::string>(), "engraving_rule.setting"},
+    {Property::rule_value, false, ObjectKind::engraving_rule, type_index<StyleValue>(), "engraving_rule.value"},
+    {Property::rule_enabled, false, ObjectKind::engraving_rule, type_index<bool>(), "engraving_rule.enabled"},
+    {Property::rule_layouts, false, ObjectKind::engraving_rule, type_index<LayoutScope>(), "engraving_rule.layouts"},
+    {Property::applied_style_kind, false, ObjectKind::applied_style, type_index<AppliedStyleKind>(), "applied_style.kind"},
+    {Property::applied_style_name, false, ObjectKind::applied_style, type_index<std::string>(), "applied_style.name"},
+    {Property::applied_style_library_id, false, ObjectKind::applied_style, type_index<std::string>(), "applied_style.library_id"},
+    {Property::applied_style_version, false, ObjectKind::applied_style, type_index<std::string>(), "applied_style.version"},
+    {Property::applied_style_date, false, ObjectKind::applied_style, type_index<std::string>(), "applied_style.date"},
+    {Property::generation_technique, false, ObjectKind::generation_record, type_index<std::string>(), "generation.technique"},
+    {Property::generation_options, false, ObjectKind::generation_record, type_index<std::vector<ImportOption>>(), "generation.options"},
+    {Property::generation_melody, false, ObjectKind::generation_record, type_index<GenerationRange>(), "generation.melody"},
+    {Property::generation_targets, false, ObjectKind::generation_record, type_index<std::vector<GenerationRange>>(), "generation.targets"},
+    {Property::generation_chord_sources, false, ObjectKind::generation_record, type_index<std::vector<Id>>(), "generation.chord_sources"},
+    {Property::generation_rule_set_version, false, ObjectKind::generation_record, type_index<std::string>(), "generation.rule_set_version"},
+    {Property::generation_created, false, ObjectKind::generation_record, type_index<std::string>(), "generation.created"},
+    {Property::generation_report, false, ObjectKind::generation_record, type_index<std::string>(), "generation.report"},
+    {Property::playback_setup_instrument, false, ObjectKind::playback_setup, type_index<Id>(), "playback_setup.instrument"},
+    {Property::playback_setup_source, false, ObjectKind::playback_setup, type_index<SoundSource>(), "playback_setup.source"},
+    {Property::playback_setup_plugin_state, false, ObjectKind::playback_setup, type_index<std::optional<PluginState>>(), "playback_setup.plugin_state"},
+    {Property::playback_setup_mixer, false, ObjectKind::playback_setup, type_index<MixerState>(), "playback_setup.mixer"},
+    {Property::playback_setup_trim, false, ObjectKind::playback_setup, type_index<Rational>(), "playback_setup.trim"},
+    {Property::playback_setup_bend_range, false, ObjectKind::playback_setup, type_index<std::optional<std::int64_t>>(), "playback_setup.bend_range"},
+    {Property::playback_setup_keyswitch_map, false, ObjectKind::playback_setup, type_index<std::optional<std::string>>(), "playback_setup.keyswitch_map"},
+    {Property::stem_export_instrument, false, ObjectKind::stem_export, type_index<Id>(), "stem_export.instrument"},
+    {Property::stem_export_groups, false, ObjectKind::stem_export, type_index<std::vector<StemGroup>>(), "stem_export.groups"},
+    {Property::articulation_playback_instrument, false, ObjectKind::articulation_playback, type_index<Id>(), "articulation_playback.instrument"},
+    {Property::articulation_playback_blocks, false, ObjectKind::articulation_playback, type_index<std::vector<ArticulationOverrideBlock>>(), "articulation_playback.blocks"},
+    {Property::articulation_playback_dynamic_levels, false, ObjectKind::articulation_playback, type_index<std::vector<DynamicLevel>>(), "articulation_playback.dynamic_levels"},
+    {Property::articulation_playback_dynamic_trim, false, ObjectKind::articulation_playback, type_index<std::optional<Rational>>(), "articulation_playback.dynamic_trim"},
 }};
 
 constexpr bool table_in_order() {
@@ -655,7 +711,7 @@ const PropertyInfo& property_info(Property property) noexcept {
 }
 
 core::Result<PropertyValue> get_property(const Score& score, Id id, Property property) noexcept {
-    if (static_cast<std::size_t>(property) >= layout_property_count) { // T-M01-06f
+    if (static_cast<std::size_t>(property) >= jubelle_property_count) { // T-M01-06g
         return core::fail(detail::precondition("get_property"));
     }
     return detail::guarded<core::Result<PropertyValue>>(

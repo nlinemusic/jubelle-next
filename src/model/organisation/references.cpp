@@ -3,6 +3,7 @@
 #include "jubelle/model/references.h"
 
 #include "../layouts/layouts_internal.h"
+#include "../jubelle/jubelle_internal.h"
 
 #include <array>
 
@@ -120,7 +121,47 @@ constexpr std::array<RefFieldInfo, ref_field_count> ref_table = {{
     {RefField::run_style, ObjectKind::attachment, ObjectKind::text_style, DeletePolicy::forbid,
      CopyPolicy::keep, "text_run.style"},
     {RefField::chord_convention, ObjectKind::attachment, ObjectKind::chord_convention, DeletePolicy::forbid,
-     CopyPolicy::keep, "chord_symbol.convention"},
+     CopyPolicy::keep, "chord_symbol.convention"},    // T-M01-06g.
+    {RefField::passage_staff, ObjectKind::link_passage, ObjectKind::staff, DeletePolicy::cascade,
+     CopyPolicy::drop, "link_passage.staff"},
+    {RefField::correspondence_leader, ObjectKind::link_follower, ObjectKind::event, DeletePolicy::nullify,
+     CopyPolicy::drop, "link_follower.correspondence.leader"},
+    {RefField::correspondence_follower, ObjectKind::link_follower, ObjectKind::event, DeletePolicy::nullify,
+     CopyPolicy::drop, "link_follower.correspondence.follower"},
+    {RefField::own_mark_element, ObjectKind::link_follower, ObjectKind::event, DeletePolicy::nullify,
+     CopyPolicy::drop, "link_follower.own_mark"},
+    {RefField::guessed_note, ObjectKind::link_follower, ObjectKind::note, DeletePolicy::nullify,
+     CopyPolicy::drop, "link_follower.guessed_note"},
+    {RefField::dismissal_element, ObjectKind::dismissal, ObjectKind::event, DeletePolicy::cascade,
+     CopyPolicy::drop, "dismissal.element"},
+    {RefField::style_library, ObjectKind::style, ObjectKind::text_style, DeletePolicy::forbid,
+     CopyPolicy::keep, "style.library_ref"},
+    {RefField::rule_group, ObjectKind::engraving_rule, ObjectKind::player_group, DeletePolicy::cascade,
+     CopyPolicy::rebind, "engraving_rule.group"},
+    {RefField::rule_instrument, ObjectKind::engraving_rule, ObjectKind::instrument, DeletePolicy::cascade,
+     CopyPolicy::rebind, "engraving_rule.instrument"},
+    {RefField::rule_layouts, ObjectKind::engraving_rule, ObjectKind::layout, DeletePolicy::nullify,
+     CopyPolicy::rebind, "engraving_rule.layouts"},
+    {RefField::rule_library, ObjectKind::engraving_rule, ObjectKind::text_style, DeletePolicy::forbid,
+     CopyPolicy::keep, "engraving_rule.library_ref"},
+    {RefField::generation_melody_staff, ObjectKind::generation_record, ObjectKind::staff, DeletePolicy::cascade,
+     CopyPolicy::rebind, "generation.melody.staff"},
+    {RefField::generation_target_staff, ObjectKind::generation_record, ObjectKind::staff, DeletePolicy::nullify,
+     CopyPolicy::rebind, "generation.target.staff"},
+    {RefField::generation_chord_source, ObjectKind::generation_record, ObjectKind::staff, DeletePolicy::nullify,
+     CopyPolicy::rebind, "generation.chord_source"},
+    {RefField::playback_setup_instrument, ObjectKind::playback_setup, ObjectKind::instrument, DeletePolicy::cascade,
+     CopyPolicy::rebind, "playback_setup.instrument"},
+    {RefField::stem_export_instrument, ObjectKind::stem_export, ObjectKind::instrument, DeletePolicy::cascade,
+     CopyPolicy::rebind, "stem_export.instrument"},
+    {RefField::stem_export_component, ObjectKind::stem_export, ObjectKind::drum_component, DeletePolicy::nullify,
+     CopyPolicy::rebind, "stem_export.component"},
+    {RefField::articulation_playback_instrument, ObjectKind::articulation_playback, ObjectKind::instrument, DeletePolicy::cascade,
+     CopyPolicy::rebind, "articulation_playback.instrument"},
+    {RefField::attachment_layouts, ObjectKind::attachment, ObjectKind::layout, DeletePolicy::nullify,
+     CopyPolicy::rebind, "attachment.layout_scope.layouts"},
+    {RefField::spanner_layouts, ObjectKind::spanner, ObjectKind::layout, DeletePolicy::nullify,
+     CopyPolicy::rebind, "spanner.layout_scope.layouts"},
 }};
 
 void push(std::vector<OutgoingRef>& out, RefField field, Id target) {
@@ -137,6 +178,9 @@ const RefFieldInfo& ref_field_info(RefField field) noexcept {
 
 // T-M01-06f.
 bool ref_target_accepts(RefField field, ObjectKind kind) noexcept {
+    if (detail::jubelle_ref_accepts(field, kind)) { // T-M01-06g
+        return true;
+    }
     return field == RefField::override_element || ref_field_info(field).target == kind;
 }
 
@@ -223,6 +267,11 @@ std::vector<OutgoingRef> references_of(const ObjectData& data) {
     // T-M01-06f: layouts, condensing data, and the text-style and
     // convention references of attachments (nothing for other kinds).
     detail::for_each_layout_ref(data, [&out](RefField field, Id target) {
+        push(out, field, target);
+    });
+    // T-M01-06g: the Jubelle-specific records and the explicit layout sets
+    // of attachments and spanners (nothing for other kinds).
+    detail::for_each_jubelle_ref(data, [&out](RefField field, Id target) {
         push(out, field, target);
     });
     return out;

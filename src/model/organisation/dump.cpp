@@ -6,6 +6,7 @@
 #include "../attachments/print_internal.h"
 #include "../structure/print_internal.h"
 #include "../layouts/layouts_internal.h"
+#include "../jubelle/jubelle_internal.h"
 
 #include <algorithm>
 #include <set>
@@ -308,6 +309,12 @@ struct ValuePrinter {
     void operator()(const T& v) const {
         detail::print_layout_value(out, v);
     }
+    // T-M01-06g: the Jubelle-specific values.
+    template <class T>
+        requires detail::is_jubelle_value<T>
+    void operator()(const T& v) const {
+        detail::print_jubelle_value(out, v);
+    }
     void operator()(const std::optional<SpelledPitch>& v) const {
         if (v) {
             put_pitch(out, *v);
@@ -325,7 +332,12 @@ constexpr Slot root_slots[] = {Slot::score_players, Slot::score_player_groups,
                                Slot::score_chord_conventions, Slot::score_techniques,
                                Slot::score_playback_settings,
                                // T-M01-06f: layouts.
-                               Slot::score_layouts};
+                               Slot::score_layouts,
+                               // T-M01-06g: the Jubelle-specific root slots.
+                               Slot::score_dismissals, Slot::score_style,
+                               Slot::score_engraving_rules, Slot::score_applied_styles,
+                               Slot::score_playback_setups, Slot::score_stem_exports,
+                               Slot::score_articulation_playback};
 
 struct Dumper {
     const Score& s;
@@ -357,7 +369,7 @@ struct Dumper {
         out += ' ';
         out += slot_name(o.slot);
         out += '\n';
-        for (std::size_t i = 0; i < layout_property_count; ++i) { // T-M01-06f
+        for (std::size_t i = 0; i < jubelle_property_count; ++i) { // T-M01-06g
             const auto p = static_cast<Property>(i);
             const PropertyInfo& info = property_info(p);
             if (!info.on_root && info.owner == o.kind()) {
@@ -403,7 +415,7 @@ Result<std::string> canonical_dump(const Score& score, CompareAllocator allocato
         if (allocator == CompareAllocator::yes) {
             d.out += "  allocator.next " + std::to_string(score.allocator().next_value()) + "\n";
         }
-        for (std::size_t i = 0; i < layout_property_count; ++i) { // T-M01-06f
+        for (std::size_t i = 0; i < jubelle_property_count; ++i) { // T-M01-06g
             const auto p = static_cast<Property>(i);
             if (!property_info(p).on_root) {
                 continue;
@@ -424,6 +436,12 @@ Result<std::string> canonical_dump(const Score& score, CompareAllocator allocato
             d.out += "\n  score.saved_by ";
             print(score.metadata().saved_by);
             d.out += '\n';
+            // T-M01-06g: the last-resolved font records (SPEC-001-R-219).
+            for (const FontRecord& r : score.font_records()) {
+                d.out += "  score.font_record ";
+                detail::print_font_record(d.out, r);
+                d.out += '\n';
+            }
         }
         for (Slot slot : root_slots) {
             d.list(1, slot, score.children(Id(), slot));
