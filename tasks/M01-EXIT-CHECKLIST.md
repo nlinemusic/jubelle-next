@@ -14,8 +14,8 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | model §5.6–5.7 time, events, notes | done | T-M01-06c `03f5366` |
 | model §5.8–5.9 attachments, spanners | done | T-M01-06d `2829483` |
 | model §5.10–5.12 structure, tempo, keys | done | T-M01-06e `6291300` |
-| model §5.13–5.14 layouts, condensing | in progress (code green; record pending CI) | T-M01-06f `7290ce7` + provenance commit |
-| model §5.15 Jubelle data | todo | T-M01-06g (Claude), next |
+| model §5.13–5.14 layouts, condensing | done | T-M01-06f `2b4b3ea` |
+| model §5.15 Jubelle data | in progress | T-M01-06g (Claude) |
 | model §8.2 transactions, §8.4 notifications, §8.6 one validator, §8.7 model snapshots | todo | T-M01-06h (Claude), after 06g; uses 07c |
 | invariant checker (single entry point) | in progress | three levels exist (`validate_all`, `validate_complete`, `validate_document`); unify in 06h |
 | snapshot publication and reclamation (runtime) | done | T-M01-07c `0a59099` (Astra) |
@@ -24,7 +24,7 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | build with pinned dependencies (SHA-256) | done | T-M01-00 |
 | sanitizer builds, single-thread mode | done | every CI run (ASan+UBSan, TSan, single-thread) |
 | provenance scaffolding | done | T-M01-03; PV checks pass on every branch |
-| similarity-scan tool | blocked | tool exists (T-M01-04..04c); SPEC-906 v0.4 unapproved; no isolated scan environment (owner) |
+| similarity-scan tool | blocked | tool exists (T-M01-04..04c); SPEC-906 v0.5 draft (R27 C1–C7) written 17 Dec, awaiting owner approval; no isolated scan environment (owner) |
 | deterministic score generator | todo | T-M01-08 (after 06h) |
 
 ## Exit criteria

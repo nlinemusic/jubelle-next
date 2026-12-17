@@ -38,5 +38,6 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-07b..07e | Astra's further runtime tasks (scheduler, snapshots, audio boundary, I/O lanes) | 3c07c33 | `impl/m01-t07b..07e-*` | **authorised (OD-918); reviewed and accepted 17 Dec** (a203ec5, 0a59099, c772618, d67acbf) |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
 | T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
-| T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **authorised 16 Dec** (OD-917) |
+| T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **reviewed and accepted 17 Dec** (2b4b3ea) |
+| T-M01-06g | Model A6: Jubelle-specific data; R-064 layout sets | 2b4b3ea | `impl/m01-t06g-model-jubelle` | **authorised 17 Dec** (OD-917) |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
