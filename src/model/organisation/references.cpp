@@ -55,6 +55,31 @@ constexpr std::array<RefFieldInfo, ref_field_count> ref_table = {{
      CopyPolicy::rebind, "cue.instrument"},
     {RefField::cue_staff, ObjectKind::spanner, ObjectKind::staff, DeletePolicy::cascade,
      CopyPolicy::rebind, "cue.staff"},
+    // T-M01-06e.
+    {RefField::jump_target, ObjectKind::jump, ObjectKind::marker, DeletePolicy::forbid,
+     CopyPolicy::rebind, "jump.target"},
+    {RefField::jump_play_until, ObjectKind::jump, ObjectKind::marker, DeletePolicy::forbid,
+     CopyPolicy::rebind, "jump.play_until"},
+    {RefField::jump_continue_at, ObjectKind::jump, ObjectKind::marker, DeletePolicy::forbid,
+     CopyPolicy::rebind, "jump.continue_at"},
+    {RefField::tempo_reference, ObjectKind::tempo_mark, ObjectKind::tempo_mark,
+     DeletePolicy::nullify, CopyPolicy::drop, "tempo.relative"},
+    {RefField::swing_change_feel, ObjectKind::swing_change, ObjectKind::swing_feel,
+     DeletePolicy::forbid, CopyPolicy::keep, "swing_change.feel"},
+    {RefField::swing_change_players, ObjectKind::swing_change, ObjectKind::player,
+     DeletePolicy::nullify, CopyPolicy::rebind, "swing_change.players"},
+    {RefField::swing_override_instrument, ObjectKind::swing_override, ObjectKind::instrument,
+     DeletePolicy::cascade, CopyPolicy::rebind, "swing_override.instrument"},
+    {RefField::swing_override_feel, ObjectKind::swing_override, ObjectKind::swing_feel,
+     DeletePolicy::forbid, CopyPolicy::keep, "swing_override.feel"},
+    {RefField::swing_marking_change, ObjectKind::swing_marking, ObjectKind::swing_change,
+     DeletePolicy::cascade, CopyPolicy::rebind, "swing_marking.change"},
+    {RefField::settings_default_feel, ObjectKind::playback_settings, ObjectKind::swing_feel,
+     DeletePolicy::forbid, CopyPolicy::keep, "settings.default_feel"},
+    {RefField::key_written_instrument, ObjectKind::key_change, ObjectKind::instrument,
+     DeletePolicy::nullify, CopyPolicy::rebind, "key.written.instrument"},
+    {RefField::passage_instrument, ObjectKind::spanner, ObjectKind::instrument,
+     DeletePolicy::cascade, CopyPolicy::rebind, "playback_passage.instrument"},
 }};
 
 void push(std::vector<OutgoingRef>& out, RefField field, Id target) {
@@ -119,6 +144,32 @@ std::vector<OutgoingRef> references_of(const ObjectData& data) {
                     push(out, RefField::cue_player, cue->player);
                     push(out, RefField::cue_instrument, cue->instrument);
                     push(out, RefField::cue_staff, cue->staff);
+                } else if (const auto* pp = std::get_if<PlaybackPassage>(&d.content)) {
+                    push(out, RefField::passage_instrument, pp->instrument); // T-M01-06e
+                }
+            } else if constexpr (std::is_same_v<T, JumpData>) { // T-M01-06e
+                push(out, RefField::jump_target, d.target);
+                push(out, RefField::jump_play_until, d.play_until);
+                push(out, RefField::jump_continue_at, d.continue_at);
+            } else if constexpr (std::is_same_v<T, TempoMarkData>) { // T-M01-06e
+                if (d.relative) {
+                    push(out, RefField::tempo_reference, d.relative->mark);
+                }
+            } else if constexpr (std::is_same_v<T, SwingChangeData>) { // T-M01-06e
+                push(out, RefField::swing_change_feel, d.feel.custom);
+                for (Id p : d.players) {
+                    push(out, RefField::swing_change_players, p);
+                }
+            } else if constexpr (std::is_same_v<T, SwingOverrideData>) { // T-M01-06e
+                push(out, RefField::swing_override_instrument, d.instrument);
+                push(out, RefField::swing_override_feel, d.feel.custom);
+            } else if constexpr (std::is_same_v<T, SwingMarkingData>) { // T-M01-06e
+                push(out, RefField::swing_marking_change, d.change);
+            } else if constexpr (std::is_same_v<T, PlaybackSettingsData>) { // T-M01-06e
+                push(out, RefField::settings_default_feel, d.default_feel.custom);
+            } else if constexpr (std::is_same_v<T, KeyChangeData>) { // T-M01-06e
+                for (const WrittenKeyOverride& w : d.written) {
+                    push(out, RefField::key_written_instrument, w.instrument);
                 }
             }
         },

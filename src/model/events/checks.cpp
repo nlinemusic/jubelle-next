@@ -6,6 +6,7 @@
 #include "../organisation/errors.h"
 #include "../organisation/score_internal.h"
 #include "../spanners/markings_internal.h"
+#include "../structure/structure_internal.h"
 #include "jubelle/model/events.h"
 #include "jubelle/model/time.h"
 #include "jubelle/model/validate.h"
@@ -59,7 +60,17 @@ constexpr StaticText labels[] = {R012,   R045,   INV009, INV010, INV011, INV012,
                                  "SPEC-001-INV-029", "SPEC-001-INV-030", "SPEC-001-INV-031",
                                  "SPEC-001-INV-032", "SPEC-001-INV-033", "SPEC-001-INV-034",
                                  "SPEC-001-R-081", "SPEC-001-R-087", "SPEC-001-R-088",
-                                 "SPEC-001-R-089"};
+                                 "SPEC-001-R-089",
+                                 // T-M01-06e: structure, tempo, swing and keys (the
+                                 // checks of src/model/structure, tempo and keys,
+                                 // run below; INV-009 and INV-013 are listed above).
+                                 "SPEC-001-INV-035", "SPEC-001-INV-036", "SPEC-001-INV-037",
+                                 "SPEC-001-INV-039", "SPEC-001-INV-040", "SPEC-001-INV-041",
+                                 "SPEC-001-INV-048", "SPEC-001-INV-051", "SPEC-001-R-006",
+                                 "SPEC-001-R-073", "SPEC-001-R-078", "SPEC-001-R-097",
+                                 "SPEC-001-R-101", "SPEC-001-R-104", "SPEC-001-R-105",
+                                 "SPEC-001-R-109", "SPEC-001-R-110", "SPEC-001-R-111",
+                                 "SPEC-001-R-215"};
 
 struct Checker {
     const Score& s;
@@ -863,6 +874,9 @@ struct Checker {
         // T-M01-06d: attachments and spanners, with the same bar maps and
         // content index.
         JM_TRY(check_markings(s, maps, index, out));
+        // T-M01-06e: structure, tempo, swing and keys, with the same bar maps
+        // and content index.
+        JM_TRY(check_structure(s, maps, index, out));
         return {};
     }
 };

@@ -349,6 +349,17 @@ struct FlowData {
     // "Spanners[]"):
     std::vector<Id> system_attachments; // children: system-position attachments, any order
     std::vector<Id> spanners;           // children: spanners, any order
+    // T-M01-06e (SPEC-001-R-010 "the key maps, the tempo map, recorded
+    // tempo, swing map, structure objects"): each any order, except the
+    // tempo track (at most one).
+    std::vector<Id> markers;         // children: navigation markers (R-092)
+    std::vector<Id> jumps;           // children: jumps (R-093)
+    std::vector<Id> tempo_marks;     // children: tempo marks (R-097)
+    std::vector<Id> tempo_tracks;    // children: the recorded tempo track (R-101), at most one
+    std::vector<Id> swing_changes;   // children: positional swing changes (R-105)
+    std::vector<Id> swing_overrides; // children: per-instrument swing overrides (R-105)
+    std::vector<Id> swing_markings;  // children: swing markings (R-107)
+    std::vector<Id> key_changes;     // children: the global key map (R-109)
     friend bool operator==(const FlowData&, const FlowData&) = default;
 };
 
@@ -451,6 +462,12 @@ struct TuningData {
 #include "jubelle/model/time_data.h"
 // T-M01-06d: attachments (section 5.8) and spanners (section 5.9).
 #include "jubelle/model/attachment_data.h"
+// T-M01-06e: structure and navigation (section 5.10), tempo and swing
+// (5.11), key signatures (5.12) and the libraries; before spanner_data.h,
+// whose SpannerContent lists their spanner kinds.
+#include "jubelle/model/key_data.h"
+#include "jubelle/model/structure_data.h"
+#include "jubelle/model/tempo_data.h"
 #include "jubelle/model/spanner_data.h"
 
 namespace jubelle::model {
@@ -488,6 +505,25 @@ enum class ObjectKind : std::uint8_t {
     // T-M01-06d: attachments (SPEC-001 section 5.8) and spanners (5.9).
     attachment,
     spanner,
+    // T-M01-06e: structure (SPEC-001 section 5.10), tempo and swing (5.11),
+    // keys (5.12), the libraries (R-073, R-078, R-215) and playback
+    // settings (R-006).
+    marker,
+    jump,
+    tempo_mark,
+    tempo_track,
+    tempo_take,
+    tempo_point,
+    swing_feel,
+    swing_change,
+    swing_override,
+    swing_marking,
+    playback_settings,
+    key_change,
+    local_key_change,
+    text_style,
+    chord_convention,
+    technique,
 };
 // The number of organisation kinds (T-M01-06b, player to import_record).
 inline constexpr std::size_t object_kind_count = 11;
@@ -498,6 +534,11 @@ inline constexpr std::size_t all_object_kind_count = static_cast<std::size_t>(Ob
 // to `note`, because the tests of T-M01-06c use it as that bound.)
 inline constexpr std::size_t model_object_kind_count =
     static_cast<std::size_t>(ObjectKind::spanner) + 1;
+// The number of every kind, those of T-M01-06e included (structure, tempo,
+// swing, keys, libraries, playback settings). model_object_kind_count keeps
+// its T-M01-06d value, because the tests of T-M01-06d check it.
+inline constexpr std::size_t structure_object_kind_count =
+    static_cast<std::size_t>(ObjectKind::technique) + 1;
 
 using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, StaffData, FlowData,
                                 InstrumentChangeData, DrumKitData, DrumComponentData,
@@ -506,7 +547,13 @@ using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, Sta
                                 LocalMeterChangeData, CellData, VoiceData, EventData, TupletData,
                                 TremoloData, GraceGroupData, NoteData,
                                 // T-M01-06d.
-                                AttachmentData, SpannerData>;
+                                AttachmentData, SpannerData,
+                                // T-M01-06e.
+                                MarkerData, JumpData, TempoMarkData, TempoTrackData,
+                                TempoTakeData, TempoPointData, SwingFeelData, SwingChangeData,
+                                SwingOverrideData, SwingMarkingData, PlaybackSettingsData,
+                                KeyChangeData, LocalKeyChangeData, TextStyleData,
+                                ChordConventionData, TechniqueData>;
 
 inline ObjectKind kind_of(const ObjectData& data) noexcept {
     return static_cast<ObjectKind>(data.index());
@@ -548,11 +595,35 @@ enum class Slot : std::uint8_t {
     flow_attachments,     // system-position attachments
     flow_spanners,
     spanner_cells, // the cells of an ossia (SPEC-001-R-088)
+    // T-M01-06e: the Score's library and settings slots (root slots, after
+    // the six of T-M01-06b), and the flow's and timeline's new lists.
+    score_swing_feels,
+    score_text_styles,
+    score_chord_conventions,
+    score_techniques,
+    score_playback_settings,
+    flow_markers,
+    flow_jumps,
+    flow_tempo_marks,
+    flow_tempo_tracks,
+    flow_swing_changes,
+    flow_swing_overrides,
+    flow_swing_markings,
+    flow_key_changes,
+    timeline_local_keys,
+    track_takes,
+    take_points,
 };
-inline constexpr std::size_t slot_count = static_cast<std::size_t>(Slot::spanner_cells) + 1;
+inline constexpr std::size_t slot_count = static_cast<std::size_t>(Slot::take_points) + 1;
 
 // Whether a slot belongs to the Score root (owner ID 0) or to an object.
 bool slot_is_root(Slot slot) noexcept;
+// The index of a root slot in the Score's root child lists (0 to
+// root_slot_count - 1, jubelle/model/score.h): the six root slots of
+// T-M01-06b keep their enumeration values as indices; the library and
+// settings slots of T-M01-06e follow. Meaningless for other slots.
+// T-M01-06e.
+std::size_t root_slot_index(Slot slot) noexcept;
 // The kind of owner of an object slot (meaningless for root slots).
 ObjectKind slot_owner_kind(Slot slot) noexcept;
 // The kind of the children a slot holds (for the item slots, voice_items and

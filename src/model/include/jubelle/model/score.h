@@ -36,7 +36,10 @@ namespace detail {
 struct ScoreAccess;
 }
 
-inline constexpr std::size_t root_slot_count = 6;
+// The Score's child lists: the six of T-M01-06b (players to import records)
+// and, from T-M01-06e, swing feels, text styles, chord conventions,
+// techniques and playback settings (root_slot_index, organisation.h).
+inline constexpr std::size_t root_slot_count = 11;
 
 class Score {
 public:
@@ -49,8 +52,9 @@ public:
         core::IdAllocator allocator;
         ScoreMetadata metadata;
         ProjectMetadata project;
-        // Child lists of the Score, indexed by root slot (Slot::score_players
-        // to Slot::score_import_records).
+        // Child lists of the Score, indexed by root_slot_index(slot)
+        // (Slot::score_players to Slot::score_import_records at their
+        // enumeration values, then the T-M01-06e library slots).
         std::array<std::vector<Id>, root_slot_count> root_children;
         std::vector<Object> objects; // any order
     };

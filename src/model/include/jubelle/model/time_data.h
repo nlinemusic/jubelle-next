@@ -62,6 +62,16 @@ struct Meter {
     friend bool operator==(const Meter&, const Meter&) = default;
 };
 
+// An end repeat at a bar's end (SPEC-001-R-090, T-M01-06e): the play count
+// (default 2 = played twice; SPEC-001-INV-035 requires >= 2) and the playback
+// switch playRepeat (default true; when false, playback goes straight on and
+// the printed signs stay).
+struct EndRepeat {
+    std::int64_t play_count = 2;
+    bool play = true;
+    friend bool operator==(const EndRepeat&, const EndRepeat&) = default;
+};
+
 // (object) A bar of a flow's bar map (SPEC-001-R-028 to R-031). Its index and
 // displayed number are derived (R-029), never stored.
 // [confirm] SPEC-001-R-028: "the barline ... (and, for the first bar, at its
@@ -79,6 +89,10 @@ struct BarData {
     std::optional<Rational> section_pause; // seconds
     BarlineKind end_barline = BarlineKind::single;
     BarlineKind start_barline = BarlineKind::none;
+    // T-M01-06e (SPEC-001-R-090): the start-repeat flag at the bar's start
+    // and the end repeat at its end, independent of the barline kinds.
+    bool start_repeat = false;
+    std::optional<EndRepeat> end_repeat;
     friend bool operator==(const BarData&, const BarData&) = default;
 };
 
@@ -128,6 +142,8 @@ struct StaffTimelineData {
     // T-M01-06d (SPEC-001-R-063; section 4.1 "staff attachments"): the
     // staff-position attachments, any order.
     std::vector<Id> attachments; // children
+    // T-M01-06e (SPEC-001-R-110): the staff's local key changes, any order.
+    std::vector<Id> local_keys; // children
     friend bool operator==(const StaffTimelineData&, const StaffTimelineData&) = default;
 };
 

@@ -3,6 +3,7 @@
 #include "jubelle/model/validate.h"
 
 #include "score_internal.h"
+#include "../structure/structure_internal.h"
 
 #include <algorithm>
 #include <array>
@@ -38,7 +39,11 @@ constexpr std::array<StaticText, 11> checked = {INV001, INV002, INV003, INV004, 
 
 constexpr Slot root_slots[] = {Slot::score_players, Slot::score_player_groups,
                                Slot::score_flows,   Slot::score_drum_kits,
-                               Slot::score_tunings, Slot::score_import_records};
+                               Slot::score_tunings, Slot::score_import_records,
+                               // T-M01-06e: libraries and playback settings.
+                               Slot::score_swing_feels, Slot::score_text_styles,
+                               Slot::score_chord_conventions, Slot::score_techniques,
+                               Slot::score_playback_settings};
 
 struct Checker {
     const Score& s;
@@ -382,6 +387,33 @@ std::vector<StaticText> all_checked_invariants() {
         }
     }
     return out;
+}
+
+// T-M01-06e: the complete validator (validate.h).
+Result<std::vector<Violation>> find_complete_violations(const Score& score) noexcept {
+    std::vector<Violation> out;
+    JM_ASSIGN(out, find_all_violations(score));
+    JM_TRY(detail::guarded<Result<void>>("find_complete_violations", [&]() -> Result<void> {
+        return detail::check_flow_start_presence(score, out);
+    }));
+    return out;
+}
+
+Result<void> validate_complete(const Score& score) noexcept {
+    auto v = find_complete_violations(score);
+    if (!v) {
+        return core::fail(std::move(v).error());
+    }
+    if (v->empty()) {
+        return {};
+    }
+    const Violation& first = v->front();
+    return core::fail(detail::invariant(first.invariant, first.object));
+}
+
+std::span<const StaticText> flow_start_invariants() noexcept {
+    static constexpr StaticText labels[] = {"SPEC-001-INV-011", "SPEC-001-INV-038"};
+    return labels;
 }
 
 Result<void> validate(const Score& score) noexcept {

@@ -6,6 +6,9 @@
 # content (cells, voices, events, tuplets, tremolos, grace groups, notes),
 # the ReplaceItems primitive and the registered checkers.
 # T-M01-06d adds attachments and spanners, with their policies and checks.
+# T-M01-06e adds structure and navigation, tempo, recorded tempo and swing,
+# key signatures, the text-style, chord-convention and technique libraries
+# and the playback settings.
 add_library(jubelle_model STATIC
     placeholder.cpp
     include/jubelle/model/placeholder.h
@@ -60,7 +63,33 @@ add_library(jubelle_model STATIC
     spanners/markings_internal.h
     spanners/values.cpp
     spanners/checks.cpp
-    spanners/policies.cpp)
+    spanners/policies.cpp
+    # T-M01-06e: structure and navigation (SPEC-001 section 5.10), tempo and
+    # swing (5.11), key signatures (5.12), the libraries and playback
+    # settings.
+    include/jubelle/model/key_data.h
+    include/jubelle/model/structure_data.h
+    include/jubelle/model/tempo_data.h
+    include/jubelle/model/keys.h
+    include/jubelle/model/structure.h
+    include/jubelle/model/tempo.h
+    structure/print_internal.h
+    structure/structure_internal.h
+    structure/values.cpp
+    structure/print.cpp
+    structure/policies.cpp
+    structure/playback_order.cpp
+    structure/checks.cpp
+    tempo/tempo_internal.h
+    tempo/values.cpp
+    tempo/tempo_map.cpp
+    tempo/swing.cpp
+    tempo/recording.cpp
+    tempo/checks.cpp
+    keys/keys_internal.h
+    keys/values.cpp
+    keys/keys.cpp
+    keys/checks.cpp)
 add_library(jubelle::model ALIAS jubelle_model)
 target_include_directories(jubelle_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(jubelle_model PUBLIC jubelle::core)

@@ -1,0 +1,87 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-model-keys",
+  "kind": "module",
+  "title": "jubelle_model: key signatures (SPEC-001 section 5.12): key values, the global key map, local keys, the key in force, written keys and overrides, invariant checks",
+  "scope": {
+    "dir": "src/model/keys",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "files": [
+    "src/model/include/jubelle/model/key_data.h",
+    "src/model/include/jubelle/model/keys.h"
+  ],
+  "build_targets": [
+    "jubelle_model"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-INV-009",
+        "SPEC-001-INV-011",
+        "SPEC-001-INV-013",
+        "SPEC-001-R-108",
+        "SPEC-001-R-109",
+        "SPEC-001-R-110",
+        "SPEC-001-R-111",
+        "SPEC-001-R-161",
+        "SPEC-001-R-210",
+        "SPEC-001-R-211"
+      ]
+    },
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-76",
+        "SPEC-002-R-78"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-time",
+    "U-mod-model-events",
+    "U-mod-model-attachments",
+    "U-mod-model-spanners",
+    "U-mod-core",
+    "U-mod-model-structure",
+    "U-mod-model-tempo"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-model-keys (tests/model/keys)"
+  ],
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-06e",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06e (OD-917); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "T-M01-06e. The checks run inside the registered checker of U-mod-model-events (check_structure). The flow-start presence checks (INV-011 key part, INV-038) run in validate_complete only [confirm]."
+}

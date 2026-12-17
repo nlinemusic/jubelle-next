@@ -31,6 +31,8 @@ bool with_extended_field(T& d, Property p, F&& f) {
             JM_FIELD(bar_section_pause, section_pause);
             JM_FIELD(bar_end_barline, end_barline);
             JM_FIELD(bar_start_barline, start_barline);
+            JM_FIELD(bar_start_repeat, start_repeat); // T-M01-06e
+            JM_FIELD(bar_end_repeat, end_repeat);     // T-M01-06e
         default:
             return false;
         }
@@ -170,6 +172,163 @@ bool with_extended_field(T& d, Property p, F&& f) {
             JM_FIELD(spanner_layout_scope, layout_scope);
             JM_FIELD(spanner_colour, colour);
             JM_FIELD(spanner_playback, playback);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, MarkerData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(marker_position, position);
+            JM_FIELD(marker_kind, kind);
+            JM_FIELD(marker_label, label);
+            JM_FIELD(marker_glyph, glyph);
+            JM_FIELD(marker_text, text);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, JumpData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(jump_position, position);
+            JM_FIELD(jump_kind, kind);
+            JM_FIELD(jump_ending, ending);
+            JM_FIELD(jump_target, target);
+            JM_FIELD(jump_play_until, play_until);
+            JM_FIELD(jump_continue_at, continue_at);
+            JM_FIELD(jump_play_repeats, play_repeats);
+            JM_FIELD(jump_play, play);
+            JM_FIELD(jump_text, text);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, TempoMarkData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(tempo_position, position);
+            JM_FIELD(tempo_bpm, bpm);
+            JM_FIELD(tempo_beat_unit, beat_unit);
+            JM_FIELD(tempo_text, text);
+            JM_FIELD(tempo_display, display);
+            JM_FIELD(tempo_parenthesised, parenthesised);
+            JM_FIELD(tempo_relative, relative);
+            JM_FIELD(tempo_equation, equation);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, TempoTrackData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(track_enabled, enabled);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, TempoTakeData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(take_start, start);
+            JM_FIELD(take_end, end);
+            JM_FIELD(take_smoothing, smoothing);
+            JM_FIELD(take_source, source);
+            JM_FIELD(take_date, date);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, TempoPointData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(point_position, position);
+            JM_FIELD(point_bpm, bpm);
+            JM_FIELD(point_transition, transition);
+            JM_FIELD(point_shape, shape);
+            JM_FIELD(point_pass, pass);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, SwingFeelData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(feel_name, name);
+            JM_FIELD(feel_subdivision, subdivision);
+            JM_FIELD(feel_fixed_ratio, fixed_ratio);
+            JM_FIELD(feel_tempo_ratio, tempo_ratio);
+            JM_FIELD(feel_roles, roles);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, SwingChangeData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(swing_change_position, position);
+            JM_FIELD(swing_change_feel, feel);
+            JM_FIELD(swing_change_players, players);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, SwingOverrideData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(swing_override_instrument, instrument);
+            JM_FIELD(swing_override_feel, feel);
+            JM_FIELD(swing_override_from, from);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, SwingMarkingData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(swing_marking_position, position);
+            JM_FIELD(swing_marking_change, change);
+            JM_FIELD(swing_marking_generated, generated);
+            JM_FIELD(swing_marking_style, style);
+            JM_FIELD(swing_marking_custom_text, custom_text);
+            JM_FIELD(swing_marking_visible, visible);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, PlaybackSettingsData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(settings_default_feel, default_feel);
+            JM_FIELD(settings_auto_marking, auto_marking);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, KeyChangeData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(key_position, position);
+            JM_FIELD(key_value, key);
+            JM_FIELD(key_cancellation, cancellation);
+            JM_FIELD(key_written, written);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, LocalKeyChangeData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(local_key_position, position);
+            JM_FIELD(local_key_value, key);
+            JM_FIELD(local_key_cancellation, cancellation);
+            JM_FIELD(local_key_yields, yields_to_global);
+            JM_FIELD(local_key_written, written);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, TextStyleData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(style_name, name);
+            JM_FIELD(style_font_family, font_family);
+            JM_FIELD(style_size, size);
+            JM_FIELD(style_bold, bold);
+            JM_FIELD(style_italic, italic);
+            JM_FIELD(style_underline, underline);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, ChordConventionData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(convention_name, name);
+            JM_FIELD(convention_symbols, symbols);
+            JM_FIELD(convention_superscript, superscript_extensions);
+            JM_FIELD(convention_parentheses, parenthesised_alterations);
+            JM_FIELD(convention_alteration_order, alteration_order);
+            JM_FIELD(convention_alt, use_alt);
+            JM_FIELD(convention_handwritten, handwritten);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, TechniqueData>) { // T-M01-06e
+        switch (p) {
+            JM_FIELD(technique_identifier, identifier);
+            JM_FIELD(technique_cancel_group, cancel_group);
+            JM_FIELD(technique_name, name);
         default:
             return false;
         }

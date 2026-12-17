@@ -223,9 +223,14 @@ struct SlashRegion {
 // whose properties are sections 5.10, 5.11 and 5.15's (later tasks); linked
 // passages are not in the flow's spanner list. They are not stored by this
 // version.
+// T-M01-06e: voltas (R-091), gradual tempo changes (R-098), bar repeats
+// (R-094) and playback passages (R-136) are appended (structure_data.h,
+// tempo_data.h); linked passages stay outside the flow's spanner list.
 using SpannerContent =
     std::variant<Slur, Hairpin, OctaveLine, Pedal, TrillLine, Glissando, GenericLine, Ossia, Cue,
-                 HammerOn, PullOff, StaffArpeggio, CrossStaffTremolo, SlashRegion>;
+                 HammerOn, PullOff, StaffArpeggio, CrossStaffTremolo, SlashRegion,
+                 // T-M01-06e.
+                 Volta, TempoChange, BarRepeat, PlaybackPassage>;
 
 // The kinds, in the order of SpannerContent's alternatives.
 enum class SpannerKind : std::uint8_t {
@@ -242,7 +247,12 @@ enum class SpannerKind : std::uint8_t {
     pull_off,
     staff_arpeggio,
     cross_staff_tremolo,
-    slash_region
+    slash_region,
+    // T-M01-06e.
+    volta,
+    tempo_change,
+    bar_repeat,
+    playback_passage
 };
 inline SpannerKind kind_of(const SpannerContent& c) noexcept {
     return static_cast<SpannerKind>(c.index());

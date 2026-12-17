@@ -15,7 +15,7 @@ using detail::ScoreAccess;
 namespace {
 
 std::size_t root_index(Slot slot) noexcept {
-    return static_cast<std::size_t>(slot);
+    return root_slot_index(slot); // T-M01-06e: the library slots follow the first six
 }
 
 // The references of an object, counted per target, sorted by target.

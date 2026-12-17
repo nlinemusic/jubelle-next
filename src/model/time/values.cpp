@@ -250,7 +250,16 @@ Anchor* anchor_of(ObjectData& data) noexcept {
                           std::is_same_v<T, ClefChangeData> ||
                           // T-M01-06d: a staff or system attachment's
                           // position (note and event hosts keep the default).
-                          std::is_same_v<T, AttachmentData>) {
+                          std::is_same_v<T, AttachmentData> ||
+                          // T-M01-06e: the point objects of sections 5.10
+                          // to 5.12.
+                          std::is_same_v<T, MarkerData> || std::is_same_v<T, JumpData> ||
+                          std::is_same_v<T, TempoMarkData> ||
+                          std::is_same_v<T, TempoPointData> ||
+                          std::is_same_v<T, SwingChangeData> ||
+                          std::is_same_v<T, SwingMarkingData> ||
+                          std::is_same_v<T, KeyChangeData> ||
+                          std::is_same_v<T, LocalKeyChangeData>) {
                 return &d.position;
             } else {
                 return nullptr;

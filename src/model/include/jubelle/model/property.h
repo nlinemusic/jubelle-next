@@ -190,6 +190,91 @@ enum class Property : std::uint8_t {
     spanner_layout_scope,
     spanner_colour,
     spanner_playback,
+    // T-M01-06e: repeat flags of bars (SPEC-001-R-090), navigation markers
+    // (R-092), jumps (R-093), tempo marks (R-097), the recorded tempo track,
+    // takes and points (R-101 to R-103), swing feels, changes, overrides
+    // and markings (R-104 to R-107), playback settings (R-105, R-214), key
+    // changes (R-108 to R-111) and the library objects (R-073, R-078,
+    // R-215).
+    bar_start_repeat,
+    bar_end_repeat,
+    marker_position,
+    marker_kind,
+    marker_label,
+    marker_glyph,
+    marker_text,
+    jump_position,
+    jump_kind,
+    jump_ending,
+    jump_target,
+    jump_play_until,
+    jump_continue_at,
+    jump_play_repeats,
+    jump_play,
+    jump_text,
+    tempo_position,
+    tempo_bpm,
+    tempo_beat_unit,
+    tempo_text,
+    tempo_display,
+    tempo_parenthesised,
+    tempo_relative,
+    tempo_equation,
+    track_enabled,
+    take_start,
+    take_end,
+    take_smoothing,
+    take_source,
+    take_date,
+    point_position,
+    point_bpm,
+    point_transition,
+    point_shape,
+    point_pass,
+    feel_name,
+    feel_subdivision,
+    feel_fixed_ratio,
+    feel_tempo_ratio,
+    feel_roles,
+    swing_change_position,
+    swing_change_feel,
+    swing_change_players,
+    swing_override_instrument,
+    swing_override_feel,
+    swing_override_from,
+    swing_marking_position,
+    swing_marking_change,
+    swing_marking_generated,
+    swing_marking_style,
+    swing_marking_custom_text,
+    swing_marking_visible,
+    settings_default_feel,
+    settings_auto_marking,
+    key_position,
+    key_value,
+    key_cancellation,
+    key_written,
+    local_key_position,
+    local_key_value,
+    local_key_cancellation,
+    local_key_yields,
+    local_key_written,
+    style_name,
+    style_font_family,
+    style_size,
+    style_bold,
+    style_italic,
+    style_underline,
+    convention_name,
+    convention_symbols,
+    convention_superscript,
+    convention_parentheses,
+    convention_alteration_order,
+    convention_alt,
+    convention_handwritten,
+    technique_identifier,
+    technique_cancel_group,
+    technique_name,
 };
 // The number of the organisation properties (T-M01-06b, score_title to
 // import_date).
@@ -203,6 +288,11 @@ inline constexpr std::size_t all_property_count = static_cast<std::size_t>(Prope
 // it as the bound of the time and content properties.
 inline constexpr std::size_t model_property_count =
     static_cast<std::size_t>(Property::spanner_playback) + 1;
+// The number of every property, those of T-M01-06e included.
+// model_property_count keeps its T-M01-06d value, because the tests of
+// T-M01-06d use it as the bound of their properties.
+inline constexpr std::size_t structure_property_count =
+    static_cast<std::size_t>(Property::technique_name) + 1;
 
 // A property value. Enumerations travel as their own types; references as Id
 // (Id() = none); reference lists as std::vector<Id>.
@@ -222,7 +312,15 @@ using PropertyValue =
                  std::optional<SpelledPitch>, AccidentalDisplay,
                  // T-M01-06d (appended; the indices above are unchanged).
                  AttachmentContent, Placement, LayoutScope, PlaybackOverrides,
-                 SpannerContent, SpannerEnds, SpannerScope>;
+                 SpannerContent, SpannerEnds, SpannerScope,
+                 // T-M01-06e (appended; the indices above are unchanged).
+                 std::optional<EndRepeat>, MarkerKind, JumpKind, JumpEnding, TempoDisplay,
+                 std::optional<RelativeTempo>, std::optional<BeatEquation>, TakeSource,
+                 TempoTransition, SwingSubdivision, std::optional<TempoDependentRatio>,
+                 std::vector<RoleAdjustment>, FeelRef, std::optional<Anchor>,
+                 SwingMarkingStyle, AutoSwingMarking, KeySignature, CancellationDisplay,
+                 std::vector<WrittenKeyOverride>, std::optional<KeySignature>,
+                 std::vector<ConventionSymbol>, AlterationOrder>;
 
 struct PropertyInfo {
     Property property;

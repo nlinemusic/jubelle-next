@@ -97,16 +97,37 @@ constexpr std::array<SlotInfo, slot_count> slot_table = {{
     {false, ObjectKind::flow, ObjectKind::attachment, "flow.attachments"},
     {false, ObjectKind::flow, ObjectKind::spanner, "flow.spanners"},
     {false, ObjectKind::spanner, ObjectKind::cell, "spanner.cells"},
+    // T-M01-06e.
+    {true, ObjectKind::player, ObjectKind::swing_feel, "score.swing_feels"},
+    {true, ObjectKind::player, ObjectKind::text_style, "score.text_styles"},
+    {true, ObjectKind::player, ObjectKind::chord_convention, "score.chord_conventions"},
+    {true, ObjectKind::player, ObjectKind::technique, "score.techniques"},
+    {true, ObjectKind::player, ObjectKind::playback_settings, "score.playback_settings"},
+    {false, ObjectKind::flow, ObjectKind::marker, "flow.markers"},
+    {false, ObjectKind::flow, ObjectKind::jump, "flow.jumps"},
+    {false, ObjectKind::flow, ObjectKind::tempo_mark, "flow.tempo_marks"},
+    {false, ObjectKind::flow, ObjectKind::tempo_track, "flow.tempo_tracks"},
+    {false, ObjectKind::flow, ObjectKind::swing_change, "flow.swing_changes"},
+    {false, ObjectKind::flow, ObjectKind::swing_override, "flow.swing_overrides"},
+    {false, ObjectKind::flow, ObjectKind::swing_marking, "flow.swing_markings"},
+    {false, ObjectKind::flow, ObjectKind::key_change, "flow.key_changes"},
+    {false, ObjectKind::staff_timeline, ObjectKind::local_key_change, "timeline.local_keys"},
+    {false, ObjectKind::tempo_track, ObjectKind::tempo_take, "track.takes"},
+    {false, ObjectKind::tempo_take, ObjectKind::tempo_point, "take.points"},
 }};
 
-constexpr std::array<const char*, model_object_kind_count> kind_names = {
+constexpr std::array<const char*, structure_object_kind_count> kind_names = {
     "player",   "player_group",   "instrument",   "staff",  "flow",         "instrument_change",
     "drum_kit", "drum_component", "drum_variant", "tuning", "import_record",
     // T-M01-06c.
     "bar", "meter_change", "staff_timeline", "clef_change", "local_meter_change", "cell", "voice",
     "event", "tuplet", "tremolo", "grace_group", "note",
     // T-M01-06d.
-    "attachment", "spanner"};
+    "attachment", "spanner",
+    // T-M01-06e.
+    "marker", "jump", "tempo_mark", "tempo_track", "tempo_take", "tempo_point", "swing_feel",
+    "swing_change", "swing_override", "swing_marking", "playback_settings", "key_change",
+    "local_key_change", "text_style", "chord_convention", "technique"};
 
 constexpr Slot player_slots[] = {Slot::player_instruments};
 constexpr Slot group_slots[] = {Slot::group_subgroups};
@@ -114,14 +135,21 @@ constexpr Slot instrument_slots[] = {Slot::instrument_staves};
 constexpr Slot flow_slots[] = {Slot::flow_instrument_changes, Slot::flow_bars,
                                Slot::flow_meter_changes, Slot::flow_staff_timelines,
                                // T-M01-06d.
-                               Slot::flow_attachments, Slot::flow_spanners};
+                               Slot::flow_attachments, Slot::flow_spanners,
+                               // T-M01-06e.
+                               Slot::flow_markers, Slot::flow_jumps, Slot::flow_tempo_marks,
+                               Slot::flow_tempo_tracks, Slot::flow_swing_changes,
+                               Slot::flow_swing_overrides, Slot::flow_swing_markings,
+                               Slot::flow_key_changes};
 constexpr Slot kit_slots[] = {Slot::kit_components};
 constexpr Slot component_slots[] = {Slot::component_variants};
 // T-M01-06c.
 constexpr Slot timeline_slots[] = {Slot::timeline_clef_changes, Slot::timeline_local_meters,
                                    Slot::timeline_cells,
                                    // T-M01-06d.
-                                   Slot::timeline_attachments};
+                                   Slot::timeline_attachments,
+                                   // T-M01-06e.
+                                   Slot::timeline_local_keys};
 constexpr Slot cell_slots[] = {Slot::cell_voices};
 constexpr Slot voice_slots[] = {Slot::voice_items};
 constexpr Slot tuplet_slots[] = {Slot::tuplet_items};
@@ -133,6 +161,9 @@ constexpr Slot grace_slots[] = {Slot::grace_events};
 // T-M01-06d.
 constexpr Slot note_slots[] = {Slot::note_attachments};
 constexpr Slot spanner_slots[] = {Slot::spanner_cells};
+// T-M01-06e.
+constexpr Slot track_slots[] = {Slot::track_takes};
+constexpr Slot take_slots[] = {Slot::take_points};
 
 core::Result<void> bad(core::StaticText what) noexcept {
     return core::fail(detail::precondition(what));
@@ -243,6 +274,15 @@ LineCountRange line_count_range(StaffKind kind) noexcept {
 bool slot_is_root(Slot slot) noexcept {
     return slot_table[static_cast<std::size_t>(slot)].root;
 }
+// T-M01-06e.
+std::size_t root_slot_index(Slot slot) noexcept {
+    const auto value = static_cast<std::size_t>(slot);
+    const auto first_library = static_cast<std::size_t>(Slot::score_swing_feels);
+    if (value >= first_library) {
+        return 6 + (value - first_library);
+    }
+    return value;
+}
 ObjectKind slot_owner_kind(Slot slot) noexcept {
     return slot_table[static_cast<std::size_t>(slot)].owner;
 }
@@ -289,6 +329,23 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                     return &d.system_attachments;
                 case Slot::flow_spanners: // T-M01-06d
                     return &d.spanners;
+                // T-M01-06e.
+                case Slot::flow_markers:
+                    return &d.markers;
+                case Slot::flow_jumps:
+                    return &d.jumps;
+                case Slot::flow_tempo_marks:
+                    return &d.tempo_marks;
+                case Slot::flow_tempo_tracks:
+                    return &d.tempo_tracks;
+                case Slot::flow_swing_changes:
+                    return &d.swing_changes;
+                case Slot::flow_swing_overrides:
+                    return &d.swing_overrides;
+                case Slot::flow_swing_markings:
+                    return &d.swing_markings;
+                case Slot::flow_key_changes:
+                    return &d.key_changes;
                 default:
                     return nullptr;
                 }
@@ -306,6 +363,8 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                     return &d.cells;
                 case Slot::timeline_attachments: // T-M01-06d
                     return &d.attachments;
+                case Slot::timeline_local_keys: // T-M01-06e
+                    return &d.local_keys;
                 default:
                     return nullptr;
                 }
@@ -331,6 +390,10 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                 return slot == Slot::note_attachments ? &d.attachments : nullptr;
             } else if constexpr (std::is_same_v<T, SpannerData>) { // T-M01-06d
                 return slot == Slot::spanner_cells ? &d.cells : nullptr;
+            } else if constexpr (std::is_same_v<T, TempoTrackData>) { // T-M01-06e
+                return slot == Slot::track_takes ? &d.takes : nullptr;
+            } else if constexpr (std::is_same_v<T, TempoTakeData>) { // T-M01-06e
+                return slot == Slot::take_points ? &d.points : nullptr;
             } else {
                 return nullptr;
             }
@@ -378,6 +441,10 @@ std::span<const Slot> slots_of(ObjectKind kind) noexcept {
         return note_slots;
     case ObjectKind::spanner: // T-M01-06d
         return spanner_slots;
+    case ObjectKind::tempo_track: // T-M01-06e
+        return track_slots;
+    case ObjectKind::tempo_take: // T-M01-06e
+        return take_slots;
     default:
         return {};
     }

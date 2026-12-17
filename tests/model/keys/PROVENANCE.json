@@ -1,0 +1,71 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-model-keys",
+  "kind": "test",
+  "title": "Tests of key signatures, the key map, local keys, written keys and overrides",
+  "scope": {
+    "dir": "tests/model/keys",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_model_keys_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-INV-011",
+        "SPEC-001-INV-013",
+        "SPEC-001-R-108",
+        "SPEC-001-R-109",
+        "SPEC-001-R-110",
+        "SPEC-001-R-111"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-structure",
+    "U-mod-model-tempo",
+    "U-mod-model-keys",
+    "U-mod-core",
+    "U-test-model-attachments",
+    "U-test-model-time",
+    "U-test-model-organisation",
+    "U-test-model-structure"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-06e",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06e (OD-917); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "In the session that wrote them the tests were run against a local stand-in for the Catch2 macros because the pinned Catch2 archive could not be downloaded there (HTTP error); CI builds them with the pinned Catch2 (D-03)."
+}

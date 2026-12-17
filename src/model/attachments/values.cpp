@@ -6,6 +6,7 @@
 #include "../organisation/score_internal.h"
 #include "../time/extension_internal.h"
 #include "values_internal.h"
+#include "../structure/structure_internal.h"
 
 #include <algorithm>
 
@@ -361,6 +362,7 @@ Result<void> check_extended_values(const AttachmentData& d) {
     if (d.voice && (*d.voice < 1 || *d.voice > 8)) {
         return bad("attachment.voice");
     }
+    JM_TRY(check_fermata(d)); // T-M01-06e (SPEC-001-R-099)
     return std::visit([](const auto& c) { return check_content(c); }, d.content);
 }
 

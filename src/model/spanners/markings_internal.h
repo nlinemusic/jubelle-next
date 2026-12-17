@@ -49,6 +49,8 @@ void rewrite_marking_refs(SpannerData& d, One&& one) {
         one(RefField::cue_player, cue->player);
         one(RefField::cue_instrument, cue->instrument);
         one(RefField::cue_staff, cue->staff);
+    } else if (auto* pp = std::get_if<PlaybackPassage>(&d.content)) {
+        one(RefField::passage_instrument, pp->instrument); // T-M01-06e
     }
 }
 

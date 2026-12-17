@@ -7,6 +7,7 @@
 #include "../organisation/score_internal.h"
 #include "extension_internal.h"
 #include "../spanners/markings_internal.h"
+#include "../structure/structure_internal.h"
 #include "jubelle/model/edit.h"
 #include "jubelle/model/events.h"
 
@@ -48,7 +49,8 @@ Property position_property(ObjectKind kind) {
     case ObjectKind::attachment: // T-M01-06d: capo changes
         return Property::attachment_position;
     default:
-        return Property::clef_position;
+        // T-M01-06e: key changes, tempo marks, swing changes, local keys.
+        return detail::structure_position_property(kind).value_or(Property::clef_position);
     }
 }
 
@@ -115,6 +117,18 @@ Result<std::vector<Primitive>> insert_impl(const Score& score, Id flow, std::siz
                 SetPrimitive set{};
                 JM_ASSIGN(set, make_set(plan.w, c, Property::meter_position,
                                         Anchor{first, Rational(), cd->position.grace_slot}));
+                JM_TRY(plan.emit(std::move(set)));
+            }
+        }
+        // T-M01-06e: the first global key and the first tempo mark
+        // (SPEC-001-R-210).
+        for (Id c : detail::structure_flow_start_objects(score, flow, old_first)) {
+            const Object* co = plan.w.find(c);
+            const Anchor* a = co ? detail::anchor_of(co->data) : nullptr;
+            const auto prop = co ? detail::structure_position_property(co->kind()) : std::nullopt;
+            if (a != nullptr && prop) {
+                SetPrimitive set{};
+                JM_ASSIGN(set, make_set(plan.w, c, *prop, Anchor{first, Rational(), a->grace_slot}));
                 JM_TRY(plan.emit(std::move(set)));
             }
         }
@@ -199,6 +213,11 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
                 scopes.push_back(Scoped{detail::capo_changes(score, td->attachments)});
             }
         }
+        // T-M01-06e: global and local key changes, tempo marks, positional
+        // swing changes (R-211).
+        for (std::vector<Id>& objects : detail::structure_state_scopes(score, flow)) {
+            scopes.push_back(Scoped{std::move(objects)});
+        }
     }
     for (const Scoped& sc : scopes) {
         // Group the scope's objects in deleted bars by their run.
@@ -244,6 +263,13 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
                 }
             }
         }
+    }
+    // T-M01-06e: structure, markers, jumps, swing markings and overrides,
+    // recorded-tempo takes, bar repeats (R-162 items 2 and 4, R-094).
+    {
+        std::vector<Primitive> structure;
+        JM_ASSIGN(structure, detail::plan_structure_in_deleted_bars(plan.w, flow, map, deleted));
+        JM_TRY(plan.emit_all(std::move(structure)));
     }
     // T-M01-06d: item 1 for the other staff- and system-position
     // attachments in the deleted bars (deleted), item 2 for time-anchored

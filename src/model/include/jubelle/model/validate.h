@@ -67,6 +67,24 @@ std::span<const InvariantChecker> registered_checkers() noexcept;
 // then each registered checker's labels not listed before.
 std::vector<core::StaticText> all_checked_invariants();
 
+// --- The complete validator (T-M01-06e) -------------------------------------
+//
+// find_all_violations, then the flow-start presence checks of T-M01-06e:
+// the first bar of every flow has a global key (SPEC-001-INV-011, key part)
+// and every flow has a tempo mark at its start (SPEC-001-INV-038).
+// [confirm] SPEC-001-INV-011/INV-038 hold for every committed revision, so
+// these belong in the full validator; validate_all keeps them out for now
+// because the test fixtures of T-M01-06c and T-M01-06d (which this task may
+// not edit) build flows with neither a key nor a tempo mark and require
+// validate_all to pass. The coordinator may make validate_all run them once
+// those fixtures add a key and a tempo mark at each flow start.
+[[nodiscard]] core::Result<std::vector<Violation>>
+find_complete_violations(const Score& score) noexcept;
+[[nodiscard]] core::Result<void> validate_complete(const Score& score) noexcept;
+// The labels of the flow-start presence checks (SPEC-001-INV-011,
+// SPEC-001-INV-038).
+std::span<const core::StaticText> flow_start_invariants() noexcept;
+
 // The pitch range of SPEC-001-INV-025: C-1 to G9 by spelling, semitone 0 to
 // 127, alteration in [-3, +3].
 bool concert_pitch_in_range(const SpelledPitch& pitch) noexcept;

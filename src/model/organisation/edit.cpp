@@ -5,6 +5,7 @@
 #include "score_internal.h"
 #include "../time/extension_internal.h"
 #include "../spanners/markings_internal.h"
+#include "../structure/structure_internal.h"
 
 #include <algorithm>
 #include <map>
@@ -66,6 +67,7 @@ void rewrite_refs(ObjectData& data, F&& f) {
             }
         },
         data);
+    detail::rewrite_structure_refs(data, f); // T-M01-06e (nothing for other kinds)
 }
 
 PropertyValue list_value(const ObjectData& data) {
@@ -148,6 +150,21 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
                     JM_TRY(emit(std::move(*moved)));
                 } else {
                     pending.push_back(r);
+                }
+                continue;
+            }
+            if (nullify && detail::is_structure(ro->data)) {
+                // T-M01-06e: a relative tempo mark becomes absolute, a
+                // swing change loses the player (and is deleted when it
+                // loses its last one), a written-key override is removed.
+                detail::NullifyPlan plan;
+                JM_ASSIGN(plan, detail::structure_nullify(w, r, inside));
+                if (plan.delete_referrer) {
+                    pending.push_back(r);
+                    continue;
+                }
+                for (SetPrimitive& set : plan.sets) {
+                    JM_TRY(emit(std::move(set)));
                 }
                 continue;
             }
@@ -383,7 +400,12 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
             // follow the same rule; a spanner that lost an anchored note or
             // event, and everything it owns, is not pasted [confirm].
             detail::for_each_extra_anchor(c.data, remap_anchor);
-            if (skipped.count(c.parent) != 0 || !detail::marking_pastable(c.data)) {
+            // T-M01-06e: takes' ranges and swing overrides' positions
+            // likewise; objects that lost a reference they need are not
+            // pasted [confirm].
+            detail::for_each_structure_anchor(c.data, remap_anchor);
+            if (skipped.count(c.parent) != 0 || !detail::marking_pastable(c.data) ||
+                !detail::structure_pastable(o.data, c.data)) {
                 skipped.insert(c.id);
                 continue;
             }
@@ -414,8 +436,8 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
         return {};
     };
     for (const Subtree* lib : copy_by_value) {
-        const Slot slot = lib->front().kind() == ObjectKind::drum_kit ? Slot::score_drum_kits
-                                                                      : Slot::score_tunings;
+        // T-M01-06e: swing feels too (library_slot).
+        const Slot slot = detail::library_slot(lib->front().kind());
         const std::size_t at = result.score.children(Id(), slot).size();
         JM_TRY(emit(CreatePrimitive{Id(), slot, at, rewrite(*lib, Id(), slot)}));
     }

@@ -36,7 +36,7 @@ template <class F>
 Result<void> modify_list(Score& s, Id owner, Slot slot, F&& f) {
     if (!owner.is_valid()) {
         auto root = std::make_shared<ScoreAccess::Root>(ScoreAccess::root(s));
-        f(root->children[static_cast<std::size_t>(slot)]);
+        f(root->children[root_slot_index(slot)]); // T-M01-06e: root slot index
         ScoreAccess::set_root(s, std::move(root));
         return {};
     }
@@ -188,7 +188,7 @@ Result<Score> apply_delete(const Score& score, const DeletePrimitive& p) {
 }
 
 Result<Score> apply_set(const Score& score, const SetPrimitive& p) {
-    if (static_cast<std::size_t>(p.property) >= model_property_count) {
+    if (static_cast<std::size_t>(p.property) >= structure_property_count) { // T-M01-06e
         return core::fail(detail::precondition_at("set: property", p.id));
     }
     const PropertyInfo& info = property_info(p.property);

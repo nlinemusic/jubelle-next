@@ -7,6 +7,7 @@
 #include "../attachments/values_internal.h"
 #include "../organisation/score_internal.h"
 #include "../time/extension_internal.h"
+#include "../structure/structure_internal.h"
 
 #include <algorithm>
 
@@ -52,6 +53,17 @@ SpannerRules spanner_rules(SpannerKind kind) noexcept {
     case SpannerKind::staff_arpeggio:
     case SpannerKind::cross_staff_tremolo:
         return {bit(A::event), bit(S::instrument), VoiceUse::none, false, false, false};
+    // T-M01-06e: voltas (R-091, system, bar-aligned), gradual tempo changes
+    // (R-098, system), bar repeats (R-094, staff, bar-aligned), playback
+    // passages (R-136, one instrument).
+    case SpannerKind::volta:
+        return {bit(A::time), bit(S::system), VoiceUse::none, true, false, false};
+    case SpannerKind::tempo_change:
+        return {bit(A::time), bit(S::system), VoiceUse::none, false, false, false};
+    case SpannerKind::bar_repeat:
+        return {bit(A::time), bit(S::staff), VoiceUse::none, true, false, false};
+    case SpannerKind::playback_passage:
+        return {bit(A::time), bit(S::instrument), VoiceUse::none, false, false, false};
     }
     return {};
 }
@@ -183,6 +195,19 @@ Result<void> content(const CrossStaffTremolo& x) {
 }
 Result<void> content(const SlashRegion&) {
     return {};
+}
+// T-M01-06e (src/model/structure).
+Result<void> content(const Volta& x) {
+    return check_structure_content(x);
+}
+Result<void> content(const TempoChange& x) {
+    return check_structure_content(x);
+}
+Result<void> content(const BarRepeat& x) {
+    return check_structure_content(x);
+}
+Result<void> content(const PlaybackPassage& x) {
+    return check_structure_content(x);
 }
 
 } // namespace

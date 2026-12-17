@@ -28,10 +28,29 @@ core::Result<void> check_extended_values(const NoteData& d);
 // T-M01-06d (src/model/attachments, src/model/spanners).
 core::Result<void> check_extended_values(const AttachmentData& d);
 core::Result<void> check_extended_values(const SpannerData& d);
+// T-M01-06e (src/model/structure, src/model/tempo, src/model/keys).
+core::Result<void> check_extended_values(const MarkerData& d);
+core::Result<void> check_extended_values(const JumpData& d);
+core::Result<void> check_extended_values(const TempoMarkData& d);
+core::Result<void> check_extended_values(const TempoTrackData& d);
+core::Result<void> check_extended_values(const TempoTakeData& d);
+core::Result<void> check_extended_values(const TempoPointData& d);
+core::Result<void> check_extended_values(const SwingFeelData& d);
+core::Result<void> check_extended_values(const SwingChangeData& d);
+core::Result<void> check_extended_values(const SwingOverrideData& d);
+core::Result<void> check_extended_values(const SwingMarkingData& d);
+core::Result<void> check_extended_values(const PlaybackSettingsData& d);
+core::Result<void> check_extended_values(const KeyChangeData& d);
+core::Result<void> check_extended_values(const LocalKeyChangeData& d);
+core::Result<void> check_extended_values(const TextStyleData& d);
+core::Result<void> check_extended_values(const ChordConventionData& d);
+core::Result<void> check_extended_values(const TechniqueData& d);
 
 // The anchor (SPEC-001-R-038) stored in an object's data, or nullptr: the
 // position of an instrument change, a global or local meter change or a clef
-// change, or (T-M01-06d) an attachment's position. Anchors are not reference fields (their bars are resolved through
+// change, or (T-M01-06d) an attachment's position, or (T-M01-06e) the
+// position of a marker, jump, tempo mark, tempo point, swing change, swing
+// marking, global or local key change. Anchors are not reference fields (their bars are resolved through
 // the bar map, SPEC-001-INV-013), so a paste remaps them separately.
 const Anchor* anchor_of(const ObjectData& data) noexcept;
 Anchor* anchor_of(ObjectData& data) noexcept;

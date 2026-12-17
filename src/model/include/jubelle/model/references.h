@@ -35,8 +35,22 @@ enum class RefField : std::uint8_t {
     cue_player,          // cue -> its source player
     cue_instrument,      // cue -> its source instrument
     cue_staff,           // cue -> its source staff
+    // T-M01-06e.
+    jump_target,               // jump -> its target marker (Segno-type)
+    jump_play_until,           // jump -> its play-until marker (Fine, To Coda, Segno-type)
+    jump_continue_at,          // jump -> its continue-at marker (Coda)
+    tempo_reference,           // relative tempo mark -> the earlier mark it takes
+    swing_change_feel,         // positional swing change -> custom swing feel
+    swing_change_players,      // positional swing change -> each player it is restricted to
+    swing_override_instrument, // per-instrument swing override -> its instrument
+    swing_override_feel,       // per-instrument swing override -> custom swing feel
+    swing_marking_change,      // swing marking -> its positional swing change (source)
+    settings_default_feel,     // playback settings -> the score default custom feel
+    key_written_instrument,    // global key change -> each instrument with a written-key override
+    passage_instrument,        // playback passage (spanner) -> its instrument
 };
-inline constexpr std::size_t ref_field_count = static_cast<std::size_t>(RefField::cue_staff) + 1;
+inline constexpr std::size_t ref_field_count =
+    static_cast<std::size_t>(RefField::passage_instrument) + 1;
 
 // SPEC-001-R-161. Only the policies used by reference fields are listed;
 // clip belongs to time-anchored ranges, which are not reference fields
@@ -103,6 +117,32 @@ struct RefFieldInfo {
 //   copy: rebind (R-164 "staff").
 // - cue_player, cue_instrument, cue_staff: cascade (a cue without its source
 //   shows nothing) [confirm]; copy: rebind (R-164 "instrument, staff").
+// T-M01-06e:
+// - jump_target, jump_play_until, jump_continue_at: forbid (SPEC-001-R-161,
+//   "a navigation marker referenced by a jump": the command deletes or
+//   retargets the jump first); copy: rebind, and a jump that loses a marker
+//   reference is not pasted [confirm] (R-164 names no policy).
+// - tempo_reference: nullify; the mark becomes absolute at the referenced
+//   mark's tempo (as SPEC-001-R-211 says for moved marks) [confirm]; copy:
+//   drop (the pasted mark becomes absolute) [confirm].
+// - swing_change_feel, swing_override_feel, settings_default_feel: forbid
+//   (SPEC-001-R-161, "a swing feel ... in use"); copy: keep (R-164, "swing
+//   feel"), with the value check of SPEC-001-R-217.
+// - swing_change_players: nullify (the player is removed from the set); a
+//   change left with no player is deleted (cascade), since an empty set
+//   means "all players" [confirm]; copy: rebind.
+// - swing_override_instrument: cascade (the override goes with its
+//   instrument) [confirm]; copy: rebind, and an override that loses its
+//   instrument is not pasted.
+// - swing_marking_change: cascade (a marking without its source would be
+//   plain text, SPEC-001-R-107) [confirm]; copy: rebind, and a marking that
+//   loses its source is not pasted [confirm].
+// - key_written_instrument: nullify (the override entry is removed)
+//   [confirm]; copy: rebind (an unmapped entry is dropped).
+// - passage_instrument: cascade (a playback passage is scoped to one
+//   instrument, SPEC-001-R-136; like the playback setup of a deleted
+//   instrument, R-161) [confirm]; copy: rebind, and a passage that loses its
+//   instrument is not pasted.
 // Anchors (SPEC-001-R-038: the bar of an instrument change's, meter
 // change's or clef change's position) are not reference fields: they are
 // resolved through the bar map and checked by SPEC-001-INV-013, and the

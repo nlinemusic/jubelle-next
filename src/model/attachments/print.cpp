@@ -1,6 +1,7 @@
 // jubelle_model (T-M01-06d): canonical text of attachment and spanner values
 // (SPEC-001-R-208).
 #include "print_internal.h"
+#include "../structure/print_internal.h"
 
 #include <type_traits>
 
@@ -360,6 +361,11 @@ struct P {
         f("strokes", x.strokes);
     }
     void content(const SlashRegion&) { raw("slash_region"); }
+    // T-M01-06e.
+    void content(const Volta& x) { print_structure_content(out, x); }
+    void content(const TempoChange& x) { print_structure_content(out, x); }
+    void content(const BarRepeat& x) { print_structure_content(out, x); }
+    void content(const PlaybackPassage& x) { print_structure_content(out, x); }
 };
 
 } // namespace
