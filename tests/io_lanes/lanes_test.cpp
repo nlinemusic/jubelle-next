@@ -369,6 +369,25 @@ void overflowRecovery() {
     CHECK(!t.fake.visible && t.fake.segments == 129 && t.fake.notices == 2);
 }
 
+void deferredDuringBackoff() { // SPEC-020-R-53
+    Loop t;
+    t.fake.badRecord = true;
+    t.fake.failBase = true;
+    for (Id file = 1; file <= 128; ++file) CHECK(t.lanes.submit({Job::append, file}));
+    t.drain();
+    t.recover();
+    CHECK(t.fake.retries == 128 && !t.fake.segments);
+    CHECK(t.lanes.submit({Job::append, 129}));
+    t.drain();
+    t.clock.advance(100'000'000);
+    for (int i = 0; i < 12; ++i) t.step();
+    CHECK(t.fake.segments == 1 && t.fake.retries == 129 && t.fake.captured[128] == 129);
+    CHECK(t.fake.visible);
+    t.fake.failBase = false;
+    t.recover();
+    CHECK(!t.fake.visible && t.fake.segments == 129 && t.fake.retries == 257);
+}
+
 void retryFairness() {
     Loop t;
     t.fake.failBase = true;
@@ -779,6 +798,7 @@ int main() {
     spaceTest();
     journalBudgetTest();
     overflowRecovery();
+    deferredDuringBackoff();
     retryFairness();
     diskTest();
     isolation();

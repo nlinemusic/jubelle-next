@@ -185,6 +185,7 @@ void Lanes::degraded(Id file, Result reason, platform::IoError error) noexcept {
 
 void Lanes::retryTick(Time now) noexcept {
     if (closing_ || !recoveryPending()) return;
+    Retry* idle = nullptr;
     for (unsigned n = 0; n < retrySlots; ++n) {
         const unsigned i = (cursor_ + n) % retrySlots;
         auto& r = retries_[i];
@@ -200,7 +201,9 @@ void Lanes::retryTick(Time now) noexcept {
             return;
         }
         auto& e = entries_[retryStart + i];
-        if (!r.generation || e.work.id || now - r.since < r.delay) continue;
+        if (!r.generation || e.work.id) continue;
+        if (!idle) idle = &r;
+        if (now - r.since < r.delay) continue;
         bool fenced = false;
         for (const auto& prior : entries_) {
             if (prior.work.id && prior.work.request.file == r.file &&
@@ -214,6 +217,18 @@ void Lanes::retryTick(Time now) noexcept {
         const auto capture = services_.captureBase(r.file, id);
         if (!capture) advanceRetry(e, {capture});
         return; // bound snapshot work per editor turn
+    }
+    // SPEC-020-R-53: all resident files may be in backoff or waiting
+    // for saves. Inspect one deferred file per turn without moving a live
+    // snapshot or resetting the displaced file's retry deadline.
+    if (overflow_ && idle) {
+        Deferred next;
+        if (!services_.takeDeferred(next)) overflow_ = false;
+        else if (now - next.since < next.delay) services_.markDeferred(next);
+        else {
+            services_.markDeferred({idle->file, idle->since, idle->delay});
+            *idle = {next.file, ++serial_, next.since, next.delay};
+        }
     }
 }
 
