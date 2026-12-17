@@ -34,7 +34,8 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-05b | Platform basics (fresh) | ae01f97 | `impl/m01-t05b-platform` | **reviewed and accepted 15 Dec** (3c07c33) |
 | T-M01-06b | Model A1: value types, root, metadata, flows, players, instruments, staves | 3c07c33 | `impl/m01-t06b-model-org` | **reviewed and accepted 15 Dec** (3209dd0) |
 | T-M01-06c | Model A2: time, voices, events, notes | 3209dd0 | `impl/m01-t06c-model-time` | **reviewed and accepted 15 Dec** (03f5366) |
-| T-M01-07a | Runtime A1: logging (SPEC-002 §5.10), **by Astra (GPT), parallel stream** | 3c07c33 + coordinator commit | `impl/m01-t07a-runtime-log` | **authorised 15 Dec** (OD-916), for this task only |
+| T-M01-07a | Runtime A1: logging (SPEC-002 §5.10), **by Astra (GPT)** | 3c07c33 + coordinator commit | `impl/m01-t07a-runtime-log` | **reviewed and accepted 17 Dec** (d1f772c) |
+| T-M01-07b..07e | Astra's further runtime tasks (scheduler, snapshots, audio boundary, I/O lanes) | 3c07c33 | `impl/m01-t07b..07e-*` | **held: owner authorisation not yet recorded** |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
 | T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
 | T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **authorised 16 Dec** (OD-917) |
