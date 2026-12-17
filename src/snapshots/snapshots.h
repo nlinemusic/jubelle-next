@@ -162,4 +162,46 @@ public:
         return {&node->value, [this, node](const T*) noexcept { enqueue(node); }};
     }
 };
+
+// SPEC-002-R-24. One editor-owned subscription per document and job key.
+// The host supplies an increasing frame number and a bounded, nonblocking
+// submitter. Only a successful submission transfers responsibility for work.
+struct FrameTarget {
+    virtual ~FrameTarget() = default;
+    virtual bool submit(Handle snapshot, Word regions) noexcept = 0;
+};
+
+enum class FrameResult { idle, submitted, retry, closed };
+
+class FrameSubscription final : public Subscriber {
+    Document& document;
+    Reader reader;
+    FrameTarget& target;
+    Pending pending;
+    Word lastFrame{};
+    bool started{};
+    void record(Notice change) noexcept override { pending.record(change); }
+public:
+    FrameSubscription(Document& source, Reader slot, FrameTarget& sink)
+        : document(source), reader(slot), target(sink) { document.subscribe(*this); }
+    FrameSubscription(const FrameSubscription&) = delete;
+    FrameSubscription& operator=(const FrameSubscription&) = delete;
+
+    FrameResult frameTick(Word frame) noexcept {
+        if (started && frame <= lastFrame) return FrameResult::idle;
+        started = true;
+        lastFrame = frame;
+        Word revision{}, regions{};
+        if (!pending.take(revision, regions)) return FrameResult::idle;
+        auto snapshot = document.acquire(reader);
+        if (!snapshot) return FrameResult::closed;
+        if (target.submit(std::move(snapshot), regions)) return FrameResult::submitted;
+        // The target may have triggered another notice during submission.
+        // Preserve that newer revision and union both sets for the next tick.
+        if (!pending.ready) pending.revision = revision;
+        pending.dirty |= regions;
+        pending.ready = true;
+        return FrameResult::retry;
+    }
+};
 } // namespace jubelle::snapshots

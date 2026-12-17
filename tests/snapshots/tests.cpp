@@ -105,6 +105,62 @@ void serial() {
     CHECK(!a.inspect().live && !b.inspect().live);
 }
 
+// SPEC-002-R-18 SPEC-002-R-23 SPEC-002-R-24 SPEC-002-R-29
+void frameDelivery() {
+    struct Target final : FrameTarget {
+        Handle held;
+        Word calls{}, mask{};
+        bool accept{};
+        Document* editOnSubmit{};
+        bool submit(Handle h, Word bits) noexcept override {
+            ++calls;
+            if (editOnSubmit) commit(*std::exchange(editOnSubmit, nullptr), 16);
+            if (!accept) return false;
+            held = std::move(h);
+            mask = bits;
+            return true;
+        }
+    } layout, playback;
+    Host host;
+    Document d(host, 8);
+    FrameSubscription a(d, {0, 1}, layout), b(d, {1, 2}, playback);
+    playback.accept = true;
+    commit(d, 1);
+    commit(d, 2);
+    CHECK(a.frameTick(0) == FrameResult::retry);
+    CHECK(b.frameTick(0) == FrameResult::submitted);
+    CHECK(playback.held.revision() == 2 && playback.mask == 3);
+    commit(d, 4);
+    CHECK(a.frameTick(0) == FrameResult::idle && b.frameTick(0) == FrameResult::idle);
+    CHECK(layout.calls == 1 && playback.calls == 1);
+    layout.accept = true;
+    CHECK(a.frameTick(1) == FrameResult::submitted);
+    CHECK(layout.mask == 7 && layout.held.revision() == 4);
+    CHECK(b.frameTick(1) == FrameResult::submitted && playback.mask == 4);
+    CHECK(a.frameTick(2) == FrameResult::idle);
+    commit(d, 8);
+    CHECK(a.frameTick(1) == FrameResult::idle && a.frameTick(2) == FrameResult::idle);
+    CHECK(a.frameTick(3) == FrameResult::submitted && layout.mask == 8);
+    CHECK(layout.held.revision() == 8 && playback.held.revision() == 4);
+    layout.accept = false;
+    layout.editOnSubmit = &d;
+    commit(d, 32);
+    CHECK(a.frameTick(4) == FrameResult::retry);
+    layout.accept = true;
+    CHECK(a.frameTick(5) == FrameResult::submitted);
+    CHECK(layout.mask == 48 && layout.held.revision() == 16);
+    commit(d, 0);
+    CHECK(a.frameTick(6) == FrameResult::submitted);
+    CHECK(!layout.mask && !layout.held.revision());
+    d.close();
+    CHECK(b.frameTick(7) == FrameResult::closed && playback.calls == 2);
+    verify(layout.held);
+    verify(playback.held);
+    layout.held = {};
+    playback.held = {};
+    drain(d);
+}
+
 // SPEC-002-R-19 SPEC-002-R-27 SPEC-002-R-32
 void accounting() {
     Host host;
@@ -361,13 +417,14 @@ int main() {
 #endif
     serial();
     accounting();
+    frameDelivery();
     chain();
 #if !JUBELLE_SINGLE_THREAD
     paused(false);
     paused(true);
     for (unsigned n : {1U, 2U, 8U, 32U}) stress(n);
-    std::puts("9 scenarios passed");
+    std::puts("10 scenarios passed");
 #else
-    std::puts("3 serial scenarios passed");
+    std::puts("4 serial scenarios passed");
 #endif
 }
