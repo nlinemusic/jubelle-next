@@ -1,0 +1,40 @@
+# M01 exit checklist (coordinator; updated 17 Dec 2026)
+Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = reviewed and recorded in `REVIEWED.md` with green Linux CI; **in progress**; **todo** (authorised, not started); **blocked** (needs an owner action). Nothing is merged (OD-908); "done" means accepted on a stacked branch.
+
+## Scope items
+| Item | Status | Evidence / owner |
+|---|---|---|
+| core: rationals, time, IDs, results | done | T-M01-01 `0e1e151` |
+| core: persistent containers, hashing | done | T-M01-02 `94d5a22` |
+| core: logging | done | T-M01-07a `d1f772c` (Astra); RT worst-case latency unverified |
+| core: task scheduler | done | T-M01-07b `a203ec5` (Astra) |
+| core: settings schema | todo | not yet assigned |
+| platform basics | done | T-M01-05b `3c07c33` |
+| model §5.1–5.5 organisation | done | T-M01-06b `3209dd0` |
+| model §5.6–5.7 time, events, notes | done | T-M01-06c `03f5366` |
+| model §5.8–5.9 attachments, spanners | done | T-M01-06d `2829483` |
+| model §5.10–5.12 structure, tempo, keys | done | T-M01-06e `6291300` |
+| model §5.13–5.14 layouts, condensing | done | T-M01-06f `2b4b3ea` |
+| model §5.15 Jubelle data | in progress | T-M01-06g (Claude) |
+| model §8.2 transactions, §8.4 notifications, §8.6 one validator, §8.7 model snapshots | todo | T-M01-06h (Claude), after 06g; uses 07c |
+| invariant checker (single entry point) | in progress | three levels exist (`validate_all`, `validate_complete`, `validate_document`); unify in 06h |
+| snapshot publication and reclamation (runtime) | done | T-M01-07c `0a59099` (Astra) |
+| audio boundary, I/O lanes (runtime) | done | T-M01-07d `c772618`, 07e `d67acbf` (Astra; 07e still receiving pushes) |
+| `jubelle-cli` skeleton | done | T-M01-00 |
+| build with pinned dependencies (SHA-256) | done | T-M01-00 |
+| sanitizer builds, single-thread mode | done | every CI run (ASan+UBSan, TSan, single-thread) |
+| provenance scaffolding | done | T-M01-03; PV checks pass on every branch |
+| similarity-scan tool | blocked | tool exists (T-M01-04..04c); SPEC-906 v0.5 draft (R27 C1–C7) written 17 Dec, awaiting owner approval; no isolated scan environment (owner) |
+| deterministic score generator | todo | T-M01-08 (after 06h) |
+
+## Exit criteria
+| Criterion | Status | Note |
+|---|---|---|
+| every SPEC-001 invariant has a test | in progress | INV-001..052 covered for §5.1–5.14 objects; §5.15 and §8 remain |
+| 10⁶ random primitive-operation sequences preserve invariants | todo | each task runs 10⁵; a 10⁶ run is part of T-M01-08 |
+| snapshot cost ≤ 50 µs for a single-note edit on ORCH-40×300 | todo | needs 06h + generator |
+| generator produces ORCH-40×300 and BB-18×200 deterministically | todo | T-M01-08 |
+| model memory within budget (ARCH §8.7) | todo | T-M01-08 |
+| both platforms green | **blocked** | Windows/macOS workflow exists only on task branches; GitHub can dispatch a manual workflow only from the default branch, and nothing may go to `main` before the scan (OD-908) |
+| owner check: plain-language model summary | todo | after 06g |
+| similarity scan validated before engine code is merged | **blocked** | SPEC-906 approval; isolated environment |
