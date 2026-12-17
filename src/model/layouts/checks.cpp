@@ -23,6 +23,7 @@ using core::StaticText;
 namespace {
 
 constexpr StaticText INV009 = "SPEC-001-INV-009";
+constexpr StaticText INV013 = "SPEC-001-INV-013";
 constexpr StaticText INV042 = "SPEC-001-INV-042";
 constexpr StaticText INV043 = "SPEC-001-INV-043";
 constexpr StaticText INV044 = "SPEC-001-INV-044";
@@ -336,7 +337,8 @@ struct Checker {
             // after the start.
             auto start = place(cd->position.bar);
             if (!start) {
-                continue; // INV-003 (missing bar) or a bar outside a flow map
+                report(INV013, c, "condensing change position not on a bar of a flow");
+                continue;
             }
             const BarMap& m = maps.at(start->first);
             auto a = check_point_anchor(s, m, index, start->first, Id(), cd->position, true, c,
@@ -344,6 +346,7 @@ struct Checker {
             if (cd->end) {
                 auto end = place(cd->end->bar);
                 if (!end) {
+                    report(INV013, c, "condensing change end not on a bar of a flow");
                     continue;
                 }
                 if (end->first != start->first) {

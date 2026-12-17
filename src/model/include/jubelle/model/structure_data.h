@@ -142,9 +142,8 @@ struct JumpData {
 // (none or false = not set by the style).
 // [confirm] SPEC-001-R-073/R-143: the style's full settings are the style
 // specification's (section 5.15.6, a later task); this task stores the name
-// and the run properties of R-073. Text runs cannot refer to styles yet:
-// the attachment value check of T-M01-06d still refuses a style reference
-// (its tests require that), see the task report.
+// and the run properties of R-073. (T-M01-06f: text runs refer to styles,
+// RefField::run_style.)
 struct TextStyleData {
     std::string name = "Style";
     std::optional<std::string> font_family;
@@ -176,8 +175,8 @@ enum class AlterationOrder : std::uint8_t { as_entered, ascending, descending };
 // parenthesised alterations, the alteration order, "alt" for altered
 // dominants, and the handwritten (jazz) look.
 // [confirm] SPEC-001-R-078: the score's default convention and per-layout
-// overrides are style settings (SPEC-001-R-143, a later task); chord
-// symbols cannot refer to a convention yet (see TextStyleData).
+// overrides are style settings (SPEC-001-R-143, a later task). (T-M01-06f:
+// chord symbols refer to conventions, RefField::chord_convention.)
 struct ChordConventionData {
     std::string name = "Convention";
     std::vector<ConventionSymbol> symbols;

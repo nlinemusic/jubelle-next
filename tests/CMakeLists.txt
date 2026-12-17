@@ -21,6 +21,8 @@ add_subdirectory(model/spanners)
 add_subdirectory(model/structure)
 add_subdirectory(model/tempo)
 add_subdirectory(model/keys)
+add_subdirectory(model/layouts)
+add_subdirectory(model/condensing)
 
 # Build-system checks that run as CMake scripts (no compiler, no network).
 add_test(NAME "SPEC-901-R-137 pinned archive with a changed SHA-256 is rejected"

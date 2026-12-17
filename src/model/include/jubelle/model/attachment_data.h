@@ -74,10 +74,9 @@ enum class RunScript : std::uint8_t { normal, superscript, subscript };
 // One run of rich text (SPEC-001-R-073).
 // - style: a reference to a text style (object, score library), or none for
 //   the text kind's default style.
-// [confirm] SPEC-001-R-073: the score's library of text styles needs new
-// root slots of the Score (jubelle/model/score.h), which this task may not
-// change; the reference is defined here and must be none until the library
-// exists (a style reference is model.E-UNSUPPORTED).
+//   T-M01-06f: a reference to the text-style library (RefField::run_style,
+//   forbid, keep; jubelle/model/references.h). (T-M01-06d refused it until
+//   the library existed.)
 // - size: a size override in points, > 0 [confirm] (the unit is not stated).
 struct TextRun {
     RunKind kind = RunKind::text;
@@ -440,9 +439,9 @@ enum class PolychordDisplay : std::uint8_t { over_line, slash };
 // - typed: the user's original typed string (display override, kept when
 //   typed and parsed).
 // - convention: a per-symbol display convention override (SPEC-001-R-078).
-//   [confirm] SPEC-001-R-078: the conventions library needs root slots of
-//   the Score that this task may not add; the reference is defined here and
-//   must be none until the library exists (model.E-UNSUPPORTED otherwise).
+//   T-M01-06f: a reference to the conventions library
+//   (RefField::chord_convention, forbid, keep; jubelle/model/references.h).
+//   (T-M01-06d refused it until the library existed.)
 // - identified_by: the chord identifier's version, when the symbol was
 //   identified by the built-in chord identifier (provenance only, R-080).
 struct ChordSymbol {

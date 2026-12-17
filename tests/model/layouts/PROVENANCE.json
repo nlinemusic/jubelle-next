@@ -1,0 +1,118 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-model-layouts",
+  "kind": "test",
+  "title": "Tests of layouts, layout marks, overrides, frames, page templates, resolution, policies and bar deletion; random primitive sequences",
+  "scope": {
+    "dir": "tests/model/layouts",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_model_layouts_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-INV-003",
+        "SPEC-001-INV-042",
+        "SPEC-001-INV-043",
+        "SPEC-001-INV-046",
+        "SPEC-001-INV-052",
+        "SPEC-001-R-073",
+        "SPEC-001-R-078",
+        "SPEC-001-R-112",
+        "SPEC-001-R-113",
+        "SPEC-001-R-114",
+        "SPEC-001-R-115",
+        "SPEC-001-R-116",
+        "SPEC-001-R-117",
+        "SPEC-001-R-118",
+        "SPEC-001-R-119",
+        "SPEC-001-R-120",
+        "SPEC-001-R-121",
+        "SPEC-001-R-122",
+        "SPEC-001-R-123",
+        "SPEC-001-R-124",
+        "SPEC-001-R-125",
+        "SPEC-001-R-161",
+        "SPEC-001-R-162",
+        "SPEC-001-R-164",
+        "SPEC-001-R-172",
+        "SPEC-001-R-181",
+        "SPEC-001-R-187",
+        "SPEC-001-R-200",
+        "SPEC-001-R-201",
+        "SPEC-001-R-213"
+      ]
+    },
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-115"
+      ]
+    },
+    {
+      "spec": "SPEC-035",
+      "version": "0.4",
+      "sha256": "760a8d5111c24ab76d20bce5318d95e174399a7923171cd0de8071870c70d1be",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-035-R-10"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-layouts",
+    "U-mod-model-condensing",
+    "U-mod-model-structure",
+    "U-mod-model-tempo",
+    "U-mod-model-keys",
+    "U-mod-core",
+    "U-test-model-structure",
+    "U-test-model-attachments",
+    "U-test-model-time",
+    "U-test-model-organisation"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-06f",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-06f (OD-917); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4",
+        "SPEC-035@0.4"
+      ]
+    }
+  ],
+  "notes": "In the session that wrote them the tests were run against a local stand-in for the Catch2 macros because the pinned Catch2 archive could not be downloaded there (HTTP error); CI builds them with the pinned Catch2 (D-03)."
+}
