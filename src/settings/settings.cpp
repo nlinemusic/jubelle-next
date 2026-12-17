@@ -82,23 +82,33 @@ View Store::read() const noexcept try {
 
 Result Store::update(std::string_view key, Level level,
                      const std::optional<Value>& value) noexcept try {
+    const Change change{std::string(key), level, value};
+    return update({&change, 1});
+} catch (...) { return Result::unavailable; }
+
+Result Store::update(std::span<const Change> changes) noexcept try {
     std::unique_lock lock(mutex_);
-    if (!current_ || current_->version == std::numeric_limits<std::uint64_t>::max())
-        return Result::unavailable;
-    const auto it = current_->entries.find(key);
-    if (it == current_->entries.end()) return Result::unknownKey;
-    const auto& d = it->second.declaration;
-    if (!d.levels.contains(level)) return Result::forbiddenLevel;
-    if (value) {
-        const auto result = validate(d, *value);
-        if (result != Result::ok) return result;
-    } else if (!it->second.overrides.contains(level)) {
-        return Result::ok;
-    }
+    if (!current_) return Result::unavailable;
+    if (changes.empty()) return Result::ok;
     auto next = std::make_shared<Snapshot>(*current_);
-    auto& overrides = next->entries.find(key)->second.overrides;
-    if (value) overrides.insert_or_assign(level, *value);
-    else overrides.erase(level);
+    bool changed = false;
+    for (const auto& [key, level, value] : changes) {
+        const auto it = next->entries.find(key);
+        if (it == next->entries.end()) return Result::unknownKey;
+        auto& [declaration, overrides] = it->second;
+        if (!declaration.levels.contains(level)) return Result::forbiddenLevel;
+        if (value) {
+            const auto result = validate(declaration, *value);
+            if (result != Result::ok) return result;
+            overrides.insert_or_assign(level, *value);
+            changed = true;
+        } else if (overrides.erase(level)) {
+            changed = true;
+        }
+    }
+    if (!changed) return Result::ok;
+    if (next->version == std::numeric_limits<std::uint64_t>::max())
+        return Result::unavailable;
     ++next->version;
     current_ = next;
     const auto callback = notify_;

@@ -24,6 +24,67 @@ void session() {
     CHECK(!std::get<bool>(restarted.read()->entries.at(detailedLogging).resolved()));
 }
 
+std::atomic<int> notifications{0};
+void batch() {
+    constexpr auto app = Level::application;
+    const Declaration declarations[]{
+        {"left", Type::integer, 0, "Left", "#left", {app}, 0, 500},
+        {"right", Type::integer, 0, "Right", "#right", {app}},
+        {"other", Type::integer, 0, "Other", "#other", {app}}};
+    Store store;
+    CHECK(store.start(declarations, [](View view) noexcept {
+        CHECK(std::get<std::int64_t>(view->entries.at("left").resolved()) ==
+              std::get<std::int64_t>(view->entries.at("right").resolved()));
+        ++notifications;
+    }) == Result::ok);
+    const Change pair[]{{"left", app, 2}, {"right", app, 2}};
+    CHECK(store.update(pair) == Result::ok);
+    const auto before = store.read();
+    CHECK(before->version == 1 && notifications == 1);
+    const Change invalid[]{{"right", app, std::nullopt}, {"left", app, 501}};
+    CHECK(store.update(invalid) == Result::outOfRange);
+    CHECK(store.read() == before && notifications == 1);
+    const Change clear[]{{"left", app, std::nullopt}, {"right", app, std::nullopt}};
+    CHECK(store.update(clear) == Result::ok);
+    CHECK(store.update(clear) == Result::ok);
+    CHECK(store.update({}) == Result::ok);
+    CHECK(store.read()->version == 2 && notifications == 2);
+    CHECK(store.read()->entries.at("left").overrides.empty());
+    CHECK(std::get<std::int64_t>(before->entries.at("right").resolved()) == 2);
+
+    const auto writePair = [&](int i) {
+        const Change edits[]{{"left", app, i}, {"right", app, i}};
+        CHECK(store.update(edits) == Result::ok);
+    };
+    const auto checkPair = [&] {
+        const auto view = store.read();
+        CHECK(std::get<std::int64_t>(view->entries.at("left").resolved()) ==
+              std::get<std::int64_t>(view->entries.at("right").resolved()));
+    };
+#if JUBELLE_SINGLE_THREAD
+    for (int i = 1; i <= 500; ++i) {
+        writePair(i);
+        CHECK(store.update("other", app, i) == Result::ok);
+        checkPair();
+    }
+#else
+    std::atomic<bool> ready{false};
+    std::thread writer([&] {
+        ready = true;
+        for (int i = 1; i <= 500; ++i) writePair(i);
+    });
+    while (!ready.load()) std::this_thread::yield();
+    for (int i = 1; i <= 500; ++i) {
+        CHECK(store.update("other", app, i) == Result::ok);
+        checkPair();
+    }
+    writer.join();
+#endif
+    CHECK(store.read()->version == 1002 && notifications == 1002);
+    for (const auto key : {"left", "right", "other"})
+        CHECK(std::get<std::int64_t>(store.read()->entries.at(key).resolved()) == 500);
+}
+
 void schema() {
     constexpr auto app = Level::application;
     const Declaration count{"n", Type::integer, 0, "Count", "#n",
@@ -117,5 +178,6 @@ void schema() {
 int main(int argc, char** argv) {
     CHECK(argc == 2);
     if (std::string_view(argv[1]) == "session") session();
+    else if (std::string_view(argv[1]) == "batch") batch();
     else schema();
 }

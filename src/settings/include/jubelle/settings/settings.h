@@ -54,6 +54,12 @@ using View = std::shared_ptr<const Snapshot>;
 using Notify = void (*)(View) noexcept;
 inline constexpr char detailedLogging[] = "diagnostics.detailedLogging";
 
+struct Change {
+    std::string key;
+    Level level;
+    std::optional<Value> value;
+};
+
 class Store {
 public:
     // Installs the session switch plus caller declarations, atomically and once.
@@ -62,6 +68,10 @@ public:
     View read() const noexcept;
     // nullopt removes an override and reveals the next applicable value.
     Result update(std::string_view key, Level level, const std::optional<Value>& value) noexcept;
+
+    // Apply in order to the latest snapshot. A failed change discards the
+    // entire batch. Empty batches and clearing only absent overrides do nothing.
+    Result update(std::span<const Change> changes) noexcept;
 
 private:
     mutable std::mutex mutex_;
