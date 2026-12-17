@@ -2,6 +2,8 @@
 // (SPEC-001-R-159, R-161, R-164).
 #include "jubelle/model/references.h"
 
+#include "../layouts/layouts_internal.h"
+
 #include <array>
 
 namespace jubelle::model {
@@ -80,6 +82,45 @@ constexpr std::array<RefFieldInfo, ref_field_count> ref_table = {{
      DeletePolicy::nullify, CopyPolicy::rebind, "key.written.instrument"},
     {RefField::passage_instrument, ObjectKind::spanner, ObjectKind::instrument,
      DeletePolicy::cascade, CopyPolicy::rebind, "playback_passage.instrument"},
+    // T-M01-06f.
+    {RefField::layout_players, ObjectKind::layout, ObjectKind::player, DeletePolicy::nullify,
+     CopyPolicy::rebind, "layout.players"},
+    {RefField::layout_part_player, ObjectKind::layout, ObjectKind::player, DeletePolicy::cascade,
+     CopyPolicy::rebind, "layout.part_player"},
+    {RefField::layout_hidden_flows, ObjectKind::layout, ObjectKind::flow, DeletePolicy::nullify,
+     CopyPolicy::rebind, "layout.hidden_flows"},
+    {RefField::layout_new_page_flows, ObjectKind::layout, ObjectKind::flow, DeletePolicy::nullify,
+     CopyPolicy::rebind, "layout.new_page_flows"},
+    {RefField::layout_system_item_players, ObjectKind::layout, ObjectKind::player, DeletePolicy::nullify,
+     CopyPolicy::rebind, "layout.system_item_players"},
+    {RefField::layout_template_style, ObjectKind::layout, ObjectKind::text_style, DeletePolicy::forbid,
+     CopyPolicy::keep, "layout.page_templates.style"},
+    {RefField::mark_bar, ObjectKind::layout_mark, ObjectKind::bar, DeletePolicy::cascade,
+     CopyPolicy::rebind, "layout_mark.bar"},
+    {RefField::mark_end_bar, ObjectKind::layout_mark, ObjectKind::bar, DeletePolicy::cascade,
+     CopyPolicy::rebind, "layout_mark.end_bar"},
+    {RefField::mark_staff, ObjectKind::layout_mark, ObjectKind::staff, DeletePolicy::cascade,
+     CopyPolicy::rebind, "layout_mark.staff"},
+    {RefField::staff_override_staff, ObjectKind::staff_override, ObjectKind::staff, DeletePolicy::cascade,
+     CopyPolicy::rebind, "staff_override.staff"},
+    {RefField::override_element, ObjectKind::element_override, ObjectKind::event, DeletePolicy::cascade,
+     CopyPolicy::rebind, "element_override.element"},
+    {RefField::frame_bar, ObjectKind::frame, ObjectKind::bar, DeletePolicy::cascade,
+     CopyPolicy::rebind, "frame.bar"},
+    {RefField::frame_flow, ObjectKind::frame, ObjectKind::flow, DeletePolicy::cascade,
+     CopyPolicy::rebind, "frame.flow"},
+    {RefField::frame_item_style, ObjectKind::frame_item, ObjectKind::text_style, DeletePolicy::forbid,
+     CopyPolicy::keep, "frame_item.style"},
+    {RefField::condensing_group_players, ObjectKind::condensing_group, ObjectKind::player, DeletePolicy::nullify,
+     CopyPolicy::rebind, "condensing_group.players"},
+    {RefField::condensing_change_group, ObjectKind::condensing_change, ObjectKind::condensing_group, DeletePolicy::cascade,
+     CopyPolicy::rebind, "condensing_change.group"},
+    {RefField::condensing_change_players, ObjectKind::condensing_change, ObjectKind::player, DeletePolicy::nullify,
+     CopyPolicy::rebind, "condensing_change.players"},
+    {RefField::run_style, ObjectKind::attachment, ObjectKind::text_style, DeletePolicy::forbid,
+     CopyPolicy::keep, "text_run.style"},
+    {RefField::chord_convention, ObjectKind::attachment, ObjectKind::chord_convention, DeletePolicy::forbid,
+     CopyPolicy::keep, "chord_symbol.convention"},
 }};
 
 void push(std::vector<OutgoingRef>& out, RefField field, Id target) {
@@ -92,6 +133,11 @@ void push(std::vector<OutgoingRef>& out, RefField field, Id target) {
 
 const RefFieldInfo& ref_field_info(RefField field) noexcept {
     return ref_table[static_cast<std::size_t>(field)];
+}
+
+// T-M01-06f.
+bool ref_target_accepts(RefField field, ObjectKind kind) noexcept {
+    return field == RefField::override_element || ref_field_info(field).target == kind;
 }
 
 std::vector<OutgoingRef> references_of(const ObjectData& data) {
@@ -174,6 +220,11 @@ std::vector<OutgoingRef> references_of(const ObjectData& data) {
             }
         },
         data);
+    // T-M01-06f: layouts, condensing data, and the text-style and
+    // convention references of attachments (nothing for other kinds).
+    detail::for_each_layout_ref(data, [&out](RefField field, Id target) {
+        push(out, field, target);
+    });
     return out;
 }
 

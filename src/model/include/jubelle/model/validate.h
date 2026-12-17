@@ -85,6 +85,27 @@ find_complete_violations(const Score& score) noexcept;
 // SPEC-001-INV-038).
 std::span<const core::StaticText> flow_start_invariants() noexcept;
 
+// --- The document validator (T-M01-06f) -------------------------------------
+//
+// find_complete_violations, then the layout presence checks of T-M01-06f:
+// exactly one full-score layout and exactly one part layout per player
+// (SPEC-001-INV-042, presence part), and the full score shows every player
+// (SPEC-001-R-112, "full score: all players").
+// [confirm] SPEC-001-INV-042 holds for every committed revision, so these
+// belong in the full validator; validate_all and validate_complete keep them
+// out for now because the test fixtures of T-M01-06b to T-M01-06e (which
+// this task may not edit) build players without layouts and require those
+// validators to pass. The consistency part of INV-042 (at most one full
+// score, one part layout per player, part layouts with one player, no
+// duplicates) is in validate_all. The coordinator may fold these checks into
+// validate_all once the fixtures create their layouts.
+[[nodiscard]] core::Result<std::vector<Violation>>
+find_document_violations(const Score& score) noexcept;
+[[nodiscard]] core::Result<void> validate_document(const Score& score) noexcept;
+// The labels of the layout presence checks (SPEC-001-INV-042,
+// SPEC-001-R-112).
+std::span<const core::StaticText> layout_presence_invariants() noexcept;
+
 // The pitch range of SPEC-001-INV-025: C-1 to G9 by spelling, semitone 0 to
 // 127, alteration in [-3, +3].
 bool concert_pitch_in_range(const SpelledPitch& pitch) noexcept;

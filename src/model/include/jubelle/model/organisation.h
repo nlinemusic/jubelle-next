@@ -469,6 +469,10 @@ struct TuningData {
 #include "jubelle/model/structure_data.h"
 #include "jubelle/model/tempo_data.h"
 #include "jubelle/model/spanner_data.h"
+// T-M01-06f: layouts (section 5.13) and condensing data (5.14), which use
+// TextRun, Anchor and the organisation enumerations above.
+#include "jubelle/model/condensing_data.h"
+#include "jubelle/model/layout_data.h"
 
 namespace jubelle::model {
 
@@ -524,6 +528,16 @@ enum class ObjectKind : std::uint8_t {
     text_style,
     chord_convention,
     technique,
+    // T-M01-06f: layouts (SPEC-001 section 5.13) and condensing data (5.14).
+    layout,
+    layout_mark,
+    staff_override,
+    element_override,
+    frame,
+    frame_item,
+    condensing_settings,
+    condensing_group,
+    condensing_change,
 };
 // The number of organisation kinds (T-M01-06b, player to import_record).
 inline constexpr std::size_t object_kind_count = 11;
@@ -539,6 +553,11 @@ inline constexpr std::size_t model_object_kind_count =
 // its T-M01-06d value, because the tests of T-M01-06d check it.
 inline constexpr std::size_t structure_object_kind_count =
     static_cast<std::size_t>(ObjectKind::technique) + 1;
+// The number of every kind, the layouts and condensing data of T-M01-06f
+// included. structure_object_kind_count keeps its T-M01-06e value, because
+// the tests of T-M01-06e check it.
+inline constexpr std::size_t layout_object_kind_count =
+    static_cast<std::size_t>(ObjectKind::condensing_change) + 1;
 
 using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, StaffData, FlowData,
                                 InstrumentChangeData, DrumKitData, DrumComponentData,
@@ -553,7 +572,12 @@ using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, Sta
                                 TempoTakeData, TempoPointData, SwingFeelData, SwingChangeData,
                                 SwingOverrideData, SwingMarkingData, PlaybackSettingsData,
                                 KeyChangeData, LocalKeyChangeData, TextStyleData,
-                                ChordConventionData, TechniqueData>;
+                                ChordConventionData, TechniqueData,
+                                // T-M01-06f.
+                                LayoutData, LayoutMarkData, StaffOverrideData,
+                                ElementOverrideData, FrameData, FrameItemData,
+                                CondensingSettingsData, CondensingGroupData,
+                                CondensingChangeData>;
 
 inline ObjectKind kind_of(const ObjectData& data) noexcept {
     return static_cast<ObjectKind>(data.index());
@@ -613,15 +637,28 @@ enum class Slot : std::uint8_t {
     timeline_local_keys,
     track_takes,
     take_points,
+    // T-M01-06f: the Score's layouts (a root slot, after the eleven of
+    // T-M01-06b and T-M01-06e) and the layout's and frame's lists.
+    score_layouts,
+    layout_marks,
+    layout_staff_overrides,
+    layout_element_overrides,
+    layout_frames,
+    frame_items,
+    layout_condensing_settings,
+    layout_condensing_groups,
+    layout_condensing_changes,
 };
-inline constexpr std::size_t slot_count = static_cast<std::size_t>(Slot::take_points) + 1;
+inline constexpr std::size_t slot_count =
+    static_cast<std::size_t>(Slot::layout_condensing_changes) + 1;
 
 // Whether a slot belongs to the Score root (owner ID 0) or to an object.
 bool slot_is_root(Slot slot) noexcept;
 // The index of a root slot in the Score's root child lists (0 to
 // root_slot_count - 1, jubelle/model/score.h): the six root slots of
 // T-M01-06b keep their enumeration values as indices; the library and
-// settings slots of T-M01-06e follow. Meaningless for other slots.
+// settings slots of T-M01-06e follow, then (T-M01-06f) score_layouts at
+// index 11 (score_root_slot_count, score.h). Meaningless for other slots.
 // T-M01-06e.
 std::size_t root_slot_index(Slot slot) noexcept;
 // The kind of owner of an object slot (meaningless for root slots).

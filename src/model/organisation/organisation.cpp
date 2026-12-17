@@ -114,9 +114,19 @@ constexpr std::array<SlotInfo, slot_count> slot_table = {{
     {false, ObjectKind::staff_timeline, ObjectKind::local_key_change, "timeline.local_keys"},
     {false, ObjectKind::tempo_track, ObjectKind::tempo_take, "track.takes"},
     {false, ObjectKind::tempo_take, ObjectKind::tempo_point, "take.points"},
+    // T-M01-06f.
+    {true, ObjectKind::player, ObjectKind::layout, "score.layouts"},
+    {false, ObjectKind::layout, ObjectKind::layout_mark, "layout.marks"},
+    {false, ObjectKind::layout, ObjectKind::staff_override, "layout.staff_overrides"},
+    {false, ObjectKind::layout, ObjectKind::element_override, "layout.element_overrides"},
+    {false, ObjectKind::layout, ObjectKind::frame, "layout.frames"},
+    {false, ObjectKind::frame, ObjectKind::frame_item, "frame.items"},
+    {false, ObjectKind::layout, ObjectKind::condensing_settings, "layout.condensing_settings"},
+    {false, ObjectKind::layout, ObjectKind::condensing_group, "layout.condensing_groups"},
+    {false, ObjectKind::layout, ObjectKind::condensing_change, "layout.condensing_changes"},
 }};
 
-constexpr std::array<const char*, structure_object_kind_count> kind_names = {
+constexpr std::array<const char*, layout_object_kind_count> kind_names = { // T-M01-06f
     "player",   "player_group",   "instrument",   "staff",  "flow",         "instrument_change",
     "drum_kit", "drum_component", "drum_variant", "tuning", "import_record",
     // T-M01-06c.
@@ -127,7 +137,10 @@ constexpr std::array<const char*, structure_object_kind_count> kind_names = {
     // T-M01-06e.
     "marker", "jump", "tempo_mark", "tempo_track", "tempo_take", "tempo_point", "swing_feel",
     "swing_change", "swing_override", "swing_marking", "playback_settings", "key_change",
-    "local_key_change", "text_style", "chord_convention", "technique"};
+    "local_key_change", "text_style", "chord_convention", "technique",
+    // T-M01-06f.
+    "layout", "layout_mark", "staff_override", "element_override", "frame", "frame_item",
+    "condensing_settings", "condensing_group", "condensing_change"};
 
 constexpr Slot player_slots[] = {Slot::player_instruments};
 constexpr Slot group_slots[] = {Slot::group_subgroups};
@@ -164,6 +177,15 @@ constexpr Slot spanner_slots[] = {Slot::spanner_cells};
 // T-M01-06e.
 constexpr Slot track_slots[] = {Slot::track_takes};
 constexpr Slot take_slots[] = {Slot::take_points};
+// T-M01-06f.
+constexpr Slot layout_slots[] = {Slot::layout_marks,
+                                 Slot::layout_staff_overrides,
+                                 Slot::layout_element_overrides,
+                                 Slot::layout_frames,
+                                 Slot::layout_condensing_settings,
+                                 Slot::layout_condensing_groups,
+                                 Slot::layout_condensing_changes};
+constexpr Slot frame_slots[] = {Slot::frame_items};
 
 core::Result<void> bad(core::StaticText what) noexcept {
     return core::fail(detail::precondition(what));
@@ -278,6 +300,9 @@ bool slot_is_root(Slot slot) noexcept {
 std::size_t root_slot_index(Slot slot) noexcept {
     const auto value = static_cast<std::size_t>(slot);
     const auto first_library = static_cast<std::size_t>(Slot::score_swing_feels);
+    if (slot == Slot::score_layouts) { // T-M01-06f
+        return 11;
+    }
     if (value >= first_library) {
         return 6 + (value - first_library);
     }
@@ -394,6 +419,27 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                 return slot == Slot::track_takes ? &d.takes : nullptr;
             } else if constexpr (std::is_same_v<T, TempoTakeData>) { // T-M01-06e
                 return slot == Slot::take_points ? &d.points : nullptr;
+            } else if constexpr (std::is_same_v<T, LayoutData>) { // T-M01-06f
+                switch (slot) {
+                case Slot::layout_marks:
+                    return &d.marks;
+                case Slot::layout_staff_overrides:
+                    return &d.staff_overrides;
+                case Slot::layout_element_overrides:
+                    return &d.element_overrides;
+                case Slot::layout_frames:
+                    return &d.frames;
+                case Slot::layout_condensing_settings:
+                    return &d.condensing_settings;
+                case Slot::layout_condensing_groups:
+                    return &d.condensing_groups;
+                case Slot::layout_condensing_changes:
+                    return &d.condensing_changes;
+                default:
+                    return nullptr;
+                }
+            } else if constexpr (std::is_same_v<T, FrameData>) { // T-M01-06f
+                return slot == Slot::frame_items ? &d.items : nullptr;
             } else {
                 return nullptr;
             }
@@ -445,6 +491,10 @@ std::span<const Slot> slots_of(ObjectKind kind) noexcept {
         return track_slots;
     case ObjectKind::tempo_take: // T-M01-06e
         return take_slots;
+    case ObjectKind::layout: // T-M01-06f
+        return layout_slots;
+    case ObjectKind::frame: // T-M01-06f
+        return frame_slots;
     default:
         return {};
     }

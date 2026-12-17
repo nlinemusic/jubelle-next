@@ -48,9 +48,29 @@ enum class RefField : std::uint8_t {
     settings_default_feel,     // playback settings -> the score default custom feel
     key_written_instrument,    // global key change -> each instrument with a written-key override
     passage_instrument,        // playback passage (spanner) -> its instrument
+    // T-M01-06f.
+    layout_players,             // custom or full-score layout -> each player shown
+    layout_part_player,         // part layout -> its player
+    layout_hidden_flows,        // layout -> each flow not shown
+    layout_new_page_flows,      // layout -> each flow starting on a new page
+    layout_system_item_players, // layout -> each player above which system items show
+    layout_template_style,      // layout page template run -> its text style
+    mark_bar,                   // layout mark -> its bar (a range: its start bar)
+    mark_end_bar,               // layout mark (a range) -> its end bar
+    mark_staff,                 // layout mark (spacer, visibility) -> its staff
+    staff_override_staff,       // staff override -> its staff
+    override_element,           // element override -> its element or derived key's source
+    frame_bar,                  // frame placed before a bar -> that bar
+    frame_flow,                 // frame at a flow's start or end -> that flow
+    frame_item_style,           // frame text run -> its text style
+    condensing_group_players,   // condensing group -> each player
+    condensing_change_group,    // condensing change -> its group
+    condensing_change_players,  // condensing change -> each player of its set
+    run_style,                  // attachment text run -> its text style (R-073)
+    chord_convention,           // chord symbol -> its display convention (R-078)
 };
 inline constexpr std::size_t ref_field_count =
-    static_cast<std::size_t>(RefField::passage_instrument) + 1;
+    static_cast<std::size_t>(RefField::chord_convention) + 1;
 
 // SPEC-001-R-161. Only the policies used by reference fields are listed;
 // clip belongs to time-anchored ranges, which are not reference fields
@@ -69,6 +89,12 @@ struct RefFieldInfo {
     CopyPolicy on_copy;
     const char* name;
 };
+
+// Whether a reference of `field` may point to an object of `kind`: the
+// declared target kind, or (T-M01-06f) any kind for override_element, whose
+// `target` in the table is meaningless (an element override's element or
+// derived-key source, SPEC-001-R-121, R-213).
+bool ref_target_accepts(RefField field, ObjectKind kind) noexcept;
 
 // The declared policies (SPEC-001-R-161, R-164). SPEC-001's tables name none
 // of these fields, so each choice is marked [confirm]:
@@ -143,6 +169,40 @@ struct RefFieldInfo {
 //   instrument, SPEC-001-R-136; like the playback setup of a deleted
 //   instrument, R-161) [confirm]; copy: rebind, and a passage that loses its
 //   instrument is not pasted.
+// T-M01-06f:
+// - layout_players: nullify (the player is no longer shown; SPEC-001-R-112
+//   "full score: all players"); layout_part_player: cascade (a part layout
+//   is removed with its player, R-112). Copy: rebind.
+// - layout_hidden_flows, layout_new_page_flows, layout_system_item_players:
+//   nullify (the entry is removed) [confirm]; copy: rebind.
+// - layout_template_style, frame_item_style, run_style: forbid
+//   (SPEC-001-R-161, "a ... text style in use"); copy: keep (R-164 "text
+//   style").
+// - chord_convention: forbid [confirm] (R-161 names no policy; a convention
+//   in use is treated like a text style in use, so that no chord symbol
+//   changes its look silently); copy: keep (R-164 "chord convention").
+// - mark_bar, mark_end_bar: cascade. plan_delete_bars first moves breaks and
+//   multi-bar-rest breaks (R-162 item 3) and clips ranges (R-119 `clip`);
+//   what still refers to a deleted bar (width factors, system visibility
+//   overrides: R-119 `cascade`; staff spacers [confirm]) goes with it.
+//   Copy: rebind.
+// - mark_staff, staff_override_staff: cascade (R-161: staff visibility
+//   ranges and system visibility overrides of a deleted staff; spacers and
+//   staff overrides read the same way [confirm]); copy: rebind.
+// - override_element: cascade (R-121, R-161 "element overrides"; R-213 for
+//   derived keys); any kind; copy: rebind.
+// - frame_bar: cascade after plan_delete_bars moved the frame [confirm];
+//   frame_flow: cascade (the frame goes with its flow) [confirm]. Copy:
+//   rebind.
+// - condensing_group_players, condensing_change_players: nullify (the
+//   player is removed; a group left with fewer than 2 players, or a change
+//   left with no player, is deleted) [confirm]; copy: rebind.
+// - condensing_change_group: cascade (the change goes with its group)
+//   [confirm]; copy: rebind.
+// The layout IDs of attachments' and spanners' explicit layout sets
+// (SPEC-001-R-064, nullify) are not reference fields yet: T-M01-06d's value
+// check still refuses a non-empty set (its tests require that), see the
+// task report.
 // Anchors (SPEC-001-R-038: the bar of an instrument change's, meter
 // change's or clef change's position) are not reference fields: they are
 // resolved through the bar map and checked by SPEC-001-INV-013, and the

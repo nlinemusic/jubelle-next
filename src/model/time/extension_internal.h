@@ -45,6 +45,16 @@ core::Result<void> check_extended_values(const LocalKeyChangeData& d);
 core::Result<void> check_extended_values(const TextStyleData& d);
 core::Result<void> check_extended_values(const ChordConventionData& d);
 core::Result<void> check_extended_values(const TechniqueData& d);
+// T-M01-06f (src/model/layouts, src/model/condensing).
+core::Result<void> check_extended_values(const LayoutData& d);
+core::Result<void> check_extended_values(const LayoutMarkData& d);
+core::Result<void> check_extended_values(const StaffOverrideData& d);
+core::Result<void> check_extended_values(const ElementOverrideData& d);
+core::Result<void> check_extended_values(const FrameData& d);
+core::Result<void> check_extended_values(const FrameItemData& d);
+core::Result<void> check_extended_values(const CondensingSettingsData& d);
+core::Result<void> check_extended_values(const CondensingGroupData& d);
+core::Result<void> check_extended_values(const CondensingChangeData& d);
 
 // The anchor (SPEC-001-R-038) stored in an object's data, or nullptr: the
 // position of an instrument change, a global or local meter change or a clef

@@ -5,6 +5,7 @@
 #include "score_internal.h"
 #include "../attachments/print_internal.h"
 #include "../structure/print_internal.h"
+#include "../layouts/layouts_internal.h"
 
 #include <algorithm>
 #include <set>
@@ -301,6 +302,12 @@ struct ValuePrinter {
     void operator()(const T& v) const {
         detail::print_structure_value(out, v);
     }
+    // T-M01-06f: layout and condensing values.
+    template <class T>
+        requires detail::is_layout_value<T>
+    void operator()(const T& v) const {
+        detail::print_layout_value(out, v);
+    }
     void operator()(const std::optional<SpelledPitch>& v) const {
         if (v) {
             put_pitch(out, *v);
@@ -316,7 +323,9 @@ constexpr Slot root_slots[] = {Slot::score_players, Slot::score_player_groups,
                                // T-M01-06e: libraries and playback settings.
                                Slot::score_swing_feels, Slot::score_text_styles,
                                Slot::score_chord_conventions, Slot::score_techniques,
-                               Slot::score_playback_settings};
+                               Slot::score_playback_settings,
+                               // T-M01-06f: layouts.
+                               Slot::score_layouts};
 
 struct Dumper {
     const Score& s;
@@ -348,7 +357,7 @@ struct Dumper {
         out += ' ';
         out += slot_name(o.slot);
         out += '\n';
-        for (std::size_t i = 0; i < structure_property_count; ++i) { // T-M01-06e
+        for (std::size_t i = 0; i < layout_property_count; ++i) { // T-M01-06f
             const auto p = static_cast<Property>(i);
             const PropertyInfo& info = property_info(p);
             if (!info.on_root && info.owner == o.kind()) {
@@ -394,7 +403,7 @@ Result<std::string> canonical_dump(const Score& score, CompareAllocator allocato
         if (allocator == CompareAllocator::yes) {
             d.out += "  allocator.next " + std::to_string(score.allocator().next_value()) + "\n";
         }
-        for (std::size_t i = 0; i < structure_property_count; ++i) { // T-M01-06e
+        for (std::size_t i = 0; i < layout_property_count; ++i) { // T-M01-06f
             const auto p = static_cast<Property>(i);
             if (!property_info(p).on_root) {
                 continue;

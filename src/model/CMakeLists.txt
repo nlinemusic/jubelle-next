@@ -9,6 +9,7 @@
 # T-M01-06e adds structure and navigation, tempo, recorded tempo and swing,
 # key signatures, the text-style, chord-convention and technique libraries
 # and the playback settings.
+# T-M01-06f adds layouts and condensing data.
 add_library(jubelle_model STATIC
     placeholder.cpp
     include/jubelle/model/placeholder.h
@@ -89,7 +90,20 @@ add_library(jubelle_model STATIC
     keys/keys_internal.h
     keys/values.cpp
     keys/keys.cpp
-    keys/checks.cpp)
+    keys/checks.cpp
+    # T-M01-06f: layouts (SPEC-001 section 5.13) and condensing data (5.14).
+    include/jubelle/model/layout_data.h
+    include/jubelle/model/condensing_data.h
+    include/jubelle/model/layouts.h
+    include/jubelle/model/condensing.h
+    layouts/layouts_internal.h
+    layouts/values.cpp
+    layouts/print.cpp
+    layouts/policies.cpp
+    layouts/checks.cpp
+    layouts/layouts.cpp
+    condensing/values.cpp
+    condensing/condensing.cpp)
 add_library(jubelle::model ALIAS jubelle_model)
 target_include_directories(jubelle_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(jubelle_model PUBLIC jubelle::core)

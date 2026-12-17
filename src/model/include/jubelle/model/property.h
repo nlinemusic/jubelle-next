@@ -18,7 +18,9 @@ class Score;
 // Every settable property. A property belongs to one object kind, or to the
 // Score root (addressed with Id()). The child lists are not properties: they
 // change through Create, Delete and Move.
-enum class Property : std::uint8_t {
+// T-M01-06f: the underlying type is 16 bits wide (the properties of
+// T-M01-06f take the count past 255); every enumerator keeps its value.
+enum class Property : std::uint16_t {
     // Score root: metadata (SPEC-001-R-007) and project metadata (R-008).
     score_title,
     score_subtitle,
@@ -275,6 +277,41 @@ enum class Property : std::uint8_t {
     technique_identifier,
     technique_cancel_group,
     technique_name,
+    // T-M01-06f: layouts (SPEC-001-R-112, R-125), layout marks (R-116 to
+    // R-120, R-123), staff overrides (R-120), element overrides (R-121,
+    // R-213), frames and frame items (R-124), condensing settings (R-126),
+    // groups (R-127) and changes (R-128).
+    layout_name,
+    layout_kind,
+    layout_players,
+    layout_concert_pitch,
+    layout_hidden_flows,
+    layout_new_page_flows,
+    layout_page_setup,
+    layout_multibar_rests,
+    layout_bar_numbers,
+    layout_instrument_names,
+    layout_system_item_players,
+    layout_page_templates,
+    layout_mark_content,
+    staff_override_staff,
+    staff_override_values,
+    element_override_target,
+    element_override_values,
+    frame_kind,
+    frame_placement,
+    frame_size,
+    frame_item_content,
+    frame_item_placement,
+    condensing_enabled,
+    condensing_options,
+    condensing_group_players,
+    condensing_change_position,
+    condensing_change_end,
+    condensing_change_group,
+    condensing_change_players,
+    condensing_change_action,
+    condensing_change_overrides,
 };
 // The number of the organisation properties (T-M01-06b, score_title to
 // import_date).
@@ -293,6 +330,11 @@ inline constexpr std::size_t model_property_count =
 // T-M01-06d use it as the bound of their properties.
 inline constexpr std::size_t structure_property_count =
     static_cast<std::size_t>(Property::technique_name) + 1;
+// The number of every property, those of T-M01-06f included.
+// structure_property_count keeps its T-M01-06e value, because the tests of
+// T-M01-06e use it as the bound of their properties.
+inline constexpr std::size_t layout_property_count =
+    static_cast<std::size_t>(Property::condensing_change_overrides) + 1;
 
 // A property value. Enumerations travel as their own types; references as Id
 // (Id() = none); reference lists as std::vector<Id>.
@@ -320,7 +362,12 @@ using PropertyValue =
                  std::vector<RoleAdjustment>, FeelRef, std::optional<Anchor>,
                  SwingMarkingStyle, AutoSwingMarking, KeySignature, CancellationDisplay,
                  std::vector<WrittenKeyOverride>, std::optional<KeySignature>,
-                 std::vector<ConventionSymbol>, AlterationOrder>;
+                 std::vector<ConventionSymbol>, AlterationOrder,
+                 // T-M01-06f (appended; the indices above are unchanged).
+                 LayoutKind, PageSetup, BarNumberShow, InstrumentNameSettings, PageTemplates,
+                 LayoutMarkContent, StaffOverrideValues, OverrideTarget, OverrideValues,
+                 FrameKind, FramePlacement, FrameSize, FrameItemContent, FrameItemPlacement,
+                 CondensingOptions, CondensingAction, CondensingOptionOverrides>;
 
 struct PropertyInfo {
     Property property;

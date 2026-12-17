@@ -225,9 +225,8 @@ Result<void> check_content(const ChordSymbol& c) {
         (c.identified_by && c.identified_by->empty())) {
         return bad("chord_symbol values");
     }
-    if (c.convention.is_valid()) {
-        return core::fail(unsupported("chord_symbol.convention: conventions library"));
-    }
+    // T-M01-06f: a convention is a reference to the conventions library
+    // (RefField::chord_convention, checked by SPEC-001-INV-003).
     return {};
 }
 
@@ -326,9 +325,8 @@ Result<void> check_runs(const std::vector<TextRun>& runs) {
         if ((r.font_family && r.font_family->empty()) || (r.size && r.size->sign() <= 0)) {
             return bad("text run: font family or size");
         }
-        if (r.style.is_valid()) {
-            return core::fail(unsupported("text run.style: text style library"));
-        }
+        // T-M01-06f: a style is a reference to the text-style library
+        // (RefField::run_style, checked by SPEC-001-INV-003).
     }
     return {};
 }

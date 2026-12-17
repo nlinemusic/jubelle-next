@@ -6,6 +6,7 @@
 #include "../time/extension_internal.h"
 #include "../spanners/markings_internal.h"
 #include "../structure/structure_internal.h"
+#include "../layouts/layouts_internal.h"
 
 #include <algorithm>
 #include <map>
@@ -68,6 +69,7 @@ void rewrite_refs(ObjectData& data, F&& f) {
         },
         data);
     detail::rewrite_structure_refs(data, f); // T-M01-06e (nothing for other kinds)
+    detail::rewrite_layout_refs(data, f);    // T-M01-06f (nothing for other kinds)
 }
 
 PropertyValue list_value(const ObjectData& data) {
@@ -150,6 +152,21 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
                     JM_TRY(emit(std::move(*moved)));
                 } else {
                     pending.push_back(r);
+                }
+                continue;
+            }
+            if (nullify && detail::is_layout(ro->data)) {
+                // T-M01-06f: a layout's player, flow and system-item lists
+                // lose the entry; a condensing group left with fewer than 2
+                // players, or a change left with no player, is deleted.
+                detail::LayoutNullifyPlan plan;
+                JM_ASSIGN(plan, detail::layout_nullify(w, r, inside));
+                if (plan.delete_referrer) {
+                    pending.push_back(r);
+                    continue;
+                }
+                for (SetPrimitive& set : plan.sets) {
+                    JM_TRY(emit(std::move(set)));
                 }
                 continue;
             }
@@ -356,7 +373,7 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
             // same document (SPEC-001-R-217), so nothing is kept implicitly.
             if (auto it = rebound.find(t); it != rebound.end()) {
                 const Object* live = destination.find(it->second);
-                if (live != nullptr && live->kind() == info.target) {
+                if (live != nullptr && ref_target_accepts(field, live->kind())) { // T-M01-06f
                     return it->second;
                 }
             }
@@ -404,8 +421,11 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
             // likewise; objects that lost a reference they need are not
             // pasted [confirm].
             detail::for_each_structure_anchor(c.data, remap_anchor);
+            // T-M01-06f: condensing changes' Positions likewise; layout
+            // objects that lost a reference they need are not pasted.
+            detail::for_each_layout_anchor(c.data, remap_anchor);
             if (skipped.count(c.parent) != 0 || !detail::marking_pastable(c.data) ||
-                !detail::structure_pastable(o.data, c.data)) {
+                !detail::structure_pastable(o.data, c.data) || !detail::layout_pastable(c.data)) {
                 skipped.insert(c.id);
                 continue;
             }

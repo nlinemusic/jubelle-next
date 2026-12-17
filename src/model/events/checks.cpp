@@ -7,6 +7,7 @@
 #include "../organisation/score_internal.h"
 #include "../spanners/markings_internal.h"
 #include "../structure/structure_internal.h"
+#include "../layouts/layouts_internal.h"
 #include "jubelle/model/events.h"
 #include "jubelle/model/time.h"
 #include "jubelle/model/validate.h"
@@ -70,7 +71,14 @@ constexpr StaticText labels[] = {R012,   R045,   INV009, INV010, INV011, INV012,
                                  "SPEC-001-R-073", "SPEC-001-R-078", "SPEC-001-R-097",
                                  "SPEC-001-R-101", "SPEC-001-R-104", "SPEC-001-R-105",
                                  "SPEC-001-R-109", "SPEC-001-R-110", "SPEC-001-R-111",
-                                 "SPEC-001-R-215"};
+                                 "SPEC-001-R-215",
+                                 // T-M01-06f: layouts and condensing data (the
+                                 // checks of src/model/layouts, run below).
+                                 "SPEC-001-INV-042", "SPEC-001-INV-043", "SPEC-001-INV-044",
+                                 "SPEC-001-INV-045", "SPEC-001-INV-052", "SPEC-001-R-112",
+                                 "SPEC-001-R-117", "SPEC-001-R-118", "SPEC-001-R-120",
+                                 "SPEC-001-R-121", "SPEC-001-R-123", "SPEC-001-R-126",
+                                 "SPEC-001-R-128"};
 
 struct Checker {
     const Score& s;
@@ -877,6 +885,9 @@ struct Checker {
         // T-M01-06e: structure, tempo, swing and keys, with the same bar maps
         // and content index.
         JM_TRY(check_structure(s, maps, index, out));
+        // T-M01-06f: layouts and condensing data, with the same bar maps
+        // and content index.
+        JM_TRY(check_layouts(s, maps, index, out));
         return {};
     }
 };

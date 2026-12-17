@@ -40,6 +40,10 @@ struct ScoreAccess;
 // and, from T-M01-06e, swing feels, text styles, chord conventions,
 // techniques and playback settings (root_slot_index, organisation.h).
 inline constexpr std::size_t root_slot_count = 11;
+// The number of all the Score's child lists, the layouts of T-M01-06f
+// included (score_layouts, index 11). root_slot_count keeps its T-M01-06e
+// value, because the tests of T-M01-06e check it.
+inline constexpr std::size_t score_root_slot_count = 12;
 
 class Score {
 public:
@@ -54,8 +58,9 @@ public:
         ProjectMetadata project;
         // Child lists of the Score, indexed by root_slot_index(slot)
         // (Slot::score_players to Slot::score_import_records at their
-        // enumeration values, then the T-M01-06e library slots).
-        std::array<std::vector<Id>, root_slot_count> root_children;
+        // enumeration values, then the T-M01-06e library slots, then the
+        // T-M01-06f layouts).
+        std::array<std::vector<Id>, score_root_slot_count> root_children; // T-M01-06f
         std::vector<Object> objects; // any order
     };
 
@@ -134,7 +139,7 @@ private:
         SchemaVersion schema = current_schema_version;
         ScoreMetadata metadata;
         ProjectMetadata project;
-        std::array<std::vector<Id>, root_slot_count> children;
+        std::array<std::vector<Id>, score_root_slot_count> children; // T-M01-06f
         friend bool operator==(const Root&, const Root&) = default;
     };
     using ReferrerSet = core::PersistentMap<Id, std::uint32_t>;

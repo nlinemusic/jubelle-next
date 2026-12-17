@@ -4,6 +4,7 @@
 
 #include "score_internal.h"
 #include "../structure/structure_internal.h"
+#include "../layouts/layouts_internal.h"
 
 #include <algorithm>
 #include <array>
@@ -43,7 +44,9 @@ constexpr Slot root_slots[] = {Slot::score_players, Slot::score_player_groups,
                                // T-M01-06e: libraries and playback settings.
                                Slot::score_swing_feels, Slot::score_text_styles,
                                Slot::score_chord_conventions, Slot::score_techniques,
-                               Slot::score_playback_settings};
+                               Slot::score_playback_settings,
+                               // T-M01-06f: layouts.
+                               Slot::score_layouts};
 
 struct Checker {
     const Score& s;
@@ -113,7 +116,7 @@ struct Checker {
                 const Object* t = s.find(r.target);
                 if (t == nullptr) {
                     report(INV003, o.id, "reference to a missing object");
-                } else if (t->kind() != ref_field_info(r.field).target) {
+                } else if (!ref_target_accepts(r.field, t->kind())) { // T-M01-06f
                     report(INV003, o.id, "reference to an object of the wrong kind");
                 }
             }
@@ -413,6 +416,33 @@ Result<void> validate_complete(const Score& score) noexcept {
 
 std::span<const StaticText> flow_start_invariants() noexcept {
     static constexpr StaticText labels[] = {"SPEC-001-INV-011", "SPEC-001-INV-038"};
+    return labels;
+}
+
+// T-M01-06f: the document validator (validate.h).
+Result<std::vector<Violation>> find_document_violations(const Score& score) noexcept {
+    std::vector<Violation> out;
+    JM_ASSIGN(out, find_complete_violations(score));
+    JM_TRY(detail::guarded<Result<void>>("find_document_violations", [&]() -> Result<void> {
+        return detail::check_layout_presence(score, out);
+    }));
+    return out;
+}
+
+Result<void> validate_document(const Score& score) noexcept {
+    auto v = find_document_violations(score);
+    if (!v) {
+        return core::fail(std::move(v).error());
+    }
+    if (v->empty()) {
+        return {};
+    }
+    const Violation& first = v->front();
+    return core::fail(detail::invariant(first.invariant, first.object));
+}
+
+std::span<const StaticText> layout_presence_invariants() noexcept {
+    static constexpr StaticText labels[] = {"SPEC-001-INV-042", "SPEC-001-R-112"};
     return labels;
 }
 

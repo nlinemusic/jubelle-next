@@ -366,9 +366,12 @@ TEST_CASE("SPEC-001-R-072 SPEC-001-R-073 SPEC-001-R-215 text kinds, rich text ru
     }
     TextRun styled = run("x");
     styled.style = fx.flow;
-    CHECK(create_error(d, tl, Slot::timeline_attachments,
-                       att(Text{TextKind::staff_text, {styled}, {}}, fx.at(0))) ==
-          ErrorCode::model_unsupported);
+    // T-M01-06f: a style is a reference to the text-style library; the value
+    // check accepts it, and a reference to a flow is SPEC-001-INV-003.
+    MarkDoc styled_doc(d.score);
+    styled_doc.staff_attach(fx.flow, fx.flute_staff, fx.at(0),
+                            Text{TextKind::staff_text, {styled}, {}});
+    CHECK(violates_all(styled_doc.score, "SPEC-001-INV-003"));
 }
 
 TEST_CASE("SPEC-001-R-074 SPEC-001-R-187 rehearsal marks: automatic or explicit label, enclosure; the automatic "
@@ -514,8 +517,11 @@ TEST_CASE("SPEC-001-R-077 SPEC-001-R-079 SPEC-001-R-080 SPEC-001-INV-033 chord s
           ErrorCode::model_precondition);
     ChordSymbol conv = chord_symbol(Letter::C);
     conv.convention = fx.flow;
-    CHECK(create_error(d, tl, Slot::timeline_attachments, att(conv, fx.at(0))) ==
-          ErrorCode::model_unsupported);
+    // T-M01-06f: a convention is a reference to the conventions library; the
+    // value check accepts it, and a reference to a flow is SPEC-001-INV-003.
+    MarkDoc conv_doc(d.score);
+    conv_doc.staff_attach(fx.flow, fx.flute_staff, fx.at(0), conv);
+    CHECK(violates_all(conv_doc.score, "SPEC-001-INV-003"));
 }
 
 TEST_CASE("SPEC-001-R-081 SPEC-001-INV-034 fretboard diagrams: strings, barres, dots and the link "

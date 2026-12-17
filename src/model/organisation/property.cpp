@@ -32,7 +32,7 @@ using OptPitch = std::optional<SpelledPitch>;
 // Root properties have no owner kind; the field holds an unused value.
 constexpr ObjectKind R = ObjectKind::player;
 
-constexpr std::array<PropertyInfo, structure_property_count> table = {{
+constexpr std::array<PropertyInfo, layout_property_count> table = {{ // T-M01-06f
     {Property::score_title, true, R, type_index<OptString>(), "score.title"},
     {Property::score_subtitle, true, R, type_index<OptString>(), "score.subtitle"},
     {Property::score_composer, true, R, type_index<OptString>(), "score.composer"},
@@ -312,6 +312,38 @@ constexpr std::array<PropertyInfo, structure_property_count> table = {{
     {Property::technique_identifier, false, ObjectKind::technique, type_index<std::string>(), "technique.identifier"},
     {Property::technique_cancel_group, false, ObjectKind::technique, type_index<std::string>(), "technique.cancel_group"},
     {Property::technique_name, false, ObjectKind::technique, type_index<std::string>(), "technique.name"},
+    // T-M01-06f.
+    {Property::layout_name, false, ObjectKind::layout, type_index<std::string>(), "layout.name"},
+    {Property::layout_kind, false, ObjectKind::layout, type_index<LayoutKind>(), "layout.kind"},
+    {Property::layout_players, false, ObjectKind::layout, type_index<std::vector<Id>>(), "layout.players"},
+    {Property::layout_concert_pitch, false, ObjectKind::layout, type_index<bool>(), "layout.concert_pitch"},
+    {Property::layout_hidden_flows, false, ObjectKind::layout, type_index<std::vector<Id>>(), "layout.hidden_flows"},
+    {Property::layout_new_page_flows, false, ObjectKind::layout, type_index<std::vector<Id>>(), "layout.new_page_flows"},
+    {Property::layout_page_setup, false, ObjectKind::layout, type_index<PageSetup>(), "layout.page_setup"},
+    {Property::layout_multibar_rests, false, ObjectKind::layout, type_index<bool>(), "layout.multibar_rests"},
+    {Property::layout_bar_numbers, false, ObjectKind::layout, type_index<BarNumberShow>(), "layout.bar_numbers"},
+    {Property::layout_instrument_names, false, ObjectKind::layout, type_index<InstrumentNameSettings>(), "layout.instrument_names"},
+    {Property::layout_system_item_players, false, ObjectKind::layout, type_index<std::vector<Id>>(), "layout.system_item_players"},
+    {Property::layout_page_templates, false, ObjectKind::layout, type_index<PageTemplates>(), "layout.page_templates"},
+    {Property::layout_mark_content, false, ObjectKind::layout_mark, type_index<LayoutMarkContent>(), "layout_mark.content"},
+    {Property::staff_override_staff, false, ObjectKind::staff_override, type_index<Id>(), "staff_override.staff"},
+    {Property::staff_override_values, false, ObjectKind::staff_override, type_index<StaffOverrideValues>(), "staff_override.values"},
+    {Property::element_override_target, false, ObjectKind::element_override, type_index<OverrideTarget>(), "element_override.target"},
+    {Property::element_override_values, false, ObjectKind::element_override, type_index<OverrideValues>(), "element_override.values"},
+    {Property::frame_kind, false, ObjectKind::frame, type_index<FrameKind>(), "frame.kind"},
+    {Property::frame_placement, false, ObjectKind::frame, type_index<FramePlacement>(), "frame.placement"},
+    {Property::frame_size, false, ObjectKind::frame, type_index<FrameSize>(), "frame.size"},
+    {Property::frame_item_content, false, ObjectKind::frame_item, type_index<FrameItemContent>(), "frame_item.content"},
+    {Property::frame_item_placement, false, ObjectKind::frame_item, type_index<FrameItemPlacement>(), "frame_item.placement"},
+    {Property::condensing_enabled, false, ObjectKind::condensing_settings, type_index<bool>(), "condensing.enabled"},
+    {Property::condensing_options, false, ObjectKind::condensing_settings, type_index<CondensingOptions>(), "condensing.options"},
+    {Property::condensing_group_players, false, ObjectKind::condensing_group, type_index<std::vector<Id>>(), "condensing_group.players"},
+    {Property::condensing_change_position, false, ObjectKind::condensing_change, type_index<Anchor>(), "condensing_change.position"},
+    {Property::condensing_change_end, false, ObjectKind::condensing_change, type_index<std::optional<Anchor>>(), "condensing_change.end"},
+    {Property::condensing_change_group, false, ObjectKind::condensing_change, type_index<Id>(), "condensing_change.group"},
+    {Property::condensing_change_players, false, ObjectKind::condensing_change, type_index<std::vector<Id>>(), "condensing_change.players"},
+    {Property::condensing_change_action, false, ObjectKind::condensing_change, type_index<CondensingAction>(), "condensing_change.action"},
+    {Property::condensing_change_overrides, false, ObjectKind::condensing_change, type_index<CondensingOptionOverrides>(), "condensing_change.overrides"},
 }};
 
 constexpr bool table_in_order() {
@@ -623,7 +655,7 @@ const PropertyInfo& property_info(Property property) noexcept {
 }
 
 core::Result<PropertyValue> get_property(const Score& score, Id id, Property property) noexcept {
-    if (static_cast<std::size_t>(property) >= structure_property_count) { // T-M01-06e
+    if (static_cast<std::size_t>(property) >= layout_property_count) { // T-M01-06f
         return core::fail(detail::precondition("get_property"));
     }
     return detail::guarded<core::Result<PropertyValue>>(

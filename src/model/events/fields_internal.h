@@ -332,6 +332,82 @@ bool with_extended_field(T& d, Property p, F&& f) {
         default:
             return false;
         }
+    } else if constexpr (std::is_same_v<D, LayoutData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(layout_name, name);
+            JM_FIELD(layout_kind, kind);
+            JM_FIELD(layout_players, players);
+            JM_FIELD(layout_concert_pitch, concert_pitch);
+            JM_FIELD(layout_hidden_flows, hidden_flows);
+            JM_FIELD(layout_new_page_flows, new_page_flows);
+            JM_FIELD(layout_page_setup, page_setup);
+            JM_FIELD(layout_multibar_rests, multibar_rests);
+            JM_FIELD(layout_bar_numbers, bar_numbers);
+            JM_FIELD(layout_instrument_names, instrument_names);
+            JM_FIELD(layout_system_item_players, system_item_players);
+            JM_FIELD(layout_page_templates, page_templates);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, LayoutMarkData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(layout_mark_content, content);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, StaffOverrideData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(staff_override_staff, staff);
+            JM_FIELD(staff_override_values, values);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, ElementOverrideData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(element_override_target, target);
+            JM_FIELD(element_override_values, values);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, FrameData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(frame_kind, kind);
+            JM_FIELD(frame_placement, placement);
+            JM_FIELD(frame_size, size);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, FrameItemData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(frame_item_content, content);
+            JM_FIELD(frame_item_placement, placement);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, CondensingSettingsData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(condensing_enabled, enabled);
+            JM_FIELD(condensing_options, options);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, CondensingGroupData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(condensing_group_players, players);
+        default:
+            return false;
+        }
+    } else if constexpr (std::is_same_v<D, CondensingChangeData>) { // T-M01-06f
+        switch (p) {
+            JM_FIELD(condensing_change_position, position);
+            JM_FIELD(condensing_change_end, end);
+            JM_FIELD(condensing_change_group, group);
+            JM_FIELD(condensing_change_players, players);
+            JM_FIELD(condensing_change_action, action);
+            JM_FIELD(condensing_change_overrides, overrides);
+        default:
+            return false;
+        }
     } else {
         (void)p;
         (void)f;
