@@ -328,3 +328,23 @@ TEST_CASE("SPEC-002-R-110 SPEC-002-R-112 producers during a failing write and re
     REQUIRE(sink.text.find("\"code\":52")!=std::string::npos);
 }
 } // namespace
+
+TEST_CASE("SPEC-002-R-107 retention leaves noncanonical numeric filenames alone") {
+    auto root=fs::canonical(fs::temp_directory_path())/
+        ("jn-retain-"+std::to_string(platform::monotonic_ns()));
+    REQUIRE(fs::create_directory(root));
+    struct Cleanup {
+        fs::path root;
+        ~Cleanup() { std::error_code ec; fs::remove_all(root,ec); }
+    } cleanup{root};
+    auto files=localFiles(root);
+    REQUIRE(files->open(0));
+    files->close();
+    const auto dir=root/"Logs";
+    const char* other[]{"0001-2-3.jsonl","1-02-3.jsonl","1-2-03.jsonl",
+                        "-0-2-3.jsonl","1-0-3.jsonl","1-2-4294967296.jsonl"};
+    for (auto name:other) REQUIRE(static_cast<bool>(std::ofstream(dir/name)<<"keep"));
+    REQUIRE(files->open(15LL*86400000));
+    files->close();
+    for (auto name:other) REQUIRE(fs::file_size(dir/name)==4);
+}

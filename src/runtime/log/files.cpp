@@ -1,3 +1,4 @@
+#include <limits>
 #include <jubelle/runtime/log.h>
 #include <algorithm>
 #include <charconv>
@@ -71,7 +72,11 @@ bool owned(std::string_view name, Identity& id) {
         std::int64_t n{};
         auto end = name.data()+name.size();
         auto r = std::from_chars(name.data(),end,n);
-        if (r.ec != std::errc{} || n<0) return false;
+        // Retention may remove only names the decimal writer can produce.
+        if (r.ec != std::errc{} || name.front()=='-' ||
+            (name.front()=='0' && r.ptr-name.data()>1)) return false;
+        if (i==1 && n==0) return false;
+        if (i!=0 && n>std::numeric_limits<std::uint32_t>::max()) return false;
         id[i]=n;
         if (i==2) return r.ptr==end;
         if (r.ptr==end || *r.ptr!='-') return false;
