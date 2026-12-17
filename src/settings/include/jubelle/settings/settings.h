@@ -1,0 +1,72 @@
+#pragma once
+
+#include "jubelle/core/rational.h"
+#include <chrono>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <set>
+#include <span>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
+
+namespace jubelle::settings {
+
+// [confirm] ARCH-R-43: one context per store, later levels override earlier ones.
+enum class Level { application, profile, document, layout, session };
+struct Choice { std::string name; };
+struct PathToken { std::string token; };
+using Duration = std::chrono::nanoseconds;
+using Value = std::variant<bool, std::int64_t, core::Rational, Choice, std::string,
+                           Duration, PathToken>;
+enum class Type { boolean, integer, rational, enumeration, string, duration, path };
+
+struct Declaration {
+    std::string key;
+    Type type;
+    Value initial;
+    std::string label;
+    std::string help;
+    std::set<Level> levels;
+    std::optional<Value> minimum{};
+    std::optional<Value> maximum{};
+    std::vector<std::string> choices{};
+};
+
+enum class Result { ok, invalidDeclaration, duplicateKey, wrongType, outOfRange,
+                    invalidChoice, unknownKey, forbiddenLevel, unavailable, alreadyStarted };
+
+struct Entry {
+    Declaration declaration;
+    std::map<Level, Value> overrides;
+    const Value& resolved() const noexcept {
+        return overrides.empty() ? declaration.initial : overrides.rbegin()->second;
+    }
+};
+struct Snapshot {
+    std::uint64_t version = 0;
+    std::map<std::string, Entry, std::less<>> entries;
+};
+using View = std::shared_ptr<const Snapshot>;
+using Notify = void (*)(View) noexcept;
+inline constexpr char detailedLogging[] = "diagnostics.detailedLogging";
+
+class Store {
+public:
+    // Installs the session switch plus caller declarations, atomically and once.
+    // Notifications run unlocked on writing threads. Use version to order them.
+    Result start(std::span<const Declaration> extra = {}, Notify notify = nullptr) noexcept;
+    View read() const noexcept;
+    // nullopt removes an override and reveals the next applicable value.
+    Result update(std::string_view key, Level level, const std::optional<Value>& value) noexcept;
+
+private:
+    mutable std::mutex mutex_;
+    View current_;
+    Notify notify_ = nullptr;
+};
+
+} // namespace jubelle::settings

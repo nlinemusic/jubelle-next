@@ -27,3 +27,4 @@ add_test(NAME "SPEC-901-R-137 damaged cached archive is rejected"
 add_test(NAME "SPEC-901-R-160 CI uses only standard hosted runners and Windows and macOS are manual"
     COMMAND "${CMAKE_COMMAND}" -DWORKFLOW_DIR=${CMAKE_SOURCE_DIR}/.github/workflows
             -P "${CMAKE_SOURCE_DIR}/cmake/tests/CiBudgetTest.cmake")
+add_subdirectory(settings)
