@@ -114,7 +114,8 @@ struct Fake : Services {
         if (work.stage == Stage::intent && pending) return {{}, true};
         return {};
     }
-    void send(Id, Id) noexcept override {}
+    Id lastSent{};
+    void send(Id id, Id) noexcept override { lastSent = id; }
     void receive(Event) noexcept override { ++received; }
     platform::IoStatus snapshot(Id, Id bits) noexcept override {
         ++snapshots;
@@ -244,6 +245,27 @@ void independentProcess() { // SPEC-002-R-63 SPEC-002-R-68
     t.clock.advance(100);
     t.drain();
     CHECK(t.fake.finished == 2 && t.fake.result == Result::timeout);
+}
+
+void queuedHostPull() { // SPEC-002-R-177 SPEC-010-R-52
+    Loop t;
+    CHECK(t.lanes.submit({Job::save, 1}));
+    const Id second = t.lanes.submit({Job::save, 1, 1});
+    CHECK(second && !t.fake.lastSent);
+    CHECK(t.port.post(second, 1, 42));
+    t.lanes.deliver(t.port);
+    CHECK(!t.fake.received);
+    CHECK(t.port.post(second, 1, 44));
+    t.clock.advance(600'000'000);
+    for (int n = 0; n < 12; ++n) t.step();
+    CHECK(t.fake.lastSent == second && t.fake.replacements == 1 && t.fake.snapshots == 1);
+    t.lanes.deliver(t.port);
+    CHECK(!t.fake.received);
+    t.clock.advance(499'999'999);
+    CHECK(t.port.post(second, 1, 43));
+    t.lanes.deliver(t.port);
+    t.drain();
+    CHECK(t.fake.received == 1 && !t.fake.missing && t.fake.replacements == 2);
 }
 
 void foreign() { // SPEC-002-R-66 SPEC-002-R-68 SPEC-002-R-177
@@ -743,6 +765,7 @@ int main() {
     activeTimeout();
 #endif
     independentProcess();
+    queuedHostPull();
     foreign();
     midiTest();
     boundedMidi();

@@ -143,7 +143,7 @@ private:
         Work work{};
         Id order{}, missing{}, journalOrder{};
         Time start{};
-        bool active{}, lateIntent{}, finished{};
+        bool active{}, lateIntent{}, finished{}, awaitingTurn{};
         Id charged{};
     };
     enum class State { idle, ready, done };

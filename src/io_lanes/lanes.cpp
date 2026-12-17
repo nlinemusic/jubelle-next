@@ -84,7 +84,11 @@ Id Lanes::submit(Request request) noexcept {
                     retries_[n].generation = ++serial_;
             }
         }
-        if (stage == Stage::hosts && request.hosts) services_.send(id, request.hosts);
+        if (stage == Stage::hosts && request.hosts) {
+            // SPEC-010-R-52: queue time must not consume the host deadline.
+            entry.awaitingTurn = request.job == Job::save && !eligible(entry);
+            if (!entry.awaitingTurn) services_.send(id, request.hosts);
+        }
         return id;
     }
     if (journal) degraded(request.file, Result::failed, {platform::IoErrc::busy, 0});
@@ -99,10 +103,10 @@ void Lanes::deliver(Port& port) noexcept {
             continue;
         }
         for (auto& e : entries_) {
-            if (e.work.id != event.id || e.work.stage != Stage::hosts) continue;
+            if (e.work.id != event.id || e.awaitingTurn || e.work.stage != Stage::hosts) continue;
             const auto request = e.work.request;
             const Time limit = request.job == Job::save ? hostLimit : request.processBudgetNs;
-            if (event.timestamp - e.start < limit && std::has_single_bit(event.hostBit)
+            if (event.timestamp >= e.start && event.timestamp - e.start < limit && std::has_single_bit(event.hostBit)
                 && (event.hostBit & e.missing)) {
                 e.missing &= ~event.hostBit;
                 services_.receive(event);
@@ -371,6 +375,11 @@ void Lanes::tick() noexcept {
             if (request.job == Job::process) {
                 if (!e.missing) complete(e, Result::ok);
                 else if (now - e.start >= request.processBudgetNs) complete(e, Result::timeout);
+            } else if (e.awaitingTurn) {
+                if (!eligible(e)) continue;
+                e.awaitingTurn = false;
+                e.start = clock_.monotonic_ns();
+                services_.send(e.work.id, request.hosts);
             } else if ((!e.missing || now - e.start >= hostLimit) && eligible(e)) {
                 const auto status = services_.snapshot(e.work.id, e.missing);
                 if (!status) complete(e, Result::failed, status.error());
