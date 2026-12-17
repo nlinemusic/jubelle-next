@@ -65,7 +65,7 @@
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "tests": [
     "U-test-io-lanes (tests/io_lanes): routing, ordering, deadlines, pressure and isolation",
-    "U-test-io-lanes: MIDI bounded drains, loss counters, sustain reset and concurrent delivery"
+    "U-test-io-lanes: MIDI timed and bounded drains, loss counters, sustain reset and concurrent delivery"
   ],
   "references": [],
   "history": [

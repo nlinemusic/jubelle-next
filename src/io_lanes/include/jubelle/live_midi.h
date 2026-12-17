@@ -82,6 +82,13 @@ public:
     [[nodiscard]] unsigned drainMonitor(std::span<MidiEvent> out) noexcept {
         return monitor_.drain(out, monitorLimit);
     }
+    // [confirm] SPEC-002-R-66: host supplies an exclusive monotonic
+    // cutoff in ns. Late events remain eligible. Discontinuities always
+    // take priority, even when the first queued note lies beyond the cutoff.
+    [[nodiscard]] unsigned drainMonitorBefore(std::int64_t endNs,
+                                              std::span<MidiEvent> out) noexcept {
+        return monitor_.drain(out, monitorLimit, &endNs);
+    }
     [[nodiscard]] unsigned drainEditor(std::span<MidiEvent> out) noexcept {
         return editor_.drain(out, editorLimit);
     }
@@ -103,9 +110,10 @@ private:
             return {overflow.load(), discarded.load(), suppressed.load()};
         }
 
-        unsigned drain(std::span<MidiEvent> out, unsigned limit) noexcept {
+        unsigned drain(std::span<MidiEvent> out, unsigned limit,
+                       const std::int64_t* endNs = nullptr) noexcept {
             unsigned n = 0;
-            while (n < limit && n < out.size() && pop(out[n])) ++n;
+            while (n < limit && n < out.size() && pop(out[n], endNs)) ++n;
             return n;
         }
 
@@ -132,7 +140,7 @@ private:
             return MidiDelivery::queued;
         }
 
-        bool pop(MidiEvent& event) noexcept {
+        bool pop(MidiEvent& event, const std::int64_t* endNs = nullptr) noexcept {
             if (resetting.load()) {
                 // Producer cannot publish until we finish reading resetTime
                 // and drop every event preceding the discontinuity.
@@ -146,6 +154,7 @@ private:
             }
             const auto slot = head.load();
             if (slot == tail.load()) return false;
+            if (endNs && events[slot].timestamp >= *endNs) return false;
             event = events[slot];
             head.store((slot + 1) % (capacity + 1));
             return true;

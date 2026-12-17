@@ -72,6 +72,44 @@ void midiTest() { // SPEC-002-R-66 SPEC-002-R-129
     CHECK(monitor.bytes == off && editor.bytes == off);
 }
 
+void timedMonitor() { // SPEC-002-R-66
+    jubelle::platform::ManualClock clock;
+    LiveMidi pipe(clock);
+    std::array<MidiEvent, LiveMidi::monitorLimit + 1> out{};
+    constexpr MidiMessage on{0x90, 60, 99}, off{0x80, 60, 0}, pedal{0xb0, 64, 127};
+    for (unsigned pass = 0; pass < 200; ++pass) {
+        const auto start = clock.monotonic_ns();
+        CHECK(pipe.post(on).monitor == MidiDelivery::queued);
+        clock.advance(10);
+        CHECK(pipe.post(pedal).monitor == MidiDelivery::queued);
+        CHECK(pipe.post(off).monitor == MidiDelivery::queued);
+        CHECK(pipe.drainMonitorBefore(start + 10, {}) == 0);
+        CHECK(pipe.drainMonitorBefore(start + 10, out) == 1 && out[0].bytes == on);
+        CHECK(pipe.drainMonitorBefore(start + 10, out) == 0);
+        CHECK(pipe.drainEditor(out) == 3 && out[2].bytes == off);
+        CHECK(pipe.drainMonitorBefore(start + 11, std::span(out).first(1)) == 1);
+        CHECK(out[0].bytes == pedal && out[0].timestamp == start + 10);
+        CHECK(pipe.drainMonitorBefore(start + 11, out) == 1 && out[0].bytes == off);
+        clock.advance(1);
+    }
+    const auto end = clock.monotonic_ns();
+    for (unsigned i = 0; i <= LiveMidi::monitorLimit; ++i)
+        CHECK(pipe.post(on).monitor == MidiDelivery::queued);
+    CHECK(pipe.drainMonitorBefore(end + 1, out) == LiveMidi::monitorLimit);
+    clock.advance(2);
+    pipe.disconnect();
+    CHECK(pipe.drainMonitorBefore(end + 1, out) == 1 && out[0].kind == MidiKind::reset);
+    CHECK(pipe.monitorLoss().discarded == 1);
+    CHECK(pipe.drainMonitorBefore(end + 1, out) == 0);
+    pipe.reconnect();
+    for (unsigned i = 0; i < LiveMidi::capacity; ++i)
+        CHECK(pipe.post(on).monitor == MidiDelivery::queued);
+    CHECK(pipe.drainMonitorBefore(end + 2, out) == 0);
+    CHECK(pipe.post(off).monitor == MidiDelivery::overflow);
+    CHECK(pipe.drainMonitorBefore(end + 2, out) == 1 && out[0].kind == MidiKind::reset);
+    CHECK(pipe.monitorLoss().discarded == LiveMidi::capacity + 1);
+}
+
 void boundedMidi() { // SPEC-002-R-66
     jubelle::platform::ManualClock clock;
     LiveMidi pipe(clock);
@@ -176,7 +214,7 @@ void midiPressure() { // SPEC-002-R-66
     editor.join();
 }
 
-void concurrentMidi() { // SPEC-002-R-66
+void concurrentMidi(bool timed = false) { // SPEC-002-R-66
     jubelle::platform::SystemClock clock;
     LiveMidi pipe(clock);
     constexpr unsigned total = 20'000;
@@ -188,7 +226,12 @@ void concurrentMidi() { // SPEC-002-R-66
         MidiEvent event;
         std::int64_t previous = 0;
         for (unsigned i = 0; i < total; ++i) {
-            while (!(rt ? pipe.readMonitor(event) : pipe.readEditor(event))) std::this_thread::yield();
+            if (rt && timed) {
+                while (!pipe.drainMonitorBefore(clock.monotonic_ns(), {&event, 1}))
+                    std::this_thread::yield();
+            } else {
+                while (!(rt ? pipe.readMonitor(event) : pipe.readEditor(event))) std::this_thread::yield();
+            }
             CHECK(event.kind == MidiKind::message && event.bytes == message(i));
             CHECK(event.timestamp >= previous);
             previous = event.timestamp;

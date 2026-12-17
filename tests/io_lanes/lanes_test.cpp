@@ -787,9 +787,11 @@ int main() {
     queuedHostPull();
     foreign();
     midiTest();
+    timedMonitor();
     boundedMidi();
 #if !JUBELLE_SINGLE_THREAD
     concurrentMidi();
+    concurrentMidi(true);
     midiPressure();
 #endif
     pressure();
