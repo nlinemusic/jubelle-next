@@ -146,6 +146,24 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-06e",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "775d0b9b829189472aeaf52add63cfb432acfe12"
+      ],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Recorded by the coordinator (SPEC-906-R-25): this session edited this unit's files under its task grant; see tasks/REVIEWED.md.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "T-M01-06c. registry.cpp is the registration list of the full validator's extra checkers (the hook added to validate.cpp, U-mod-model). Partly implemented: SPEC-001-R-055 (the invariant; removing overrides when a transposition changes is the editing command's), R-048 (attachments and the generation tag are later tasks'), INV-019 and INV-029 (attachments: later), INV-027 (the volta rule needs structure objects: later)."

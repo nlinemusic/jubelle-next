@@ -108,6 +108,24 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-06e",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "775d0b9b829189472aeaf52add63cfb432acfe12"
+      ],
+      "dates": {
+        "first": "2026-12-16",
+        "last": "2026-12-16"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Recorded by the coordinator (SPEC-906-R-25): this session edited this unit's files under its task grant; see tasks/REVIEWED.md.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "T-M01-06d. Partly implemented: SPEC-001-R-073 and R-078 (the text-style and chord-convention libraries need root slots of the Score, jubelle/model/score.h, outside this task's grant; the references are defined and must be none), R-215 (no technique library, same reason), R-063 (figured bass and harp pedal diagrams have no fields in SPEC-001; tempo marks, swing markings and structure items are sections 5.10 and 5.11's), R-064 (explicit layout sets must be empty until layouts exist), R-048 (the generation tag must be none until generation records exist)."
