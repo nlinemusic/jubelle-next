@@ -8,7 +8,7 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | core: persistent containers, hashing | done | T-M01-02 `94d5a22` |
 | core: logging | done | T-M01-07a `d1f772c` (Astra); RT worst-case latency unverified |
 | core: task scheduler | done | T-M01-07b `a203ec5` (Astra) |
-| core: settings schema | todo | not yet assigned |
+| core: settings schema | todo | T-M01-07f (Astra, OD-920), branch prepared |
 | platform basics | done | T-M01-05b `3c07c33` |
 | model §5.1–5.5 organisation | done | T-M01-06b `3209dd0` |
 | model §5.6–5.7 time, events, notes | done | T-M01-06c `03f5366` |
@@ -24,7 +24,7 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | build with pinned dependencies (SHA-256) | done | T-M01-00 |
 | sanitizer builds, single-thread mode | done | every CI run (ASan+UBSan, TSan, single-thread) |
 | provenance scaffolding | done | T-M01-03; PV checks pass on every branch |
-| similarity-scan tool | blocked | tool exists (T-M01-04..04c); SPEC-906 v0.5 draft (R27 C1–C7) written 17 Dec, awaiting owner approval; no isolated scan environment (owner) |
+| similarity-scan tool | blocked | tool exists (T-M01-04..04c); SPEC-906 v0.5 approved (OD-920); preconditions D1–D4 outstanding; no isolated scan environment (owner) |
 | deterministic score generator | todo | T-M01-08 (after 06h) |
 
 ## Exit criteria
@@ -35,6 +35,6 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | snapshot cost ≤ 50 µs for a single-note edit on ORCH-40×300 | todo | needs 06h + generator |
 | generator produces ORCH-40×300 and BB-18×200 deterministically | todo | T-M01-08 |
 | model memory within budget (ARCH §8.7) | todo | T-M01-08 |
-| both platforms green | **blocked** | Windows/macOS workflow exists only on task branches; GitHub can dispatch a manual workflow only from the default branch, and nothing may go to `main` before the scan (OD-908) |
+| both platforms green | in progress | workflow file on `main` (OD-920); first Windows/macOS run 50147596578 on the T-M01-06f branch |
 | owner check: plain-language model summary | todo | after 06g |
-| similarity scan validated before engine code is merged | **blocked** | SPEC-906 approval; isolated environment |
+| similarity scan validated before engine code is merged | **blocked** | spec approved (OD-920); needs D1–D4 (calibration record, 2,000+ control lines, 10+ plants per transformation, dry run) and the owner's isolated scan project (OD-903) |
