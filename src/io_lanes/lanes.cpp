@@ -318,13 +318,14 @@ void Lanes::advance(Entry& e, Step step) noexcept {
 
 bool Lanes::eligible(const Entry& e) const noexcept {
     // Reserve bulk destinations from initial submission through adoption.
+    // Standalone process waits never acquire a file destination.
     // Journal dependencies enter journal FIFO only once bytes are staged.
     for (const auto& prior : entries_) {
         if (!prior.work.id || prior.finished || prior.work.request.file != e.work.request.file) continue;
         if (route(e.work.stage) == Lane::journal) {
             if (route(prior.work.stage) == Lane::journal && prior.journalOrder < e.journalOrder) return false;
         } else if (&prior < &entries_[retryStart] && prior.work.id < e.work.id && prior.work.request.job != Job::append
-                   && prior.work.request.job != Job::flush) return false;
+                   && prior.work.request.job != Job::flush && prior.work.request.job != Job::process) return false;
     }
     return true;
 }

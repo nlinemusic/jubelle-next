@@ -235,6 +235,17 @@ void activeTimeout() { // SPEC-020-R-60 SPEC-010-R-41
 }
 #endif
 
+void independentProcess() { // SPEC-002-R-63 SPEC-002-R-68
+    Loop t;
+    CHECK(t.lanes.submit({Job::process, 1, 1, 100}));
+    CHECK(t.lanes.submit({Job::save, 1}));
+    for (int n = 0; n < 8; ++n) t.step();
+    CHECK(t.fake.replacements == 1 && t.fake.finished == 1);
+    t.clock.advance(100);
+    t.drain();
+    CHECK(t.fake.finished == 2 && t.fake.result == Result::timeout);
+}
+
 void foreign() { // SPEC-002-R-66 SPEC-002-R-68 SPEC-002-R-177
     Loop t;
     const Id id = t.lanes.submit({Job::save, 1, 3});
@@ -731,6 +742,7 @@ int main() {
 #if !JUBELLE_SINGLE_THREAD
     activeTimeout();
 #endif
+    independentProcess();
     foreign();
     midiTest();
     boundedMidi();
