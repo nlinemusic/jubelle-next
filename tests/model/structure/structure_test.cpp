@@ -531,8 +531,9 @@ TEST_CASE("SPEC-001-R-168 SPEC-001-R-200 SPEC-001-R-208 every property of T-M01-
         REQUIRE(current.has_value());
         exact_inverse(d.score, SetPrimitive{id, p, *current, *current});
         // A value of another type is refused.
-        CHECK_FALSE(apply_primitive(d.score, SetPrimitive{id, p, *current, PropertyValue(Id())}).has_value() &&
-                    current->index() != PropertyValue(Id()).index());
+        if (current->index() != PropertyValue(Id()).index()) {
+            CHECK_FALSE(apply_primitive(d.score, SetPrimitive{id, p, *current, PropertyValue(Id())}).has_value());
+        }
         CHECK(dump(d.score).find(info.name) != std::string::npos);
         ++covered;
     }
