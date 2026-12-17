@@ -36,6 +36,6 @@ Use unique revision numbers within a document. Do not compare across domains.
 
 Run jubelle_snapshots_tests with --bench for synthetic nanosecond samples.
 Allocation precedes publish timing. The loaded loop targets 1 kHz with 16
-readers, sampling up to 100000 acquisitions each. Baseline uses the same target rate.
+readers, sampling up to 100000 acquisitions each. Baseline uses the same target rate. All readers complete a warm-up acquisition before timing. Compare the reported actual rate and p99 change across repeated runs on a dedicated host.
 Synthetic close drains the remaining queue. This does not qualify RD-1,
 scheduler delay under load, platform budgets or subscriber behavior in production.

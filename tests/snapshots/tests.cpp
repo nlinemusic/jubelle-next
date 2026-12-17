@@ -263,32 +263,47 @@ using Samples = std::vector<long long>;
 long long elapsed(Clock::time_point t) {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - t).count();
 }
-void report(const char* name, Samples& samples) {
+long long report(const char* name, Samples& samples) {
+    CHECK(!samples.empty());
     std::sort(samples.begin(), samples.end());
     std::printf("%s n=%zu p99=%lld ns\n", name, samples.size(), samples[samples.size()*99/100]);
+    return samples[samples.size()*99/100];
 }
 // SPEC-002-R-159 SPEC-002-R-160 SPEC-002-R-161 SPEC-002-R-162 SPEC-002-R-165
-void measure(bool loaded) {
+long long measure(bool loaded) {
     Host host;
     Document d(host);
     commit(d, 0);
     Samples pub, read, drop, notify, total;
-    std::array<Samples, 16> reads;
+    struct alignas(64) ReaderSamples { Samples values; };
+    std::array<ReaderSamples, 16> reads;
+    std::atomic<unsigned> active{};
+    pub.reserve(1000);
+    total.reserve(1000);
+    for (auto* samples : {&read, &drop, &notify}) samples->reserve(2000);
     std::vector<std::thread> workers;
     std::atomic<bool> done{};
     if (loaded) for (std::size_t i = 0; i < reads.size(); ++i)
         workers.emplace_back([&, i] {
+            auto& local = reads[i].values;
+            local.reserve(100000);
+            verify(d.acquire({i, 1}));
+            ++active;
             while (!done) {
                 auto t = Clock::now();
                 auto h = d.acquire({i, 1});
                 auto ns = elapsed(t);
-                if (reads[i].size() < 100000) reads[i].push_back(ns);
+                if (local.size() < 100000) local.push_back(ns);
             }
         });
+    if (loaded) while (active.load() != reads.size()) std::this_thread::yield();
     Pending key;
+    long long publishDuration{}, worstLate{};
     auto start = Clock::now();
     for (Word i = 1; i <= 2000; ++i) {
-        std::this_thread::sleep_until(start + std::chrono::milliseconds(i));
+        const auto deadline = start + std::chrono::milliseconds(i);
+        std::this_thread::sleep_until(deadline);
+        worstLate = std::max(worstLate, elapsed(deadline));
         if (i == 1001) d.subscribe(key);
         auto draft = d.prepare({i, 8, d.makeNode<Word>(8, i), i});
         auto t = Clock::now();
@@ -304,12 +319,17 @@ void measure(bool loaded) {
         key.record({i, i, nullptr});
         notify.push_back(elapsed(t));
         d.batch();
+        if (i == 1000) publishDuration = elapsed(start);
     }
+    const auto duration = elapsed(start);
     done = true;
     for (auto& t : workers) t.join();
     if (loaded) {
         read.clear();
-        for (auto& s : reads) read.insert(read.end(), s.begin(), s.end());
+        for (auto& s : reads) {
+            CHECK(!s.values.empty());
+            read.insert(read.end(), s.values.begin(), s.values.end());
+        }
     }
     auto t = Clock::now();
     auto cpu = std::clock();
@@ -317,16 +337,23 @@ void measure(bool loaded) {
     drain(d);
     std::printf("readers=%d close=%lld ns cpu_ticks=%lld\n", loaded ? 16 : 0,
                 elapsed(t), static_cast<long long>(std::clock() - cpu));
-    report("publish", pub);
+    std::printf("publish rate=%.1f/s combined rate=%.1f/s worst wake delay=%lld ns\n",
+                1.0e12 / static_cast<double>(publishDuration),
+                1.0e12 / static_cast<double>(duration - publishDuration), worstLate);
+    const auto publish = report("publish", pub);
     report("acquire", read);
     report("drop", drop);
     report("subscriber", notify);
     report("combined", total);
+    return publish;
 }
 int main(int argc, char** argv) {
     if (argc > 1 && std::string_view(argv[1]) == "--bench") {
-        measure(false);
-        measure(true);
+        const auto baseline = measure(false);
+        const auto loaded = measure(true);
+        if (baseline > 0)
+            std::printf("publish p99 change=%+.1f%% (target within 10%%)\n",
+                        100.0 * static_cast<double>(loaded - baseline) / static_cast<double>(baseline));
         return 0;
     }
 #else
