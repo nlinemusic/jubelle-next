@@ -49,7 +49,8 @@ TEST_CASE("SPEC-001-R-126 SPEC-001-INV-045 every layout has condensing settings 
     LayoutDoc& d = fx.d;
     const Id s = d.settings_of(fx.full);
     REQUIRE(s.is_valid());
-    const auto& cs = d.get<CondensingSettingsData>(s);
+    // A copy: the Sets below replace the document the reference would point into.
+    const CondensingSettingsData cs = d.get<CondensingSettingsData>(s);
     CHECK_FALSE(cs.enabled); // off for the full score
     const CondensingOptions& o = cs.options;
     CHECK(o.families == std::vector<InstrumentFamily>{InstrumentFamily::woodwind, InstrumentFamily::brass});

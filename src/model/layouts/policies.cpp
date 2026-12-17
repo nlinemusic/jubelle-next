@@ -247,10 +247,13 @@ plan_layouts_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
         // Condensing changes [confirm].
         for (Id c : ld->condensing_changes) {
             const Object* co = work.w.find(c);
-            const auto* cd = co ? std::get_if<CondensingChangeData>(&co->data) : nullptr;
-            if (cd == nullptr) {
+            const auto* found = co ? std::get_if<CondensingChangeData>(&co->data) : nullptr;
+            if (found == nullptr) {
                 continue;
             }
+            // A copy: the primitives below replace the working document.
+            const CondensingChangeData value = *found;
+            const CondensingChangeData* cd = &value;
             const bool start_gone = is_deleted(cd->position.bar);
             const bool end_gone = cd->end && is_deleted(cd->end->bar);
             if (!start_gone && !end_gone) {
