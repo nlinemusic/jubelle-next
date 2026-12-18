@@ -1,3 +1,4 @@
+#include "events.h"
 #include "plan.h"
 #include <cstdio>
 #include <cstdlib>
@@ -10,7 +11,68 @@ static_assert(!Stream::below(0x8000000000000000ULL,50,100));
 static_assert(!Stream::below(0,0,100));
 static_assert(Stream::below(~Word{0},100,100));
 
+// SPEC-900-R-25 event checks
+static void checkMusic(Score score, unsigned staffs) {
+    unsigned events = 0, notes = 0, ties = 0, cross = 0, chords = 0, rests = 0, fills = 0;
+    for (unsigned s = 0; s < staffs; ++s) {
+        const auto cells = music(score,s);
+        CHECK(cells == music(score,s));
+        const auto plan = staffPlan(score,s);
+        for (unsigned v = 0; v < 2; ++v) {
+            const auto limits = range(score,s,v);
+            const Event* prior = nullptr;
+            for (unsigned b = 0; b < cells.size(); ++b) {
+                const auto& voice = cells[b][v];
+                CHECK(voice.empty() == plan[b].voices[v].empty());
+                if (voice.empty()) { prior = nullptr; continue; }
+                const auto bar = barPlan(score,b+1);
+                const bool kit = score == Score::band && s == 17;
+                if (kit && v == 0 && bar.rehearsal) CHECK(voice.front().hit == Hit::crash);
+                const bool fill = kit && v == 1 && b%8 == 7;
+                if (fill) {
+                    CHECK(voice.size() == 4*bar.numerator);
+                    ++fills;
+                }
+                unsigned offset = 0;
+                for (const auto& e : voice) {
+                    CHECK(e.offset == offset && e.duration > 0);
+                    offset += e.duration;
+                    ++events;
+                    if (fill) CHECK(e.hit >= Hit::highTom && e.hit <= Hit::floorTom);
+                    if (e.tiedFromPrevious) {
+                        CHECK(prior && !e.notes.empty() && prior->notes == e.notes);
+                        ++ties;
+                        if (e.offset == 0) ++cross;
+                    }
+                    if (e.slash) CHECK(score == Score::band && s == 15 && e.notes.empty());
+                    if (e.hit != Hit::none) CHECK(e.notes.empty() && limits.high == 0);
+                    if (e.notes.empty() && e.hit == Hit::none && !e.slash) {
+                        CHECK(e.first == Mark::none && e.second == Mark::none);
+                        ++rests;
+                    }
+                    CHECK(e.second == Mark::none || (e.first != Mark::none && e.first != e.second));
+                    int above = 128;
+                    for (auto note : e.notes) {
+                        CHECK(note.midi >= limits.low && note.midi <= limits.high);
+                        CHECK(note.midi < above);
+                        above = note.midi;
+                        ++notes;
+                    }
+                    if (e.notes.size() > 1) ++chords;
+                    prior = &e;
+                }
+                CHECK(offset == 192*bar.numerator/bar.denominator);
+            }
+        }
+    }
+    CHECK(fills == (score == Score::band ? 25U : 0U));
+    CHECK(ties && cross && chords && rests);
+    std::printf("%u events, %u pitches, %u ties (%u across bars), %u chords, %u rests\n",
+                events,notes,ties,cross,chords,rests);
+}
 int main() {
+    checkMusic(Score::orchestra,40);
+    checkMusic(Score::band,18);
     constexpr auto band = Score::band;
     constexpr auto orch = Score::orchestra;
     CHECK(barPlan(band,120).numerator == 2 && barPlan(band,121).numerator == 4);
