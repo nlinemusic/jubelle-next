@@ -310,11 +310,7 @@ struct ValuePrinter {
         detail::print_layout_value(out, v);
     }
     // T-M01-06g: the Jubelle-specific values.
-    template <class T>
-        requires detail::is_jubelle_value<T>
-    void operator()(const T& v) const {
-        detail::print_jubelle_value(out, v);
-    }
+    void operator()(const JubelleValue& v) const { detail::print_jubelle_value(out, v); }
     void operator()(const std::optional<SpelledPitch>& v) const {
         if (v) {
             put_pitch(out, *v);

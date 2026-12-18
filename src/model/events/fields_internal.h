@@ -409,8 +409,8 @@ bool with_extended_field(T& d, Property p, F&& f) {
         default:
             return false;
         }
-    } else if constexpr (is_jubelle_data<D>) { // T-M01-06g
-        return with_jubelle_field(d, p, f);
+    } else if constexpr (std::is_same_v<D, JubelleData>) { // T-M01-06g
+        return std::visit([&](auto& inner) { return with_jubelle_field(inner, p, f); }, d.content);
     } else {
         (void)p;
         (void)f;

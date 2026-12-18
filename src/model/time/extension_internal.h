@@ -55,19 +55,8 @@ core::Result<void> check_extended_values(const FrameItemData& d);
 core::Result<void> check_extended_values(const CondensingSettingsData& d);
 core::Result<void> check_extended_values(const CondensingGroupData& d);
 core::Result<void> check_extended_values(const CondensingChangeData& d);
-// T-M01-06g (src/model/jubelle).
-core::Result<void> check_extended_values(const LinkGroupData& d);
-core::Result<void> check_extended_values(const LinkPassageData& d);
-core::Result<void> check_extended_values(const LinkFollowerData& d);
-core::Result<void> check_extended_values(const TimelineMarkerData& d);
-core::Result<void> check_extended_values(const DismissalData& d);
-core::Result<void> check_extended_values(const StyleData& d);
-core::Result<void> check_extended_values(const EngravingRuleData& d);
-core::Result<void> check_extended_values(const AppliedStyleData& d);
-core::Result<void> check_extended_values(const GenerationRecordData& d);
-core::Result<void> check_extended_values(const PlaybackSetupData& d);
-core::Result<void> check_extended_values(const StemExportData& d);
-core::Result<void> check_extended_values(const ArticulationPlaybackData& d);
+// T-M01-06g (src/model/jubelle): the twelve kinds held by JubelleData.
+core::Result<void> check_extended_values(const JubelleData& d);
 
 // The anchor (SPEC-001-R-038) stored in an object's data, or nullptr: the
 // position of an instrument change, a global or local meter change or a clef

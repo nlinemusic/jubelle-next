@@ -478,12 +478,21 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                 }
             } else if constexpr (std::is_same_v<T, FrameData>) { // T-M01-06f
                 return slot == Slot::frame_items ? &d.items : nullptr;
-            } else if constexpr (std::is_same_v<T, LinkGroupData>) { // T-M01-06g
-                return slot == Slot::link_group_leader      ? &d.leader
-                       : slot == Slot::link_group_followers ? &d.followers
-                                                            : nullptr;
-            } else if constexpr (std::is_same_v<T, LinkFollowerData>) { // T-M01-06g
-                return slot == Slot::link_follower_passage ? &d.passage : nullptr;
+            } else if constexpr (std::is_same_v<T, JubelleData>) { // T-M01-06g
+                return std::visit(
+                    [&](auto& inner) -> Vec* {
+                        using I = std::remove_cvref_t<decltype(inner)>;
+                        if constexpr (std::is_same_v<I, LinkGroupData>) {
+                            return slot == Slot::link_group_leader      ? &inner.leader
+                                   : slot == Slot::link_group_followers ? &inner.followers
+                                                                        : nullptr;
+                        } else if constexpr (std::is_same_v<I, LinkFollowerData>) {
+                            return slot == Slot::link_follower_passage ? &inner.passage : nullptr;
+                        } else {
+                            return nullptr;
+                        }
+                    },
+                    d.content);
             } else {
                 return nullptr;
             }

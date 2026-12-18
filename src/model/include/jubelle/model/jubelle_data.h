@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
@@ -498,6 +499,63 @@ struct StemExportData {
     Id instrument;
     std::vector<StemGroup> groups;
     friend bool operator==(const StemExportData&, const StemExportData&) = default;
+};
+
+// ---------------------------------------------------------------------------
+// The wrappers held by ObjectData and PropertyValue
+// ---------------------------------------------------------------------------
+
+// The data of the twelve T-M01-06g kinds (ObjectKind::link_group to
+// ObjectKind::articulation_playback, in this order).
+using JubelleContent =
+    std::variant<LinkGroupData, LinkPassageData, LinkFollowerData, TimelineMarkerData,
+                 DismissalData, StyleData, EngravingRuleData, AppliedStyleData,
+                 GenerationRecordData, PlaybackSetupData, StemExportData,
+                 ArticulationPlaybackData>;
+
+template <class T, class Variant>
+struct variant_holds_type;
+template <class T, class... U>
+struct variant_holds_type<T, std::variant<U...>>
+    : std::bool_constant<(std::is_same_v<T, U> || ...)> {};
+
+// True for the data types of the T-M01-06g kinds.
+template <class T>
+inline constexpr bool is_jubelle_kind_data = variant_holds_type<T, JubelleContent>::value;
+
+// The one ObjectData alternative holding the data of every T-M01-06g kind
+// (kind_of, organisation.h, adds the inner index). A wrapper keeps
+// ObjectData's own list of alternatives short: every alternative lengthens
+// the name of every instantiation involving ObjectData, which made debug
+// builds too large to link in CI. Converts implicitly from each data type.
+struct JubelleData {
+    JubelleContent content;
+    JubelleData() = default;
+    template <class T>
+        requires is_jubelle_kind_data<std::remove_cvref_t<T>>
+    JubelleData(T&& data) : content(std::forward<T>(data)) {} // NOLINT: implicit by design
+    friend bool operator==(const JubelleData&, const JubelleData&) = default;
+};
+
+// The property value types of T-M01-06g that are not already values of
+// PropertyValue, held by its one alternative JubelleValue for the same
+// reason.
+using JubelleValueContent =
+    std::variant<CategorySet, std::vector<std::int64_t>, std::optional<CategorySet>,
+                 PitchRelation, std::vector<CorrespondenceEntry>, std::vector<OwnMark>,
+                 DismissalKind, StyleSettings, RuleScope, StyleValue, AppliedStyleKind,
+                 GenerationRange, std::vector<GenerationRange>, SoundSource,
+                 std::optional<PluginState>, MixerState, std::vector<StemGroup>,
+                 std::vector<ArticulationOverrideBlock>, std::vector<DynamicLevel>>;
+template <class T>
+inline constexpr bool is_jubelle_value_type = variant_holds_type<T, JubelleValueContent>::value;
+struct JubelleValue {
+    JubelleValueContent value;
+    JubelleValue() = default;
+    template <class T>
+        requires is_jubelle_value_type<std::remove_cvref_t<T>>
+    JubelleValue(T&& v) : value(std::forward<T>(v)) {} // NOLINT: implicit by design
+    friend bool operator==(const JubelleValue&, const JubelleValue&) = default;
 };
 
 } // namespace jubelle::model

@@ -310,6 +310,18 @@ void print_jubelle_value(std::string& out, const std::vector<ArticulationOverrid
 void print_jubelle_value(std::string& out, const std::vector<DynamicLevel>& v) {
     W{out}.v(v);
 }
+void print_jubelle_value(std::string& out, const JubelleValue& v) {
+    std::visit(
+        [&](const auto& x) {
+            using T = std::remove_cvref_t<decltype(x)>;
+            if constexpr (std::is_enum_v<T>) {
+                W{out}.v(x);
+            } else {
+                print_jubelle_value(out, x);
+            }
+        },
+        v.value);
+}
 void print_font_record(std::string& out, const FontRecord& r) {
     W w{out};
     w.v(r.reference);

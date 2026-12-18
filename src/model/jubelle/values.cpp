@@ -139,7 +139,7 @@ bool jubelle_ref_accepts(RefField field, ObjectKind kind) noexcept {
 }
 
 void tidy_jubelle_refs(ObjectData& data) {
-    if (auto* f = std::get_if<LinkFollowerData>(&data)) {
+    if (auto* f = jubelle_if<LinkFollowerData>(data)) {
         std::vector<CorrespondenceEntry> kept;
         for (CorrespondenceEntry& e : f->correspondence) {
             e.followers.erase(std::remove(e.followers.begin(), e.followers.end(), Id()),
@@ -152,11 +152,11 @@ void tidy_jubelle_refs(ObjectData& data) {
         f->own_marks.erase(std::remove_if(f->own_marks.begin(), f->own_marks.end(),
                                           [](const OwnMark& m) { return !m.element.is_valid(); }),
                            f->own_marks.end());
-    } else if (auto* g = std::get_if<GenerationRecordData>(&data)) {
+    } else if (auto* g = jubelle_if<GenerationRecordData>(data)) {
         g->targets.erase(std::remove_if(g->targets.begin(), g->targets.end(),
                                         [](const GenerationRange& t) { return !t.staff.is_valid(); }),
                          g->targets.end());
-    } else if (auto* x = std::get_if<StemExportData>(&data)) {
+    } else if (auto* x = jubelle_if<StemExportData>(data)) {
         for (StemGroup& group : x->groups) {
             group.components.erase(
                 std::remove(group.components.begin(), group.components.end(), Id()),
@@ -169,30 +169,30 @@ void tidy_jubelle_refs(ObjectData& data) {
 }
 
 bool jubelle_pastable(const ObjectData& original, const ObjectData& rewritten) noexcept {
-    if (const auto* p = std::get_if<LinkPassageData>(&rewritten)) {
+    if (const auto* p = jubelle_if<LinkPassageData>(rewritten)) {
         return p->staff.is_valid();
     }
-    if (const auto* d = std::get_if<DismissalData>(&rewritten)) {
+    if (const auto* d = jubelle_if<DismissalData>(rewritten)) {
         return !d->elements.empty();
     }
-    if (const auto* g = std::get_if<GenerationRecordData>(&rewritten)) {
+    if (const auto* g = jubelle_if<GenerationRecordData>(rewritten)) {
         return g->melody.staff.is_valid();
     }
-    if (const auto* r = std::get_if<EngravingRuleData>(&rewritten)) {
+    if (const auto* r = jubelle_if<EngravingRuleData>(rewritten)) {
         return !(r->scope.kind == RuleScopeKind::player_group && !r->scope.group.is_valid()) &&
                !(r->scope.kind == RuleScopeKind::instrument && !r->scope.instrument.is_valid());
     }
-    if (const auto* s = std::get_if<PlaybackSetupData>(&rewritten)) {
+    if (const auto* s = jubelle_if<PlaybackSetupData>(rewritten)) {
         return s->instrument.is_valid();
     }
-    if (const auto* x = std::get_if<StemExportData>(&rewritten)) {
+    if (const auto* x = jubelle_if<StemExportData>(rewritten)) {
         return x->instrument.is_valid();
     }
-    if (const auto* a = std::get_if<ArticulationPlaybackData>(&rewritten)) {
-        const auto& was = std::get<ArticulationPlaybackData>(original);
+    if (const auto* a = jubelle_if<ArticulationPlaybackData>(rewritten)) {
+        const auto& was = jubelle_get<ArticulationPlaybackData>(original);
         return a->instrument.is_valid() || !was.instrument.is_valid();
     }
-    if (const auto* st = std::get_if<StyleData>(&rewritten)) {
+    if (const auto* st = jubelle_if<StyleData>(rewritten)) {
         // A library reference that could be neither kept nor copied is
         // dropped: the setting is not pasted with a dangling value.
         for (const StyleSetting& setting : st->settings) {
@@ -203,6 +203,10 @@ bool jubelle_pastable(const ObjectData& original, const ObjectData& rewritten) n
         }
     }
     return true;
+}
+
+Result<void> check_extended_values(const JubelleData& d) {
+    return std::visit([](const auto& x) { return check_jubelle_values(x); }, d.content);
 }
 
 // --- Font records (SPEC-001-R-219) ---------------------------------------------------------------
@@ -236,14 +240,14 @@ Result<void> check_font_records(const std::vector<FontRecord>& records) {
 
 // --- Value checks ----------------------------------------------------------------------------
 
-Result<void> check_extended_values(const LinkGroupData& d) {
+Result<void> check_jubelle_values(const LinkGroupData& d) {
     if (!category_set_ok(d.categories, sync_category_bits)) {
         return bad("link_group.categories");
     }
     return {};
 }
 
-Result<void> check_extended_values(const LinkPassageData& d) {
+Result<void> check_jubelle_values(const LinkPassageData& d) {
     if (d.voices.empty()) {
         return bad("link_passage.voices: not empty");
     }
@@ -261,7 +265,7 @@ Result<void> check_extended_values(const LinkPassageData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const LinkFollowerData& d) {
+Result<void> check_jubelle_values(const LinkFollowerData& d) {
     if (d.categories && !category_set_ok(*d.categories, sync_category_bits)) {
         return bad("link_follower.categories");
     }
@@ -319,7 +323,7 @@ Result<void> check_extended_values(const LinkFollowerData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const TimelineMarkerData& d) {
+Result<void> check_jubelle_values(const TimelineMarkerData& d) {
     if (d.name.empty() || !anchor_ok(d.position) || !is_iso8601_date(d.created) ||
         (d.comment && d.comment->empty())) {
         return bad("timeline_marker");
@@ -327,7 +331,7 @@ Result<void> check_extended_values(const TimelineMarkerData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const DismissalData& d) {
+Result<void> check_jubelle_values(const DismissalData& d) {
     if (!is_identifier(d.check) || d.check_version < 0 || d.elements.empty() ||
         !sorted_set(d.elements) || (d.position && !anchor_ok(*d.position)) ||
         !enum_le(d.kind, DismissalKind::dismissed) || !is_hex(d.fingerprint, 0)) {
@@ -336,7 +340,7 @@ Result<void> check_extended_values(const DismissalData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const StyleData& d) {
+Result<void> check_jubelle_values(const StyleData& d) {
     for (std::size_t i = 0; i < d.settings.size(); ++i) {
         if (!is_setting_id(d.settings[i].id) ||
             (i > 0 && !(d.settings[i - 1].id < d.settings[i].id))) {
@@ -347,7 +351,7 @@ Result<void> check_extended_values(const StyleData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const EngravingRuleData& d) {
+Result<void> check_jubelle_values(const EngravingRuleData& d) {
     const RuleScope& s = d.scope;
     if (!enum_le(s.kind, RuleScopeKind::instrument) ||
         !enum_le(s.family, InstrumentFamily::other)) {
@@ -374,7 +378,7 @@ Result<void> check_extended_values(const EngravingRuleData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const AppliedStyleData& d) {
+Result<void> check_jubelle_values(const AppliedStyleData& d) {
     if (!enum_le(d.kind, AppliedStyleKind::style_file) || d.name.empty() ||
         d.library_id.empty() || !is_iso8601_date(d.date)) {
         return bad("applied_style");
@@ -382,7 +386,7 @@ Result<void> check_extended_values(const AppliedStyleData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const GenerationRecordData& d) {
+Result<void> check_jubelle_values(const GenerationRecordData& d) {
     if (!is_identifier(d.technique) || !is_iso8601_date(d.created)) {
         return bad("generation_record: technique or date");
     }
@@ -405,7 +409,7 @@ Result<void> check_extended_values(const GenerationRecordData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const PlaybackSetupData& d) {
+Result<void> check_jubelle_values(const PlaybackSetupData& d) {
     const SoundSource& s = d.source;
     if (!enum_le(s.kind, SoundSourceKind::plugin) ||
         (s.kind == SoundSourceKind::none) != s.id.empty()) {
@@ -441,7 +445,7 @@ Result<void> check_extended_values(const PlaybackSetupData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const StemExportData& d) {
+Result<void> check_jubelle_values(const StemExportData& d) {
     for (std::size_t i = 0; i < d.groups.size(); ++i) {
         const StemGroup& g = d.groups[i];
         if (g.name.empty() || g.components.empty()) {
@@ -461,7 +465,7 @@ Result<void> check_extended_values(const StemExportData& d) {
     return {};
 }
 
-Result<void> check_extended_values(const ArticulationPlaybackData& d) {
+Result<void> check_jubelle_values(const ArticulationPlaybackData& d) {
     for (std::size_t i = 0; i < d.blocks.size(); ++i) {
         const ArticulationOverrideBlock& b = d.blocks[i];
         if (!is_identifier(b.articulation) ||

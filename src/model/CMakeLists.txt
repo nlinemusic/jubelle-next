@@ -112,7 +112,6 @@ add_library(jubelle_model STATIC
     jubelle/fields_internal.h
     jubelle/values.cpp
     jubelle/print.cpp
-    jubelle/policies.cpp
     jubelle/checks.cpp
     jubelle/jubelle.cpp)
 add_library(jubelle::model ALIAS jubelle_model)

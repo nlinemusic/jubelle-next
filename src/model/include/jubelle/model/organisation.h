@@ -604,14 +604,34 @@ using ObjectData = std::variant<PlayerData, PlayerGroupData, InstrumentData, Sta
                                 ElementOverrideData, FrameData, FrameItemData,
                                 CondensingSettingsData, CondensingGroupData,
                                 CondensingChangeData,
-                                // T-M01-06g.
-                                LinkGroupData, LinkPassageData, LinkFollowerData,
-                                TimelineMarkerData, DismissalData, StyleData,
-                                EngravingRuleData, AppliedStyleData, GenerationRecordData,
-                                PlaybackSetupData, StemExportData, ArticulationPlaybackData>;
+                                // T-M01-06g: one alternative for its twelve kinds
+                                // (jubelle_data.h).
+                                JubelleData>;
 
+// The kind of an object's data. T-M01-06g: the data of its kinds is held
+// by the one alternative JubelleData, whose inner index is added.
 inline ObjectKind kind_of(const ObjectData& data) noexcept {
+    if (const auto* j = std::get_if<JubelleData>(&data)) {
+        return static_cast<ObjectKind>(data.index() + j->content.index());
+    }
     return static_cast<ObjectKind>(data.index());
+}
+
+// T-M01-06g: the data of a T-M01-06g kind inside ObjectData, or nullptr.
+template <class T>
+const T* jubelle_if(const ObjectData& data) noexcept {
+    const auto* j = std::get_if<JubelleData>(&data);
+    return j != nullptr ? std::get_if<T>(&j->content) : nullptr;
+}
+template <class T>
+T* jubelle_if(ObjectData& data) noexcept {
+    auto* j = std::get_if<JubelleData>(&data);
+    return j != nullptr ? std::get_if<T>(&j->content) : nullptr;
+}
+// The data of a T-M01-06g kind; the object must be of that kind.
+template <class T>
+const T& jubelle_get(const ObjectData& data) {
+    return std::get<T>(std::get<JubelleData>(data).content);
 }
 
 // The owned child lists. Each slot belongs to one owner kind (or the Score

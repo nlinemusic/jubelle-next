@@ -11,24 +11,8 @@
 
 namespace jubelle::model::detail {
 
-// The data types of the T-M01-06g kinds.
-template <class D>
-inline constexpr bool is_jubelle_data =
-    std::is_same_v<D, LinkGroupData> ||
-    std::is_same_v<D, LinkPassageData> ||
-    std::is_same_v<D, LinkFollowerData> ||
-    std::is_same_v<D, TimelineMarkerData> ||
-    std::is_same_v<D, DismissalData> ||
-    std::is_same_v<D, StyleData> ||
-    std::is_same_v<D, EngravingRuleData> ||
-    std::is_same_v<D, AppliedStyleData> ||
-    std::is_same_v<D, GenerationRecordData> ||
-    std::is_same_v<D, PlaybackSetupData> ||
-    std::is_same_v<D, StemExportData> ||
-    std::is_same_v<D, ArticulationPlaybackData>;
-
 // Calls f(field&) for the field `p` names if `d` holds it; returns whether
-// it did.
+// it did. Called with the inner data of JubelleData.
 template <class T, class F>
 bool with_jubelle_field(T& d, Property p, F&& f) {
     using D = std::remove_cvref_t<T>;

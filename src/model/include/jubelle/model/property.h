@@ -433,13 +433,14 @@ using PropertyValue =
                  LayoutMarkContent, StaffOverrideValues, OverrideTarget, OverrideValues,
                  FrameKind, FramePlacement, FrameSize, FrameItemContent, FrameItemPlacement,
                  CondensingOptions, CondensingAction, CondensingOptionOverrides,
-                 // T-M01-06g (appended; the indices above are unchanged).
-                 CategorySet, std::vector<std::int64_t>, std::optional<CategorySet>,
-                 PitchRelation, std::vector<CorrespondenceEntry>, std::vector<OwnMark>,
-                 DismissalKind, StyleSettings, RuleScope, StyleValue, AppliedStyleKind,
-                 GenerationRange, std::vector<GenerationRange>, SoundSource,
-                 std::optional<PluginState>, MixerState, std::vector<StemGroup>,
-                 std::vector<ArticulationOverrideBlock>, std::vector<DynamicLevel>>;
+                 // T-M01-06g (appended; the indices above are unchanged): one
+                 // alternative holding every new value type (jubelle_data.h).
+                 JubelleValue>;
+
+// T-M01-06g: whether T is itself an alternative of PropertyValue (else a
+// value of T travels inside JubelleValue).
+template <class T>
+inline constexpr bool is_property_value_type = variant_holds_type<T, PropertyValue>::value;
 
 struct PropertyInfo {
     Property property;

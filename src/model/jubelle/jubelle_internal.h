@@ -40,8 +40,7 @@ void visit_jubelle_refs(Data& data, One&& one, List&& list) {
             one(field, r->target);
         }
     };
-    std::visit(
-        [&](auto& d) {
+    auto inner = [&](auto& d) {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, LinkPassageData>) {
                 one(RefField::passage_staff, d.staff);
@@ -84,6 +83,13 @@ void visit_jubelle_refs(Data& data, One&& one, List&& list) {
                 }
             } else if constexpr (std::is_same_v<T, ArticulationPlaybackData>) {
                 one(RefField::articulation_playback_instrument, d.instrument);
+            }
+    };
+    std::visit(
+        [&](auto& d) {
+            using T = std::remove_cvref_t<decltype(d)>;
+            if constexpr (std::is_same_v<T, JubelleData>) {
+                std::visit(inner, d.content);
             } else if constexpr (std::is_same_v<T, AttachmentData>) {
                 list(RefField::attachment_layouts, d.layout_scope.layouts);
             } else if constexpr (std::is_same_v<T, SpannerData>) {
@@ -150,6 +156,17 @@ void rewrite_jubelle_refs(ObjectData& data, F&& f) {
     }
 }
 
+// A field's value as a PropertyValue (inside JubelleValue for the new
+// value types).
+template <class F>
+PropertyValue to_property_value(const F& field) {
+    if constexpr (is_property_value_type<F>) {
+        return PropertyValue(std::in_place_type<F>, field);
+    } else {
+        return PropertyValue(std::in_place_type<JubelleValue>, field);
+    }
+}
+
 // Whether field may point to an object of kind beyond its declared target
 // (ref_target_accepts, references.h).
 bool jubelle_ref_accepts(RefField field, ObjectKind kind) noexcept;
@@ -202,16 +219,16 @@ core::Result<std::vector<Primitive>> plan_empty_link_groups(const Score& s,
 // position, a generation record's ranges). Nothing for other data.
 template <class F>
 void for_each_jubelle_anchor(ObjectData& data, F&& f) {
-    if (auto* p = std::get_if<LinkPassageData>(&data)) {
+    if (auto* p = jubelle_if<LinkPassageData>(data)) {
         f(p->start);
         f(p->end);
-    } else if (auto* m = std::get_if<TimelineMarkerData>(&data)) {
+    } else if (auto* m = jubelle_if<TimelineMarkerData>(data)) {
         f(m->position);
-    } else if (auto* d = std::get_if<DismissalData>(&data)) {
+    } else if (auto* d = jubelle_if<DismissalData>(data)) {
         if (d->position) {
             f(*d->position);
         }
-    } else if (auto* g = std::get_if<GenerationRecordData>(&data)) {
+    } else if (auto* g = jubelle_if<GenerationRecordData>(data)) {
         f(g->melody.start);
         f(g->melody.end);
         for (GenerationRange& t : g->targets) {
@@ -251,23 +268,27 @@ plan_jubelle_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
 
 // --- Value checks (SPEC-001 section 5.15; organisation.cpp's check_object_values) ------------
 
+// The value checks of each T-M01-06g kind (check_extended_values(const
+// JubelleData&), time/extension_internal.h, dispatches to these).
+core::Result<void> check_jubelle_values(const LinkGroupData& d);
+core::Result<void> check_jubelle_values(const LinkPassageData& d);
+core::Result<void> check_jubelle_values(const LinkFollowerData& d);
+core::Result<void> check_jubelle_values(const TimelineMarkerData& d);
+core::Result<void> check_jubelle_values(const DismissalData& d);
+core::Result<void> check_jubelle_values(const StyleData& d);
+core::Result<void> check_jubelle_values(const EngravingRuleData& d);
+core::Result<void> check_jubelle_values(const AppliedStyleData& d);
+core::Result<void> check_jubelle_values(const GenerationRecordData& d);
+core::Result<void> check_jubelle_values(const PlaybackSetupData& d);
+core::Result<void> check_jubelle_values(const StemExportData& d);
+core::Result<void> check_jubelle_values(const ArticulationPlaybackData& d);
+
 core::Result<void> check_font_records(const std::vector<FontRecord>& records);
 
 // --- Canonical text (SPEC-001-R-208) ---------------------------------------------------------
 
-template <class T>
-inline constexpr bool is_jubelle_value =
-    std::is_same_v<T, CategorySet> || std::is_same_v<T, std::vector<std::int64_t>> ||
-    std::is_same_v<T, std::optional<CategorySet>> || std::is_same_v<T, PitchRelation> ||
-    std::is_same_v<T, std::vector<CorrespondenceEntry>> ||
-    std::is_same_v<T, std::vector<OwnMark>> || std::is_same_v<T, StyleSettings> ||
-    std::is_same_v<T, RuleScope> || std::is_same_v<T, StyleValue> ||
-    std::is_same_v<T, GenerationRange> || std::is_same_v<T, std::vector<GenerationRange>> ||
-    std::is_same_v<T, SoundSource> || std::is_same_v<T, std::optional<PluginState>> ||
-    std::is_same_v<T, MixerState> || std::is_same_v<T, std::vector<StemGroup>> ||
-    std::is_same_v<T, std::vector<ArticulationOverrideBlock>> ||
-    std::is_same_v<T, std::vector<DynamicLevel>>;
-
+// The canonical text of a JubelleValue (each of its types, below).
+void print_jubelle_value(std::string& out, const JubelleValue& v);
 void print_jubelle_value(std::string& out, const CategorySet& v);
 void print_jubelle_value(std::string& out, const std::vector<std::int64_t>& v);
 void print_jubelle_value(std::string& out, const std::optional<CategorySet>& v);

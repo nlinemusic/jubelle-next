@@ -64,6 +64,15 @@ public:
         apply(std::move(c));
         return g;
     }
+    // The data of an object (T-M01-06g kinds through JubelleData).
+    template <class T>
+    const T& get(Id id) const {
+        if constexpr (is_jubelle_kind_data<T>) {
+            return jubelle_get<T>(score.find(id)->data);
+        } else {
+            return StructDoc::get<T>(id);
+        }
+    }
     Id leader_of(Id group) const { return score.children(group, Slot::link_group_leader).front(); }
     std::vector<Id> followers_of(Id group) const {
         auto c = score.children(group, Slot::link_group_followers);

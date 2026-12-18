@@ -62,7 +62,14 @@ struct Checker {
     template <class T>
     const T* data_of(Id id) const {
         const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        if (o == nullptr) {
+            return nullptr;
+        }
+        if constexpr (is_jubelle_kind_data<T>) {
+            return jubelle_if<T>(o->data);
+        } else {
+            return std::get_if<T>(&o->data);
+        }
     }
 
     // Whether `staff` belongs to a player taking part in `flow`.
