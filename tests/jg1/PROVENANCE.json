@@ -1,0 +1,51 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-jg1",
+  "kind": "test",
+  "title": "JG1 reference score planning and tests",
+  "scope": {
+    "dir": "tests/jg1",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_jg1_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-900",
+      "version": "0.6",
+      "sha256": "0cdef1f3c98d03e433fb54ca4224aecb0f18b23445a40ce1199459302154370e",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-900-R-23",
+        "SPEC-900-R-25"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-08a",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-18",
+        "last": "2026-12-18"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continuation of M01 during coordinator unavailability.",
+      "spec_pins_used": [
+        "SPEC-900@0.6"
+      ]
+    }
+  ],
+  "notes": "Planning only. No score publication. Coordinator review required for GPT task split and session isolation."
+}
