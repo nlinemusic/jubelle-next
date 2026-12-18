@@ -492,7 +492,7 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
                             return nullptr;
                         }
                     },
-                    d.content);
+                    content_of(d));
             } else {
                 return nullptr;
             }

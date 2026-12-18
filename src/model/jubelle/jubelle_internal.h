@@ -89,7 +89,7 @@ void visit_jubelle_refs(Data& data, One&& one, List&& list) {
         [&](auto& d) {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, JubelleData>) {
-                std::visit(inner, d.content);
+                std::visit(inner, content_of(d));
             } else if constexpr (std::is_same_v<T, AttachmentData>) {
                 list(RefField::attachment_layouts, d.layout_scope.layouts);
             } else if constexpr (std::is_same_v<T, SpannerData>) {

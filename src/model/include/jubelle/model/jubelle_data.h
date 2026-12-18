@@ -17,6 +17,7 @@
 #endif
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -527,15 +528,30 @@ inline constexpr bool is_jubelle_kind_data = variant_holds_type<T, JubelleConten
 // (kind_of, organisation.h, adds the inner index). A wrapper keeps
 // ObjectData's own list of alternatives short: every alternative lengthens
 // the name of every instantiation involving ObjectData, which made debug
-// builds too large to link in CI. Converts implicitly from each data type.
-struct JubelleData {
-    JubelleContent content;
-    JubelleData() = default;
+// builds too large to link in CI. The content is shared, immutable once
+// shared, and copied on write (mutable_content), with its copy, comparison
+// and destruction compiled once (src/model/jubelle/values.cpp), so other
+// translation units copy only a shared pointer. A value: copies compare
+// equal by content. Converts implicitly from each data type.
+class JubelleData {
+public:
+    JubelleData(); // a default linked-passage group
     template <class T>
         requires is_jubelle_kind_data<std::remove_cvref_t<T>>
-    JubelleData(T&& data) : content(std::forward<T>(data)) {} // NOLINT: implicit by design
-    friend bool operator==(const JubelleData&, const JubelleData&) = default;
+    JubelleData(T&& data) // NOLINT: implicit by design
+        : content_(make(JubelleContent(std::forward<T>(data)))) {}
+    const JubelleContent& content() const noexcept { return *content_; }
+    // The content for writing; copied first if another value shares it.
+    JubelleContent& mutable_content();
+    friend bool operator==(const JubelleData& a, const JubelleData& b) noexcept;
+
+private:
+    static std::shared_ptr<JubelleContent> make(JubelleContent&& content);
+    std::shared_ptr<JubelleContent> content_;
 };
+// The content of const or non-const JubelleData.
+inline const JubelleContent& content_of(const JubelleData& d) noexcept { return d.content(); }
+inline JubelleContent& content_of(JubelleData& d) { return d.mutable_content(); }
 
 // The property value types of T-M01-06g that are not already values of
 // PropertyValue, held by its one alternative JubelleValue for the same
@@ -549,13 +565,20 @@ using JubelleValueContent =
                  std::vector<ArticulationOverrideBlock>, std::vector<DynamicLevel>>;
 template <class T>
 inline constexpr bool is_jubelle_value_type = variant_holds_type<T, JubelleValueContent>::value;
-struct JubelleValue {
-    JubelleValueContent value;
-    JubelleValue() = default;
+// Immutable shared content, compiled once like JubelleData's.
+class JubelleValue {
+public:
+    JubelleValue(); // a CategorySet with no category
     template <class T>
         requires is_jubelle_value_type<std::remove_cvref_t<T>>
-    JubelleValue(T&& v) : value(std::forward<T>(v)) {} // NOLINT: implicit by design
-    friend bool operator==(const JubelleValue&, const JubelleValue&) = default;
+    JubelleValue(T&& v) // NOLINT: implicit by design
+        : value_(make(JubelleValueContent(std::forward<T>(v)))) {}
+    const JubelleValueContent& value() const noexcept { return *value_; }
+    friend bool operator==(const JubelleValue& a, const JubelleValue& b) noexcept;
+
+private:
+    static std::shared_ptr<const JubelleValueContent> make(JubelleValueContent&& content);
+    std::shared_ptr<const JubelleValueContent> value_;
 };
 
 } // namespace jubelle::model

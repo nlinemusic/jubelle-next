@@ -410,7 +410,7 @@ bool with_extended_field(T& d, Property p, F&& f) {
             return false;
         }
     } else if constexpr (std::is_same_v<D, JubelleData>) { // T-M01-06g
-        return std::visit([&](auto& inner) { return with_jubelle_field(inner, p, f); }, d.content);
+        return std::visit([&](auto& inner) { return with_jubelle_field(inner, p, f); }, content_of(d));
     } else {
         (void)p;
         (void)f;

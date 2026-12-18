@@ -206,7 +206,7 @@ bool jubelle_pastable(const ObjectData& original, const ObjectData& rewritten) n
 }
 
 Result<void> check_extended_values(const JubelleData& d) {
-    return std::visit([](const auto& x) { return check_jubelle_values(x); }, d.content);
+    return std::visit([](const auto& x) { return check_jubelle_values(x); }, d.content());
 }
 
 // --- Font records (SPEC-001-R-219) ---------------------------------------------------------------
@@ -505,6 +505,34 @@ Result<void> check_jubelle_values(const ArticulationPlaybackData& d) {
 } // namespace detail
 
 // --- Public (jubelle.h) ----------------------------------------------------------------------
+
+// JubelleData (jubelle_data.h): compiled here once.
+JubelleData::JubelleData() : content_(make(JubelleContent(LinkGroupData{}))) {}
+
+std::shared_ptr<JubelleContent> JubelleData::make(JubelleContent&& content) {
+    return std::make_shared<JubelleContent>(std::move(content));
+}
+
+JubelleContent& JubelleData::mutable_content() {
+    if (content_.use_count() > 1) {
+        content_ = std::make_shared<JubelleContent>(*content_);
+    }
+    return *content_;
+}
+
+JubelleValue::JubelleValue() : value_(make(JubelleValueContent(CategorySet{}))) {}
+
+std::shared_ptr<const JubelleValueContent> JubelleValue::make(JubelleValueContent&& content) {
+    return std::make_shared<const JubelleValueContent>(std::move(content));
+}
+
+bool operator==(const JubelleValue& a, const JubelleValue& b) noexcept {
+    return a.value_ == b.value_ || *a.value_ == *b.value_;
+}
+
+bool operator==(const JubelleData& a, const JubelleData& b) noexcept {
+    return a.content_ == b.content_ || *a.content_ == *b.content_;
+}
 
 bool font_record_less(const FontRecord& a, const FontRecord& b) noexcept {
     const FontReference& x = a.reference;

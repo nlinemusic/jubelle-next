@@ -320,7 +320,7 @@ void print_jubelle_value(std::string& out, const JubelleValue& v) {
                 print_jubelle_value(out, x);
             }
         },
-        v.value);
+        v.value());
 }
 void print_font_record(std::string& out, const FontRecord& r) {
     W w{out};

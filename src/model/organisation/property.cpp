@@ -705,7 +705,7 @@ bool assign_from(V& field, const PropertyValue& value) {
     } else {
         // T-M01-06g: a value inside JubelleValue.
         if (const auto* j = std::get_if<JubelleValue>(&value)) {
-            if (const V* v = std::get_if<V>(&j->value)) {
+            if (const V* v = std::get_if<V>(&j->value())) {
                 field = *v;
                 return true;
             }
