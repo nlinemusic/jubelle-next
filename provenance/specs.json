@@ -687,7 +687,7 @@
       },
       "copied_in": "73c9215a28aaaa4e74e89331e508fca617dbd8c1",
       "copied_by": "ENV-C (coordinator)",
-      "superseded_by": "0.3",
+      "superseded_by": "0.5",
       "reviewed_version": {
         "version": "0.2",
         "review": "review session R11 (fresh agent, ENV-A; `reviews/SPEC-906-review-R11.md`)",
@@ -1148,7 +1148,7 @@
       "title": "SPEC-906: Provenance records and the similarity scan",
       "file": "specs/approved/SPEC-906-provenance-and-similarity-scan.md",
       "sha256": "c1cf9ba42d6bdc223536b85a7596b6393eccefa07ac54df9f84a3a15872089f3",
-      "status": "Reviewed (agent)",
+      "status": "Superseded",
       "status_history": [
         {
           "status": "Reviewed (agent)",
@@ -1163,7 +1163,7 @@
       },
       "copied_in": "fca3ea4be7966f87c916e4c9d93b527d25ee2d71",
       "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
+      "superseded_by": "0.5",
       "reviewed_version": {
         "version": "0.3",
         "review": "Combined re-review R16 (fresh agent; OD-904; `reviews/CONSISTENCY-review-R16.md`)",
@@ -1818,6 +1818,39 @@
         "version": "0.5",
         "review": "Review R24, combined engraving consistency pass (fresh agent; `reviews/CONSISTENCY-review-R24.md`)",
         "revisions_since": []
+      }
+    },
+    {
+      "id": "SPEC-906",
+      "version": "0.5",
+      "title": "SPEC-906: Provenance records and the similarity scan",
+      "file": "specs/approved/SPEC-906-provenance-and-similarity-scan.md",
+      "sha256": "dc078dda958c4708915888676622458fcec034e193a9310ca9d173ebdc92e398",
+      "status": "Approved (owner)",
+      "status_history": [
+        {
+          "status": "Approved (owner)",
+          "date": "2026-12-17",
+          "record": "copied in ab4e4e0"
+        }
+      ],
+      "source": {
+        "repository": "nlinemusic/jubelle-next-specs",
+        "commit": "5677fbd",
+        "path": "specs/SPEC-906-provenance-and-similarity-scan.md"
+      },
+      "copied_in": "ab4e4e03c73513f166682ce8d1108c752fe28745",
+      "copied_by": "ENV-C (coordinator)",
+      "superseded_by": null,
+      "reviewed_version": {
+        "version": "0.4",
+        "review": "Review R26 (fresh agent, not the writer; `reviews/SPEC-906-v0.4-review-R26.md`)",
+        "revisions_since": [
+          {
+            "session": "session A-906v05 (fresh specification agent, ENV-A; `sessions/2026-12-17-A-906v05-draft.prompt.md`)",
+            "change_log": "0.5"
+          }
+        ]
       }
     }
   ]
