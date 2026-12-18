@@ -2,6 +2,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <iterator>
 #include <thread>
 
 using namespace jubelle::settings;
@@ -59,7 +60,48 @@ void nestedNotification() {
     CHECK(store.read()->entries.at("n").resolveThrough().source == Level::layout);
 }
 
+// ARCH-R-43: check every subset of overrides against a low-to-high scan.
+void overrideCombinations() {
+    constexpr Level levels[]{Level::application, Level::profile, Level::document,
+                             Level::layout, Level::session};
+    Store store;
+    const Declaration d{"n", Type::integer, 0, "Number", "#n",
+                        {std::begin(levels), std::end(levels)}};
+    CHECK(store.start({&d, 1}) == Result::ok);
+    for (unsigned mask = 0; mask < (1U << std::size(levels)); ++mask) {
+        std::vector<Change> changes;
+        unsigned bit = 1;
+        for (auto level : levels) {
+            Change change{"n", level, std::nullopt};
+            if (mask & bit) change.value = static_cast<std::int64_t>(bit);
+            changes.push_back(change);
+            bit <<= 1;
+        }
+        CHECK(store.update(changes) == Result::ok);
+        const auto snapshot = store.read();
+        const auto& entry = snapshot->entries.at("n");
+        std::optional<Level> source;
+        std::int64_t expected = 0;
+        bit = 1;
+        for (auto level : levels) {
+            const auto inherited = entry.inheritedAt(level);
+            CHECK(inherited.source == source);
+            CHECK(std::get<std::int64_t>(inherited.value) == expected);
+            if (mask & bit) {
+                source = level;
+                expected = bit;
+            }
+            const auto effective = entry.resolveThrough(level);
+            CHECK(effective.source == source);
+            CHECK(std::get<std::int64_t>(effective.value) == expected);
+            bit <<= 1;
+        }
+        CHECK(std::get<std::int64_t>(entry.resolved()) == expected);
+    }
+}
+
 void batch() {
+    overrideCombinations();
     nestedNotification();
     constexpr auto app = Level::application;
     const Declaration declarations[]{
