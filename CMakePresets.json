@@ -55,6 +55,9 @@
         "value": "x64",
         "strategy": "set"
       },
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc /bigobj"
+      },
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
