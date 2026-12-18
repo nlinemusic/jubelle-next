@@ -25,7 +25,29 @@ void session() {
 }
 
 std::atomic<int> notifications{0};
+void nestedNotification() {
+    static Store store;
+    const Declaration setting{"n", Type::integer, 0, "Number", "#n",
+                              {Level::application, Level::layout}};
+    CHECK(store.start({&setting, 1}, [](View view) noexcept {
+        CHECK(store.read() == view);
+        if (view->version == 1) {
+            // Store a hidden override from the callback. The triggering view
+            // must remain unchanged even after the nested publication.
+            CHECK(store.update("n", Level::application, 3) == Result::ok);
+            CHECK(view->entries.at("n").overrides.size() == 1);
+        }
+    }) == Result::ok);
+    CHECK(store.update("n", Level::layout, 7) == Result::ok);
+    const auto both = store.read();
+    CHECK(both->version == 2);
+    CHECK(std::get<std::int64_t>(both->entries.at("n").resolved()) == 7);
+    CHECK(store.update("n", Level::layout, std::nullopt) == Result::ok);
+    CHECK(std::get<std::int64_t>(store.read()->entries.at("n").resolved()) == 3);
+}
+
 void batch() {
+    nestedNotification();
     constexpr auto app = Level::application;
     const Declaration declarations[]{
         {"left", Type::integer, 0, "Left", "#left", {app}, 0, 500},
@@ -45,6 +67,15 @@ void batch() {
     const Change cancel[]{{"left", app, 3}, {"right", app, std::nullopt},
                           {"left", app, 2}, {"right", app, 2}};
     CHECK(store.update(cancel) == Result::ok);
+    CHECK(store.read() == before && notifications == 1);
+    CHECK(before->validateChange({"left", app, 500}) == Result::ok);
+    CHECK(before->validateChange({"left", app, 501}) == Result::outOfRange);
+    CHECK(before->validateChange({"left", app, false}) == Result::wrongType);
+    CHECK(before->validateChange({"left", app, std::nullopt}) == Result::ok);
+    CHECK(before->validateChange({"left", Level::layout, std::nullopt}) == Result::forbiddenLevel);
+    CHECK(before->validateChange({"missing", app, 0}) == Result::unknownKey);
+    const Change overwritten[]{{"left", app, 501}, {"left", app, 2}};
+    CHECK(store.update(overwritten) == Result::outOfRange);
     CHECK(store.read() == before && notifications == 1);
     const Change invalid[]{{"right", app, std::nullopt}, {"left", app, 501}};
     CHECK(store.update(invalid) == Result::outOfRange);
@@ -113,6 +144,9 @@ void schema() {
     reject(bad, Result::invalidDeclaration);
     bad = count;
     bad.levels.clear();
+    reject(bad, Result::invalidDeclaration);
+    bad = count;
+    bad.label = "\f\v";
     reject(bad, Result::invalidDeclaration);
     bad = count;
     bad.key = detailedLogging;

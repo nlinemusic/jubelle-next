@@ -52,19 +52,22 @@ struct Entry {
         return overrides.empty() ? declaration.initial : overrides.rbegin()->second;
     }
 };
+struct Change {
+    std::string key;
+    Level level;
+    std::optional<Value> value;
+};
+
 struct Snapshot {
+    // Check a proposed edit without publishing or notifying. Metadata is
+    // immutable, so a retained view uses the same rules as later versions.
+    Result validateChange(const Change& change) const noexcept;
     std::uint64_t version = 0;
     std::map<std::string, Entry, std::less<>> entries;
 };
 using View = std::shared_ptr<const Snapshot>;
 using Notify = void (*)(View) noexcept;
 inline constexpr char detailedLogging[] = "diagnostics.detailedLogging";
-
-struct Change {
-    std::string key;
-    Level level;
-    std::optional<Value> value;
-};
 
 class Store {
 public:

@@ -5,7 +5,7 @@
 namespace jubelle::settings {
 namespace {
 bool blank(const std::string& text) {
-    return text.find_first_not_of(" \t\r\n") == std::string::npos;
+    return text.find_first_not_of(" \t\r\n\f\v") == std::string::npos;
 }
 
 template<class T>
@@ -58,6 +58,14 @@ Result install(Snapshot& state, const Declaration& d) {
 }
 } // namespace
 
+Result Snapshot::validateChange(const Change& change) const noexcept try {
+    const auto it = entries.find(change.key);
+    if (it == entries.end()) return Result::unknownKey;
+    const auto& declaration = it->second.declaration;
+    if (!declaration.levels.contains(change.level)) return Result::forbiddenLevel;
+    return change.value ? validate(declaration, *change.value) : Result::ok;
+} catch (...) { return Result::unavailable; }
+
 Result Store::start(std::span<const Declaration> extra, Notify notify) noexcept try {
     auto state = std::make_shared<Snapshot>();
     auto result = install(*state, {detailedLogging, Type::boolean, false,
@@ -90,28 +98,26 @@ Result Store::update(std::span<const Change> changes) noexcept try {
     std::unique_lock lock(mutex_);
     if (!current_) return Result::unavailable;
     if (changes.empty()) return Result::ok;
-    auto next = std::make_shared<Snapshot>(*current_);
-    for (const auto& [key, level, value] : changes) {
-        const auto it = next->entries.find(key);
-        if (it == next->entries.end()) return Result::unknownKey;
-        auto& [declaration, overrides] = it->second;
-        if (!declaration.levels.contains(level)) return Result::forbiddenLevel;
-        if (value) {
-            const auto result = validate(declaration, *value);
-            if (result != Result::ok) return result;
-            overrides.insert_or_assign(level, *value);
-        } else {
-            overrides.erase(level);
-        }
+    // Stage only touched keys. Validate every edit even when a later
+    // edit supersedes it. Rejected and unchanged batches avoid a full copy.
+    std::map<std::string, std::map<Level, Value>> staged;
+    for (const auto& change : changes) {
+        const auto result = current_->validateChange(change);
+        if (result != Result::ok) return result;
+        const auto& [key, level, value] = change;
+        auto& overrides = staged.try_emplace(key, current_->entries.at(key).overrides).first->second;
+        if (value) overrides.insert_or_assign(level, *value);
+        else overrides.erase(level);
     }
-    // Compare overrides, including those hidden by a higher level.
-    // Multiple edits to the same level can cancel within one transaction.
-    const auto differs = [&](const Change& edit) {
-        return next->entries.at(edit.key).overrides != current_->entries.at(edit.key).overrides;
+    const auto differs = [&](const auto& item) {
+        return item.second != current_->entries.at(item.first).overrides;
     };
-    if (std::none_of(changes.begin(), changes.end(), differs)) return Result::ok;
-    if (next->version == std::numeric_limits<std::uint64_t>::max())
+    if (std::none_of(staged.begin(), staged.end(), differs)) return Result::ok;
+    if (current_->version == std::numeric_limits<std::uint64_t>::max())
         return Result::unavailable;
+    auto next = std::make_shared<Snapshot>(*current_);
+    for (auto& [key, overrides] : staged)
+        next->entries.at(key).overrides = std::move(overrides);
     ++next->version;
     current_ = next;
     const auto callback = notify_;
