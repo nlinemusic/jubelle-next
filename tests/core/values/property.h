@@ -60,10 +60,22 @@ inline bool parse_seed(const char* text, std::uint64_t& out) noexcept {
     return r.ec == std::errc{} && r.ptr == s.data() + s.size();
 }
 
+inline bool environment_seed(const char* name, std::uint64_t& seed) noexcept {
+#ifdef _MSC_VER
+    char* value = nullptr;
+    const auto status = _dupenv_s(&value, nullptr, name);
+    const bool valid = status == 0 && parse_seed(value, seed);
+    std::free(value);
+    return valid;
+#else
+    return parse_seed(std::getenv(name), seed);
+#endif
+}
+
 inline std::uint64_t master_seed() noexcept {
     std::uint64_t seed = 0;
     // Test-only environment input; no product code reads it.
-    return parse_seed(std::getenv("JUBELLE_PROPERTY_SEED"), seed) ? seed : default_master_seed;
+    return environment_seed("JUBELLE_PROPERTY_SEED", seed) ? seed : default_master_seed;
 }
 
 struct PropertyOutcome {
@@ -94,7 +106,7 @@ PropertyOutcome run_property(std::uint64_t salt, std::uint64_t cases, Check chec
     PropertyOutcome out;
     out.master_seed = master_seed();
     std::uint64_t replay_seed = 0;
-    out.replay = parse_seed(std::getenv("JUBELLE_PROPERTY_CASE_SEED"), replay_seed);
+    out.replay = environment_seed("JUBELLE_PROPERTY_CASE_SEED", replay_seed);
     SplitMix64 seeder(out.master_seed ^ salt);
     const std::uint64_t total = out.replay ? 1 : cases;
     for (std::uint64_t i = 0; i < total; ++i) {

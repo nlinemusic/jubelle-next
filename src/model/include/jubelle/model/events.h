@@ -14,6 +14,7 @@
 #include "jubelle/model/score.h"
 
 #include <map>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -67,9 +68,14 @@ public:
 private:
     friend struct ContentIndexBuilder;
     std::vector<EventPlace> places_;
-    std::map<Id, std::size_t> by_event_;
-    std::map<Id, Id> note_event_;
-    std::map<std::pair<std::pair<Id, Id>, Rational>, std::int32_t> graces_;
+    // MSVC can allocate a sentinel when moving std::map. Publish the
+    // completed lookups as immutable storage so Result moves stay noexcept.
+    struct Lookups {
+        std::map<Id, std::size_t> by_event_;
+        std::map<Id, Id> note_event_;
+        std::map<std::pair<std::pair<Id, Id>, Rational>, std::int32_t> graces_;
+    };
+    std::shared_ptr<const Lookups> lookups_;
 };
 
 // The primitives that replace a voice's items (SPEC-001-R-209): the

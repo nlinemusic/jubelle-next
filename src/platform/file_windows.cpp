@@ -74,7 +74,7 @@ IoStatus write_all(HANDLE h, std::span<const std::byte> data) {
     return IoStatus::ok();
 }
 
-bool exists(const std::filesystem::path& p) {
+bool windows_path_exists(const std::filesystem::path& p) {
     return ::GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
@@ -162,7 +162,7 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
                                              const ReplaceOptions& options) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
     bool replaced = false;
-    if (exists(target)) {
+    if (windows_path_exists(target)) {
         // ReplaceFileW with a backup name, same folder
         // (https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew).
         // [confirm] SPEC-010-R-43, C-25: the page could not be read in the session that wrote this
@@ -176,12 +176,12 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
         } else {
             const DWORD err = ::GetLastError();
             // Whatever happened, afterwards P must hold the old or the new content.
-            if (!exists(target)) {
-                if (exists(source)) {
+            if (!windows_path_exists(target)) {
+                if (windows_path_exists(source)) {
                     // 1177 shape: finish the move of the new content to P ...
                     if (move_replace(source, target)) replaced = true;
                 }
-                if (!replaced && backup && exists(options.backup)) {
+                if (!replaced && backup && windows_path_exists(options.backup)) {
                     // ... or put the old content back under P.
                     (void)move_replace(options.backup, target);
                 }

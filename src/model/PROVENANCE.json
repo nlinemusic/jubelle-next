@@ -232,6 +232,22 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-09a",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-18",
+        "last": "2026-12-18"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested M01 continuation. Windows diagnostics from run 50217103931.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "Created as a placeholder by T-M01-00 (placeholder.* kept for the smoke test). T-M01-06b added the organisation objects: include/jubelle/model/*.h and organisation/. Partly implemented, with the rest left to T-M01-06c (bars, events): SPEC-001-R-010 (flow header, players, instrument changes only), R-016 and INV-006 (ordering, start at the flow start and content on inactive instruments need bars and events), R-020 and INV-007 (no cells yet), INV-008 (the cell part). The SPEC-002-R-91 pin of T-M01-00 is re-pinned from 0.3 to 0.4 (same requirement). Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
