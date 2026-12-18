@@ -45,11 +45,35 @@ struct Declaration {
 enum class Result { ok, invalidDeclaration, duplicateKey, wrongType, outOfRange,
                     invalidChoice, unknownKey, forbiddenLevel, unavailable, alreadyStarted };
 
+// Borrows from the entry. Keep the snapshot alive while using the value.
+// No source level means the schema default applies.
+struct Resolution {
+    const Value& value;
+    std::optional<Level> source;
+};
+
 struct Entry {
     Declaration declaration;
     std::map<Level, Value> overrides;
+    // Ignore levels above the one being edited. With no ceiling, resolve
+    // the effective value including any session override.
+    Resolution resolveThrough(Level ceiling = Level::session) const noexcept {
+        auto it = overrides.upper_bound(ceiling);
+        if (it == overrides.begin()) return {declaration.initial, std::nullopt};
+        --it;
+        return {it->second, it->first};
+    }
+
+    // Preview clearing this level and inheriting from lower levels.
+    Resolution inheritedAt(Level level) const noexcept {
+        auto it = overrides.lower_bound(level);
+        if (it == overrides.begin()) return {declaration.initial, std::nullopt};
+        --it;
+        return {it->second, it->first};
+    }
+
     const Value& resolved() const noexcept {
-        return overrides.empty() ? declaration.initial : overrides.rbegin()->second;
+        return resolveThrough().value;
     }
 };
 struct Change {

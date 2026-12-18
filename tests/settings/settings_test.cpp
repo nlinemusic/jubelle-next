@@ -41,9 +41,22 @@ void nestedNotification() {
     CHECK(store.update("n", Level::layout, 7) == Result::ok);
     const auto both = store.read();
     CHECK(both->version == 2);
+    const auto& entry = both->entries.at("n");
+    CHECK(entry.resolveThrough().source == Level::layout);
+    CHECK(entry.resolveThrough(Level::document).source == Level::application);
+    CHECK(entry.resolveThrough(Level::application).source == Level::application);
+    const auto fallback = entry.inheritedAt(Level::layout);
+    CHECK(fallback.source == Level::application);
+    CHECK(std::get<std::int64_t>(fallback.value) == 3);
+    CHECK(!entry.inheritedAt(Level::application).source);
+    CHECK(std::get<std::int64_t>(entry.inheritedAt(Level::application).value) == 0);
+    CHECK(store.read() == both);
     CHECK(std::get<std::int64_t>(both->entries.at("n").resolved()) == 7);
     CHECK(store.update("n", Level::layout, std::nullopt) == Result::ok);
-    CHECK(std::get<std::int64_t>(store.read()->entries.at("n").resolved()) == 3);
+    CHECK(store.read()->entries.at("n").resolved() == fallback.value);
+    CHECK(entry.resolveThrough().source == Level::layout);
+    CHECK(store.update("n", Level::layout, 3) == Result::ok);
+    CHECK(store.read()->entries.at("n").resolveThrough().source == Level::layout);
 }
 
 void batch() {
