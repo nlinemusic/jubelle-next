@@ -91,7 +91,6 @@ Result Store::update(std::span<const Change> changes) noexcept try {
     if (!current_) return Result::unavailable;
     if (changes.empty()) return Result::ok;
     auto next = std::make_shared<Snapshot>(*current_);
-    bool changed = false;
     for (const auto& [key, level, value] : changes) {
         const auto it = next->entries.find(key);
         if (it == next->entries.end()) return Result::unknownKey;
@@ -101,12 +100,16 @@ Result Store::update(std::span<const Change> changes) noexcept try {
             const auto result = validate(declaration, *value);
             if (result != Result::ok) return result;
             overrides.insert_or_assign(level, *value);
-            changed = true;
-        } else if (overrides.erase(level)) {
-            changed = true;
+        } else {
+            overrides.erase(level);
         }
     }
-    if (!changed) return Result::ok;
+    // Compare overrides, including those hidden by a higher level.
+    // Multiple edits to the same level can cancel within one transaction.
+    const auto differs = [&](const Change& edit) {
+        return next->entries.at(edit.key).overrides != current_->entries.at(edit.key).overrides;
+    };
+    if (std::none_of(changes.begin(), changes.end(), differs)) return Result::ok;
     if (next->version == std::numeric_limits<std::uint64_t>::max())
         return Result::unavailable;
     ++next->version;

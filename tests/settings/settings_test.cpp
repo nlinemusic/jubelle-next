@@ -41,6 +41,11 @@ void batch() {
     CHECK(store.update(pair) == Result::ok);
     const auto before = store.read();
     CHECK(before->version == 1 && notifications == 1);
+    CHECK(store.update("left", app, 2) == Result::ok);
+    const Change cancel[]{{"left", app, 3}, {"right", app, std::nullopt},
+                          {"left", app, 2}, {"right", app, 2}};
+    CHECK(store.update(cancel) == Result::ok);
+    CHECK(store.read() == before && notifications == 1);
     const Change invalid[]{{"right", app, std::nullopt}, {"left", app, 501}};
     CHECK(store.update(invalid) == Result::outOfRange);
     CHECK(store.read() == before && notifications == 1);

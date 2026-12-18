@@ -17,8 +17,14 @@ namespace jubelle::settings {
 
 // [confirm] ARCH-R-43: one context per store, later levels override earlier ones.
 enum class Level { application, profile, document, layout, session };
-struct Choice { std::string name; };
-struct PathToken { std::string token; };
+struct Choice {
+    std::string name;
+    bool operator==(const Choice&) const = default;
+};
+struct PathToken {
+    std::string token;
+    bool operator==(const PathToken&) const = default;
+};
 using Duration = std::chrono::nanoseconds;
 using Value = std::variant<bool, std::int64_t, core::Rational, Choice, std::string,
                            Duration, PathToken>;
@@ -70,7 +76,7 @@ public:
     Result update(std::string_view key, Level level, const std::optional<Value>& value) noexcept;
 
     // Apply in order to the latest snapshot. A failed change discards the
-    // entire batch. Empty batches and clearing only absent overrides do nothing.
+    // entire batch. Only a net change to stored overrides publishes a version.
     Result update(std::span<const Change> changes) noexcept;
 
 private:
