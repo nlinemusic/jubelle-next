@@ -53,6 +53,8 @@ jobs:
         with:
           path: build/_deps-cache
           key: deps-${{ hashFiles('cmake/JubelleDependencies.cmake') }}
+      - name: Show toolchain versions
+        run: cmake --version
       - name: Configure, build and test
         run: cmake --workflow --preset windows-msvc-${{ matrix.flavour }}
 
