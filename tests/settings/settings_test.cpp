@@ -134,7 +134,41 @@ void batch() {
         CHECK(std::get<std::int64_t>(store.read()->entries.at(key).resolved()) == 500);
 }
 
+// ARCH-R-43: writers editing different levels of one key must preserve
+// each other's changes, including overrides hidden by a higher level.
+void layeredWriters() {
+    Store store;
+    const Declaration setting{"n", Type::integer, 0, "Number", "#n",
+                              {Level::profile, Level::document}};
+    CHECK(store.start({&setting, 1}) == Result::ok);
+    const auto write = [&](Level level, int offset) {
+        for (int i = 1; i <= 256; ++i)
+            CHECK(store.update("n", level, offset + i) == Result::ok);
+    };
+#if JUBELLE_SINGLE_THREAD
+    write(Level::document, 1000);
+    write(Level::profile, 0);
+#else
+    std::thread profile(write, Level::profile, 0);
+    write(Level::document, 1000);
+    profile.join();
+#endif
+    const auto before = store.read();
+    const auto& entry = before->entries.at("n");
+    CHECK(before->version == 512);
+    CHECK(std::get<std::int64_t>(entry.resolved()) == 1256);
+    const auto fallback = entry.inheritedAt(Level::document);
+    CHECK(fallback.source == Level::profile);
+    CHECK(std::get<std::int64_t>(fallback.value) == 256);
+    CHECK(store.update("n", Level::document, std::nullopt) == Result::ok);
+    const auto after = store.read();
+    CHECK(after->version == 513);
+    CHECK(after->entries.at("n").resolved() == fallback.value);
+    CHECK(entry.resolveThrough().source == Level::document);
+}
+
 void schema() {
+    layeredWriters();
     constexpr auto app = Level::application;
     const Declaration count{"n", Type::integer, 0, "Count", "#n",
         {app, Level::profile, Level::document, Level::layout}, 0, 1000};
