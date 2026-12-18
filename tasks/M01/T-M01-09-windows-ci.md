@@ -1,0 +1,10 @@
+# T-M01-09 Windows CI configuration (fresh implementation agent)
+**Branch:** `impl/m01-t09-windows-ci` from the reviewed T-M01-06f commit `2b4b3ea` plus one coordinator commit. **Authorised** under OD-917/OD-919 (M01 exit criterion "both platforms green"; routine M01 work).
+
+**Facts:** the first manual Windows/macOS run (GitHub Actions run 50147596578, workflow `ci-manual.yml`, dispatched on `impl/m01-t06f-model-layouts`) passed macOS universal debug and release, but every Windows job failed at configure: the presets use generator `Visual Studio 17 2022`, and the `windows-2025` runner image has no Visual Studio 2022 instance ("could not find any instance of Visual Studio"). macOS ASan was cancelled by the failure.
+
+**Owns:** `.github/workflows/ci-manual.yml`, `CMakePresets.json` (Windows presets only), files under `cmake/` only if a Windows-specific change is unavoidable, and the history entries of the `U-ci-workflows` and `cmake` units' `PROVENANCE.json` for your commits. **Must not touch** any `src/` or `tests/` file (another agent is editing the model). If Windows then fails to **compile or test** because of portability problems in source code, do not fix them: list each one (file, line, compiler message) in your report.
+
+**Do:** make the Windows jobs configure and build on a standard GitHub-hosted Windows runner (choose the runner label and generator together; prefer the newest supported combination; never larger or paid runners; keep the manual-only trigger, SPEC-901 R-134 and R-160). Then start the manual workflow on **your own branch only** (`gh workflow run ci-manual.yml --ref impl/m01-t09-windows-ci -f platform=both`), and repeat after each fix, at most five dispatches. Read only the logs of runs on your own branch.
+
+**Acceptance:** report the run IDs and the result of every job; Windows configure must succeed; say plainly what still fails and why. Guard clean before every commit; `provenance.py check --tier pr` 0 failed. Trailers in the final paragraph: `Implements: SPEC-901-R-133, SPEC-901-R-134`, `Authored-In: ENV-I`, `Jubelle-Session: T-M01-09`, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Report ≤ 25 lines.

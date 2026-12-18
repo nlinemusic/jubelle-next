@@ -37,6 +37,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-07a | Runtime A1: logging (SPEC-002 §5.10), **by Astra (GPT)** | 3c07c33 + coordinator commit | `impl/m01-t07a-runtime-log` | **reviewed and accepted 17 Dec** (d1f772c) |
 | T-M01-07b..07e | Astra's further runtime tasks (scheduler, snapshots, audio boundary, I/O lanes) | 3c07c33 | `impl/m01-t07b..07e-*` | **authorised (OD-918); reviewed and accepted 17 Dec** (a203ec5, 0a59099, c772618, d67acbf) |
 | T-M01-07f | Settings schema (ARCH-R-43), **by Astra** | 3c07c33 + coordinator commit | `impl/m01-t07f-settings` | **authorised 17 Dec** (OD-920) |
+| T-M01-09 | Windows CI configuration | 2b4b3ea | `impl/m01-t09-windows-ci` | **authorised 17 Dec** (OD-917/OD-919) |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
 | T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
 | T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **reviewed and accepted 17 Dec** (2b4b3ea) |
