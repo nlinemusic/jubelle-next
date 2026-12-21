@@ -24,6 +24,8 @@ add_subdirectory(model/keys)
 add_subdirectory(model/layouts)
 add_subdirectory(model/condensing)
 add_subdirectory(model/jubelle)
+add_subdirectory(snapshots)
+add_subdirectory(model/transactions)
 
 # Build-system checks that run as CMake scripts (no compiler, no network).
 add_test(NAME "SPEC-901-R-137 pinned archive with a changed SHA-256 is rejected"

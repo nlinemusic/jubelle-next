@@ -21,6 +21,16 @@
       "status_at_implementation": "Approved (owner)",
       "dn03_provisional": false,
       "requirements": [
+        "SPEC-001-INV-001",
+        "SPEC-001-INV-002",
+        "SPEC-001-INV-003",
+        "SPEC-001-INV-004",
+        "SPEC-001-INV-005",
+        "SPEC-001-INV-006",
+        "SPEC-001-INV-007",
+        "SPEC-001-INV-008",
+        "SPEC-001-INV-009",
+        "SPEC-001-INV-025",
         "SPEC-001-R-003",
         "SPEC-001-R-004",
         "SPEC-001-R-005",
@@ -51,6 +61,15 @@
         "SPEC-001-R-165",
         "SPEC-001-R-168",
         "SPEC-001-R-169",
+        "SPEC-001-R-170",
+        "SPEC-001-R-171",
+        "SPEC-001-R-172",
+        "SPEC-001-R-173",
+        "SPEC-001-R-174",
+        "SPEC-001-R-175",
+        "SPEC-001-R-176",
+        "SPEC-001-R-177",
+        "SPEC-001-R-178",
         "SPEC-001-R-179",
         "SPEC-001-R-181",
         "SPEC-001-R-182",
@@ -58,17 +77,7 @@
         "SPEC-001-R-187",
         "SPEC-001-R-208",
         "SPEC-001-R-217",
-        "SPEC-001-R-220",
-        "SPEC-001-INV-001",
-        "SPEC-001-INV-002",
-        "SPEC-001-INV-003",
-        "SPEC-001-INV-004",
-        "SPEC-001-INV-005",
-        "SPEC-001-INV-006",
-        "SPEC-001-INV-007",
-        "SPEC-001-INV-008",
-        "SPEC-001-INV-009",
-        "SPEC-001-INV-025"
+        "SPEC-001-R-220"
       ]
     },
     {
@@ -89,7 +98,8 @@
     }
   ],
   "uses_units": [
-    "U-mod-core"
+    "U-mod-core",
+    "U-mod-snapshots"
   ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
@@ -232,7 +242,23 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-06h",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-21",
+        "last": "2026-12-21"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner explicitly authorized GPT to take over unfinished M01 work on 21 Dec 2026; independent Claude review planned after M01.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
     }
   ],
-  "notes": "Created as a placeholder by T-M01-00 (placeholder.* kept for the smoke test). T-M01-06b added the organisation objects: include/jubelle/model/*.h and organisation/. Partly implemented, with the rest left to T-M01-06c (bars, events): SPEC-001-R-010 (flow header, players, instrument changes only), R-016 and INV-006 (ordering, start at the flow start and content on inactive instruments need bars and events), R-020 and INV-007 (no cells yet), INV-008 (the cell part). The SPEC-002-R-91 pin of T-M01-00 is re-pinned from 0.3 to 0.4 (same requirement). Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."
+  "notes": "Created as a placeholder by T-M01-00 (placeholder.* kept for the smoke test). T-M01-06b added the organisation objects: include/jubelle/model/*.h and organisation/. Partly implemented, with the rest left to T-M01-06c (bars, events): SPEC-001-R-010 (flow header, players, instrument changes only), R-016 and INV-006 (ordering, start at the flow start and content on inactive instruments need bars and events), R-020 and INV-007 (no cells yet), INV-008 (the cell part). The SPEC-002-R-91 pin of T-M01-00 is re-pinned from 0.3 to 0.4 (same requirement). Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25). T-M01-06h adds the transaction API and reuses the reviewed snapshot module; see transactions/README.md for limitations."
 }

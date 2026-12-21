@@ -113,8 +113,11 @@ add_library(jubelle_model STATIC
     jubelle/values.cpp
     jubelle/print.cpp
     jubelle/checks.cpp
-    jubelle/jubelle.cpp)
+    jubelle/jubelle.cpp
+    include/jubelle/model/transaction.h
+    transactions/remap_internal.h
+    transactions/transaction.cpp)
 add_library(jubelle::model ALIAS jubelle_model)
 target_include_directories(jubelle_model PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_link_libraries(jubelle_model PUBLIC jubelle::core)
+target_link_libraries(jubelle_model PUBLIC jubelle::core jubelle::snapshots)
 jubelle_target_settings(jubelle_model)

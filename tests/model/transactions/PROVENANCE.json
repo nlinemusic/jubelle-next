@@ -1,0 +1,69 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-model-transactions",
+  "kind": "test",
+  "title": "Model transaction integration tests",
+  "scope": {
+    "dir": "tests/model/transactions",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_model_transaction_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-156",
+        "SPEC-001-R-170",
+        "SPEC-001-R-171",
+        "SPEC-001-R-172",
+        "SPEC-001-R-173",
+        "SPEC-001-R-174",
+        "SPEC-001-R-175",
+        "SPEC-001-R-176",
+        "SPEC-001-R-177",
+        "SPEC-001-R-178",
+        "SPEC-001-R-179",
+        "SPEC-001-R-181",
+        "SPEC-001-R-182",
+        "SPEC-001-R-183"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-transactions",
+    "U-mod-core",
+    "U-mod-snapshots"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-06h",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-21",
+        "last": "2026-12-21"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner explicitly authorized GPT to take over unfinished M01 work on 21 Dec 2026; independent Claude review planned after M01.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "Standalone integration test with standard library only."
+}

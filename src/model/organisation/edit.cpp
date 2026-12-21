@@ -3,6 +3,7 @@
 #include "jubelle/model/edit.h"
 
 #include "score_internal.h"
+#include "../transactions/remap_internal.h"
 #include "../time/extension_internal.h"
 #include "../spanners/markings_internal.h"
 #include "../structure/structure_internal.h"
@@ -539,6 +540,29 @@ Result<PasteResult> paste_fragment(const Score& destination, const Fragment& fra
                                    const PasteTarget& target, const RebindMap& rebind) noexcept {
     return detail::guarded<Result<PasteResult>>(
         "paste_fragment", [&]() { return paste_impl(destination, fragment, target, rebind); });
+}
+
+// Transaction-local IDs use the same reference and anchor traversal as paste.
+// Unlike paste, every mapped ID is replaced and no unrelated reference is dropped.
+void detail::remap_object(Object& object, const IdRemap& map) {
+    auto remap = [&map](Id value) {
+        const auto it = map.find(value);
+        return it == map.end() ? value : it->second;
+    };
+    object.id = remap(object.id);
+    object.parent = remap(object.parent);
+    for (Slot slot : slots_of(object.kind())) {
+        for (Id& child : *children_of(object.data, slot)) child = remap(child);
+    }
+    rewrite_refs(object.data, [&](RefField, Id id) -> std::optional<Id> {
+        return remap(id);
+    });
+    auto anchor = [&](Anchor& a) { a.bar = remap(a.bar); };
+    if (auto* a = detail::anchor_of(object.data)) anchor(*a);
+    detail::for_each_extra_anchor(object.data, anchor);
+    detail::for_each_structure_anchor(object.data, anchor);
+    detail::for_each_layout_anchor(object.data, anchor);
+    detail::for_each_jubelle_anchor(object.data, anchor);
 }
 
 } // namespace jubelle::model

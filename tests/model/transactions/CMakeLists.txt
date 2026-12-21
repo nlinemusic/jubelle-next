@@ -1,0 +1,8 @@
+add_executable(jubelle_model_transaction_tests transaction_test.cpp)
+target_link_libraries(jubelle_model_transaction_tests PRIVATE jubelle::model)
+if(NOT JUBELLE_SINGLE_THREAD)
+    find_package(Threads REQUIRED)
+    target_link_libraries(jubelle_model_transaction_tests PRIVATE Threads::Threads)
+endif()
+jubelle_target_settings(jubelle_model_transaction_tests)
+add_test(NAME "SPEC-001-R-170 to R-186 transaction and snapshot integration" COMMAND jubelle_model_transaction_tests)

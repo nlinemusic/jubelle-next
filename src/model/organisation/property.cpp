@@ -1,6 +1,7 @@
 // jubelle_model: property table and access for the Set primitive
 // (SPEC-001-R-168).
 #include "jubelle/model/property.h"
+#include "../transactions/remap_internal.h"
 
 #include "errors.h"
 #include "../events/fields_internal.h"
@@ -743,6 +744,24 @@ core::Result<PropertyValue> get_property(const Score& score, Id id, Property pro
             if (!out) {
                 return core::fail(detail::precondition_at("get_property", id));
             }
+            return std::move(*out);
+        });
+}
+
+core::Result<PropertyValue> detail::read_data_property(const ObjectData& data,
+                                                        Property property) noexcept {
+    return detail::guarded<core::Result<PropertyValue>>(
+        "read_data_property", [&]() -> core::Result<PropertyValue> {
+            std::optional<PropertyValue> out;
+            with_field(data, property, [&out](const auto& field) {
+                using F = std::remove_cvref_t<decltype(field)>;
+                if constexpr (is_property_value_type<F>) {
+                    out.emplace(std::in_place_type<F>, field);
+                } else {
+                    out.emplace(std::in_place_type<JubelleValue>, field);
+                }
+            });
+            if (!out) return core::fail(detail::precondition("read_data_property"));
             return std::move(*out);
         });
 }
