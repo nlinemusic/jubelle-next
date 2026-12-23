@@ -120,7 +120,8 @@ def cmd_scan(a):
                                    manifest_sha256=manifest_sha, triage=_load(a.triage) if a.triage else None,
                                    previous_report_sha256=previous)
     text = ssreport.dumps(report)
-    errs = ssreport.validate_text(text, subject.line_counts(), manifest.get("projects", []))
+    errs = ssreport.validate_text(text, subject.line_counts(), manifest.get("projects", []),
+                                  expected=ssreport.expected_values(subject, ix.params, manifest_sha, ix.filter_version))
     if errs:
         print("the report failed validation and was not written (SPEC-906-R-80):", file=sys.stderr)
         for e in errs[:20]:
@@ -139,7 +140,8 @@ def cmd_validate(a):
     subject = ssrun.Subject.from_path(a.subject)
     manifest = _load(a.manifest)
     with open(a.report, encoding="utf-8") as f:
-        errs = ssreport.validate_text(f.read(), subject.line_counts(), manifest.get("projects", []))
+        errs = ssreport.validate_text(f.read(), subject.line_counts(), manifest.get("projects", []),
+                                      expected=ssreport.expected_values(subject))
     for e in errs:
         print(e)
     print("valid" if not errs else f"{len(errs)} problem(s)")

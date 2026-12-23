@@ -34,18 +34,32 @@ CHOICE_KINDS = ("a", "b", "c", "d", "e", "f", "g")
 # Fixed list of standards a finding may name (R-138 outward part): the
 # public-standard sources loaded under R-76 (b).
 STANDARDS = ("RFC 4648",)
-RE_REQ = re.compile(r"(SPEC|ARCH|BR)-\d{3}-R-\d{2,3}|ARCH-R-\d{2,3}")
+# Every pattern is ASCII-only (re.ASCII): with Python's default Unicode \d a
+# look-alike digit (fullwidth, Arabic-Indic, ...) would pass, and the choice of
+# digit script could carry text out of the VE (T-M01-04k, leak shape
+# 'lookalike-digit').
+_A = re.ASCII
+RE_REQ = re.compile(r"(SPEC|ARCH|BR)-\d{3}-R-\d{2,3}|ARCH-R-\d{2,3}", _A)
 
-RE_RUN = re.compile(r"S-\d{8}-\d{3}")
-RE_GATE = re.compile(r"M(0[1-9]|1\d|2[0-3])|REL-\d+\.\d+\.\d+(-(alpha|beta|rc)\d*)?|INTERIM")
-RE_HEX40 = re.compile(r"[0-9a-f]{40}")
-RE_HEX64 = re.compile(r"[0-9a-f]{64}")
-RE_CV = re.compile(r"CV-\d{3}")
-RE_CF = re.compile(r"CF-\d{3}")
-RE_CAL = re.compile(r"CAL-\d{3}")
-RE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-RE_VERSION = re.compile(r"\d+(\.\d+){0,3}(-?(alpha|beta|rc)\d*)?|[0-9a-f]{40}")
-RE_TOOL_VERSION = re.compile(r"\d+\.\d+(\.\d+)?")
+RE_RUN = re.compile(r"S-(\d{8})-\d{3}", _A)
+RE_GATE = re.compile(r"M(0[1-9]|1\d|2[0-3])|REL-\d+\.\d+\.\d+(-(alpha|beta|rc)\d*)?|INTERIM", _A)
+RE_HEX40 = re.compile(r"[0-9a-f]{40}", _A)
+RE_HEX64 = re.compile(r"[0-9a-f]{64}", _A)
+RE_CV = re.compile(r"CV-\d{3}", _A)
+RE_CF = re.compile(r"CF-\d{3}", _A)
+RE_CAL = re.compile(r"CAL-\d{3}", _A)
+RE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}", _A)
+RE_VERSION = re.compile(r"\d+(\.\d+){0,3}(-?(alpha|beta|rc)\d*)?|[0-9a-f]{40}", _A)
+RE_TOOL_VERSION = re.compile(r"\d+\.\d+(\.\d+)?", _A)
+RE_FINDING = re.compile(r"F-S-\d{8}-\d{3}-(\d{3})", _A)
+# Integers are bounded, so that no integer field can carry text written as a
+# large number (T-M01-04k, leak shape 'integer-payload'): every count, size,
+# line number and parameter is at most MAX_INT; the hash seed, a 64-bit value,
+# is at most MAX_SEED.
+MAX_INT = 10 ** 9
+MAX_SEED = 2 ** 64 - 1
+# The unit of 'size' per lane (ssengine: L-HASH counts lines, the others tokens).
+SIZE_UNIT = {"L-TOK": "tokens", "L-TXT": "tokens", "L-HASH": "lines", "L-ID": "tokens", "L-AST": "tokens"}
 PARAM_KEYS = E.Params.FIELDS
 
 
@@ -130,7 +144,7 @@ def finding_tests(c, given=None):
     given = given or {}
     out = {k: given.get(k, "not-applied") for k in TEST_IDS}
     out["arbitrary_choices"] = {k: int((given.get("arbitrary_choices") or {}).get(k, 0)) for k in CHOICE_KINDS}
-    out["requirements"] = list(given.get("requirements", []))
+    out["requirements"] = sorted(set(given.get("requirements", [])))
     out["standard"] = given.get("standard")
     out["type1_t"] = bool(c["type1_at_least_t"])
     out["span"] = int(c["span_tokens"] or 0)
@@ -163,18 +177,39 @@ def _reject_constant(name):
     raise ReportError(f"non-finite number {name}")
 
 
-def validate_text(text, subject_lines, projects):
+def expected_values(subject=None, params=None, manifest_sha256=None, filter_version=None, with_tool=True):
+    """The values a report's hash, tool and parameter fields must equal, as
+    known inside the VE (validate(..., expected=)). A 64-hex field that
+    is not checked against a known value could carry a hash of a foreign
+    region (R-80); these fields are checked whenever the caller knows them."""
+    out = {}
+    if subject is not None:
+        out["snapshot_sha256"] = subject.snapshot_sha256
+    if with_tool:
+        out["tools"] = [{"name": E.TOOL_NAME, "version": E.TOOL_VERSION, "sha256": E.tool_sha256()}]
+    if params is not None:
+        out["parameters"] = params.as_dict()
+    if manifest_sha256 is not None:
+        out["manifest_sha256"] = manifest_sha256
+    if filter_version is not None:
+        out["filter_version"] = filter_version
+    return out
+
+
+def validate_text(text, subject_lines, projects, expected=None):
     """Validates a report given as JSON text. 'subject_lines' maps every path
     of the subject snapshot to its line count; 'projects' is the fixed list of
-    corpus project names kept with the deny-list."""
+    corpus project names kept with the deny-list; 'expected' (optional, from
+    expected_values) holds the values that hash, tool and parameter fields
+    must equal."""
     try:
         report = json.loads(text, object_pairs_hook=_no_dupes, parse_constant=_reject_constant)
     except (ValueError, ReportError) as e:
         return [f"not valid JSON: {type(e).__name__}"]
-    return validate(report, subject_lines, projects)
+    return validate(report, subject_lines, projects, expected)
 
 
-def validate(report, subject_lines, projects):
+def validate(report, subject_lines, projects, expected=None):
     errs = []
     v = _V(errs, subject_lines, set(projects))
     v.obj(report, "$", {
@@ -193,7 +228,7 @@ def validate(report, subject_lines, projects):
             "name": lambda z, r: v.enum(z, r, TOOL_NAMES),
             "version": lambda z, r: v.pat(z, r, RE_TOOL_VERSION),
             "sha256": lambda z, r: v.pat(z, r, RE_HEX64)}), min_items=1),
-        "parameters": lambda x, p: v.obj(x, p, {k: v.nonneg for k in PARAM_KEYS}),
+        "parameters": lambda x, p: v.obj(x, p, {k: (v.seed if k == "hash_seed" else v.nonneg) for k in PARAM_KEYS}),
         "filter_version": lambda x, p: v.pat(x, p, RE_CF),
         "calibration": lambda x, p: v.obj(x, p, {
             "version": lambda y, q: v.pat(y, q, RE_CAL),
@@ -213,17 +248,83 @@ def validate(report, subject_lines, projects):
         "limits": lambda x, p: v.const(x, p, LIMITS),
     })
     if not errs:
-        _consistency(report, errs)
+        _consistency(report, errs, subject_lines)
+    if not errs and expected:
+        _expected(report, errs, expected)
     return errs
 
 
-def _consistency(r, errs):
+def _expected(r, errs, expected):
+    """T-M01-04k (leak shape 'unverified-hash'): fields whose true value the VE
+    knows must equal it."""
+    where = {"snapshot_sha256": r["subject"]["snapshot_sha256"], "tools": r["tools"],
+             "parameters": r["parameters"], "manifest_sha256": r["corpus"]["manifest_sha256"],
+             "filter_version": r["filter_version"]}
+    for k in sorted(expected):
+        if k not in where:
+            errs.append(f"expected value for unknown field {k}")
+        elif where[k] != expected[k]:
+            errs.append(f"$.{k}: differs from the value known in the VE")
+
+
+def _consistency(r, errs, subject_lines):
     run = r["run_id"]
+    try:
+        datetime.datetime.strptime(RE_RUN.fullmatch(run).group(1), "%Y%m%d")
+    except ValueError:
+        errs.append("$.run_id: not a calendar date")
+    prev_key = None
+    per_lane = {}
     for i, f in enumerate(r["findings"]):
         if not f["id"].startswith(f"F-{run}-"):
             errs.append(f"$.findings[{i}].id: does not belong to run {run}")
+        # T-M01-04k (leak shape 'order'): findings are numbered 001, 002, ...
+        # in the order of (path, lines, lane), as build_report writes them, so
+        # neither their order nor their numbers can carry anything.
+        if int(RE_FINDING.fullmatch(f["id"]).group(1)) != i + 1:
+            errs.append(f"$.findings[{i}].id: not numbered in order")
+        key = (f["path"], f["lines"], f["lane"])
+        if prev_key is not None and key <= prev_key:
+            errs.append(f"$.findings[{i}]: not in (path, lines, lane) order")
+        prev_key = key
         if f["state"] == "pending" and f["reason"] not in REASONS:
             errs.append(f"$.findings[{i}].reason: unknown")
+        # T-M01-04k (leak shape 'unit'): the size unit follows from the lane
+        if f["size_unit"] != SIZE_UNIT[f["lane"]]:
+            errs.append(f"$.findings[{i}].size_unit: not the unit of its lane")
+        elif f["size_unit"] == "lines" and f["size"] > f["lines"][1] - f["lines"][0] + 1:
+            errs.append(f"$.findings[{i}].size: more lines than its line range")
+        reqs = f["tests"]["requirements"]
+        if any(a >= b for a, b in zip(reqs, reqs[1:])):
+            errs.append(f"$.findings[{i}].tests.requirements: not sorted and distinct")
+        if f["group"] != sorted(f["group"]):
+            errs.append(f"$.findings[{i}].group: not sorted")
+        st = per_lane.setdefault(f["lane"], {"pending": 0, "F2": 0, "F3": 0})
+        st[f["state"]] += 1
+    # T-M01-04k (leak shape 'count'): the counts agree with each other and
+    # with the findings, so no count is free to carry anything.
+    for lane, c in sorted(r["counts"].items()):
+        if c["candidates"] != c["F0"] + c["F1"] + c["F2"] + c["F3"] + c["pending"]:
+            errs.append(f"$.counts.{lane}: candidates differ from the sum of the classes and pending")
+        if c["remembered_dismissals"] > c["F0"] + c["F1"]:
+            errs.append(f"$.counts.{lane}.remembered_dismissals: more than the dismissed candidates")
+        st = per_lane.get(lane, {"pending": 0, "F2": 0, "F3": 0})
+        for k in ("pending", "F2", "F3"):
+            if c[k] != st[k]:
+                errs.append(f"$.counts.{lane}.{k}: differs from the findings")
+    for lane in per_lane:
+        if lane not in r["counts"]:
+            errs.append(f"$.findings: lane {lane} has no counts")
+    for lane, cv in sorted(r["coverage"].items()):
+        if cv["files_examined"] > len(subject_lines):
+            errs.append(f"$.coverage.{lane}.files_examined: more than the subject's files")
+        sk = [(s["path"], s["reason"]) for s in cv["files_skipped"]]
+        if any(a >= b for a, b in zip(sk, sk[1:])):
+            errs.append(f"$.coverage.{lane}.files_skipped: not sorted and distinct")
+    for g, lst in sorted(r["corpus"]["groups"].items()):
+        pv = [(x["project"], x["version"]) for x in lst]
+        if any(a >= b for a, b in zip(pv, pv[1:])):
+            errs.append(f"$.corpus.groups.{g}: not sorted and distinct")
     sr = r["self_recall"]
     if sr["found"] > sr["sampled"]:
         errs.append("$.self_recall: found exceeds sampled")
@@ -282,10 +383,15 @@ class _V:
             return self.err(p, "must be the fixed value")
         return True
 
-    def nonneg(self, x, p):
+    def nonneg(self, x, p, hi=MAX_INT):
         if type(x) is not int or x < 0:
             return self.err(p, "must be a non-negative integer")
+        if x > hi:
+            return self.err(p, "integer out of range")
         return True
+
+    def seed(self, x, p):
+        return self.nonneg(x, p, MAX_SEED)
 
     def date(self, x, p):
         if not self.pat(x, p, RE_DATE):
@@ -330,7 +436,7 @@ class _V:
 
     def finding(self, x, p):
         ok = self.obj(x, p, {
-            "id": lambda y, q: self.pat(y, q, re.compile(r"F-S-\d{8}-\d{3}-\d{3}")),
+            "id": lambda y, q: self.pat(y, q, RE_FINDING),
             "path": self.path,
             "lines": self.line_pair,
             "lane": lambda y, q: self.enum(y, q, LANES_ALL),
@@ -364,7 +470,7 @@ class _V:
     def line_pair(self, x, p):
         if not (isinstance(x, list) and len(x) == 2 and all(type(n) is int for n in x)):
             return self.err(p, "must be [first, last]")
-        if not 1 <= x[0] <= x[1]:
+        if not 1 <= x[0] <= x[1] <= MAX_INT:
             return self.err(p, "not a valid line range")
         return True
 

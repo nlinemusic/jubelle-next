@@ -54,6 +54,8 @@
       "dn03_provisional": false,
       "requirements": [
         "SPEC-906-R-76",
+        "SPEC-906-R-80",
+        "SPEC-906-R-107",
         "SPEC-906-R-110",
         "SPEC-906-R-136",
         "SPEC-906-R-137",
@@ -177,6 +179,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04j (tasks/README.md; OD-926). Tests of the split rule (parts below R_min joined across two files; the same stretch in two files is not a split; an already reported part is not added again) and of T3-split-files-edited recall on seed 4; the record test reads CAL-004 and its R-135 comparison with CAL-003.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
+    },
+    {
+      "session": "T-M01-04k",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04k (tasks/README.md; OD-926). One regression test per leak shape the validator accepted before (lookalike digit, integer payload, unverified hash, order, count, unit, duplicate, calendar) and a test that the self-test plants every shape and rejects all; region growth within 4g; the structural-rejection fixture's counts made to agree with its one finding; the record test reads CAL-005 (seeds 1 to 8) and its R-135 comparison with CAL-004.",
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]

@@ -608,6 +608,16 @@ def merge_intervals(intervals, gap):
 # runs shorter than R_min, so that a type-3 copy is reported as one region
 # (T-CAL-5 localisation). This never creates a candidate by itself.
 EXTEND_FACTOR = 3
+# [confirm] C-906-14, T-CAL-5 (T-M01-04k): R-72 regions (rule 'region') grow
+# over neighbouring matched runs within REGION_EXTEND_FACTOR * g tokens (was
+# EXTEND_FACTOR = 3). Cause found on seed 7 (CAL-004, 94.48 %): 20 % type-3
+# copies whose matched runs with the corpus file are 39 to 44 tokens apart
+# were reported as two or three candidates, none covering 80 % of the planted
+# lines. Growth only: no candidate is created, and every line reported at 3 g
+# is still reported (checked on seeds 1 to 8); regions that now join become
+# one candidate, so candidate counts can fall while reported lines only grow. k, t, w, R_min, g, the
+# containment rule and the split rule (which keeps EXTEND_FACTOR) are unchanged.
+REGION_EXTEND_FACTOR = 4
 
 
 def extend_regions(regions, r_min, gap):
@@ -667,7 +677,7 @@ class Scanner:
                 continue
             found = False
             regions = merge_intervals([(i, i + p.k) for i in pos], p.g)
-            for s, e, cov in extend_regions(regions, p.r_min, EXTEND_FACTOR * p.g):
+            for s, e, cov in extend_regions(regions, p.r_min, REGION_EXTEND_FACTOR * p.g):
                 out.append(Candidate("L-TOK", fi.path, toks[s].line, toks[e - 1].line, cov, "tokens",
                                      round(100 * cov / (e - s)), [fid], "region", s, e - 1))
                 found = True

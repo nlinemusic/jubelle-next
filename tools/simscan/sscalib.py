@@ -853,7 +853,10 @@ def check_targets(sc):
             fails.append(f"T-CAN-2: split-across-files plant {p['plant']} ({p['kind']}) not reported at both locations")
     if sc["index_check"] != "pass" or sc["self_recall"]["found"] != sc["self_recall"]["sampled"]:
         fails.append("T-IDX: index integrity or self-recall failed")
-    if sc.get("validator", {}).get("rejected_pct", 0) < TARGETS["T-VAL"]:
+    val = sc.get("validator", {})
+    if not val.get("valid_report_accepted", False):
+        fails.append("T-VAL: the valid report or a valid one-finding copy of it was rejected")
+    elif val.get("rejected_pct", 0) < TARGETS["T-VAL"]:
         fails.append("T-VAL: a synthetic leaking report was accepted")
     return fails
 
@@ -890,64 +893,194 @@ def _set(obj, path, value):
     obj[path[-1]] = value
 
 
-def iter_synthetic_leaks(report, minimum=200):
-    """Yields reports with pseudo-foreign text, paths, identifiers or free
-    text planted in every field (R-107 (a)), plus extra properties at every
-    level; at least 'minimum' of them, each a fresh copy made one at a time.
+def one_finding_copy(report, i):
+    """A copy of the report whose findings list holds finding i alone,
+    numbered 001, with the counts made to agree with it (the validator checks
+    that counts and findings agree, T-M01-04k): a valid report whenever the
+    report is valid."""
+    r = json.loads(json.dumps(report))
+    f = r["findings"][i]
+    f["id"] = f"F-{r['run_id']}-001"
+    r["findings"] = [f]
+    for lane, c in r["counts"].items():
+        for k in ("pending", "F2", "F3"):
+            c[k] = int(f["lane"] == lane and f["state"] == k)
+        c["candidates"] = c["F0"] + c["F1"] + c["F2"] + c["F3"] + c["pending"]
+    return r
+
+
+# Leak shapes the self-test plants (R-107 (a)); 'text' to 'extra-finding' are
+# those of T-M01-04c; the others were added in T-M01-04k, each for a way a
+# well-formed value could still carry foreign content out of the VE.
+LEAK_SHAPES = ("text", "extra-property", "extra-finding", "lookalike-digit", "integer-payload",
+               "unverified-hash", "order", "count", "unit", "duplicate", "calendar")
+_LOOKALIKE = (0xFF10, 0x0660, 0x06F0, 0x0966)  # fullwidth, Arabic-Indic, extended Arabic-Indic, Devanagari
+
+
+def iter_labelled_leaks(report, minimum=200, expected=None):
+    """Yields (shape, report) pairs: reports with pseudo-foreign text, paths,
+    identifiers or free text planted in every field (R-107 (a)), extra
+    properties at every level, and the T-M01-04k shapes of LEAK_SHAPES; at
+    least 'minimum' of them, each a fresh copy made one at a time.
     [confirm] R-107 (a): a leak planted in a field of finding i is yielded in
-    a copy of the report whose findings list holds that finding alone (every
-    other field as in the report). The validator checks each finding on its
-    own (its only rule across findings is the duplicate-ID check), so this
-    tests the same rules on every field of every finding at a cost linear,
-    not quadratic, in the number of findings (T-M01-04i: Appendix B 'tests'
-    added about 20 fields per finding)."""
+    a copy of the report whose findings list holds that finding alone
+    (one_finding_copy, valid on its own), so that every field of every
+    finding is tested at a cost linear, not quadratic, in the number of
+    findings. 'unverified-hash' is planted only in fields listed in
+    'expected' (ssreport.expected_values): the subject commit and the previous
+    report's hash cannot be checked inside the VE."""
     full_text = json.dumps(report)
-    one_text = [json.dumps(dict(report, findings=[f])) for f in report.get("findings", [])]
+    findings = report.get("findings", [])
+    one_text = [json.dumps(one_finding_copy(report, i)) for i in range(len(findings))]
 
     def located(path):
         if len(path) >= 2 and path[0] == "findings" and isinstance(path[1], int):
             return json.loads(one_text[path[1]]), ("findings", 0) + tuple(path[2:])
         return json.loads(full_text), tuple(path)
 
-    leaves = [p for p, v in _paths(report) if p and not isinstance(v, (dict, list))]
+    def payload(i):
+        return LEAK_PAYLOADS[i % len(LEAK_PAYLOADS)]
+
+    leaves = [(p, v) for p, v in _paths(report) if p and not isinstance(v, (dict, list))]
     objects = [p for p, v in _paths(report) if isinstance(v, dict)]
     n = 0
-    while n < minimum:
-        for i, path in enumerate(leaves):
+    first = True
+    while n < minimum or first:
+        for i, (path, _) in enumerate(leaves):
             bad, at = located(path)
-            _set(bad, at, LEAK_PAYLOADS[(i + n) % len(LEAK_PAYLOADS)])
+            _set(bad, at, payload(i + n))
             n += 1
-            yield bad
+            yield "text", bad
         for i, path in enumerate(objects):
             bad, at = located(path)
             target = bad
             for p in at:
                 target = target[p]
-            target["note"] = LEAK_PAYLOADS[(i + n) % len(LEAK_PAYLOADS)]
+            target["note"] = payload(i + n)
             n += 1
-            yield bad
+            yield "extra-property", bad
         bad = json.loads(full_text)
         bad.setdefault("findings", []).append({"id": f"F-{report['run_id']}-999", "path": LEAK_PAYLOADS[1],
                                                "lines": [1, 2], "lane": "L-TOK", "size": 80, "size_unit": "tokens",
                                                "similarity_pct": 90, "group": ["G1"], "state": "pending",
                                                "proposed_class": "none", "reason": "under-review"})
         n += 1
+        yield "extra-finding", bad
+        if not first:
+            continue
+        first = False
+        # lookalike-digit: a non-ASCII digit in any string holding a digit
+        for i, (path, v) in enumerate(leaves):
+            if isinstance(v, str) and any(ch in "0123456789" for ch in v):
+                bad, at = located(path)
+                k = next(j for j, ch in enumerate(v) if ch in "0123456789")
+                _set(bad, at, v[:k] + chr(_LOOKALIKE[i % len(_LOOKALIKE)] + int(v[k])) + v[k + 1:])
+                n += 1
+                yield "lookalike-digit", bad
+        # integer-payload: text written as a number in any integer field
+        for i, (path, v) in enumerate(leaves):
+            if type(v) is int:
+                bad, at = located(path)
+                _set(bad, at, int.from_bytes(payload(i).encode(), "big"))
+                n += 1
+                yield "integer-payload", bad
+        # unverified-hash: a well-formed value other than the known one
+        for key in sorted(expected or {}):
+            fake = hashlib.sha256(payload(len(key)).encode()).hexdigest()
+            bad = json.loads(full_text)
+            if key == "snapshot_sha256":
+                bad["subject"]["snapshot_sha256"] = fake
+            elif key == "manifest_sha256":
+                bad["corpus"]["manifest_sha256"] = fake
+            elif key == "tools":
+                bad["tools"][0]["sha256"] = fake
+            elif key == "parameters":
+                bad["parameters"]["hash_seed"] = int(fake[:16], 16)
+            elif key == "filter_version":
+                bad["filter_version"] = "CF-" + str((int(bad["filter_version"][3:]) + 1) % 1000).zfill(3)
+            else:
+                continue
+            n += 1
+            yield "unverified-hash", bad
+        # order: two findings swapped (numbers kept, then numbers swapped too)
+        if len(findings) >= 2:
+            for swap_ids in (False, True):
+                bad = json.loads(full_text)
+                fs = bad["findings"]
+                fs[0], fs[1] = fs[1], fs[0]
+                if not swap_ids:
+                    fs[0]["id"], fs[1]["id"] = fs[1]["id"], fs[0]["id"]
+                n += 1
+                yield "order", bad
+        # count: any count changed by one
+        for lane in sorted(report.get("counts", {})):
+            for k in ssreport.COUNT_KEYS:
+                bad = json.loads(full_text)
+                bad["counts"][lane][k] += 1
+                n += 1
+                yield "count", bad
+        # unit: the other size unit in each finding
+        for i in range(len(findings)):
+            bad = json.loads(one_text[i])
+            f = bad["findings"][0]
+            f["size_unit"] = "lines" if f["size_unit"] == "tokens" else "tokens"
+            n += 1
+            yield "unit", bad
+        # duplicate: a repeated entry in a list, or requirement IDs out of order
+        bad = json.loads(full_text)
+        g = sorted(bad["corpus"]["groups"])
+        if g:
+            bad["corpus"]["groups"][g[0]].append(dict(bad["corpus"]["groups"][g[0]][0]))
+            n += 1
+            yield "duplicate", bad
+        for i in range(len(findings)):
+            for reqs in (["SPEC-906-R-80", "SPEC-906-R-80"], ["SPEC-906-R-80", "SPEC-906-R-107"]):
+                bad = json.loads(one_text[i])
+                bad["findings"][0]["tests"]["requirements"] = reqs
+                n += 1
+                yield "duplicate", bad
+        # calendar: a run ID (and its finding IDs) with a date that does not exist
+        bad = json.loads(full_text)
+        rid = bad["run_id"]
+        fake = "S-" + rid[2:6] + "1399" + rid[10:]
+        bad["run_id"] = fake
+        for f in bad["findings"]:
+            f["id"] = f["id"].replace(rid, fake, 1)
+        n += 1
+        yield "calendar", bad
+
+
+def iter_synthetic_leaks(report, minimum=200, expected=None):
+    for _, bad in iter_labelled_leaks(report, minimum, expected):
         yield bad
 
 
-def synthetic_leaks(report, minimum=200):
-    return list(iter_synthetic_leaks(report, minimum))
+def synthetic_leaks(report, minimum=200, expected=None):
+    return list(iter_synthetic_leaks(report, minimum, expected))
 
 
-def validator_selftest(report, subject_lines, projects, minimum=200):
-    valid_errors = ssreport.validate(report, subject_lines, projects)
+def validator_selftest(report, subject_lines, projects, minimum=200, expected=None):
+    """R-107 (a), T-VAL: the valid report, and each one-finding copy of it
+    the self-test plants into, must pass; every planted leak must be
+    rejected. Counts per leak shape (LEAK_SHAPES)."""
+    valid_errors = ssreport.validate(report, subject_lines, projects, expected)
+    copies_rejected = sum(bool(ssreport.validate(one_finding_copy(report, i), subject_lines, projects, expected))
+                          for i in range(len(report.get("findings", []))))
     total = rejected = 0
-    for b in iter_synthetic_leaks(report, minimum):
+    shapes = {}
+    for shape, b in iter_labelled_leaks(report, minimum, expected):
         total += 1
-        rejected += bool(ssreport.validate(b, subject_lines, projects))
-    return {"valid_report_accepted": not valid_errors, "valid_report_errors": valid_errors[:5],
+        bad = bool(ssreport.validate(b, subject_lines, projects, expected))
+        rejected += bad
+        row = shapes.setdefault(shape, {"synthetic": 0, "rejected": 0})
+        row["synthetic"] += 1
+        row["rejected"] += bad
+    ok = valid_errors == [] and copies_rejected == 0
+    return {"valid_report_accepted": ok, "valid_report_errors": valid_errors[:5],
+            "valid_copies_rejected": copies_rejected,
             "synthetic": total, "rejected": rejected,
-            "rejected_pct": round(100.0 * rejected / total, 2) if valid_errors == [] else 0.0}
+            "rejected_pct": round(100.0 * rejected / total, 2) if ok else 0.0,
+            "shapes": {k: shapes[k] for k in LEAK_SHAPES if k in shapes}}
 
 
 # ---------------------------------------------------------------- split canary (R-141)
@@ -1126,10 +1259,13 @@ def calibrate(cal_dir, seed=1, params=None, version="CAL-001", date=None, spec_v
                                                                 os.path.join(cal_dir, manifest["canary_pool"]), seed)
     date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     rr.calibration = {"version": version, "date": date, "result": "pass"}
+    manifest_sha = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
     report = ssreport.build_report(rr, ix, subject, run_id="S-" + date.replace("-", "") + "-000", gate="INTERIM",
                                    commit="0" * 40, corpus_version=manifest["corpus_version"],
-                                   manifest_sha256=hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest())
-    sc["validator"] = validator_selftest(report, subject.line_counts(), manifest["projects"])
+                                   manifest_sha256=manifest_sha)
+    sc["validator"] = validator_selftest(report, subject.line_counts(), manifest["projects"],
+                                         expected=ssreport.expected_values(subject, params, manifest_sha,
+                                                                           ix.filter_version))
     fails = check_targets(sc)
     # R-143: a calibration using a filter with an R-76 (c) entry of t or more
     # tokens ends 'error', whatever its other results.
@@ -1271,8 +1407,8 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "split_files_t_can_2": sc["split_files_t_can_2"],
             "index_check": sc["index_check"],
             "self_recall": sc["self_recall"],
-            "validator": {k: sc["validator"][k] for k in ("valid_report_accepted", "synthetic", "rejected",
-                                                           "rejected_pct")},
+            "validator": {k: sc["validator"][k] for k in ("valid_report_accepted", "valid_copies_rejected",
+                                                           "synthetic", "rejected", "rejected_pct", "shapes")},
             "registered_dependency_candidates": sc["registered_dependency_candidates"],
             "false_positives_host_code": sc["false_positives_host_code"],
             "false_alarm_candidates": len(sc["false_alarms"]["candidates"]),
@@ -1382,5 +1518,14 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "tokens of that stretch that the other part does not; k, t, w, R_min and g are unchanged and no "
             "existing candidate changes. A split candidate in a control can join with a plant of the seed, so "
             "false_alarms lists seed 1 and per_seed.false_alarms_per_lane gives every seed's counts",
+            "R-80, R-107 (a) (T-M01-04k): the validator is stricter (ASCII-only patterns, bounded integers, a "
+            "calendar date in the run ID, findings numbered in order, counts that agree with each other and with "
+            "the findings, the size unit of the lane, sorted and distinct lists, and snapshot, tool, parameter, "
+            "manifest and filter values equal to those known in the VE); the self-test plants every shape of "
+            "LEAK_SHAPES into valid one-finding copies and per_seed.validator.shapes gives its counts per shape",
+            "T-CAL-5 (T-M01-04k): R-72 regions grow over matched runs with the same corpus file within 4g tokens "
+            "(was 3g; the split rule keeps 3g). No candidate is created by growth and every line reported at 3g is "
+            "still reported; regions that now join form one candidate, so candidate counts, those of the controls "
+            "included, can be lower while the lines reported are the same or more",
         ],
     }

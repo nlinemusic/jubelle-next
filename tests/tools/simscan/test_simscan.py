@@ -445,6 +445,7 @@ class Validator(unittest.TestCase):
                             "state": "pending", "proposed_class": "none", "reason": "under-review",
                             "tests": ssreport.finding_tests({"type1_at_least_t": False, "span_tokens": 61})}]
         rep["status"] = "matches under review"
+        rep = sscalib.one_finding_copy(rep, 0)  # counts agree with the one finding (T-M01-04k)
         self.assertEqual(ssreport.validate(rep, lines, projects), [])
         for mutate in (
             lambda r: r["findings"][0].__setitem__("lines", [1, 10 ** 6]),
@@ -463,6 +464,101 @@ class Validator(unittest.TestCase):
         dup = text.replace('"gate": "INTERIM",', '"gate": "INTERIM",\n  "gate": "M01",', 1)
         self.assertTrue(ssreport.validate_text(dup, lines, projects))
         self.assertEqual(ssreport.validate_text(text, lines, projects), [])
+
+    # ---- T-M01-04k: one regression test per leak shape the validator accepted before
+    def _ctx(self):
+        s = shared()
+        man = s["manifest"]
+        msha = __import__("hashlib").sha256(json.dumps(man, sort_keys=True).encode()).hexdigest()
+        exp = ssreport.expected_values(s["subject"], P, msha, s["ix"].filter_version)
+        return s["report"], s["subject"].line_counts(), man["projects"], exp
+
+    def _rejected(self, mutate, one=None, expected=None):
+        rep, lines, projects, exp = self._ctx()
+        base = sscalib.one_finding_copy(rep, one) if one is not None else json.loads(json.dumps(rep))
+        self.assertEqual(ssreport.validate(base, lines, projects, exp), [])
+        bad = json.loads(json.dumps(base))
+        mutate(bad)
+        errs = ssreport.validate(bad, lines, projects, exp if expected is None else expected)
+        self.assertTrue(errs)
+        return errs
+
+    def test_SPEC906_R80_leak_shape_lookalike_digit(self):
+        # non-ASCII digits match Python's default \d: now refused in every pattern
+        self._rejected(lambda r: r["calibration"].__setitem__("version", "CAL-\uff10\uff10\uff11"))
+        self._rejected(lambda r: r["corpus"].__setitem__("version", "CV-\u0660\u0660\u0661"))
+        self._rejected(lambda r: r["corpus"]["groups"]["G1"][0].__setitem__("version", "\u0662.4"))
+        self._rejected(lambda r: r["findings"][0]["tests"].__setitem__("requirements", ["SPEC-906-R-\u0968\u0966"]),
+                       one=0)
+
+    def test_SPEC906_R80_leak_shape_integer_payload(self):
+        big = int.from_bytes(b"computeTupletSpanOffsets", "big")
+        self._rejected(lambda r: r["findings"][0].__setitem__("size", big), one=0)
+        self._rejected(lambda r: r["findings"][0]["tests"].__setitem__("span", big), one=0)
+        self._rejected(lambda r: r["findings"][0]["tests"]["arbitrary_choices"].__setitem__("a", big), one=0)
+        self._rejected(lambda r: r["parameters"].__setitem__("hash_seed", 2 ** 64))
+        self._rejected(lambda r: r["self_recall"].update(found=big, sampled=big))
+        self.assertEqual(ssreport.MAX_INT, 10 ** 9)
+
+    def test_SPEC906_R80_leak_shape_unverified_hash(self):
+        rep, lines, projects, exp = self._ctx()
+        fake = "ab" * 32
+        for mutate in (lambda r: r["subject"].__setitem__("snapshot_sha256", fake),
+                       lambda r: r["corpus"].__setitem__("manifest_sha256", fake),
+                       lambda r: r["tools"][0].__setitem__("sha256", fake),
+                       lambda r: r["parameters"].__setitem__("hash_seed", 12345),
+                       lambda r: r.__setitem__("filter_version", "CF-999")):
+            self._rejected(mutate)
+
+    def test_SPEC906_R80_leak_shape_order(self):
+        def swap(r, ids):
+            f = r["findings"]
+            f[0], f[1] = f[1], f[0]
+            if ids:
+                f[0]["id"], f[1]["id"] = f[1]["id"], f[0]["id"]
+        self._rejected(lambda r: swap(r, True))
+        self._rejected(lambda r: swap(r, False))
+
+    def test_SPEC906_R80_leak_shape_count(self):
+        for k in ssreport.COUNT_KEYS:
+            self._rejected(lambda r, k=k: r["counts"]["L-TOK"].__setitem__(k, r["counts"]["L-TOK"][k] + 1))
+
+    def test_SPEC906_R80_leak_shape_unit(self):
+        self._rejected(lambda r: r["findings"][0].__setitem__(
+            "size_unit", "lines" if r["findings"][0]["size_unit"] == "tokens" else "tokens"), one=0)
+
+    def test_SPEC906_R80_leak_shape_duplicate(self):
+        self._rejected(lambda r: r["corpus"]["groups"]["G1"].append(dict(r["corpus"]["groups"]["G1"][0])))
+        for reqs in (["SPEC-906-R-80", "SPEC-906-R-80"], ["SPEC-906-R-80", "SPEC-906-R-107"]):
+            self._rejected(lambda r, q=reqs: r["findings"][0]["tests"].__setitem__("requirements", q), one=0)
+        # build_report writes requirement IDs sorted and distinct
+        out = ssreport.finding_tests({"type1_at_least_t": False, "span_tokens": 1},
+                                     {"requirements": ["SPEC-906-R-80", "SPEC-906-R-107", "SPEC-906-R-80"]})
+        self.assertEqual(out["requirements"], ["SPEC-906-R-107", "SPEC-906-R-80"])
+
+    def test_SPEC906_R80_leak_shape_calendar(self):
+        def bad_date(r):
+            rid, fake = r["run_id"], "S-20261399-000"
+            r["run_id"] = fake
+            for f in r["findings"]:
+                f["id"] = f["id"].replace(rid, fake, 1)
+        errs = self._rejected(bad_date)
+        self.assertIn("$.run_id: not a calendar date", errs)
+
+    def test_T906_11_selftest_plants_every_shape_and_rejects_all(self):
+        rep, lines, projects, exp = self._ctx()
+        v = sscalib.validator_selftest(rep, lines, projects, expected=exp)
+        self.assertTrue(v["valid_report_accepted"])
+        self.assertEqual(v["valid_copies_rejected"], 0)
+        self.assertEqual(set(v["shapes"]), set(sscalib.LEAK_SHAPES))
+        for shape, row in v["shapes"].items():
+            self.assertGreater(row["synthetic"], 0, shape)
+            self.assertEqual(row["rejected"], row["synthetic"], shape)
+        self.assertEqual((v["rejected"], v["rejected_pct"]), (v["synthetic"], 100.0))
+        # without known values the hash shape is not planted, and nothing else changes
+        v2 = sscalib.validator_selftest(rep, lines, projects)
+        self.assertNotIn("unverified-hash", v2["shapes"])
+        self.assertEqual(v2["rejected_pct"], 100.0)
 
     def test_SPEC906_R54_limits_sentence(self):
         self.assertEqual(shared()["report"]["limits"], ssreport.LIMITS)
@@ -542,7 +638,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
     counts (R-145 D3), split-across-files plants and the split canary
     (R-141), the false-alarm counts of R-136 and the R-110 record."""
 
-    RECORD = os.path.join(CAL, "records", "CAL-004.json")
+    RECORD = os.path.join(CAL, "records", "CAL-005.json")
 
     @classmethod
     def setUpClass(cls):
@@ -718,7 +814,8 @@ class PlantsControlsAndRecord(unittest.TestCase):
             rec = json.load(f)
         self.assertEqual(rec["tool_sha256"], E.tool_sha256())
         self.assertEqual(rec["filter_digest"], shared()["commons"].digest())
-        self.assertEqual(rec["seeds"], list(sscalib.SEEDS))
+        # CAL-005 (T-M01-04k): seeds 1 to 8
+        self.assertEqual(rec["seeds"], list(range(1, 9)))
         self.assertEqual(rec["specification"], "SPEC-906@0.5")
         sc = shared()["record"]["scores"]
         one = rec["per_seed"]["1"]
@@ -726,12 +823,18 @@ class PlantsControlsAndRecord(unittest.TestCase):
         self.assertEqual(one["split_canary"], sc["split_canary"])
         # R-110: the earlier record is listed beside this one; R-135: the split
         # canary, missed on seeds 1 and 4 in CAL-001, is detected on every seed
-        self.assertEqual([e["version"] for e in rec["earlier_calibrations"]], ["CAL-001", "CAL-002", "CAL-003"])
-        # R-135 (T-M01-04j): no recall, localisation, canary, split-canary or
-        # self-recall figure is lower than in CAL-003, on any seed
-        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-003")
+        self.assertEqual([e["version"] for e in rec["earlier_calibrations"]],
+                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004"])
+        # R-135 (T-M01-04k): no recall, localisation, canary, split-canary or
+        # self-recall figure is lower than in CAL-004, on any seed
+        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-004")
         self.assertTrue(rec["summary"]["detection_targets_met_on_every_seed"])
-        for s in sscalib.SEEDS:
+        for s in rec["seeds"]:
+            # T-VAL and T-CAL-5 (T-M01-04k) on every seed, every leak shape planted and rejected
+            v = rec["per_seed"][str(s)]["validator"]
+            self.assertEqual((v["valid_report_accepted"], v["rejected_pct"]), (True, 100.0), s)
+            self.assertEqual(set(v["shapes"]), set(sscalib.LEAK_SHAPES), s)
+            self.assertGreaterEqual(rec["per_seed"][str(s)]["localisation_pct"], 95.0, s)
             self.assertEqual(rec["per_seed"][str(s)]["per_transformation"]["T3-split-files-edited"]["recall_pct"],
                              100.0, s)
         self.assertEqual(rec["per_seed"]["1"]["false_alarms_per_lane"]["L-TOK"]["a"]["candidates"],
@@ -1057,3 +1160,16 @@ class SplitStructure(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegionGrowth(unittest.TestCase):
+    def test_SPEC906_R72_TCAL5_region_grows_over_runs_within_4g(self):
+        # T-M01-04k (seed 7): matched runs 44 tokens apart (more than 3 g = 36,
+        # at most 4 g = 48) are one region; the split rule keeps 3 g
+        self.assertEqual((E.EXTEND_FACTOR, E.REGION_EXTEND_FACTOR), (3, 4))
+        regions = [(0, 47, 47), (91, 225, 134)]
+        self.assertEqual(len(E.extend_regions(regions, P.r_min, E.EXTEND_FACTOR * P.g)), 1)
+        self.assertEqual(E.extend_regions(regions, P.r_min, E.EXTEND_FACTOR * P.g), [(91, 225, 134)])
+        self.assertEqual(E.extend_regions(regions, P.r_min, E.REGION_EXTEND_FACTOR * P.g), [(0, 225, 181)])
+        # growth never creates a candidate: no region of R_min tokens, none formed
+        self.assertEqual(E.extend_regions([(0, 47, 47), (91, 140, 49)], P.r_min, E.REGION_EXTEND_FACTOR * P.g), [])
