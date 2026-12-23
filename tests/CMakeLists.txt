@@ -28,6 +28,7 @@ add_subdirectory(snapshots)
 add_subdirectory(model/transactions)
 add_subdirectory(scheduler)
 add_subdirectory(audio_boundary)
+add_subdirectory(io_lanes)
 
 # Build-system checks that run as CMake scripts (no compiler, no network).
 add_test(NAME "SPEC-901-R-137 pinned archive with a changed SHA-256 is rejected"

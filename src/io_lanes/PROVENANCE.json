@@ -1,0 +1,91 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-io-lanes",
+  "kind": "module",
+  "title": "Runtime I/O lanes",
+  "scope": {
+    "dir": "src/io_lanes",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_io_lanes"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-63",
+        "SPEC-002-R-64",
+        "SPEC-002-R-65",
+        "SPEC-002-R-66",
+        "SPEC-002-R-68",
+        "SPEC-002-R-129",
+        "SPEC-002-R-140",
+        "SPEC-002-R-168",
+        "SPEC-002-R-177"
+      ]
+    },
+    {
+      "spec": "SPEC-010",
+      "version": "0.6",
+      "sha256": "6787e25201e10df5f8d91446cffa0d755c141cc2f80ecde71d9106f940747d02",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-010-R-41"
+      ]
+    },
+    {
+      "spec": "SPEC-020",
+      "version": "0.7",
+      "sha256": "23c83c3ca5d125d0f5a55e392670a42538294f692cabfdaef06f45eed814a13a",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-020-R-53",
+        "SPEC-020-R-55",
+        "SPEC-020-R-58",
+        "SPEC-020-R-60",
+        "SPEC-020-R-128",
+        "SPEC-020-R-133"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-platform"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-io-lanes (tests/io_lanes): routing, ordering, deadlines, pressure and isolation",
+    "U-test-io-lanes: MIDI timed and bounded drains, loss counters, sustain reset and concurrent delivery"
+  ],
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-07e",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner delegated task selection. T-M01-07e defines scope.",
+      "spec_pins_used": [
+        "SPEC-002@0.4",
+        "SPEC-010@0.6",
+        "SPEC-020@0.7"
+      ]
+    }
+  ],
+  "notes": "Runtime scheduling, bounded retries and acknowledgement ordering. Snapshot sequence capture, encoding, file durability and segment format are injected. Platform file tests use synthetic bytes. Coordinator records commits. Bulk capacity checks use injected platform queries and peak estimates. The host can submit journalSpace polls between checkpoint checks. Journal admission uses host-supplied retained byte estimates and a process-wide default budget. Dedicated live MIDI short-message queues. Host owns device permission, framing, and reset handling."
+}
