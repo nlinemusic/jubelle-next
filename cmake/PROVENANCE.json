@@ -96,6 +96,25 @@
         "SPEC-901@0.4",
         "SPEC-906@0.3"
       ]
+    },
+    {
+      "session": "T-M01-09",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "5857f0cb5b290990c30ce8fb6af08d778fe24874",
+        "24961e1e4c4c7561320c698d54eefc1e728b4856"
+      ],
+      "dates": {
+        "first": "2026-12-18",
+        "last": "2026-12-18"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-09 (OD-917/OD-919, 17 Dec 2026); the task file scopes the Windows CI configuration.",
+      "spec_pins_used": [
+        "SPEC-901@0.4",
+        "SPEC-002@0.3"
+      ]
     }
   ],
   "notes": "Root-level build files are claimed through 'files'. Requirement SPEC-901-R-137 is covered for item 10 (pinned SHA-256) and item 4 (floating-point flags) only. The lock format of SPEC-906-R-35 is provisional ([confirm]). Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."

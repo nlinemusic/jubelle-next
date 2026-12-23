@@ -1831,7 +1831,7 @@
         {
           "status": "Approved (owner)",
           "date": "2026-12-17",
-          "record": "copied in 6687a28"
+          "record": "copied in ab4e4e0"
         }
       ],
       "source": {
@@ -1839,7 +1839,7 @@
         "commit": "5677fbd",
         "path": "specs/SPEC-906-provenance-and-similarity-scan.md"
       },
-      "copied_in": "6687a2814dbc254aafada1ac8939392adf7fc5cd",
+      "copied_in": "ab4e4e03c73513f166682ce8d1108c752fe28745",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {

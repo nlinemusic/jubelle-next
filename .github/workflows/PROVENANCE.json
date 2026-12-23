@@ -96,6 +96,23 @@
       "spec_pins_used": [
         "SPEC-906@0.3"
       ]
+    },
+    {
+      "session": "T-M01-09",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "5857f0cb5b290990c30ce8fb6af08d778fe24874"
+      ],
+      "dates": {
+        "first": "2026-12-18",
+        "last": "2026-12-18"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-09 (OD-917/OD-919, 17 Dec 2026); the task file scopes the Windows CI configuration.",
+      "spec_pins_used": [
+        "SPEC-901@0.4"
+      ]
     }
   ],
   "notes": "[confirm] SPEC-901-R-133 places Windows and macOS in the PR tier; this task makes them manual (workflow_dispatch) to stay within the free allowance (R-134, R-160). Third-party actions are pinned by commit: actions/checkout v6.1.0, actions/cache v6.1.0. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."

@@ -50,10 +50,13 @@
       "hidden": true,
       "inherits": "base",
       "displayName": "Windows, MSVC, x64",
-      "generator": "Visual Studio 17 2022",
+      "generator": "Visual Studio 18 2026",
       "architecture": {
         "value": "x64",
         "strategy": "set"
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc /bigobj"
       },
       "condition": {
         "type": "equals",
