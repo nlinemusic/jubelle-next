@@ -532,7 +532,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
     counts (R-145 D3), split-across-files plants and the split canary
     (R-141), the false-alarm counts of R-136 and the R-110 record."""
 
-    RECORD = os.path.join(CAL, "records", "CAL-001.json")
+    RECORD = os.path.join(CAL, "records", "CAL-002.json")
 
     @classmethod
     def setUpClass(cls):
@@ -621,15 +621,38 @@ class PlantsControlsAndRecord(unittest.TestCase):
         self.assertEqual(result, "missed")
         self.assertTrue(all(p["candidates"] == {"L-TOK": [], "L-HASH": []} for p in parts))
 
-    @unittest.expectedFailure
     def test_T906_CAL_split_canary_detected_at_exact_locations(self):
-        # Expected to fail, as measured by T-M01-04g: on seed 1 (and seed 4)
-        # the L-TOK region of the second part starts 2 lines before it,
-        # because the host's tokens next to it continue, in normalised form,
-        # the match across the cut of the whole twin; L-HASH is exact. With
-        # the canary criterion of R-106 that is a miss (R-141). Coordinator
-        # to decide; no detection parameter was changed.
+        # T-M01-04g measured a miss on seed 1 (and seed 4): the host's tokens
+        # next to the second part continued, in normalised form, the match
+        # across the cut of the whole twin. Fixed in T-M01-04h by inserting
+        # each part only where its boundaries are distinct from the twin.
         self.assertEqual(shared()["record"]["scores"]["split_canary"], "detected")
+
+    def test_SPEC906_R141_split_canary_detected_on_every_seed_with_both_lanes_exact(self):
+        for s in sscalib.SEEDS:
+            subject = ssrun.Subject(self.built[s][0], "x")
+            result, parts = sscalib.split_canary(self.ix, self.hasher, self.commons, subject,
+                                                 os.path.join(CAL, "canary"), s)
+            self.assertEqual(result, "detected", s)
+            self.assertEqual(len({p["path"] for p in parts}), 2)
+            for p in parts:
+                self.assertEqual(p["candidates"]["L-TOK"], [p["lines"]], (s, p))
+                self.assertEqual(p["candidates"]["L-HASH"], [p["lines"]], (s, p))
+
+    def test_SPEC906_R141_R106_boundary_continuing_the_twin_is_not_an_insertion_point(self):
+        # T-M01-04h root cause: a host line whose normalised tokens equal the
+        # twin's tokens before the cut (here a closing brace) makes the match
+        # run on into the host; such a point is skipped, others are kept.
+        hasher = E.Hasher(P.hash_seed)
+        frag = ["int a1(int x) { int y = x + 1; while (y < 9) { y = y * 2 + x; } return y; }",
+                "int b2(int p, int q) { int r = p - q; if (r > 3) { r = r / 2 - q; } return r * 7; }"]
+        twin = sstok.lex("t.cpp", "\n".join(frag) + "\n").tokens
+        kg = set(hasher.kgrams([t.norm for t in twin], P.k))
+        part = frag[1:]
+        host_brace = ["void h() {", "  g();", "}", ""]
+        host_plain = ["#include <x>", "", "", ""]
+        self.assertFalse(sscalib._boundary_distinct(host_brace, 4, part, kg, "h.cpp", hasher, P.k))
+        self.assertTrue(sscalib._boundary_distinct(host_plain, 2, part, kg, "h.cpp", hasher, P.k))
 
     def test_SPEC906_R141_split_files_plants_t_can_2_listed(self):
         sc = shared()["record"]["scores"]
@@ -690,6 +713,10 @@ class PlantsControlsAndRecord(unittest.TestCase):
         one = rec["per_seed"]["1"]
         self.assertEqual(one["per_transformation"], json.loads(json.dumps(sc["per_transformation"])))
         self.assertEqual(one["split_canary"], sc["split_canary"])
+        # R-110: the earlier record is listed beside this one; R-135: the split
+        # canary, missed on seeds 1 and 4 in CAL-001, is detected on every seed
+        self.assertEqual([e["version"] for e in rec["earlier_calibrations"]], ["CAL-001"])
+        self.assertEqual(set(rec["summary"]["split_canary"].values()), {"detected"})
         self.assertEqual(rec["false_alarms"]["candidates"], json.loads(json.dumps(sc["false_alarms"]["candidates"])))
         self.assertTrue(rec["plants"]["met"])
         for lane in E.LANES:

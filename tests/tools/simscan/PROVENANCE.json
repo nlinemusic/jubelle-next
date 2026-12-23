@@ -125,6 +125,21 @@
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]
+    },
+    {
+      "session": "T-M01-04h",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-22",
+        "last": "2026-12-22"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04h (tasks/README.md; OD-917, OD-919, OD-920). Split-canary tests for every seed and the boundary rule; the record test reads CAL-002.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
     }
   ],
   "notes": "Run with: python3 -m unittest discover -s tests/tools/simscan -v. Every corpus used is the invented calibration corpus. test_T906_CAL_every_target_met is marked as an expected failure: one negative-control re-implementation written by this same session gives one L-TOK candidate (T-CAL-6); R-104 (a) needs the re-implementations from a different session [confirm]. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."

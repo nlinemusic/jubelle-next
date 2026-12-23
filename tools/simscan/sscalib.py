@@ -964,6 +964,28 @@ def split_canary_fragment(pool_dir, rng, params):
     return lines, rng.choice(cuts)
 
 
+def _boundary_distinct(lines, at, part, twin_kgrams, path, hasher, k):
+    """True when no k-gram of normalised tokens that holds both a token of
+    the inserted part and a token of the host occurs in the twin: the part's
+    first and last lines are then its true boundaries in normalised form
+    too, so an L-TOK region of the twin can end there (R-141 with R-106).
+    T-M01-04h root cause: the twin is the whole fragment, so when the host's
+    tokens next to a part equal, after normalisation (R-70), the twin's
+    tokens next to the cut (for example a closing brace before the second
+    part where the first part also ends with one), the match genuinely
+    continues into the host and the part has no exact location in
+    normalised form. Such insertion points are skipped, as the ones inside
+    comments are; no parameter, normalisation or criterion changes."""
+    text = "\n".join(lines[:at - 1] + part + lines[at - 1:]) + "\n"
+    toks = sstok.lex(path, text).tokens
+    inside = [at <= t.line < at + len(part) for t in toks]
+    for i, h in enumerate(hasher.kgrams([t.norm for t in toks], k)):
+        span = inside[i:i + k]
+        if any(span) and not all(span) and h in twin_kgrams:
+            return False
+    return True
+
+
 def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True):
     """R-141 at calibration: the two parts of a split canary go into two
     different files of a copy of the subject, the whole twin into a copy of
@@ -971,11 +993,11 @@ def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True)
     L-TOK and by L-HASH, with the criterion of the canary of R-106
     (ssrun.canary_detected: at least 80 % of the part's lines and no line
     outside them). Returns ('detected' or 'missed', per-part detail).
-    [confirm] R-141: the twin is the whole fragment, so normalised tokens of
-    the host next to a part can continue a match across the cut and the
-    region found then reaches a line or more beyond the part; with the
-    criterion above that is a miss. The detail records the lines of each
-    part and of every candidate that matches the twin."""
+    The twin is the whole fragment; each part is inserted only where its
+    boundaries are distinct from the twin in normalised form
+    (_boundary_distinct, T-M01-04h), drawing again from the remaining safe
+    lines otherwise. The detail records the lines of each part and of every
+    candidate that matches the twin."""
     rng = random.Random(seed)
     got = split_canary_fragment(pool_dir, rng, ix.params)
     targets = []
@@ -988,13 +1010,23 @@ def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True)
         return "missed", []
     frag, cut = got
     parts = (frag[:cut], frag[cut:])
+    twin = ("\n".join(frag) + "\n").encode("utf-8")
+    twin_kgrams = set(hasher.kgrams([t.norm for t in sstok.lex("split_canary.cpp", twin.decode("utf-8")).tokens],
+                                    ix.params.k))
     placed = []
     for (path, text), part in zip(rng.sample(targets, 2), parts):
         lines, safe = _safe_lines(text, path)
-        at = rng.choice(safe)
+        at = None
+        while safe:
+            at = rng.choice(safe)
+            if _boundary_distinct(lines, at, part, twin_kgrams, path, hasher, ix.params.k):
+                break
+            safe.remove(at)
+            at = None
+        if at is None:  # no insertion point with distinct boundaries: never a pass
+            return "missed", []
         new_text = "\n".join(lines[:at - 1] + part + lines[at - 1:]) + "\n"
         placed.append((path, new_text.encode("utf-8"), at, len(part)))
-    twin = ("\n".join(frag) + "\n").encode("utf-8")
     if insert_twin:
         cix, twin_fid = ssrun.index_copy_with_twin(ix, "canary/split_canary.cpp", twin, hasher, commons)
     else:  # T-906-10 (d): with the twin withheld the split canary must be missed
@@ -1012,8 +1044,13 @@ def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True)
 
 # ---------------------------------------------------------------- the calibration run
 def corpus_stats(cal_dir):
+    """Size of the calibration corpus (R-102, R-133). The calibration records
+    under records/ are results, not corpus, and are not counted (T-M01-04h:
+    counting CAL-001 inflated the corpus of the next record)."""
     lines = cpp = files = 0
     for rel in E.walk_files(cal_dir):
+        if rel.startswith("records/"):
+            continue
         with open(os.path.join(cal_dir, rel), "rb") as f:
             n = f.read().count(b"\n")
         files += 1
@@ -1108,7 +1145,23 @@ def _pooled_rows(per_seed):
     return dict(sorted(out.items()))
 
 
-def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, params=None):
+def earlier_summary(rec):
+    """What R-110 lists of an earlier calibration beside a new one: its raw
+    false-alarm counts, lines and rates per lane for (a), (b) and pooled, and
+    its canary and split-canary results per seed."""
+    return {
+        "version": rec["version"],
+        "date": rec["date"],
+        "tool_sha256": rec["tool_sha256"],
+        "false_alarms": {lane: {g: {k: v[g][k] for k in ("candidates", "lines", "per_1000_lines")}
+                                for g in ("a", "b", "pooled")}
+                         for lane, v in sorted(rec["false_alarms"]["per_lane"].items())},
+        "canary": rec["summary"]["canary"],
+        "split_canary": rec["summary"]["split_canary"],
+    }
+
+
+def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, params=None, earlier=None):
     """The R-110 calibration record over several seeds (R-145 D1 and D3,
     SPEC-906 0.5): per seed and pooled, recall and localisation per lane and
     transformation with plant counts per size band; the canary, the split
@@ -1212,7 +1265,8 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
         "classification": "pending (operator, R-137 to R-139); nothing in this record classifies a candidate",
         "blind_set": "not built in this record (R-139 item 1: the operator's seeded tool; key hash committed before "
                      "classification)",
-        "earlier_calibrations": "none committed before this record (R-110; SPEC-906 section 5.20 background)",
+        "earlier_calibrations": ([earlier_summary(e) for e in earlier] if earlier else
+                                 "none committed before this record (R-110; SPEC-906 section 5.20 background)"),
         "notes": [
             "detection_failures are every failure of check_targets except its 'T-CAL-6:' entries, which compare the "
             "raw control rate with the 0.5 per 1,000 of SPEC-906 0.3 (with physical lines including blank lines); "
@@ -1220,6 +1274,9 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "candidate is classed F2 or F3 (R-105, R-136)",
             "[confirm] R-141: split canary parts are checked with the canary criterion of R-106 (at least 80 % of "
             "the part's lines and no line outside them); split_canary_parts gives every matching candidate's lines",
+            "R-141 (T-M01-04h): each split-canary part is inserted only where no k-gram of normalised tokens "
+            "holding both part and host tokens occurs in the whole-fragment twin, so the part's lines are its "
+            "exact location in normalised form as well; the criterion, the twin and every parameter are unchanged",
             "[confirm] T-CAL-3: T3-split-files-renamed and T3-split-files-edited are held to the 10 % type-3 "
             "target (90 %) like T3-split-file and T3-split-files; T-CAN-2 applies to T3-split-files and "
             "T3-split-files-renamed plants whose two parts each have at least 2t normalised tokens as planted",
