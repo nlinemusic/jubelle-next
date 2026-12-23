@@ -1,0 +1,116 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-selection",
+  "kind": "test",
+  "title": "Headless selection and structured query integration tests",
+  "scope": {
+    "dir": "tests/selection",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_selection_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-023",
+      "version": "0.4",
+      "sha256": "d8ffaa90c1327b0ff656dfc27bee1c4463b1b8ec2ae06948fdf275cb2587295d",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-023-R-04",
+        "SPEC-023-R-05",
+        "SPEC-023-R-06",
+        "SPEC-023-R-07",
+        "SPEC-023-R-09",
+        "SPEC-023-R-10",
+        "SPEC-023-R-12",
+        "SPEC-023-R-13",
+        "SPEC-023-R-17",
+        "SPEC-023-R-19",
+        "SPEC-023-R-20",
+        "SPEC-023-R-21",
+        "SPEC-023-R-22",
+        "SPEC-023-R-24",
+        "SPEC-023-R-31",
+        "SPEC-023-R-32",
+        "SPEC-023-R-33",
+        "SPEC-023-R-34",
+        "SPEC-023-R-36",
+        "SPEC-023-R-37",
+        "SPEC-023-R-39",
+        "SPEC-023-R-40",
+        "SPEC-023-R-42",
+        "SPEC-023-R-45",
+        "SPEC-023-R-46",
+        "SPEC-023-R-48",
+        "SPEC-023-R-49",
+        "SPEC-023-R-59",
+        "SPEC-023-R-60",
+        "SPEC-023-R-61",
+        "SPEC-023-R-62",
+        "SPEC-023-R-63",
+        "SPEC-023-R-64",
+        "SPEC-023-R-65",
+        "SPEC-023-R-66",
+        "SPEC-023-R-67",
+        "SPEC-023-R-68",
+        "SPEC-023-R-71",
+        "SPEC-023-R-72",
+        "SPEC-023-R-73",
+        "SPEC-023-R-74",
+        "SPEC-023-R-75",
+        "SPEC-023-R-81",
+        "SPEC-023-R-83",
+        "SPEC-023-R-84",
+        "SPEC-023-R-85",
+        "SPEC-023-R-86",
+        "SPEC-023-R-89",
+        "SPEC-023-R-90",
+        "SPEC-023-R-164",
+        "SPEC-023-R-165",
+        "SPEC-023-R-166"
+      ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-166"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-selection",
+    "U-mod-model",
+    "U-mod-core"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M02-03-selection",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick explicitly authorized GPT to work independently on the provisional headless selection and Find & Select task, without changing coordinator or concurrent history/rhythm implementation. Authored by GPT-6.2.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5"
+      ]
+    }
+  ],
+  "notes": "Provisional partial implementation and targeted tests, not full satisfaction of all cited requirement IDs. See src/selection/README.md for the supported subsets, explicit omissions, and unqualified performance requirements. Pinned implementation base cf0a9b4d27232328b6662bd299974b7afe7701b7."
+}

@@ -1,0 +1,356 @@
+#include "jubelle/selection/selection.h"
+#include "jubelle/model/primitive.h"
+#include "jubelle/model/validate.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
+#include <set>
+#include <string>
+
+using namespace jubelle;
+using namespace jubelle::model;
+using namespace jubelle::selection;
+namespace {
+unsigned checks{};
+#define CHECK(condition) do { ++checks; if (!(condition)) { \
+    std::cerr << "line " << __LINE__ << ": " << #condition << '\n'; std::exit(1); } } while (false)
+template<class T> T must(core::Result<T> result) {
+    CHECK(result.has_value()); return std::move(*result);
+}
+template<class T> T must(std::optional<T> result) {
+    CHECK(result.has_value()); return std::move(*result);
+}
+Rational frac(std::int64_t n, std::int64_t d) { return must(Rational::make(n, d)); }
+SpelledPitch pitch(Letter l, std::int32_t o, Rational alt = {}) { return must(SpelledPitch::make(l, alt, o)); }
+template<class R> bool has(const R& ids, Id id) {
+    return std::find(ids.begin(), ids.end(), id) != ids.end();
+}
+struct Fixture {
+    Score::Parts parts;
+    Id flow, b1, b2, b3, layout, part1;
+    Id p1, p2, p3, i1, s1, s2, s3, timeline1, voice1, voice2;
+    Id chord, n1, n2, staccato, grace, grace_note, triplet, triplet_note,
+        v2note, hidden_note, third_note, bar2note, dynamic, break_id;
+
+    Id add(Id parent, Slot slot, ObjectData value) {
+        const Id id = must(parts.allocator.allocate());
+        if (parent.is_valid()) {
+            auto it = std::find_if(parts.objects.begin(), parts.objects.end(),
+                [&](const Object& o){ return o.id == parent; });
+            CHECK(it != parts.objects.end());
+            auto* list = children_of(it->data, slot); CHECK(list != nullptr);
+            list->push_back(id);
+        } else {
+            parts.root_children[root_slot_index(slot)].push_back(id);
+        }
+        parts.objects.push_back({id, parent, slot, std::move(value)});
+        return id;
+    }
+    template<class T> T& value(Id id) {
+        for (auto& o : parts.objects) if (o.id == id) return std::get<T>(o.data);
+        std::abort();
+    }
+    Id player(const char* name, bool trumpet, Id& instrument, Id& staff) {
+        PlayerData p; p.name_full = name; p.name_short = name;
+        Id id = add({}, Slot::score_players, p);
+        InstrumentData i; i.type_id = trumpet ? "brass.trumpet" : "woodwind.flute";
+        i.name_full = name; i.name_short = name;
+        i.family = trumpet ? InstrumentFamily::brass : InstrumentFamily::woodwind;
+        if (trumpet) i.transposition = SpelledInterval::make(-1, Rational::integer(-2));
+        instrument = add(id, Slot::player_instruments, i);
+        staff = add(instrument, Slot::instrument_staves, StaffData{});
+        return id;
+    }
+    Id make_voice(Id timeline, Id bar, std::int64_t number) {
+        Id cell;
+        for (Id c : value<StaffTimelineData>(timeline).cells)
+            if (value<CellData>(c).bar == bar) cell = c;
+        if (!cell.is_valid()) { CellData c; c.bar = bar; cell = add(timeline, Slot::timeline_cells, c); }
+        VoiceData v; v.number = number;
+        return add(cell, Slot::cell_voices, v);
+    }
+    Id event(Id owner, Slot slot, core::BaseValue base, bool rest = false, std::int64_t dots = 0) {
+        EventData e; e.variant = rest ? EventVariant::rest : EventVariant::chord;
+        e.value = {base, dots};
+        return add(owner, slot, e);
+    }
+    Id note(Id owner, SpelledPitch p) {
+        NoteData n; n.pitch = p; return add(owner, Slot::event_notes, n);
+    }
+    Fixture() {
+        parts.document_id = DocumentId::from_random_bytes({});
+        Id i2, i3;
+        p1 = player("Trumpet 1", true, i1, s1);
+        p2 = player("Trumpet 2", true, i2, s2);
+        p3 = player("Flute", false, i3, s3);
+        FlowData f; f.players = {p1, p2, p3};
+        flow = add({}, Slot::score_flows, f);
+        b1 = add(flow, Slot::flow_bars, BarData{});
+        b2 = add(flow, Slot::flow_bars, BarData{});
+        b3 = add(flow, Slot::flow_bars, BarData{});
+        MeterChangeData meter; meter.position.bar = b1;
+        add(flow, Slot::flow_meter_changes, meter);
+        KeyChangeData key; key.position.bar = b1;
+        add(flow, Slot::flow_key_changes, key);
+        TempoMarkData tempo; tempo.position.bar = b1;
+        add(flow, Slot::flow_tempo_marks, tempo);
+        for (auto [p, i] : {std::pair{p1, i1}, std::pair{p2, i2}, std::pair{p3, i3}}) {
+            InstrumentChangeData change; change.player = p; change.instrument = i; change.position.bar = b1;
+            add(flow, Slot::flow_instrument_changes, change);
+        }
+        StaffTimelineData t; t.staff = s1;
+        timeline1 = add(flow, Slot::flow_staff_timelines, t);
+        t.staff = s2; const Id t2 = add(flow, Slot::flow_staff_timelines, t);
+        t.staff = s3; const Id t3 = add(flow, Slot::flow_staff_timelines, t);
+        voice1 = make_voice(timeline1, b1, 1);
+        chord = event(voice1, Slot::voice_items, core::BaseValue::eighth);
+        n1 = note(chord, pitch(Letter::F, 5));
+        n2 = note(chord, pitch(Letter::D, 5));
+        AttachmentData mark; mark.content = Articulation{ArticulationKind::staccato};
+        staccato = add(chord, Slot::event_attachments, mark);
+        triplet = add(voice1, Slot::voice_items, TupletData{});
+        const Id tr1 = event(triplet, Slot::tuplet_items, core::BaseValue::eighth);
+        triplet_note = note(tr1, pitch(Letter::G, 5));
+        const Id tr2 = event(triplet, Slot::tuplet_items, core::BaseValue::eighth);
+        note(tr2, pitch(Letter::A, 5));
+        const Id tr3 = event(triplet, Slot::tuplet_items, core::BaseValue::eighth);
+        note(tr3, pitch(Letter::B, 5));
+        grace = add(tr1, Slot::event_grace_groups, GraceGroupData{});
+        const Id ge = event(grace, Slot::grace_events, core::BaseValue::eighth);
+        grace_note = note(ge, pitch(Letter::C, 6));
+        event(voice1, Slot::voice_items, core::BaseValue::quarter, true, 1);
+        event(voice1, Slot::voice_items, core::BaseValue::quarter, true);
+        voice2 = make_voice(timeline1, b1, 2);
+        v2note = note(event(voice2, Slot::voice_items, core::BaseValue::quarter), pitch(Letter::F, 4));
+        event(voice2, Slot::voice_items, core::BaseValue::half, true, 1);
+        const Id vbar2 = make_voice(timeline1, b2, 1);
+        bar2note = note(event(vbar2, Slot::voice_items, core::BaseValue::whole), pitch(Letter::C, 5));
+        const Id vhidden = make_voice(t2, b1, 1);
+        hidden_note = note(event(vhidden, Slot::voice_items, core::BaseValue::whole), pitch(Letter::G, 4));
+        const Id vthird = make_voice(t3, b1, 1);
+        third_note = note(event(vthird, Slot::voice_items, core::BaseValue::whole), pitch(Letter::G, 4));
+        AttachmentData d; d.content = Dynamic{DynamicKind::mf, {}, {}, {}, {}};
+        d.position.bar = b1;
+        dynamic = add(timeline1, Slot::timeline_attachments, d);
+        LayoutData full; full.kind = LayoutKind::full_score;
+        full.players = {p1, p2, p3}; full.name = "Full";
+        layout = add({}, Slot::score_layouts, full);
+        add(layout, Slot::layout_condensing_settings, CondensingSettingsData{});
+        break_id = add(layout, Slot::layout_marks, LayoutMarkData{LayoutBreak{b1}});
+        for (Id p : {p1, p2, p3}) {
+            LayoutData part; part.kind = LayoutKind::part; part.players = {p};
+            part.name = "Part " + std::to_string(p.value());
+            const Id id = add({}, Slot::score_layouts, part);
+            if (p == p1) part1 = id;
+            add(id, Slot::layout_condensing_settings, CondensingSettingsData{});
+        }
+    }
+    Score score() const {
+        auto result = must(Score::from_parts(parts));
+        auto violations = must(find_document_violations(result));
+        for (const auto& v : violations)
+            std::cerr << v.invariant.view() << " @ " << v.object.value() << ": " << v.what.view() << '\n';
+        CHECK(violations.empty());
+        return result;
+    }
+    View view() const { return {42, layout, {s1, s2, s3}, {s1, s3}}; }
+    Index index(Revision revision = 1) const { return must(Index::build(score(), revision, view())); }
+    void erase_note(Id n) {
+        std::erase_if(parts.objects, [&](const Object& o){ return o.id == n; });
+        std::erase(value<EventData>(chord).notes, n);
+    }
+    Id insert_bar(std::size_t position) {
+        const Id b = add(flow, Slot::flow_bars, BarData{});
+        auto& seq = value<FlowData>(flow).bars;
+        seq.pop_back(); seq.insert(seq.begin() + static_cast<std::ptrdiff_t>(position), b);
+        return b;
+    }
+};
+void selection_tests() {
+    Fixture f; auto idx = f.index();
+    const auto none = idx.clear();
+    CHECK(none.kind() == Kind::none && none.revision() == 1);
+    for (auto preset : {Preset::all_music, Preset::notes_only, Preset::markings_only, Preset::voice_1, Preset::voice_2}) {
+        const auto filter = Filter::preset(preset);
+        CHECK(!filter.admits(Category::layout, {}));
+        CHECK(!filter.admits(Category::playback, {}));
+        CHECK(!filter.admits(Category::linked_passages, {}));
+    }
+    const auto all_filter = Filter::preset(Preset::everything);
+    CHECK(all_filter.admits(Category::layout, {}) && all_filter.admits(Category::playback, {}) &&
+          all_filter.admits(Category::linked_passages, {}));
+    CHECK(!idx.single(Id::from_value(999999)));
+    CHECK(!idx.single(f.p1)); // not a selectable notation object
+    const auto s = must(idx.single(f.n1));
+    CHECK(s.kind() == Kind::single && s.anchor() == f.n1);
+    const auto l = must(idx.add(s, f.n2));
+    CHECK(l.kind() == Kind::list && l.ids().size() == 2 && l.ids()[0] == f.n1 && l.anchor() == f.n2);
+    auto anchor = must(idx.add(l, f.n1));
+    CHECK(anchor.ids().size() == 2 && anchor.anchor() == f.n1);
+    CHECK(must(idx.toggle(anchor, f.n1)).anchor() == f.n2);
+    CHECK(must(idx.toggle(s, f.n1)).kind() == Kind::none);
+    CHECK(must(idx.change_filter(l, Filter::preset(Preset::notes_only))) == l);
+    auto all = must(idx.select_bars(f.flow, f.b1, f.b1, {f.s3, f.s1}));
+    CHECK(all.range()->staves == std::vector<Id>({f.s1, f.s3}));
+    CHECK((all.range()->end == Anchor{f.b1, Rational::integer(1), 0}));
+    const auto ids = must(idx.enumerate(all));
+    CHECK(has(ids, f.n1) && has(ids, f.n2) && has(ids, f.triplet) && has(ids, f.grace_note));
+    CHECK(has(ids, f.dynamic) && has(ids, f.staccato) && !has(ids, f.break_id));
+    CHECK(!has(ids, f.hidden_note) && !has(ids, f.bar2note));
+    auto everything = must(idx.change_filter(all, Filter::preset(Preset::everything)));
+    CHECK(has(must(idx.enumerate(everything)), f.break_id));
+    CHECK(must(idx.describe(everything)).find("breaks and layout spacers") != std::string::npos);
+    auto voice = must(idx.change_filter(all, Filter::preset(Preset::voice_2)));
+    auto v2 = must(idx.enumerate(voice));
+    CHECK(has(v2, f.v2note) && has(v2, f.dynamic) && !has(v2, f.n1) && !has(v2, f.staccato));
+    auto only_notes = must(idx.change_filter(all, Filter::preset(Preset::notes_only)));
+    CHECK(!has(must(idx.enumerate(only_notes)), f.dynamic));
+    auto list_range = must(idx.to_range(must(idx.list(std::vector<Id>{f.n1, f.third_note}, f.n1))));
+    CHECK(list_range.range()->staves == std::vector<Id>({f.s1, f.s3}));
+    CHECK(!has(must(idx.enumerate(list_range)), f.hidden_note));
+    Range r{f.flow, {f.b1, frac(1, 16), 0}, {f.b1, frac(3, 16), 0},
+            {f.s1}, {f.b1, frac(1, 16), 0}, {f.b1, frac(3, 16), 0},
+            End::end, f.s1, f.s1, {}};
+    auto snapped = must(idx.make_range(r));
+    CHECK(snapped.range()->start.offset == Rational{});
+    CHECK(snapped.range()->end.offset == frac(3, 8)); // cut into tuplet expands to end
+    auto bar = must(idx.select_bars(f.flow, f.b2, f.b2, {f.s1}));
+    auto plus = must(idx.extend(bar, Unit::bar, Direction::next));
+    CHECK(plus.range()->end.bar == f.b3);
+    auto back = must(idx.extend(plus, Unit::bar, Direction::previous));
+    CHECK(back.range()->start == bar.range()->start && back.range()->end == bar.range()->end);
+    auto other = must(idx.extend(back, Unit::bar, Direction::previous));
+    CHECK(other.range()->start.bar == f.b1 && other.range()->end.bar == f.b2);
+    CHECK(other.range()->active == End::start);
+    auto staff = must(idx.extend_staff(bar, Direction::next));
+    CHECK(staff.range()->staves == std::vector<Id>({f.s1, f.s3}));
+    CHECK(staff.range()->start == bar.range()->start && staff.range()->end == bar.range()->end);
+    CHECK(!f.index(2).enumerate(all)); // stale revision must not enumerate
+    View second = f.view(); second.id = 77;
+    CHECK(!must(Index::build(f.score(), 1, second)).enumerate(all));
+}
+void remap_tests() {
+    Fixture f; auto prior = f.index();
+    auto l = must(prior.list(std::vector<Id>{f.n1, f.n2}, f.n1));
+    auto s = must(prior.single(f.n1));
+    auto r = must(prior.select_bars(f.flow, f.b1, f.b2, {f.s1, f.s3}));
+    f.erase_note(f.n1);
+    auto inserted = f.insert_bar(2); // immediately after selected b2
+    const auto now = f.index(2);
+    auto surviving = must(now.remap(prior, l));
+    CHECK(surviving.kind() == Kind::list && surviving.ids().size() == 1 &&
+          surviving.anchor() == f.n2 && !has(surviving.ids(), f.chord));
+    CHECK(must(now.remap(prior, s)).anchor() == f.chord);
+    CHECK(must(now.remap(prior, s, {{f.n1, f.n2}})).anchor() == f.n2);
+    auto unchanged = must(now.remap(prior, r));
+    CHECK(unchanged.range()->end.bar == f.b2 && unchanged.revision() == 2);
+    CHECK(unchanged.range()->end.bar != inserted);
+    View part{42, f.part1, {f.s1}, {f.s1}};
+    auto part_idx = must(Index::build(f.score(), 2, part));
+    CHECK(must(part_idx.remap(now, unchanged)).range()->staves == std::vector<Id>({f.s1}));
+    // Delete the bar immediately following the range: the end-of-bar anchor
+    // remains on b2. Deleting b2 itself clips to the preceding survivor, b1.
+    auto score = f.score();
+    auto pr = must(plan_delete_bars(score, f.flow, std::span<const Id>(&inserted, 1)));
+    auto deleted_after = must(apply_all(score, pr));
+    CHECK(validate_document(deleted_after));
+    auto after_idx = must(Index::build(deleted_after, 3, f.view()));
+    auto still = must(after_idx.remap(now, unchanged));
+    CHECK(still.range()->end.bar == f.b2);
+    pr = must(plan_delete_bars(deleted_after, f.flow, std::span<const Id>(&f.b2, 1)));
+    auto deleted_end = must(apply_all(deleted_after, pr));
+    CHECK(validate_document(deleted_end));
+    auto clip_idx = must(Index::build(deleted_end, 4, f.view()));
+    auto clipped = must(clip_idx.remap(after_idx, still));
+    CHECK(clipped.kind() == Kind::range && clipped.range()->start.bar == f.b1 &&
+          clipped.range()->end.bar == f.b1);
+    // A previously counted result is never accepted on the new revision.
+    Query query; query.scope.names = {"Trumpet 1"};
+    CHECK(!now.evaluate(query, prior.clear()).valid());
+}
+void query_tests() {
+    Fixture f; auto idx = f.index(); const auto none = idx.clear();
+    const auto before = f.score();
+    Query q;
+    q.scope.names = {"trumpet 1"};
+    q.criteria = {{MarkingCriterion{{ArticulationKind::staccato}}}, {ValueCriterion{{{core::BaseValue::eighth, 0}}}}};
+    auto e = idx.evaluate(q, none);
+    CHECK(e.valid() && e.matches == std::vector<Id>({f.n1, f.n2}) && e.count() == 2);
+    CHECK(e.per_player.at(f.p1) == 2 && e.hidden == 0);
+    auto selected = idx.apply(q, none, Combination::replace);
+    CHECK(selected.selection.kind() == Kind::list && selected.selection.anchor() == f.n1);
+    CHECK(idx.evaluate(q, none).matches == e.matches);
+    q.criteria.clear(); q.target = Target::articulations;
+    q.criteria = {{ArticulationCriterion{{ArticulationKind::staccato}}}};
+    CHECK(idx.evaluate(q, none).matches == std::vector<Id>({f.staccato}));
+    q.target = Target::notes; q.pitch_basis = PitchBasis::written;
+    q.criteria = {{PitchCriterion{Relation::greater, {pitch(Letter::F, 5)}}}};
+    auto written = idx.evaluate(q, none);
+    CHECK(written.valid() && has(written.matches, f.n1) && !has(written.matches, f.n2) &&
+          !has(written.matches, f.grace_note));
+    q.pitch_basis = PitchBasis::sounding;
+    CHECK(!has(idx.evaluate(q, none).matches, f.n1));
+    q.criteria = {{PitchCriterion{Relation::equal, {pitch(Letter::E, 5, Rational::integer(1))}}}};
+    CHECK(!has(idx.evaluate(q, none).matches, f.n1)); // E sharp is not F natural
+    q.criteria = {{PitchCriterion{Relation::enharmonic, {pitch(Letter::E, 5, Rational::integer(1))}}}};
+    CHECK(has(idx.evaluate(q, none).matches, f.n1));
+    q.criteria = {{PitchCriterion{Relation::greater, {pitch(Letter::F, 5, frac(1, 2))}}}};
+    CHECK(!has(idx.evaluate(q, none).matches, f.n1));
+    q.pitch_basis.reset();
+    q.criteria = {{LengthCriterion{Relation::less, {frac(1, 8)}}}};
+    auto short_notes = idx.evaluate(q, none);
+    CHECK(short_notes.count() == 3 && has(short_notes.matches, f.triplet_note) &&
+          !has(short_notes.matches, f.n1) && !has(short_notes.matches, f.grace_note));
+    q.criteria = {{GraceCriterion{true}}};
+    CHECK(idx.evaluate(q, none).matches == std::vector<Id>({f.grace_note}));
+    q.criteria.push_back({LengthCriterion{Relation::greater, {frac(1, 8)}}, true});
+    CHECK(idx.evaluate(q, none).matches.empty()); // even negated duration never matches grace
+    q.criteria = {{VoiceCriterion{{1, 2}}, true}};
+    CHECK(idx.evaluate(q, none).matches.empty());
+    q.criteria.clear();
+    q.scope.names.clear();
+    CHECK(!has(idx.evaluate(q, none).matches, f.hidden_note));
+    q.scope.hidden_staves = true;
+    CHECK(has(idx.evaluate(q, none).matches, f.hidden_note));
+    View part{42, f.part1, {f.s1}, {f.s1}};
+    auto part_idx = must(Index::build(f.score(), 1, part));
+    CHECK(!has(part_idx.evaluate(q, part_idx.clear()).matches, f.hidden_note));
+    q.scope.hidden_staves = false;
+    q.scope.names = {"Trumpet 2", "Flute"}; // OR within the same scope part
+    auto hidden = idx.evaluate(q, none);
+    CHECK(hidden.count() == 2 && hidden.hidden == 1 && has(hidden.matches, f.hidden_note) &&
+          has(hidden.matches, f.third_note));
+    q.scope.staves = {f.s3}; // AND across scope parts
+    CHECK(idx.evaluate(q, none).matches == std::vector<Id>({f.third_note}));
+    q.scope = {}; q.scope.current_selection = true;
+    auto range = must(idx.select_bars(f.flow, f.b1, f.b1, {f.s1}, Filter::preset(Preset::voice_2)));
+    CHECK(idx.evaluate(q, range).matches == std::vector<Id>({f.v2note}));
+    auto elt = must(idx.single(f.chord));
+    CHECK(idx.evaluate(q, elt).matches == std::vector<Id>({f.n1, f.n2}));
+    q.scope = {}; q.scope.names = {"Trumpet 1"};
+    q.criteria = {{ValueCriterion{{{core::BaseValue::eighth, 0}}}}};
+    auto base = must(idx.list(std::vector<Id>{f.bar2note, f.n1}, f.bar2note));
+    auto a = idx.apply(q, base, Combination::add);
+    CHECK(a.selection.ids().front() == f.bar2note && a.selection.anchor() == f.n1 &&
+          a.selection.ids().size() == 6);
+    CHECK(idx.apply(q, base, Combination::intersect).selection.ids().size() == 1);
+    CHECK(idx.apply(q, base, Combination::subtract).selection.anchor() == f.bar2note);
+    q.scope.names = {"Missing"};
+    auto empty = idx.apply(q, base, Combination::replace);
+    CHECK(empty.selection == base && empty.report.unmatched_names.size() == 1 && empty.message == "Nothing found");
+    q.scope.names.clear(); q.target = Target::dynamics;
+    CHECK(!idx.evaluate(q, none).valid());
+    q.criteria.clear(); q.pitch_basis = PitchBasis::sounding;
+    CHECK(!idx.evaluate(q, none).valid());
+    q.pitch_basis.reset(); q.scope = {};
+    CHECK(!f.index(2).evaluate(q, none).valid());
+    CHECK(canonically_equal(before, f.score(), CompareAllocator::yes, CompareSaveStamps::yes));
+}
+} // namespace
+int main() {
+    selection_tests();
+    remap_tests();
+    query_tests();
+    std::cout << "Selection and structured query tests passed (" << checks << " checks)\n";
+}

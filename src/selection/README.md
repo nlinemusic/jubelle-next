@@ -1,0 +1,80 @@
+# Headless selection and structured Find & Select (provisional T-M02-03-selection)
+
+Implemented from SPEC-023 v0.4 (Reviewed (agent), owner review pending) and
+SPEC-001 v0.5, pinned at implementation base
+`cf0a9b4d27232328b6662bd299974b7afe7701b7`. This is a deliberately
+isolated first slice, not the completed milestone or full specification.
+
+`jubelle::selection` is an editing-layer library with no UI or platform
+dependency. An Index is built from an immutable model Score, revision and
+view's real staff order/visibility. Each operation returns a fresh Selection
+value (none/single/list/single-flow range); a range stores its anchor interval,
+active ends, staff set and filter. Positions use exact model rationals with
+end-of-bar anchors; outward snapping and atomic tuplet/tremolo extent
+checks prevent accidental inward clipping. Inapplicable or stale requests
+are refused. The caller supplies the prior Index for remapping and must
+remap before publishing a value against a different revision.
+
+## Covered slice
+
+- Stable, distinct real IDs, list anchor/update operations, selection
+  clear, filtered range enumeration, list/range conversion for placed
+  events and notes, bar selection, event/bar/flow-edge extension and
+  staff extension on the supplied visible staff order.
+- New selections default to "All music"; all six named presets and
+  opt-in layout/playback/link categories are modelled. Ties remain note
+  properties (the filter is available for eventual command integration).
+  Status text identifies non-default voices and categories.
+- Remapping explicit IDs by liveness/successor hints, single-note host and
+  onset fallback, stable bar anchors on insertion/deletion, rebar time
+  clamping, staff and layout clipping. A reversed/reordered range is
+  conservatively cleared rather than guessing a new block.
+- Structured queries: targets notes, pitched notes, chords, rests, events,
+  articulations, dynamics and any range-selectable object; AND criteria,
+  OR values, criterion negation, validation, exact C2 voice, C3 pitch
+  (written/sounding), C5 notated value, C6 individual logical length,
+  C7 event articulation, C11 grace yes/no, C12 cue size, C17 chord size,
+  and articulation/dynamic kinds. These support the four R-73 examples.
+  Scope uses explicit live flow/bar/player/staff IDs plus exact ASCII
+  player/instrument names, union within a part and intersection between
+  parts. Current-selection scope uses filtered enumeration, with listed
+  event children expanded. Evaluation is read-only, ordered and
+  duplicate-free; counts include players and hidden staff matches.
+  Selection application re-evaluates, combines into lists, and leaves
+  the current selection untouched when no result survives.
+
+## Deliberately incomplete
+
+- Compound ranges, alias resolution and cycling, view notification and
+  transaction/history integration, command-specific owner deduplication,
+  clipboard/paste and serialization are not implemented by this slice.
+- No beat/system/page units, arbitrary target interval navigation or
+  complete whole/similar selection operations. List-to-range refuses
+  multi-flow or unplaced/zero-duration seeds rather than guessing.
+- Enumeration uses deterministic flow/time/staff/voice/ID ordering and
+  stored range-selectable kinds; exact complete command enumeration and
+  all SPEC-021 ownership/overlap policies await integration. Other stored
+  selectable kinds, per-position hidden staff state and full layout
+  semantics still need coverage.
+- No text query parser, saved queries, Unicode NFC/case folding, displayed
+  bar labels/rehearsal-mark scope resolution, displayed pitch basis,
+  tie-chain lengths, all remaining criteria/target classes, or async
+  cancellable count jobs. Non-ASCII name criteria are refused rather than
+  silently treated as a broader query. The structured evaluator accepts
+  only the supported criterion types; newer versions are refused.
+- Index construction and range work currently scan the model's immutable
+  indexes; performance bounds R-23, R-50 and R-150–R-154 are not qualified.
+  Exact cross-platform ordering/large-result budgets and the complete
+  T-23-30 golden suite remain future work.
+
+## Verification
+
+`tests/selection/selection_test.cpp` is a standalone CTest executable
+requiring only the model/core libraries. It constructs its own model,
+checks complete document invariants, and exercises selection/filter
+presets, grace/tuplet boundaries, staff extension and gapped staff sets,
+remap/deletion and stable end anchors, stale guards, the four R-73 queries,
+pitch relations, logical vs notated durations, scopes and combination
+modes, and unchanged score equality. These are targeted subsets of
+T-23-01, T-23-02, T-23-05, T-23-06, T-23-09, T-23-30 and T-23-32,
+not claims that all their required cases pass.
