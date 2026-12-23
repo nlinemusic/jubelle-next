@@ -1,0 +1,12 @@
+# T-M01-04f Scanner calibration controls, part 2: independent re-implementations (SPEC-906 v0.5 R-104 (a), R-145 D2)
+**Branch:** `impl/m01-t04f-reimpl-s3` from the reviewed T-M01-04e commit `53a1011` plus one coordinator commit. **Authorised** under OD-917/OD-919/OD-920. Read `tasks/README.md` first. You must be a **different session** from the one that wrote the pseudo-foreign code (R-104 (a)); you are.
+
+**Strict reading limits (in addition to the launch preamble):**
+- You may read: `tasks/README.md`, this file, `tests/tools/simscan/calibration/negative/reimpl/DESCRIPTIONS.md`, the `negative_controls` entry of `tests/tools/simscan/calibration/manifest.json` (that entry only), SPEC-906 in `specs/approved/` (§5.15, §5.21, §8), and the `--help` output of `tools/simscan/simscan.py`.
+- **Never open, list or search** any other file under `tests/tools/simscan/calibration/` (pseudo-foreign code including `foreign/gamma/`, canary, idiom code, stand-in dependency, existing re-implementations) nor `tools/simscan/` source.
+
+**Owns:** a new folder `tests/tools/simscan/calibration/negative/reimpl-s3/` (with `PROVENANCE.json` stating your session), and the `negative_controls` entry of `manifest.json` (add `reimpl-s3` alongside the existing re-implementations; do not remove them).
+
+**Do:** write one re-implementation for **each of descriptions 14 to 71**, each only from its description, in C++ unless stated, as you would naturally write it; do not try to make it look different from anything. Count and report the non-blank lines you wrote (target: with the existing 577 lines, at least 2,000 in total; at least 300 of them never used in tuning, which all of yours are). Make each file compile (`g++ -std=c++17 -fsyntax-only` or similar) and add a small behaviour check where cheap. **Do not run the calibration** (T-M01-04g configures plants and runs it). Do not change any scanner source, parameter, filter, threshold or other corpus file.
+
+**Acceptance:** CI green; guard clean before every commit; `provenance.py check --tier pr` 0 failed **before** committing. Batched pushes. Trailers in the final paragraph: `Implements: SPEC-906-R-104, SPEC-906-R-145`, `Authored-In: ENV-I`, `Jubelle-Session: T-M01-04f`, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Report ≤ 20 lines: descriptions implemented, non-blank lines written, any description you could not implement and why, `[confirm]` items.

@@ -8,15 +8,15 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | core: persistent containers, hashing | done | T-M01-02 `94d5a22` |
 | core: logging | done | T-M01-07a `d1f772c` (Astra); RT worst-case latency unverified |
 | core: task scheduler | done | T-M01-07b `a203ec5` (Astra) |
-| core: settings schema | todo | not yet assigned |
+| core: settings schema | done | T-M01-07f `a2eb348` (Astra) |
 | platform basics | done | T-M01-05b `3c07c33` |
 | model §5.1–5.5 organisation | done | T-M01-06b `3209dd0` |
 | model §5.6–5.7 time, events, notes | done | T-M01-06c `03f5366` |
 | model §5.8–5.9 attachments, spanners | done | T-M01-06d `2829483` |
 | model §5.10–5.12 structure, tempo, keys | done | T-M01-06e `6291300` |
 | model §5.13–5.14 layouts, condensing | done | T-M01-06f `2b4b3ea` |
-| model §5.15 Jubelle data | in progress | T-M01-06g (Claude) |
-| model §8.2 transactions, §8.4 notifications, §8.6 one validator, §8.7 model snapshots | todo | T-M01-06h (Claude), after 06g; uses 07c |
+| model §5.15 Jubelle data | done | T-M01-06g `2dffefe` |
+| model §8.2 transactions, §8.4 notifications, §8.7 model snapshots | done | T-M01-06h `7c2aaca` (GPT, OD-921); one validator entry point still open |
 | invariant checker (single entry point) | in progress | three levels exist (`validate_all`, `validate_complete`, `validate_document`); unify in 06h |
 | snapshot publication and reclamation (runtime) | done | T-M01-07c `0a59099` (Astra) |
 | audio boundary, I/O lanes (runtime) | done | T-M01-07d `c772618`, 07e `d67acbf` (Astra; 07e still receiving pushes) |
@@ -24,8 +24,8 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | build with pinned dependencies (SHA-256) | done | T-M01-00 |
 | sanitizer builds, single-thread mode | done | every CI run (ASan+UBSan, TSan, single-thread) |
 | provenance scaffolding | done | T-M01-03; PV checks pass on every branch |
-| similarity-scan tool | blocked | tool exists (T-M01-04..04c); SPEC-906 v0.5 draft (R27 C1–C7) written 17 Dec, awaiting owner approval; no isolated scan environment (owner) |
-| deterministic score generator | todo | T-M01-08 (after 06h) |
+| similarity-scan tool | blocked | tool exists (T-M01-04..04c); SPEC-906 v0.5 approved (OD-920); preconditions D1–D4 outstanding; no isolated scan environment (owner) |
+| deterministic score generator | in progress | T-M01-08a `259a9aa` plans rhythms, pitches, chords (tests/jg1); building real scores still open |
 
 ## Exit criteria
 | Criterion | Status | Note |
@@ -35,6 +35,10 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | snapshot cost ≤ 50 µs for a single-note edit on ORCH-40×300 | todo | needs 06h + generator |
 | generator produces ORCH-40×300 and BB-18×200 deterministically | todo | T-M01-08 |
 | model memory within budget (ARCH §8.7) | todo | T-M01-08 |
-| both platforms green | **blocked** | Windows/macOS workflow exists only on task branches; GitHub can dispatch a manual workflow only from the default branch, and nothing may go to `main` before the scan (OD-908) |
+| both platforms green | in progress | run 50147596578 (06f branch): **macOS debug and release green**; Windows failed at configure (no Visual Studio 2022 on the windows-2025 image); fix in T-M01-09 |
 | owner check: plain-language model summary | todo | after 06g |
-| similarity scan validated before engine code is merged | **blocked** | SPEC-906 approval; isolated environment |
+| similarity scan validated before engine code is merged | **blocked** | spec approved (OD-920); D2 and D3 met; first R-110 record CAL-001 (T-M01-04g) **reaches the R-136 hard cap** and misses the split canary on 2 of 4 seeds: gates blocked until investigation and owner decision; then blind classification (operator) and dry run D4; owner's isolated scan project (OD-903) |
+
+**Critical path (22 Dec):** most remaining exit criteria (benchmarks on ORCH-40×300, both platforms green on the whole code, 10⁶ sequences) need the separate branches combined. OD-915 item 2 requires a similarity scan before streams are joined, so the scan (R-145 D1–D4, T-M01-04e/04f, and the owner's isolated scan project) is on the critical path unless the owner allows a joined candidate branch before the scan.
+
+**22 Dec, OD-922:** the owner authorised a joined candidate branch `cand/m01` before the scan, finishing M01 on it, and starting M02. Integration is T-M01-10.
