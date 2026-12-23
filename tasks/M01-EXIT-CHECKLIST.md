@@ -8,15 +8,15 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | core: persistent containers, hashing | done | T-M01-02 `94d5a22` |
 | core: logging | done | T-M01-07a `d1f772c` (Astra); RT worst-case latency unverified |
 | core: task scheduler | done | T-M01-07b `a203ec5` (Astra) |
-| core: settings schema | todo | T-M01-07f (Astra, OD-920), branch prepared |
+| core: settings schema | done | T-M01-07f `a2eb348` (Astra) |
 | platform basics | done | T-M01-05b `3c07c33` |
 | model §5.1–5.5 organisation | done | T-M01-06b `3209dd0` |
 | model §5.6–5.7 time, events, notes | done | T-M01-06c `03f5366` |
 | model §5.8–5.9 attachments, spanners | done | T-M01-06d `2829483` |
 | model §5.10–5.12 structure, tempo, keys | done | T-M01-06e `6291300` |
 | model §5.13–5.14 layouts, condensing | done | T-M01-06f `2b4b3ea` |
-| model §5.15 Jubelle data | in progress | T-M01-06g (Claude) |
-| model §8.2 transactions, §8.4 notifications, §8.6 one validator, §8.7 model snapshots | todo | T-M01-06h (Claude), after 06g; uses 07c |
+| model §5.15 Jubelle data | done | T-M01-06g `2dffefe` |
+| model §8.2 transactions, §8.4 notifications, §8.7 model snapshots | done | T-M01-06h `7c2aaca` (GPT, OD-921); one validator entry point still open |
 | invariant checker (single entry point) | in progress | three levels exist (`validate_all`, `validate_complete`, `validate_document`); unify in 06h |
 | snapshot publication and reclamation (runtime) | done | T-M01-07c `0a59099` (Astra) |
 | audio boundary, I/O lanes (runtime) | done | T-M01-07d `c772618`, 07e `d67acbf` (Astra; 07e still receiving pushes) |
@@ -25,7 +25,7 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | sanitizer builds, single-thread mode | done | every CI run (ASan+UBSan, TSan, single-thread) |
 | provenance scaffolding | done | T-M01-03; PV checks pass on every branch |
 | similarity-scan tool | blocked | tool exists (T-M01-04..04c); SPEC-906 v0.5 approved (OD-920); preconditions D1–D4 outstanding; no isolated scan environment (owner) |
-| deterministic score generator | todo | T-M01-08 (after 06h) |
+| deterministic score generator | in progress | T-M01-08a `259a9aa` plans rhythms, pitches, chords (tests/jg1); building real scores still open |
 
 ## Exit criteria
 | Criterion | Status | Note |
@@ -38,3 +38,5 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | both platforms green | in progress | run 50147596578 (06f branch): **macOS debug and release green**; Windows failed at configure (no Visual Studio 2022 on the windows-2025 image); fix in T-M01-09 |
 | owner check: plain-language model summary | todo | after 06g |
 | similarity scan validated before engine code is merged | **blocked** | spec approved (OD-920); needs D1–D4 (calibration record, 2,000+ control lines, 10+ plants per transformation, dry run) and the owner's isolated scan project (OD-903) |
+
+**Critical path (22 Dec):** most remaining exit criteria (benchmarks on ORCH-40×300, both platforms green on the whole code, 10⁶ sequences) need the separate branches combined. OD-915 item 2 requires a similarity scan before streams are joined, so the scan (R-145 D1–D4, T-M01-04e/04f, and the owner's isolated scan project) is on the critical path unless the owner allows a joined candidate branch before the scan.
