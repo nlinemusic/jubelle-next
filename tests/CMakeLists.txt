@@ -45,3 +45,5 @@ add_test(NAME "SPEC-901-R-160 CI uses only standard hosted runners and Windows a
             -P "${CMAKE_SOURCE_DIR}/cmake/tests/CiBudgetTest.cmake")
 add_subdirectory(runtime)
 add_subdirectory(settings)
+
+add_subdirectory(jg1)
