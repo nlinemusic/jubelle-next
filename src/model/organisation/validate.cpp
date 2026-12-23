@@ -148,8 +148,8 @@ struct Checker {
                 if (st->line_count < range.min || st->line_count > range.max) {
                     report(INV005, o.id, "line count outside the staff type's range");
                 } else if (st->type.kind == StaffKind::tablature) {
-                    const auto* inst = data_of<InstrumentData>(o.parent);
-                    const auto* tuning = inst ? data_of<TuningData>(inst->tuning) : nullptr;
+                    const auto* parentInstrument = data_of<InstrumentData>(o.parent);
+                    const auto* tuning = parentInstrument ? data_of<TuningData>(parentInstrument->tuning) : nullptr;
                     if (tuning == nullptr) {
                         report(INV005, o.id, "tablature staff of an instrument without tuning");
                     } else if (static_cast<std::size_t>(st->line_count) != tuning->strings.size()) {

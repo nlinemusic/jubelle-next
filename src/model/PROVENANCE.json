@@ -244,6 +244,22 @@
       ]
     },
     {
+      "session": "T-M01-09a",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-18",
+        "last": "2026-12-18"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested M01 continuation. Windows diagnostics from run 50217103931.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    },
+    {
       "session": "T-M01-06h",
       "env": "ENV-I",
       "role": "author",

@@ -114,6 +114,23 @@
         "SPEC-002@0.3",
         "SPEC-901@0.4"
       ]
+    },
+    {
+      "session": "T-M01-09a",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-18",
+        "last": "2026-12-18"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested M01 continuation. Windows diagnostics from run 50217103931.",
+      "spec_pins_used": [
+        "SPEC-001@0.4",
+        "SPEC-002@0.3",
+        "SPEC-901@0.4"
+      ]
     }
   ],
   "notes": "The test unit also covers the jubelle_core sources added by T-M01-01 (src/core/result*, rational*, time*, id*), which belong to U-mod-core; that unit's record (src/core/PROVENANCE.json) was outside this task's editable files and still describes the placeholder only. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."

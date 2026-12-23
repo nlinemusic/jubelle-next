@@ -31,6 +31,7 @@ Result<Rational> plain_duration(NoteValue value) noexcept {
 struct ContentIndexBuilder {
     const Score& s;
     ContentIndex& out;
+    ContentIndex::Lookups& tables;
 
     struct Ctx {
         Id flow, staff, cell, bar, voice;
@@ -63,7 +64,7 @@ struct ContentIndexBuilder {
 
     void notes_of(Id event, const EventData& e) {
         for (Id n : e.notes) {
-            out.note_event_.emplace(n, event);
+            tables.note_event_.emplace(n, event);
         }
     }
 
@@ -208,7 +209,7 @@ struct ContentIndexBuilder {
                 }
                 ++slot;
             }
-            auto& count = out.graces_[{{std::get<0>(key), std::get<1>(key)}, std::get<2>(key)}];
+            auto& count = tables.graces_[{{std::get<0>(key), std::get<1>(key)}, std::get<2>(key)}];
             count = std::max(count, total);
         }
         // Grace events of a voice that was left out were truncated away.
@@ -218,7 +219,7 @@ struct ContentIndexBuilder {
                    std::tie(b.flow, b.staff, b.flow_start, b.grace_slot, b.voice_number, b.event);
         });
         for (std::size_t i = 0; i < p.size(); ++i) {
-            out.by_event_.emplace(p[i].event, i);
+            tables.by_event_.emplace(p[i].event, i);
         }
         return {};
     }
@@ -227,25 +228,30 @@ struct ContentIndexBuilder {
 Result<ContentIndex> ContentIndex::build(const Score& score) noexcept {
     return detail::guarded<Result<ContentIndex>>("content_index", [&]() -> Result<ContentIndex> {
         ContentIndex index;
-        ContentIndexBuilder b{score, index, {}};
+        auto tables = std::make_shared<Lookups>();
+        ContentIndexBuilder b{score, index, *tables, {}};
         JM_TRY(b.run());
+        index.lookups_ = std::move(tables);
         return index;
     });
 }
 
 const EventPlace* ContentIndex::find(Id event) const noexcept {
-    auto it = by_event_.find(event);
-    return it == by_event_.end() ? nullptr : &places_[it->second];
+    if (!lookups_) return nullptr;
+    auto it = lookups_->by_event_.find(event);
+    return it == lookups_->by_event_.end() ? nullptr : &places_[it->second];
 }
 
 Id ContentIndex::event_of_note(Id note) const noexcept {
-    auto it = note_event_.find(note);
-    return it == note_event_.end() ? Id() : it->second;
+    if (!lookups_) return Id();
+    auto it = lookups_->note_event_.find(note);
+    return it == lookups_->note_event_.end() ? Id() : it->second;
 }
 
 std::int32_t ContentIndex::grace_positions(Id flow, Id staff, Rational flow_time) const noexcept {
-    auto it = graces_.find({{flow, staff}, flow_time});
-    return it == graces_.end() ? 0 : it->second;
+    if (!lookups_) return 0;
+    auto it = lookups_->graces_.find({{flow, staff}, flow_time});
+    return it == lookups_->graces_.end() ? 0 : it->second;
 }
 
 Result<std::vector<Primitive>> plan_replace_items(const Score& score, Id voice,

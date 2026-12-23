@@ -97,6 +97,23 @@
         "SPEC-010@0.6",
         "SPEC-020@0.7"
       ]
+    },
+    {
+      "session": "T-M01-09a",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-18",
+        "last": "2026-12-18"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested M01 continuation. Windows diagnostics from run 50217103931.",
+      "spec_pins_used": [
+        "SPEC-002@0.4",
+        "SPEC-010@0.6",
+        "SPEC-020@0.7"
+      ]
     }
   ],
   "notes": "Replaces the T-M01-00 placeholder (kept for the smoke test). Windows and macOS code is untested (written from public documentation, [confirm] marks in the code). Commits are recorded by the coordinator (SPEC-906-R-25)."
