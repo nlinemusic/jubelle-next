@@ -17,3 +17,13 @@ add_library(jubelle::editing ALIAS jubelle_editing)
 target_include_directories(jubelle_editing PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(jubelle_editing PUBLIC jubelle::model)
 jubelle_target_settings(jubelle_editing)
+
+# T-M02-02: the rhythm notation engine (SPEC-021 section 8).
+target_sources(jubelle_editing PRIVATE
+    include/jubelle/editing/rhythm.h
+    rhythm_internal.h
+    rhythm_meter.cpp
+    rhythm_stream.cpp
+    rhythm_write.cpp
+    rhythm_tidy.cpp
+    rhythm_regroup.cpp)

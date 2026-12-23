@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-test-editing",
   "kind": "test",
-  "title": "Editing engine tests: history and command pipeline",
+  "title": "Editing engine tests: history, command pipeline and the rhythm notation engine",
   "scope": {
     "dir": "tests/editing",
     "include": [
@@ -100,7 +100,26 @@
         "SPEC-021-R-203",
         "SPEC-021-INV-01",
         "SPEC-021-R-229",
-        "SPEC-021-INV-06"
+        "SPEC-021-INV-06",
+        "SPEC-021-R-067",
+        "SPEC-021-R-068",
+        "SPEC-021-R-069",
+        "SPEC-021-R-070",
+        "SPEC-021-R-071",
+        "SPEC-021-R-072",
+        "SPEC-021-R-073",
+        "SPEC-021-R-074",
+        "SPEC-021-R-075",
+        "SPEC-021-R-076",
+        "SPEC-021-R-077",
+        "SPEC-021-INV-02",
+        "SPEC-021-INV-03",
+        "SPEC-021-INV-04",
+        "SPEC-021-INV-05",
+        "SPEC-021-R-220",
+        "SPEC-021-R-222",
+        "SPEC-021-R-223",
+        "SPEC-021-R-226"
       ]
     }
   ],
@@ -136,7 +155,23 @@
         "SPEC-020@0.7",
         "SPEC-021@0.8"
       ]
+    },
+    {
+      "session": "T-M02-02",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Task scope per tasks/M02/T-M02-02-rhythm-engine.md, authorised by the owner (OD-922).",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-021@0.8"
+      ]
     }
   ],
-  "notes": "Catch2 (D-03). Run sizes of the property tests depend on the build flavour; environment variables JUBELLE_HISTORY_* override them."
+  "notes": "Catch2 (D-03). Run sizes of the property tests depend on the build flavour; environment variables JUBELLE_HISTORY_* override them. T-M02-02: rhythm golden set (part of SPEC-021-R-226: 170 hand-derived cases, the 500-case sheet and owner review are open), write and Regroup tests, seeded property test (SPEC-021-R-222: 10 shards; JUBELLE_RHYTHM_CASES overrides the per-shard count), latency measurements (rhythm_bench_test.cpp)."
 }

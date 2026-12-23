@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-mod-editing",
   "kind": "module",
-  "title": "jubelle_editing library: undo/redo history (SPEC-020 section 5) and command pipeline (SPEC-021 section 5)",
+  "title": "jubelle_editing library: undo/redo history (SPEC-020 section 5), command pipeline (SPEC-021 section 5) and the rhythm notation engine (SPEC-021 section 8)",
   "scope": {
     "dir": "src/editing",
     "include": [
@@ -92,7 +92,23 @@
         "SPEC-021-R-200",
         "SPEC-021-R-202",
         "SPEC-021-R-203",
-        "SPEC-021-INV-01"
+        "SPEC-021-INV-01",
+        "SPEC-021-R-067",
+        "SPEC-021-R-068",
+        "SPEC-021-R-069",
+        "SPEC-021-R-070",
+        "SPEC-021-R-071",
+        "SPEC-021-R-072",
+        "SPEC-021-R-073",
+        "SPEC-021-R-074",
+        "SPEC-021-R-075",
+        "SPEC-021-R-076",
+        "SPEC-021-R-077",
+        "SPEC-021-INV-02",
+        "SPEC-021-INV-03",
+        "SPEC-021-INV-04",
+        "SPEC-021-INV-05",
+        "SPEC-021-INV-06"
       ]
     }
   ],
@@ -125,7 +141,23 @@
         "SPEC-020@0.7",
         "SPEC-021@0.8"
       ]
+    },
+    {
+      "session": "T-M02-02",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Task scope per tasks/M02/T-M02-02-rhythm-engine.md, authorised by the owner (OD-922).",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-021@0.8"
+      ]
     }
   ],
-  "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note (interface), R-116 plug-in state (SPEC-07x). SPEC-020-R-36: the panel's data (panel_entries) only; the panel itself is interface work."
+  "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note (interface), R-116 plug-in state (SPEC-07x). SPEC-020-R-36: the panel's data (panel_entries) only; the panel itself is interface work. T-M02-02: the rhythm notation engine (SPEC-021 section 8): voice streams, metrical hierarchy, notate, options, rhythm tidy stage, identity, Regroup rhythms (command rhythm.regroup); plan_write covers the overwrite core that SPEC-021-R-029 items 2-4 and 6 describe for the note-input task (section 7, not claimed here). DN-30 is not in specs/approved: allowDottedAcrossHalfBar keeps the SPEC-021-R-073 proposed default (off), [confirm]."
 }

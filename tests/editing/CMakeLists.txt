@@ -13,3 +13,14 @@ if(NOT JUBELLE_SINGLE_THREAD)
 endif()
 jubelle_target_settings(jubelle_editing_tests)
 catch_discover_tests(jubelle_editing_tests DISCOVERY_MODE PRE_TEST)
+
+# T-M02-02: the rhythm notation engine (SPEC-021 section 8): the hierarchy and
+# value rules, the golden set, writes, the tidy, Regroup rhythms, seeded
+# write/undo properties and latency measurements.
+target_sources(jubelle_editing_tests PRIVATE
+    rhythm_support.h
+    rhythm_values_test.cpp
+    rhythm_golden_test.cpp
+    rhythm_write_test.cpp
+    rhythm_property_test.cpp
+    rhythm_bench_test.cpp)
