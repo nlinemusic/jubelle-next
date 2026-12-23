@@ -1,0 +1,10 @@
+# T-M01-04h Split-canary localisation defect (SPEC-906 v0.5 R-141, R-106, R-135)
+**Branch:** `impl/m01-t04h-split-canary` from the reviewed T-M01-04g commit `ab6e8ad` plus one coordinator commit. **Authorised** under OD-917/OD-919/OD-920. Read `tasks/README.md` and SPEC-906 v0.5 in `specs/approved/` (§5.11, §5.15, §5.20, §5.21, §8) first. You may read the scanner source and the calibration corpus.
+
+**Facts (record CAL-001):** the split canary (R-141) is missed on seeds 1 and 4: L-HASH localises both halves exactly, but the L-TOK region of the second half starts 2 lines early, because the index twin is the whole fragment, so host tokens just before the second half continue the normalised match across the cut. A run with a missed split canary has gate status "not run".
+
+**Owns:** `tools/simscan/` (the defect fix only), `tests/tools/simscan/` tests, a new record `tests/tools/simscan/calibration/records/CAL-002.json`, PROVENANCE history entries of the units you change.
+
+**Do:** find and fix the defect so that a verbatim split copy is localised to its true lines by two lanes, **without** relaxing R-106's exact-location criterion and **without** changing any detection parameter, normalisation, commons filter or target. Prefer fixing how the match region is bounded or how the canary twin is built; explain the root cause. Re-run seeds 1 to 4 and write CAL-002 with the full R-110 content (as CAL-001). **R-135:** every recall, localisation and canary figure must be equal or better than CAL-001 on every seed; if any is lower, do not commit the change, stop and report. Do not classify candidates; report false-alarm counts as measured (they are expected to stay at the hard cap).
+
+**Acceptance:** CI green; guard clean and `provenance.py check --tier pr` 0 failed before each commit; batched pushes. Trailers in the final paragraph: `Implements: SPEC-906-R-141, SPEC-906-R-106, SPEC-906-R-110`, `Authored-In: ENV-I`, `Jubelle-Session: T-M01-04h`, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Report ≤ 20 lines: root cause, fix, every figure CAL-001 vs CAL-002 per seed.
