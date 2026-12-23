@@ -51,6 +51,21 @@
         "SPEC-906-R-127",
         "SPEC-906-R-133"
       ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.5",
+      "sha256": "dc078dda958c4708915888676622458fcec034e193a9310ca9d173ebdc92e398",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-103",
+        "SPEC-906-R-105",
+        "SPEC-906-R-110",
+        "SPEC-906-R-136",
+        "SPEC-906-R-141",
+        "SPEC-906-R-145"
+      ]
     }
   ],
   "uses_units": [],
@@ -121,6 +136,21 @@
       "human_contribution": "Coordinator commissioned task T-M01-04c; owner conditions OD-911 (11 Dec 2026).",
       "spec_pins_used": [
         "SPEC-906@0.3"
+      ]
+    },
+    {
+      "session": "T-M01-04g",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-22",
+        "last": "2026-12-22"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04g (tasks/README.md; OD-917, OD-919, OD-920).",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
       ]
     }
   ],

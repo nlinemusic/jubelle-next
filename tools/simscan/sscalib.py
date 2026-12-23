@@ -11,6 +11,7 @@ truth, runs the scan and scores it per lane and transformation (R-105).
 import datetime
 import hashlib
 import json
+import math
 import os
 import random
 
@@ -36,12 +37,29 @@ TARGETS = {
 T1 = ("T1-verbatim", "T1-layout", "T1-comments")
 T2 = ("T2-rename-consistent", "T2-rename-inconsistent", "T2-literals-types")
 T3 = ("T3-10", "T3-20", "T3-30")
-SPLITS = ("T3-split-file", "T3-split-files")
+# Splits (R-103 item 3): two places of one file; two files with verbatim
+# (type 1) parts, with consistently renamed (type 2) parts and with parts of
+# which 10 % of statements are changed (type 3) (R-145 D3, T-M01-04g).
+SPLITS = ("T3-split-file", "T3-split-files", "T3-split-files-renamed", "T3-split-files-edited")
+SPLITS_ACROSS = ("T3-split-files", "T3-split-files-renamed", "T3-split-files-edited")
+CAN2_KINDS = ("T3-split-files", "T3-split-files-renamed")  # T-CAN-2: type-1 or type-2 parts (R-141)
 SIZES_T12 = (12, 30, 50, 70, 120, 250)
 SIZES_T3 = (120, 200, 320)
 SIZES_SPLIT = (200, 320)
+# Plants per transformation, size band and seed. Pooled over the seeds of one
+# calibration record (SEEDS) this gives at least 10 per transformation and
+# size band (R-145 D3, Q-906-19: pooled over seeds).
 PER_SIZE = 3
+SEEDS = (1, 2, 3, 4)
 MEASURED_ONLY = ("T3-30",)
+
+# R-136 (SPEC-906 0.5): false-alarm ceilings per lane, applied to control (a),
+# control (b) and both pooled, each separately. Recorded, never a pass
+# condition and never a reason to lower sensitivity (R-135).
+FA_CEILING_PER_1000 = {"L-TOK": 5.0, "L-TXT": 0.0, "L-HASH": 0.0, "L-ID": 0.0}
+FA_HARD_CAP_FACTOR = 3
+FA_RATE_MIN_LINES = 2000
+CONTROL_KEYS = (("reimplementations", "a"), ("reimplementations_s3", "a"), ("idioms", "b"))
 
 SYLLABLES = ("ka", "lo", "mi", "ren", "tu", "vex", "sor", "pa", "dun", "fel", "gri", "hob", "jas", "ny", "qua", "zet")
 TYPE_SWAPS = {"int": "long", "double": "float", "float": "double", "bool": "int", "unsigned": "signed",
@@ -389,11 +407,11 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
             group, pending[lang] = pending[lang][:3], pending[lang][3:]
             sb.host(lang, group)
 
-    def new_plant(kind, lane, src, a, b, size):
+    def new_plant(kind, lane, src, a, b, size, band):
         nonlocal pid
         pid += 1
-        rec = {"id": f"P-{pid:04d}", "kind": kind, "lane": lane, "source": src.rel, "source_lines": [a, b],
-               "size": size, "effective": src.effective_tokens(a, b, params.k), "pieces": []}
+        rec = {"id": f"P-{pid:04d}", "kind": kind, "lane": lane, "band": str(band), "source": src.rel,
+               "source_lines": [a, b], "size": size, "effective": src.effective_tokens(a, b, params.k), "pieces": []}
         sb.truth.append(rec)
         return rec
 
@@ -411,7 +429,7 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
                 else:
                     continue
                 a, b, n = frag
-                rec = new_plant(kind, "L-TOK", src, a, b, n)
+                rec = new_plant(kind, "L-TOK", src, a, b, n, size)
                 text = "\n".join(src.lines[a - 1:b])
                 if kind in SPLITS:
                     lines = text.split("\n")
@@ -421,6 +439,16 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
                     halves = [lines[:cut], lines[cut:]]
                     rec["effective_parts"] = [src.effective_tokens(a, a + cut - 1, params.k),
                                               src.effective_tokens(a + cut, b, params.k)]
+                    if kind == "T3-split-files-renamed":
+                        # one consistent renaming over the whole fragment, then cut
+                        # at the same line (the rewrite keeps every line in place)
+                        renamed = tf.apply("T2-rename-consistent", text, src.rel, src.lang).split("\n")
+                        halves = [renamed[:cut], renamed[cut:]]
+                    elif kind == "T3-split-files-edited":
+                        halves = [tf.apply("T3-10", "\n".join(h), src.rel, src.lang).split("\n") for h in halves]
+                    # normalised tokens of each part as planted (T-CAN-2 applies to
+                    # parts of at least 2t tokens, R-141)
+                    rec["part_tokens"] = [len(sstok.lex(src.rel, "\n".join(h)).tokens) for h in halves]
                     if kind == "T3-split-file":
                         sb.host(src.lang, [(rec, halves[0], 0), (rec, halves[1], 1)])
                     else:
@@ -446,7 +474,7 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
             chosen = [w for w, _ in run[start:start + words]]
             if words < 8 and len(" ".join(chosen)) >= 50:
                 chosen = chosen[:4]
-            rec = new_plant("TXT-comment", "L-TXT", s, run[start][1], run[start + words - 1][1], len(chosen))
+            rec = new_plant("TXT-comment", "L-TXT", s, run[start][1], run[start + words - 1][1], len(chosen), words)
             lang = rng.choice(["cpp", "python"])
             mark = "//" if lang == "cpp" else "#"
             lines, line = [], []
@@ -465,7 +493,7 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
                and "\n" not in t.text]
     for _ in range(4):
         s, t = rng.choice(strings)
-        rec = new_plant("TXT-string", "L-TXT", s, t.line, t.line, len(t.text.split()))
+        rec = new_plant("TXT-string", "L-TXT", s, t.line, t.line, len(t.text.split()), "string")
         if s.lang == "cpp":
             line = f'const char* {hw.name(2)}Text = {t.text};'
         else:
@@ -495,7 +523,7 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
                     path = f"cmake/copied_{pid:04d}/CMakeLists.txt"
                 sb.files[path] = data
                 n = data.count(b"\n")
-                sb.truth.append({"id": f"P-{pid:04d}", "kind": "HASH-file", "lane": "L-HASH",
+                sb.truth.append({"id": f"P-{pid:04d}", "kind": "HASH-file", "lane": "L-HASH", "band": "file",
                                  "source": f"{item['path']}/{rel}", "size": n, "effective": n,
                                  "pieces": [{"path": path, "lines": [1, n], "part": 0}]})
     for nlines in (4, 6, 8, 10):
@@ -510,7 +538,7 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
                         all(ln not in s.multi for ln in range(seq[0], seq[-1] + 1)):
                     break
             a, b = seq[0], seq[-1]
-            rec = new_plant("HASH-lines", "L-HASH", s, a, b, nlines)
+            rec = new_plant("HASH-lines", "L-HASH", s, a, b, nlines, nlines)
             rec["effective"] = nlines
             pending["cpp"].append((rec, s.lines[a - 1:b], 0))
             flush("cpp")
@@ -525,16 +553,23 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
                 if len(names) >= n_ids:
                     break
             chosen = rng.sample(names, n_ids)
-            rec = new_plant("ID-names", "L-ID", s, 0, 0, n_ids)
+            rec = new_plant("ID-names", "L-ID", s, 0, 0, n_ids, n_ids)
             rec["effective"] = n_ids
             body = [f"long {nm} = {rng.randint(1, 99)};" for nm in chosen]
             body += [f"{chosen[0]} += {chosen[-1]} * {rng.randint(2, 9)};"]
             sb.host("cpp", [(rec, body, 0)])
 
     # Negative controls (R-104), the registered dependency (R-104 (c)) and clean hosts.
+    # Control (a) is every set of independent re-implementations the manifest
+    # lists (reimplementations, reimplementations_s3); control (b) the idiom
+    # code. For R-136 each file's non-blank physical lines (Q-906-17) are
+    # recorded with the lanes that examine it.
     neg = manifest["negative_controls"]
     negative_lines = 0
-    for key in ("reimplementations", "idioms"):
+    controls = {}
+    for key, control in CONTROL_KEYS:
+        if key not in neg:
+            continue
         base = os.path.join(cal_dir, neg[key])
         for rel in E.walk_files(base):
             if rel.endswith(".md"):
@@ -544,6 +579,12 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
             path = f"negative/{key}/{rel}"
             sb.files[path] = data
             negative_lines += data.count(b"\n")
+            if not ssrun.in_scope(path):
+                continue  # not part of the scanned subject (R-55)
+            fi = E.FileInfo(path, data, params, hasher, commons)
+            lanes = ["L-HASH"] + ([] if fi.skip else ["L-TOK", "L-TXT", "L-ID"])
+            nonblank = sum(1 for ln in data.decode("utf-8", "replace").splitlines() if ln.strip())
+            controls[path] = {"control": control, "set": key, "nonblank_lines": nonblank, "lanes": lanes}
     for c in manifest["commons"]:
         base = os.path.join(cal_dir, c["path"])
         for rel in E.walk_files(base):
@@ -551,7 +592,8 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
                 sb.files[f"third_party/{rel}"] = f.read()
     for lang in ("cpp", "cpp", "cpp", "python"):
         sb.host(lang, [])
-    stats = {"negative_lines": negative_lines, "host_lines": sb.host_lines, "hosts": sb.n_hosts}
+    stats = {"negative_lines": negative_lines, "host_lines": sb.host_lines, "hosts": sb.n_hosts,
+             "controls": controls}
     return sb.files, sb.truth, stats
 
 
@@ -596,6 +638,8 @@ def score(rr, truth, files, stats, params):
     for c in rr.candidates:
         by_lane.setdefault(c.lane, []).append(c)
     rows = {}
+    bands = {}
+    can2 = []
     loc_total = loc_good = 0
     below_k = below_k_reported = 0
     plant_paths = {}
@@ -609,13 +653,23 @@ def score(rr, truth, files, stats, params):
         row = rows.setdefault(rec["kind"], {"lane": lane, "plants": 0, "eligible": 0, "detected": 0,
                                             "below_guarantee": 0, "below_reported": 0})
         row["plants"] += 1
+        band = bands.setdefault(rec["kind"], {}).setdefault(rec.get("band", "-"),
+                                                             {"plants": 0, "eligible": 0, "detected": 0})
+        band["plants"] += 1
+        if rec["kind"] in CAN2_KINDS and min(rec["part_tokens"]) >= 2 * params.t:
+            # T-CAN-2 (R-141): reported at both locations
+            can2.append({"plant": rec["id"], "kind": rec["kind"], "band": rec.get("band", "-"),
+                         "part_tokens": list(rec["part_tokens"]),
+                         "parts_reported": [bool(x) for x in reported_parts], "detected": bool(reported)})
         if lane == "L-TOK" and rec["size"] < params.k:
             below_k += 1
             below_k_reported += bool(any(reported_parts))
         if eligible(rec, params):
             row["eligible"] += 1
+            band["eligible"] += 1
             if reported:
                 row["detected"] += 1
+                band["detected"] += 1
                 for p in rec["pieces"]:
                     good = _localised([c for c in cands if _overlaps(c, p)], p)
                     row["localised"] = row.get("localised", 0) + good
@@ -659,8 +713,103 @@ def score(rr, truth, files, stats, params):
         "self_recall": dict(rr.self_recall),
         "negative_lines": stats["negative_lines"],
         "host_lines": stats["host_lines"],
+        "per_band": {k: dict(sorted(v.items(), key=lambda kv: _band_key(kv[0]))) for k, v in sorted(bands.items())},
+        "split_files_t_can_2": can2,
+        "false_alarms": false_alarms(rr.candidates, stats.get("controls", {})),
     }
     return result
+
+
+def _band_key(band):
+    return (0, int(band), "") if band.isdigit() else (1, 0, band)
+
+
+def _ceil_count(per_1000, lines):
+    """A per-1,000-lines value applied as a count, rounded up (R-136 item 2)."""
+    return int(math.ceil(per_1000 * lines / 1000.0 - 1e-9))
+
+
+def poisson_upper_95(n):
+    """One-sided 95 % upper confidence bound of a Poisson mean for an observed
+    count n (the default rule of Q-906-16, R-136 item 2): the mean m with
+    P(X <= n | m) = 0.05, found by bisection."""
+    def cdf(m):
+        term = total = math.exp(-m)
+        for i in range(1, n + 1):
+            term *= m / i
+            total += term
+        return total
+    lo, hi = 0.0, 10.0 + 10.0 * n
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if cdf(mid) > 0.05:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def false_alarms(candidates, controls):
+    """R-105 (1), R-136 items 1 and 2, R-110 (SPEC-906 0.5): per lane, the raw
+    count of candidates formed in negative controls (a) and (b) before any
+    triage, the non-blank lines of those controls the lane examined
+    (Q-906-17) and the rate per 1,000 lines, for (a), (b) and pooled, each
+    against the ceiling and hard cap in force. Candidates are listed by ID
+    and location only; classifying them is the operator's (R-137, R-139)."""
+    listed = []
+    for n, c in enumerate(sorted((c for c in candidates if c.path in controls), key=lambda c: c.key()), 1):
+        listed.append({"id": f"NC-{n:03d}", "lane": c.lane, "control": controls[c.path]["control"],
+                       "path": c.path, "lines": [c.first, c.last]})
+    lanes = {}
+    for lane in E.LANES:
+        ceiling = FA_CEILING_PER_1000[lane]
+        out = {}
+        for group in ("a", "b", "pooled"):
+            files = [p for p, v in controls.items() if lane in v["lanes"] and (group == "pooled" or v["control"] == group)]
+            lines = sum(controls[p]["nonblank_lines"] for p in files)
+            count = sum(1 for c in listed if c["lane"] == lane and (group == "pooled" or c["control"] == group))
+            g = {"candidates": count, "files": len(files), "lines": lines,
+                 "per_1000_lines": round(1000.0 * count / lines, 3) if lines else None,
+                 "ceiling_per_1000": ceiling}
+            if ceiling == 0.0:
+                g["applied_as"] = "any non-zero count"
+                g["exceeded"] = count > 0
+                g["hard_cap_reached"] = count > 0  # every exceedance counts as the hard cap (R-136 item 2)
+            elif lines < FA_RATE_MIN_LINES:
+                g["applied_as"] = "count (fewer than 2,000 lines)"
+                g["ceiling_count"] = _ceil_count(ceiling, lines)
+                g["hard_cap_count"] = _ceil_count(FA_HARD_CAP_FACTOR * ceiling, lines)
+                g["exceeded"] = count > g["ceiling_count"]
+                g["hard_cap_reached"] = count >= g["hard_cap_count"] and count > 0
+            else:
+                g["applied_as"] = "rate"
+                g["hard_cap_per_1000"] = FA_HARD_CAP_FACTOR * ceiling
+                g["exceeded"] = 1000.0 * count / lines > ceiling
+                g["hard_cap_reached"] = 1000.0 * count / lines >= FA_HARD_CAP_FACTOR * ceiling
+            out[group] = g
+        if lane == "L-TOK":
+            a_lines = out["a"]["lines"]
+            out["ceiling_status"] = ("provisional (R-136 item 2: set from one unverified measurement)"
+                                     if a_lines < FA_RATE_MIN_LINES else
+                                     "provisional; this calibration has at least 2,000 lines of control (a), so the "
+                                     "value expires: a re-derived value is proposed below and the owner records the "
+                                     "ceiling before any MILESTONE or RELEASE gate relies on this calibration")
+            if a_lines >= FA_RATE_MIN_LINES:
+                ucb = 1000.0 * poisson_upper_95(out["a"]["candidates"]) / a_lines
+                out["proposed_ceiling_per_1000"] = {
+                    "rule": "Q-906-16 default: one-sided 95 % upper confidence bound of the (a) rate, Poisson",
+                    "value": round(ucb, 3),
+                    "note": "a proposal for the owner's decision; it must not exceed 5.0 unless the owner records a "
+                            "reason that does not cite false-alarm workload (R-136 item 2)"}
+        lanes[lane] = out
+    exceeded = any(lanes[l][g]["exceeded"] for l in E.LANES for g in ("a", "b", "pooled"))
+    capped = any(lanes[l][g]["hard_cap_reached"] for l in E.LANES for g in ("a", "b", "pooled"))
+    return {"lines_definition": "non-blank physical lines of the control files the lane examined (Q-906-17)",
+            "per_lane": lanes, "ceiling_exceeded": exceeded, "hard_cap_reached": capped,
+            "investigation": "required (R-136 item 3)" if exceeded else "not required",
+            "candidates": listed,
+            "classification": "pending: every candidate is classified blind by the operator (R-137, R-139 item 1); "
+                              "not done by the calibration tooling"}
 
 
 def check_targets(sc):
@@ -676,7 +825,7 @@ def check_targets(sc):
                 fails.append(f"{label}: {k} recall {r['recall_pct']} % < {target} %")
     need(T1, TARGETS["T-CAL-1"], "T-CAL-1")
     need(T2, TARGETS["T-CAL-2"], "T-CAL-2")
-    need(("T3-10", "T3-split-file", "T3-split-files"), TARGETS["T-CAL-3-10"], "T-CAL-3")
+    need(("T3-10",) + SPLITS, TARGETS["T-CAL-3-10"], "T-CAL-3")
     need(("T3-20",), TARGETS["T-CAL-3-20"], "T-CAL-3")
     need(("TXT-comment", "TXT-string", "HASH-file", "HASH-lines"), TARGETS["T-CAL-4"], "T-CAL-4")
     need(("ID-names",), TARGETS["T-CAL-1"], "L-ID recall")
@@ -692,6 +841,13 @@ def check_targets(sc):
         fails.append("R-104 (c): the registered dependency produced candidates after the commons filter")
     if sc["canary"] != "detected":
         fails.append("T-CAN: canary missed")
+    # T-CAN-2 (R-141): the split canary and every split-across-files plant with
+    # type-1 or type-2 parts of at least 2t tokens, at both locations.
+    if sc.get("split_canary") != "detected":
+        fails.append("T-CAN-2: split canary missed")
+    for p in sc.get("split_files_t_can_2", []):
+        if not p["detected"]:
+            fails.append(f"T-CAN-2: split-across-files plant {p['plant']} ({p['kind']}) not reported at both locations")
     if sc["index_check"] != "pass" or sc["self_recall"]["found"] != sc["self_recall"]["sampled"]:
         fails.append("T-IDX: index integrity or self-recall failed")
     if sc.get("validator", {}).get("rejected_pct", 0) < TARGETS["T-VAL"]:
@@ -768,6 +924,92 @@ def validator_selftest(report, subject_lines, projects, minimum=200):
             "rejected_pct": round(100.0 * rejected / len(bad), 2) if valid_errors == [] else 0.0}
 
 
+# ---------------------------------------------------------------- split canary (R-141)
+def _safe_lines(text, path):
+    """Line numbers before which a fragment can be inserted without landing
+    inside a multi-line comment or string or after a line continuation."""
+    lx = sstok.lex(path, text)
+    lines = text.split("\n")
+    if text.endswith("\n"):
+        lines = lines[:-1]
+    return lines, [ln for ln in range(1, len(lines) + 2)
+                   if ln not in lx.opaque and not (ln >= 2 and lines[ln - 2].rstrip().endswith("\\"))]
+
+
+def split_canary_fragment(pool_dir, rng, params):
+    """An invented fragment from the C++ files of the canary pool, of at least
+    4t normalised tokens and 12 non-trivial lines, and a cut into two parts of
+    at least 2t tokens and 6 non-trivial lines each (R-141). Returns
+    (fragment lines, cut) or None."""
+    names = sorted(rel for rel in E.walk_files(pool_dir) if sstok.language_of(rel) == "cpp")
+    rng.shuffle(names)
+    lines = []
+    for rel in names:
+        with open(os.path.join(pool_dir, rel), encoding="utf-8") as f:
+            lines += [ln for ln in f.read().split("\n") if ln.strip()]
+        tokens = len(sstok.lex("split.cpp", "\n".join(lines)).tokens)
+        nontrivial = sum(1 for ln in lines if E.is_nontrivial_line(ln))
+        if tokens >= 4 * params.t and nontrivial >= 12:
+            break
+    else:
+        return None
+    cuts = []
+    for cut in range(1, len(lines)):
+        parts = (lines[:cut], lines[cut:])
+        if all(len(sstok.lex("split.cpp", "\n".join(p)).tokens) >= 2 * params.t
+               and sum(1 for ln in p if E.is_nontrivial_line(ln)) >= 6 for p in parts):
+            cuts.append(cut)
+    if not cuts:
+        return None
+    return lines, rng.choice(cuts)
+
+
+def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True):
+    """R-141 at calibration: the two parts of a split canary go into two
+    different files of a copy of the subject, the whole twin into a copy of
+    the index, and both parts must be reported at their exact locations by
+    L-TOK and by L-HASH, with the criterion of the canary of R-106
+    (ssrun.canary_detected: at least 80 % of the part's lines and no line
+    outside them). Returns ('detected' or 'missed', per-part detail).
+    [confirm] R-141: the twin is the whole fragment, so normalised tokens of
+    the host next to a part can continue a match across the cut and the
+    region found then reaches a line or more beyond the part; with the
+    criterion above that is a miss. The detail records the lines of each
+    part and of every candidate that matches the twin."""
+    rng = random.Random(seed)
+    got = split_canary_fragment(pool_dir, rng, ix.params)
+    targets = []
+    for path in sorted(subject.files):
+        if sstok.language_of(path) == "cpp":
+            text, _ = E.decode_text(subject.files[path])
+            if text is not None and len(subject.files[path]) <= E.MAX_TEXT_BYTES:
+                targets.append((path, text))
+    if not got or len(targets) < 2:
+        return "missed", []
+    frag, cut = got
+    parts = (frag[:cut], frag[cut:])
+    placed = []
+    for (path, text), part in zip(rng.sample(targets, 2), parts):
+        lines, safe = _safe_lines(text, path)
+        at = rng.choice(safe)
+        new_text = "\n".join(lines[:at - 1] + part + lines[at - 1:]) + "\n"
+        placed.append((path, new_text.encode("utf-8"), at, len(part)))
+    twin = ("\n".join(frag) + "\n").encode("utf-8")
+    if insert_twin:
+        cix, twin_fid = ssrun.index_copy_with_twin(ix, "canary/split_canary.cpp", twin, hasher, commons)
+    else:  # T-906-10 (d): with the twin withheld the split canary must be missed
+        cix, twin_fid = ix, -1
+    scanner = E.Scanner(cix, hasher, commons)
+    detail = []
+    for part, (path, data, at, count) in enumerate(placed):
+        found, _, _ = scanner.scan_file(path, data)
+        hit = ssrun.canary_detected(found, path, at, count, twin_fid)
+        detail.append({"part": part, "path": path, "lines": [at, at + count - 1], "exact": hit,
+                       "candidates": {lane: [[c.first, c.last] for c in found if c.lane == lane and twin_fid in c.fids]
+                                      for lane in ("L-TOK", "L-HASH")}})
+    return ("detected" if all(d["exact"] for d in detail) else "missed"), detail
+
+
 # ---------------------------------------------------------------- the calibration run
 def corpus_stats(cal_dir):
     lines = cpp = files = 0
@@ -810,6 +1052,8 @@ def calibrate(cal_dir, seed=1, params=None, version="CAL-001", date=None, spec_v
     rr = ssrun.run_scan(ix, hasher, commons, subject, recorded, canary_pool=os.path.join(cal_dir, manifest["canary_pool"]),
                         canary_seed=seed, self_recall_seed=seed, check_calibration=False)
     sc = score(rr, truth, files, stats, params)
+    sc["split_canary"], sc["split_canary_parts"] = split_canary(ix, hasher, commons, subject,
+                                                                os.path.join(cal_dir, manifest["canary_pool"]), seed)
     date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     rr.calibration = {"version": version, "date": date, "result": "pass"}
     report = ssreport.build_report(rr, ix, subject, run_id="S-" + date.replace("-", "") + "-000", gate="INTERIM",
@@ -841,3 +1085,143 @@ def calibrate(cal_dir, seed=1, params=None, version="CAL-001", date=None, spec_v
         keep.update(manifest=manifest, hasher=hasher, commons=commons, ix=ix, recorded=recorded, files=files,
                     truth=truth, subject=subject, rr=rr, report=report, stats=stats)
     return record
+
+
+# ---------------------------------------------------------------- the R-110 record (several seeds)
+LEGACY_FP_PREFIX = "T-CAL-6: "
+
+
+def _pooled_rows(per_seed):
+    out = {}
+    for sc in per_seed:
+        for kind, r in sc["per_transformation"].items():
+            o = out.setdefault(kind, {"lane": r["lane"], "plants": 0, "eligible": 0, "detected": 0,
+                                      "below_guarantee": 0, "below_reported": 0, "localised": 0,
+                                      "localisation_counted": 0})
+            for key in ("plants", "eligible", "detected", "below_guarantee", "below_reported", "localised",
+                        "localisation_counted"):
+                o[key] += r.get(key, 0)
+    for o in out.values():
+        o["recall_pct"] = round(100.0 * o["detected"] / o["eligible"], 2) if o["eligible"] else None
+        o["localisation_pct"] = (round(100.0 * o["localised"] / o["localisation_counted"], 2)
+                                 if o["localisation_counted"] else None)
+    return dict(sorted(out.items()))
+
+
+def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, params=None):
+    """The R-110 calibration record over several seeds (R-145 D1 and D3,
+    SPEC-906 0.5): per seed and pooled, recall and localisation per lane and
+    transformation with plant counts per size band; the canary, the split
+    canary and T-CAN-2; the raw false-alarm counts, lines and rates per lane
+    for controls (a), (b) and pooled against the ceilings of R-136. Numbers
+    and our own locations only. Candidates are not classified here (R-137,
+    R-139)."""
+    params = params or E.Params()
+    date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    runs = [calibrate(cal_dir, seed=s, params=params, version=version, date=date) for s in seeds]
+    with open(os.path.join(cal_dir, "manifest.json"), encoding="utf-8") as f:
+        manifest = json.load(f)
+    per_seed = {}
+    for s, rec in zip(seeds, runs):
+        sc = rec["scores"]
+        per_seed[str(s)] = {
+            "result": rec["result"],
+            "failures": rec["failures"],
+            "detection_failures": [x for x in rec["failures"] if not x.startswith(LEGACY_FP_PREFIX)],
+            "plants": rec["plants"],
+            "subject_files": rec["subject_files"],
+            "per_transformation": sc["per_transformation"],
+            "per_band": sc["per_band"],
+            "localisation_pct": sc["localisation_pct"],
+            "localisation_counted": sc["localisation_counted"],
+            "below_k": sc["below_k"],
+            "canary": sc["canary"],
+            "split_canary": sc["split_canary"],
+            "split_canary_parts": sc["split_canary_parts"],
+            "split_files_t_can_2": sc["split_files_t_can_2"],
+            "index_check": sc["index_check"],
+            "self_recall": sc["self_recall"],
+            "validator": {k: sc["validator"][k] for k in ("valid_report_accepted", "synthetic", "rejected",
+                                                           "rejected_pct")},
+            "registered_dependency_candidates": sc["registered_dependency_candidates"],
+            "false_positives_host_code": sc["false_positives_host_code"],
+            "false_alarm_candidates": len(sc["false_alarms"]["candidates"]),
+        }
+    bands = {}
+    for rec in runs:
+        for kind, bs in rec["scores"]["per_band"].items():
+            for band, v in bs.items():
+                o = bands.setdefault(kind, {}).setdefault(band, {"plants": 0, "eligible": 0, "detected": 0})
+                for key in o:
+                    o[key] += v[key]
+    min_plants = min(v["plants"] for bs in bands.values() for v in bs.values())
+    fa = runs[0]["scores"]["false_alarms"]
+    same = all(r["scores"]["false_alarms"]["candidates"] == fa["candidates"] for r in runs)
+    controls = {}
+    for g in ("a", "b"):
+        sets = [k for k, c in CONTROL_KEYS if c == g and k in manifest["negative_controls"]]
+        controls[g] = {"sets": {k: manifest["negative_controls"][k] for k in sets},
+                       "lines_examined_by_l_tok": fa["per_lane"]["L-TOK"][g]["lines"],
+                       "files_examined_by_l_tok": fa["per_lane"]["L-TOK"][g]["files"]}
+    can2 = [p for s in per_seed.values() for p in s["split_files_t_can_2"]]
+    detection_failures = {s: v["detection_failures"] for s, v in per_seed.items() if v["detection_failures"]}
+    first = runs[0]
+    return {
+        "schema": "1.0",
+        "record": "SPEC-906-R-110 calibration record",
+        "version": version,
+        "date": date,
+        "specification": "SPEC-906@0.5",
+        "stage": STAGE,
+        "seeds": list(seeds),
+        "tool": first["tool"],
+        "tool_sha256": first["tool_sha256"],
+        "parameters": first["parameters"],
+        "filter_version": first["filter_version"],
+        "filter_digest": first["filter_digest"],
+        "corpus": first["corpus"],
+        "corpus_version": manifest["corpus_version"],
+        "projects": manifest["projects"],
+        "manifest_sha256": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
+        "targets": TARGETS,
+        "summary": {
+            "detection_targets_met_on_every_seed": not detection_failures,
+            "detection_failures": detection_failures,
+            "canary": {s: v["canary"] for s, v in per_seed.items()},
+            "split_canary": {s: v["split_canary"] for s, v in per_seed.items()},
+            "split_files_t_can_2": {"plants": len(can2), "detected_at_both_locations": sum(p["detected"] for p in can2)},
+            "false_alarm_ceiling_exceeded": fa["ceiling_exceeded"],
+            "false_alarm_hard_cap_reached": fa["hard_cap_reached"],
+            "status": "incomplete: the classification of every negative-control candidate, the blind set and T-CLS "
+                      "(R-137 to R-139) are the operator's and are not part of this record yet; no gate may rely on "
+                      "this calibration until they, any R-136 investigation and the owner's decisions are recorded",
+        },
+        "plants": {
+            "rule": "R-145 D3, Q-906-19: at least 10 planted copies per transformation and size band, pooled over "
+                    "the seeds; size band = fragment size in tokens (L-TOK), words (TXT-comment), lines "
+                    "(HASH-lines), identifiers (ID-names); one band for TXT-string and HASH-file",
+            "per_seed_per_band": PER_SIZE,
+            "minimum_per_transformation_and_band": min_plants,
+            "met": min_plants >= 10,
+            "per_transformation_and_band": dict(sorted(bands.items())),
+        },
+        "pooled": {"per_transformation": _pooled_rows([r["scores"] for r in runs])},
+        "per_seed": per_seed,
+        "controls": controls,
+        "false_alarms": dict(fa, identical_on_every_seed=same),
+        "classification": "pending (operator, R-137 to R-139); nothing in this record classifies a candidate",
+        "blind_set": "not built in this record (R-139 item 1: the operator's seeded tool; key hash committed before "
+                     "classification)",
+        "earlier_calibrations": "none committed before this record (R-110; SPEC-906 section 5.20 background)",
+        "notes": [
+            "detection_failures are every failure of check_targets except its 'T-CAL-6:' entries, which compare the "
+            "raw control rate with the 0.5 per 1,000 of SPEC-906 0.3 (with physical lines including blank lines); "
+            "under 0.5 the raw counts are reported, not a pass condition, and T-CAL-6 passes only when no control "
+            "candidate is classed F2 or F3 (R-105, R-136)",
+            "[confirm] R-141: split canary parts are checked with the canary criterion of R-106 (at least 80 % of "
+            "the part's lines and no line outside them); split_canary_parts gives every matching candidate's lines",
+            "[confirm] T-CAL-3: T3-split-files-renamed and T3-split-files-edited are held to the 10 % type-3 "
+            "target (90 %) like T3-split-file and T3-split-files; T-CAN-2 applies to T3-split-files and "
+            "T3-split-files-renamed plants whose two parts each have at least 2t normalised tokens as planted",
+        ],
+    }
