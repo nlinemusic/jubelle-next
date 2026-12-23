@@ -115,6 +115,23 @@
         "SPEC-901@0.4",
         "SPEC-002@0.3"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "3ca63958e9b43c27ae94c0a5f9124ee751af4366"
+      ],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Coordinator decision (OD-919, routine): MSVC /wd4324 accepted; C4324 only reports the intended alignas(64) padding. Portability fix found by manual run 51260673723.",
+      "spec_pins_used": [
+        "SPEC-901@0.5"
+      ]
     }
   ],
   "notes": "Root-level build files are claimed through 'files'. Requirement SPEC-901-R-137 is covered for item 10 (pinned SHA-256) and item 4 (floating-point flags) only. The lock format of SPEC-906-R-35 is provisional ([confirm]). Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."

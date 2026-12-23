@@ -101,6 +101,24 @@
         "SPEC-010@0.6",
         "SPEC-020@0.7"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "3ca63958e9b43c27ae94c0a5f9124ee751af4366"
+      ],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "MSVC portability fixes from manual run 51260673723 (_getpid on Windows; the fork-based crash test is not built on Windows, as its header documents); no expectation changed.",
+      "spec_pins_used": [
+        "SPEC-010@0.6",
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "The crash-simulation test kills a forked child at each step of the write path (Linux). Windows and macOS runs are manual. It shows old-or-new atomicity, not power-loss durability (SPEC-010 T-47)."

@@ -64,6 +64,23 @@
       "spec_pins_used": [
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "3ca63958e9b43c27ae94c0a5f9124ee751af4366"
+      ],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "MSVC portability fixes from manual run 51260673723 (to_chars on pointers, _wfsopen with _SH_DENYNO); behaviour unchanged.",
+      "spec_pins_used": [
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "AI involvement: GPT Astra (GPT-6, Codex), ai-authored. SPEC-002 provisional under DN-03, not owner-approved. Windows and macOS untested."
