@@ -30,6 +30,7 @@ add_subdirectory(src/platform)
 add_subdirectory(src/runtime)
 add_subdirectory(src/scheduler)
 add_subdirectory(src/snapshots)
+add_subdirectory(src/audio_boundary)
 add_subdirectory(src/model)
 add_subdirectory(src/cli)
 

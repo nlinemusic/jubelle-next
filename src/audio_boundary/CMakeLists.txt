@@ -1,0 +1,3 @@
+add_library(jubelle_audio_boundary STATIC boundary.cpp)
+target_include_directories(jubelle_audio_boundary PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+jubelle_target_settings(jubelle_audio_boundary)
