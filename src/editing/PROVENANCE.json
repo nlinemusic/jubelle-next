@@ -1,0 +1,130 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-editing",
+  "kind": "module",
+  "title": "jubelle_editing library: undo/redo history (SPEC-020 section 5) and command pipeline (SPEC-021 section 5)",
+  "scope": {
+    "dir": "src/editing",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_editing"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-020",
+      "version": "0.7",
+      "sha256": "23c83c3ca5d125d0f5a55e392670a42538294f692cabfdaef06f45eed814a13a",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-020-R-01",
+        "SPEC-020-R-02",
+        "SPEC-020-R-03",
+        "SPEC-020-R-04",
+        "SPEC-020-R-05",
+        "SPEC-020-R-06",
+        "SPEC-020-R-07",
+        "SPEC-020-R-08",
+        "SPEC-020-R-09",
+        "SPEC-020-R-10",
+        "SPEC-020-R-11",
+        "SPEC-020-R-12",
+        "SPEC-020-R-14",
+        "SPEC-020-R-15",
+        "SPEC-020-R-16",
+        "SPEC-020-R-17",
+        "SPEC-020-R-18",
+        "SPEC-020-R-19",
+        "SPEC-020-R-20",
+        "SPEC-020-R-21",
+        "SPEC-020-R-22",
+        "SPEC-020-R-23",
+        "SPEC-020-R-24",
+        "SPEC-020-R-25",
+        "SPEC-020-R-26",
+        "SPEC-020-R-27",
+        "SPEC-020-R-28",
+        "SPEC-020-R-29",
+        "SPEC-020-R-30",
+        "SPEC-020-R-31",
+        "SPEC-020-R-32",
+        "SPEC-020-R-33",
+        "SPEC-020-R-34",
+        "SPEC-020-R-35",
+        "SPEC-020-R-37",
+        "SPEC-020-R-38",
+        "SPEC-020-R-39",
+        "SPEC-020-R-82",
+        "SPEC-020-R-115",
+        "SPEC-020-R-117",
+        "SPEC-020-R-118",
+        "SPEC-020-R-131",
+        "SPEC-020-R-132",
+        "SPEC-020-R-134",
+        "SPEC-020-INV-01",
+        "SPEC-020-INV-03",
+        "SPEC-020-INV-04",
+        "SPEC-020-INV-05"
+      ]
+    },
+    {
+      "spec": "SPEC-021",
+      "version": "0.8",
+      "sha256": "02a57e340342818ae65e512741e841c2664facefc8a214cb4b74ada6cc047e58",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-021-R-001",
+        "SPEC-021-R-002",
+        "SPEC-021-R-003",
+        "SPEC-021-R-005",
+        "SPEC-021-R-006",
+        "SPEC-021-R-011",
+        "SPEC-021-R-012",
+        "SPEC-021-R-013",
+        "SPEC-021-R-015",
+        "SPEC-021-R-199",
+        "SPEC-021-R-200",
+        "SPEC-021-R-202",
+        "SPEC-021-R-203",
+        "SPEC-021-INV-01"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-transactions",
+    "U-mod-core",
+    "U-mod-snapshots"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-editing: golden tests by requirement ID, reference-oracle random sequences (SPEC-020-R-100, R-101), undo exactness over seeded sequences (SPEC-020-R-102)"
+  ],
+  "references": [],
+  "history": [
+    {
+      "session": "T-M02-01",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Task scope per tasks/M02/T-M02-01-undo-history.md, authorised by the owner (OD-922, OD-926).",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-020@0.7",
+        "SPEC-021@0.8"
+      ]
+    }
+  ],
+  "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note, R-36 History panel (behaviour data only via History), R-116 plug-in state (SPEC-07x)."
+}

@@ -1,0 +1,19 @@
+# jubelle_editing: the editing engine (T-M02-01): the undo/redo history
+# (SPEC-020 section 5) and the command pipeline (SPEC-021 section 5), on top
+# of the model's transactions and typed snapshots (T-M01-06h).
+add_library(jubelle_editing STATIC
+    include/jubelle/editing/step_name.h
+    include/jubelle/editing/selection.h
+    include/jubelle/editing/history.h
+    include/jubelle/editing/compaction.h
+    include/jubelle/editing/editor.h
+    include/jubelle/editing/command.h
+    step_name.cpp
+    compaction.cpp
+    history.cpp
+    editor.cpp
+    command.cpp)
+add_library(jubelle::editing ALIAS jubelle_editing)
+target_include_directories(jubelle_editing PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(jubelle_editing PUBLIC jubelle::model)
+jubelle_target_settings(jubelle_editing)
