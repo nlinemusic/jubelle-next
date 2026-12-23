@@ -1,0 +1,8 @@
+# Standalone small integrity/metadata contract tests. No new dependencies.
+add_executable(jubelle_native_manifest_tests native_manifest_test.cpp)
+target_link_libraries(jubelle_native_manifest_tests PRIVATE jubelle::persistence)
+jubelle_target_settings(jubelle_native_manifest_tests)
+foreach(case sha256 digest canonical metadata damage)
+    add_test(NAME "SPEC-010 native manifest ${case}"
+        COMMAND jubelle_native_manifest_tests "${case}")
+endforeach()

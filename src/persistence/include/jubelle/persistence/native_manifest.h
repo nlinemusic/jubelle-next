@@ -1,0 +1,131 @@
+// Native format metadata foundation (SPEC-010-R-12, R-14, R-58).
+// No ZIP reader/writer or JSON parser; all inputs are already typed values.
+#pragma once
+
+#include "jubelle/core/result.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace jubelle::persistence {
+
+inline constexpr std::string_view native_mime_type = "application/vnd.jubelle.score+zip";
+inline constexpr std::string_view manifest_name = "META/manifest.json";
+inline constexpr std::string_view thumbnail_name = "META/thumbnail.png";
+
+// The native limits in R-08 are provisional. These checks cover listed
+// content only; the eventual ZIP reader must enforce them before inflation,
+// over ALL entries (including foreign entries and the manifest itself).
+inline constexpr std::uint64_t max_part_bytes = std::uint64_t{1} << 30;
+inline constexpr std::uint64_t max_content_bytes = std::uint64_t{4} << 30;
+inline constexpr std::size_t max_listed_parts = 200000 - 2; // mimetype + manifest
+
+using Sha256 = std::array<std::byte, 32>;
+
+// FIPS 180-4, uncompressed bytes. Unlike core's stable hash, this is an
+// integrity digest. Input length must be less than 2^61 bytes.
+Sha256 sha256(std::span<const std::byte> bytes) noexcept;
+std::string sha256_hex(const Sha256& digest);
+
+struct FormatVersion {
+    std::uint32_t major = 1;
+    std::uint32_t minor = 0;
+};
+
+enum class NativeRole { score, template_score, checkpoint, fragment };
+
+struct Feature {
+    std::string name;
+    FormatVersion since;
+};
+struct Features {
+    std::vector<Feature> compatible;
+    std::vector<Feature> incompatible;
+    std::vector<Feature> read_only;
+    std::vector<Feature> unverified;
+};
+
+struct WriterStamp {
+    // "app" is a fixed format value, not system-specific metadata.
+    std::string app_version;
+    FormatVersion format_version;
+    std::string saved_at; // RFC 3339 UTC (Z)
+};
+
+struct PartRecord {
+    std::string name;
+    // Strings, not closed enums: R-38 permits unknown kinds/encodings to
+    // be preserved. The caller must classify feature compatibility.
+    std::string kind;
+    std::string encoding;
+    bool required = false;
+    std::uint64_t size = 0;
+    Sha256 digest{};
+};
+
+struct NativeManifest {
+    FormatVersion format_version;
+    NativeRole role = NativeRole::score;
+    std::string document_id; // canonical lower-case UUID
+    Features features;
+    WriterStamp writer;
+    Sha256 content_digest{};
+    std::vector<PartRecord> parts;
+};
+
+// Local statuses, not the future persistence error registry/UI messages.
+enum class ManifestError {
+    invalid_role,
+    invalid_version,
+    invalid_document_id,
+    invalid_writer_stamp,
+    invalid_feature,
+    invalid_part_name,
+    duplicate_part_name,
+    invalid_part_metadata,
+    missing_required_part,
+    part_limit_exceeded,
+    size_mismatch,
+    part_digest_mismatch,
+    content_digest_mismatch,
+    out_of_memory
+};
+
+template <class T>
+using ManifestResult = core::Result<T, ManifestError>;
+
+// Writer-side name subset: ASCII, relative, safe segments as in R-08/R-108.
+// No Unicode NFC/case-folding is needed for ASCII; a general ZIP reader must
+// still implement the full reader profile and name-key checks.
+bool is_native_part_name(std::string_view name) noexcept;
+
+// Derive a manifest record from exact uncompressed bytes.
+ManifestResult<PartRecord> make_part_record(std::string name, std::string kind,
+                                           std::string encoding, bool required,
+                                           std::span<const std::byte> bytes);
+
+// Checks size and SHA-256 of a listed part against its uncompressed bytes.
+// A reader must also check archive structure, CRC, presence and other rules.
+ManifestResult<void> verify_part_bytes(const PartRecord& part,
+                                       std::span<const std::byte> bytes) noexcept;
+
+// R-14: validates listed metadata; hashes name<TAB>digest<LF> in byte-name
+// order excluding the thumbnail. Order of input records has no effect.
+ManifestResult<Sha256> compute_content_digest(std::span<const PartRecord> parts);
+
+// Checks the typed manifest metadata and its content digest, not the model,
+// version compatibility, unknown-data roundtrip, or archive validity.
+ManifestResult<void> validate_manifest(const NativeManifest& manifest);
+
+// Canonical JSON for this typed manifest only: sorted object keys, valid
+// UTF-8, canonical escapes, no whitespace except one trailing newline.
+// Sorts parts and feature lists by name (no normative order for these
+// lists); never mutates the supplied manifest. Does not parse untrusted JSON.
+ManifestResult<std::string> serialize_manifest(const NativeManifest& manifest);
+
+} // namespace jubelle::persistence

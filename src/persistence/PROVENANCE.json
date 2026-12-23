@@ -1,0 +1,77 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-persistence-native-manifest",
+  "kind": "module",
+  "title": "Native manifest metadata, deterministic serialization and content/part digests",
+  "scope": {
+    "dir": "src/persistence",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_persistence"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-010",
+      "version": "0.6",
+      "sha256": "6787e25201e10df5f8d91446cffa0d755c141cc2f80ecde71d9106f940747d02",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-010-R-08",
+        "SPEC-010-R-09",
+        "SPEC-010-R-12",
+        "SPEC-010-R-14",
+        "SPEC-010-R-18",
+        "SPEC-010-R-22",
+        "SPEC-010-R-31",
+        "SPEC-010-R-36",
+        "SPEC-010-R-58",
+        "SPEC-010-R-108"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-core"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-persistence-native-manifest"
+  ],
+  "references": [
+    {
+      "title": "NIST FIPS 180-4 Secure Hash Standard, SHA-256 definition",
+      "edition": "2015",
+      "url": "https://doi.org/10.6028/NIST.FIPS.180-4",
+      "retrieved": "Not fetched in this session; used the public standard's algorithm from prior knowledge; explicitly cited by pinned SPEC-010 section 2."
+    },
+    {
+      "title": "RFC 3629 UTF-8, RFC 8259 JSON and RFC 3339 timestamps",
+      "edition": "2003 / 2017 / 2002",
+      "url": "https://www.rfc-editor.org/",
+      "retrieved": "Not fetched in this session; used public standard definitions from prior knowledge and SPEC-010."
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M03-01-native-foundation",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized isolated M03 foundations in parallel, pending M02. GPT-6.2 authored from pinned M01 candidate 55ad6fa013450dc44d9712b36bd9ad0ccaf607c4. Provisional task ID; no integration or final format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    }
+  ],
+  "notes": "R-14 content digest over typed listed records is implemented. R-12 covers the format-1 typed fields and deterministic writer, but no manifest parser; R-08 covers the ASCII listed writer-name subset, case-insensitive duplicate names and listed size/count limits only; full reader checks must run before decompression, over every archive entry and full Unicode name keys. R-09/R-31 are limited to root/fragment required-part metadata, not package layout. R-18/R-22 cover manifest names, UTF-8, escapes, integer and UUID/timestamp representation only, not general JSON/model defaults or non-integer encoding. R-36 covers the typed flags and classification only, not compatibility decisions. R-58 verifies individual supplied bytes and manifest content digest only. R-108 is the writer-side ASCII name subset. No ZIP/CRC/deflate reader or writer, JSON parser, model-schema decoder, version migration, file IO, journal/recovery, or benchmark gate. Spec 0.6 remains Reviewed (agent) and adoption of format 1.0 is provisional. Commit recorded by coordinator (SPEC-906-R-25)."
+}

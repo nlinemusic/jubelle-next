@@ -1,0 +1,10 @@
+# SPEC-010 native manifest and integrity metadata; no container/model IO yet.
+add_library(jubelle_persistence STATIC
+    native_manifest.cpp
+    sha256.cpp
+    sha256_internal.h
+    include/jubelle/persistence/native_manifest.h)
+add_library(jubelle::persistence ALIAS jubelle_persistence)
+target_include_directories(jubelle_persistence PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(jubelle_persistence PUBLIC jubelle::core)
+jubelle_target_settings(jubelle_persistence)

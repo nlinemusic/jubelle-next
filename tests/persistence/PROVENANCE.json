@@ -1,0 +1,61 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-persistence-native-manifest",
+  "kind": "test",
+  "title": "Synthetic native manifest integrity and canonical metadata tests",
+  "scope": {
+    "dir": "tests/persistence",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_native_manifest_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-010",
+      "version": "0.6",
+      "sha256": "6787e25201e10df5f8d91446cffa0d755c141cc2f80ecde71d9106f940747d02",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-010-R-08",
+        "SPEC-010-R-09",
+        "SPEC-010-R-12",
+        "SPEC-010-R-14",
+        "SPEC-010-R-18",
+        "SPEC-010-R-22",
+        "SPEC-010-R-31",
+        "SPEC-010-R-36",
+        "SPEC-010-R-58",
+        "SPEC-010-R-108"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-persistence-native-manifest"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": "none beyond the pinned specifications",
+  "history": [
+    {
+      "session": "T-M03-01-native-foundation",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized isolated M03 foundations in parallel, pending M02. GPT-6.2 authored from pinned M01 candidate 55ad6fa013450dc44d9712b36bd9ad0ccaf607c4. Provisional task ID; no integration or final format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    }
+  ],
+  "notes": "Five CTest cases (sha256, digest, canonical, metadata, damage); standalone synthetic contract runner, no external test/fixture dependency. SHA-256 published known values and independent Python standard-library hashlib expected values; manifest bytes compared with independently constructed canonical JSON. T-03/T-04/T-09/T-10 tested at the metadata/part-byte level only; no claim of document round-trip, fuzz corpus, hostile ZIP reader, repair, model schema checks or cross-platform CI. Commit recorded by coordinator (SPEC-906-R-25)."
+}
