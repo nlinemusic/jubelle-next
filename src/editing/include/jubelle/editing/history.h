@@ -173,4 +173,27 @@ private:
     std::vector<std::shared_ptr<const Step>> released_;
 };
 
+// SPEC-020-R-36 (History panel, `[owner]` Q-04): the panel's content for a
+// history. The panel itself is interface work; this is the data it lists,
+// with the same names as the Edit menu.
+struct PanelEntry {
+    enum class Kind : std::uint8_t { start, step, branch };
+    Kind kind = Kind::step;
+    NodeNumber target = no_node; // where clicking the entry jumps (SPEC-020-R-09)
+    StepName name;               // step entries
+    std::int64_t time_ms = 0;    // step: last commit; branch: latest commit in it
+    std::optional<PartialReport> details;
+    bool current = false;        // the marker for the current position
+    bool saved = false;          // the "Saved" marker
+    bool unavailable = false;    // SPEC-020-R-37
+    bool earlier_removed = false; // start entry: "Earlier steps were removed to save memory" (R-35)
+    std::size_t branch_steps = 0; // branch entries: "3 undone steps"
+};
+// The start entry (the root), then each main-line step in order; after
+// each main-line node, one collapsed entry per branch leaving it.
+// [confirm] SPEC-020-R-36 does not say where a click on a collapsed branch
+// goes; here it goes to the branch's tip (its own preferred path), the most
+// recent state of that work.
+std::vector<PanelEntry> panel_entries(const History& history);
+
 } // namespace jubelle::editing

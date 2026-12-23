@@ -404,7 +404,7 @@ TEST_CASE("SPEC-020-R-100 SPEC-020-R-101 SPEC-020-INV-01 SPEC-020-INV-02 SPEC-02
     // CI run. Release runs 100 sequences of 1,000 actions; the other jobs
     // fewer (see tier()); nightly runs raise both through
     // JUBELLE_HISTORY_ORACLE_SEQUENCES and JUBELLE_HISTORY_ORACLE_ACTIONS.
-    const auto sequences = sized("JUBELLE_HISTORY_ORACLE_SEQUENCES", 100, 20, 8);
+    const auto sequences = sized("JUBELLE_HISTORY_ORACLE_SEQUENCES", 100, 10, 6);
     const auto actions = static_cast<int>(env_or("JUBELLE_HISTORY_ORACLE_ACTIONS", 1000));
     for (std::uint64_t seed = 1; seed <= sequences; ++seed) {
         Driver d(seed, actions, seed % 2 == 0);

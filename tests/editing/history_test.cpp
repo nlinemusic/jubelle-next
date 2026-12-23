@@ -640,3 +640,44 @@ TEST_CASE("SPEC-020-R-117 a background large edit with provisional IDs commits a
     CHECK(h.dump() == before);
     REQUIRE(h.editor->redo());
 }
+
+TEST_CASE("SPEC-020-R-36 SPEC-020-R-35 the History panel lists main-line steps, markers and collapsed branches") {
+    Harness h;
+    h.clock.wall = 1000;
+    auto a = h.commit({h.set_title("A")}, "step-a");
+    h.clock.wall = 2000;
+    auto b = h.commit({h.set_title("B")}, "step-b");
+    h.clock.wall = 3000;
+    auto c = h.commit({h.set_title("C")}, "step-c");
+    REQUIRE(h.editor->saved(h.editor->begin_save(), {}));
+    REQUIRE(h.editor->undo());
+    REQUIRE(h.editor->undo());
+    h.clock.wall = 4000;
+    auto d = h.commit({h.set_subtitle("D")}, "step-d");
+    const auto entries = panel_entries(h.editor->history());
+    REQUIRE(entries.size() == 4);
+    CHECK(entries[0].kind == PanelEntry::Kind::start);
+    CHECK(!entries[0].earlier_removed);
+    CHECK(entries[1].kind == PanelEntry::Kind::step);
+    CHECK(entries[1].name.key == "step-a");
+    CHECK(entries[1].target == a.node);
+    // The branch with the two undone steps, under the node it leaves.
+    CHECK(entries[2].kind == PanelEntry::Kind::branch);
+    CHECK(entries[2].branch_steps == 2);
+    CHECK(entries[2].time_ms == 3000);
+    CHECK(entries[2].target == c.node);
+    CHECK(entries[3].name.key == "step-d");
+    CHECK(entries[3].current);
+    CHECK(entries[3].target == d.node);
+    (void)b;
+    // The Saved marker is on the branch's tip, which is not on the main
+    // line; jumping there from the panel restores it and shows the marker.
+    REQUIRE(h.editor->jump(entries[2].target));
+    CHECK(!h.editor->is_dirty());
+    const auto after = panel_entries(h.editor->history());
+    CHECK(after.back().saved);
+    CHECK(after.back().current);
+    // After pruning the start entry says earlier steps were removed.
+    h.editor->set_budget(1);
+    CHECK(panel_entries(h.editor->history()).front().earlier_removed);
+}

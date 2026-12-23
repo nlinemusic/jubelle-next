@@ -284,4 +284,48 @@ std::string History::check_invariants(std::uint64_t budget) const {
     return {};
 }
 
+std::vector<PanelEntry> panel_entries(const History& history) {
+    std::vector<PanelEntry> out;
+    const auto line = history.main_line();
+    for (std::size_t i = 0; i < line.size(); ++i) {
+        const Node* n = history.node(line[i]);
+        PanelEntry e;
+        e.target = n->number;
+        e.current = n->number == history.current();
+        e.saved = n->number == history.saved();
+        if (i == 0) {
+            e.kind = PanelEntry::Kind::start;
+            e.earlier_removed = history.pruned_once();
+        } else {
+            e.kind = PanelEntry::Kind::step;
+            e.name = n->step->name;
+            e.time_ms = n->step->last_commit_ms;
+            e.details = n->step->details;
+            e.unavailable = n->unavailable;
+        }
+        out.push_back(std::move(e));
+        const NodeNumber next = i + 1 < line.size() ? line[i + 1] : no_node;
+        for (NodeNumber child : n->children) {
+            if (child == next) continue;
+            PanelEntry b;
+            b.kind = PanelEntry::Kind::branch;
+            std::vector<NodeNumber> stack{child};
+            while (!stack.empty()) {
+                const Node* x = history.node(stack.back());
+                stack.pop_back();
+                ++b.branch_steps;
+                b.time_ms = std::max(b.time_ms, x->step->last_commit_ms);
+                b.unavailable = b.unavailable || x->unavailable;
+                stack.insert(stack.end(), x->children.begin(), x->children.end());
+            }
+            NodeNumber tip = child;
+            for (const Node* x = history.node(child); x->preferred != no_node; x = history.node(x->preferred))
+                tip = x->preferred;
+            b.target = tip;
+            out.push_back(std::move(b));
+        }
+    }
+    return out;
+}
+
 } // namespace jubelle::editing

@@ -55,6 +55,7 @@
         "SPEC-020-R-33",
         "SPEC-020-R-34",
         "SPEC-020-R-35",
+        "SPEC-020-R-36",
         "SPEC-020-R-37",
         "SPEC-020-R-38",
         "SPEC-020-R-39",
@@ -126,5 +127,5 @@
       ]
     }
   ],
-  "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note, R-36 History panel (behaviour data only via History), R-116 plug-in state (SPEC-07x)."
+  "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note (interface), R-116 plug-in state (SPEC-07x). SPEC-020-R-36: the panel's data (panel_entries) only; the panel itself is interface work."
 }
