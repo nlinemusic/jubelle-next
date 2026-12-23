@@ -274,6 +274,21 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "MSVC portability fix from manual run 51268307461: two locals in events/checks.cpp renamed (C4458, they hid members); behaviour unchanged.",
+      "spec_pins_used": [
+        "SPEC-001@0.5"
+      ]
     }
   ],
   "notes": "Created as a placeholder by T-M01-00 (placeholder.* kept for the smoke test). T-M01-06b added the organisation objects: include/jubelle/model/*.h and organisation/. Partly implemented, with the rest left to T-M01-06c (bars, events): SPEC-001-R-010 (flow header, players, instrument changes only), R-016 and INV-006 (ordering, start at the flow start and content on inactive instruments need bars and events), R-020 and INV-007 (no cells yet), INV-008 (the cell part). The SPEC-002-R-91 pin of T-M01-00 is re-pinned from 0.3 to 0.4 (same requirement). Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25). T-M01-06h adds the transaction API and reuses the reviewed snapshot module; see transactions/README.md for limitations."

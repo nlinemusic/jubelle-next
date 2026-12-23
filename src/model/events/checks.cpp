@@ -303,12 +303,12 @@ struct Checker {
     // INV-013: a live bar of the flow; 0 <= offset < duration (no end-of-bar
     // anchors among this task's kinds); grace slot <= 0.
     bool position_ok(const BarMap& m, const Anchor& a, Id at) {
-        const auto index = m.index_of(a.bar);
-        if (!index) {
+        const auto bar_index = m.index_of(a.bar);
+        if (!bar_index) {
             report(INV013, at, "position's bar is not a bar of the owner's flow");
             return false;
         }
-        if (a.offset.sign() < 0 || a.offset >= m.duration_of(*index) || a.grace_slot > 0) {
+        if (a.offset.sign() < 0 || a.offset >= m.duration_of(*bar_index) || a.grace_slot > 0) {
             report(INV013, at, "position's offset or grace slot outside the bar");
             return false;
         }
@@ -321,15 +321,15 @@ struct Checker {
     }
 
     std::vector<Id> staves_of_player(Id player) const {
-        std::vector<Id> out;
+        std::vector<Id> staves;
         if (const auto* p = data_of<PlayerData>(player)) {
             for (Id i : p->instruments) {
                 if (const auto* inst = data_of<InstrumentData>(i)) {
-                    out.insert(out.end(), inst->staves.begin(), inst->staves.end());
+                    staves.insert(staves.end(), inst->staves.begin(), inst->staves.end());
                 }
             }
         }
-        return out;
+        return staves;
     }
 
     // --- Cells and timelines (R-045, INV-007, INV-008) ----------------------------------

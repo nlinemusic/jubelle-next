@@ -52,6 +52,9 @@ TEST_CASE("SPEC-010-R-45 errors are mapped to the categories of the failure tabl
     CHECK(read_file(d.path() / "nope").error().code == IoErrc::not_found);
     CHECK(write_file(d.path() / "no-folder" / "x", bytes_of("x"), false).error().code == IoErrc::not_found);
     CHECK(write_file(d.path() / std::string(300, 'a'), bytes_of("x"), false).error().code == IoErrc::path_too_long);
+#ifndef _WIN32
+    // POSIX folder permissions; a read-only attribute on a Windows folder
+    // does not stop files being created in it.
     if (::geteuid() != 0) {
         const auto ro = d.path() / "ro";
         std::filesystem::create_directory(ro);
@@ -59,6 +62,7 @@ TEST_CASE("SPEC-010-R-45 errors are mapped to the categories of the failure tabl
         CHECK(write_file(ro / "x", bytes_of("x"), false).error().code == IoErrc::permission_denied);
         std::filesystem::permissions(ro, std::filesystem::perms::owner_all);
     }
+#endif
 }
 
 TEST_CASE("SPEC-010-R-117 file and folder flushes succeed and report their strength", "[platform][file]") {

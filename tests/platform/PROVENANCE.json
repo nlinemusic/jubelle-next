@@ -114,7 +114,7 @@
         "last": "2026-12-23"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "MSVC portability fixes from manual run 51260673723 (_getpid on Windows; the fork-based crash test is not built on Windows, as its header documents); no expectation changed.",
+      "human_contribution": "MSVC portability fixes from manual run 51260673723 (_getpid on Windows; the fork-based crash test is not built on Windows, as its header documents); no expectation changed. Run 51268307461: the POSIX folder-permission sub-check (geteuid) in file_test.cpp is compiled only off Windows.",
       "spec_pins_used": [
         "SPEC-010@0.6",
         "SPEC-002@0.4"
