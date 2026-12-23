@@ -36,6 +36,21 @@ Use unique revision numbers within a document. Do not compare across domains.
 
 Run jubelle_snapshots_tests with --bench for synthetic nanosecond samples.
 Allocation precedes publish timing. The loaded loop targets 1 kHz with 16
-readers, sampling up to 100000 acquisitions each. Baseline uses the same target rate.
+readers, sampling up to 100000 acquisitions each. Baseline uses the same target rate. All readers complete a warm-up acquisition before timing. Compare the reported actual rate and p99 change across repeated runs on a dedicated host.
 Synthetic close drains the remaining queue. This does not qualify RD-1,
 scheduler delay under load, platform budgets or subscriber behavior in production.
+
+## Frame delivery (SPEC-002-R-24)
+
+Create one stable FrameSubscription per document and supersession key on E
+before the first publication. It registers itself. Keep the subscription and
+its target alive through close. Call frameTick on E with the same increasing
+frame number for every key, including frames with no new edits. A duplicate
+or older tick does nothing. Even an empty region mask can carry a new revision.
+
+The injected FrameTarget must enqueue without blocking. On success it owns
+the submitted work and must preserve coverage when replacing an older job.
+On rejection it must release the handle. The subscription carries all dirty
+bits forward and acquires a fresh snapshot on the next tick. A pending tick
+after close drops the pending mask without submitting. This adapter uses the
+64 region classes described above and never retains a borrowed summary.
