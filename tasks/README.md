@@ -43,7 +43,9 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04g | Plant configuration (R-145 D3) and calibration run; R-110 record | cad0509 | `impl/m01-t04g-calibration` | **reviewed 23 Dec** (ab6e8ad); hard cap reached, owner decision needed |
 | T-M01-04h | Split-canary localisation defect; CAL-002 | ab6e8ad | `impl/m01-t04h-split-canary` | **reviewed 23 Dec** (a9c3c99) |
 | T-M01-10 | M01 candidate branch: join reviewed M01 work | 7c2aaca | `cand/m01` | **authorised 22 Dec** (OD-922) |
-| T-M01-04i | Filter standards, R-143, span/type-1; CAL-003 | a9c3c99 | `impl/m01-t04i-tooling` | **authorised 23 Dec** (OD-925) |
+| T-M01-04i | Filter standards, R-143, span/type-1; CAL-003 | a9c3c99 | `impl/m01-t04i-tooling` | **reviewed and accepted 23 Dec** (845c6b1) |
+| T-M01-04j | Split-file edited recall (seed 4, 75 % vs 90 %) | 845c6b1 | `impl/m01-t04j-split-recall` | **authorised 23 Dec** (OD-926) |
+| T-M02-01 | Editing engine A1: undo/redo history, command pipeline | cand/m01 3ca6395 | `impl/m02-t01-history` | **authorised 23 Dec** (OD-922, OD-926) |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
 | T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
 | T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **reviewed and accepted 17 Dec** (2b4b3ea) |
