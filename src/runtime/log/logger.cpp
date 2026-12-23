@@ -40,9 +40,9 @@ struct Line {
         used+=static_cast<unsigned>(s.size());
     }
     template<std::integral T> void add(T n) noexcept {
-        auto result=std::to_chars(data.begin()+used,data.end(),n);
+        auto result=std::to_chars(data.data()+used,data.data()+data.size(),n);
         if (result.ec!=std::errc{}) std::terminate();
-        used=static_cast<unsigned>(result.ptr-data.begin());
+        used=static_cast<unsigned>(result.ptr-data.data());
     }
     std::string_view render(const Event& e) noexcept {
         used=0;

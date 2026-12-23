@@ -7,6 +7,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <sddl.h>
+#include <share.h>
 #else
 #include <sys/stat.h>
 #include <unistd.h>
@@ -125,7 +126,7 @@ public:
             auto path=dir/(std::to_string(start)+"-"+std::to_string(pid)+"-"+
                            std::to_string(segment++)+".jsonl");
 #ifdef _WIN32
-            stream=_wfopen(path.c_str(),L"wbx");
+            stream=_wfsopen(path.c_str(),L"wbx",_SH_DENYNO);
 #else
             stream=std::fopen(path.c_str(),"wbx");
 #endif

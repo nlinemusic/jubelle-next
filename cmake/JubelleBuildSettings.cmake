@@ -66,7 +66,10 @@ function(jubelle_target_settings target)
     if(JUBELLE_COMPILER_FAMILY STREQUAL "msvc")
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus
             # SPEC-002-R-118: no value-changing floating-point optimisation.
-            /fp:precise)
+            /fp:precise
+            # C4324 only reports the padding that an alignas(64) cache-line
+            # separation asks for (snapshots, runtime log); it is intended.
+            /wd4324)
         if(JUBELLE_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)
         endif()
