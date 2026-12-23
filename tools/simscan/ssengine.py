@@ -613,9 +613,14 @@ EXTEND_FACTOR = 3
 def extend_regions(regions, r_min, gap):
     """Regions of at least r_min covered tokens, each grown over adjacent
     smaller regions no more than 'gap' tokens away."""
+    return extend_regions_from(regions, [k for k, r in enumerate(regions) if r[2] >= r_min], gap)
+
+
+def extend_regions_from(regions, seeds, gap):
+    """The regions at the indices 'seeds', each grown over adjacent regions
+    no more than 'gap' tokens away; [(start, end, covered)]."""
     out = []
     n = len(regions)
-    seeds = [k for k, r in enumerate(regions) if r[2] >= r_min]
     used = set()
     for k in seeds:
         if k in used:
@@ -677,6 +682,124 @@ class Scanner:
                         out.append(Candidate("L-TOK", fi.path, toks[first].line, toks[last + p.k - 1].line,
                                              len(shared), "tokens", int(pct), [fid], "containment",
                                              first, last + p.k - 1))
+        return out
+
+    # -- L-TOK split structure (R-103 item 3, R-141; T-M01-04j)
+    def _corpus_positions(self, fid):
+        """{k-gram hash: [positions]} of the k-grams of corpus file 'fid'
+        that pass the commons filter."""
+        cache = self.__dict__.setdefault("_cpos", {})
+        if fid not in cache:
+            fi = FileInfo(self.ix.files[fid]["path"], self.ix.read(fid), self.p, self.hasher, self.commons)
+            pos = {}
+            for j, (h, ok) in enumerate(zip(fi.kg, fi.kg_ok)):
+                if ok:
+                    pos.setdefault(h, []).append(j)
+            cache[fid] = pos
+            if len(cache) > 512:
+                cache.pop(next(iter(cache)))
+        return cache[fid]
+
+    def lane_tok_split(self, infos, existing=()):
+        """Split structure: copied code cut into parts placed in two or more
+        of our files (R-103 item 3, R-141). R-72 item 1 is applied on the
+        corpus side across our files: the matched k-grams that our files share
+        with one corpus file are placed at their positions in that corpus
+        file; where k-grams from at least two of our files join there, with
+        gaps of at most g tokens, into a stretch covering at least R_min
+        tokens of the corpus file, each of our files' part of that stretch is
+        a candidate (rule 'split'). On our side a part is its matched region
+        (gaps of at most g) grown over neighbouring matched regions with the
+        same corpus file within EXTEND_FACTOR * g tokens, as extend_regions
+        grows R-72 regions, so that an edited part is reported as a whole.
+        k, t, w, R_min and g are unchanged; this only adds candidates: a part
+        that overlaps an L-TOK candidate already formed in its file is
+        already reported and is not added again (so no existing candidate
+        changes). 'infos' is {path: FileInfo} of our scanned files.
+        [confirm] R-72, R-141: a third L-TOK candidate rule beside region
+        size and containment, added under OD-926 to raise sensitivity to
+        split-across-files copies (T-CAL-3, T3-split-files-edited)."""
+        p = self.p
+        taken = {}
+        for c in existing:
+            if c.lane == "L-TOK":
+                taken.setdefault(c.path, []).append((c.first, c.last))
+        # matched positions per corpus file and our file
+        per_fid = {}
+        for path in sorted(infos):
+            fi = infos[path]
+            if fi.lx is None:
+                continue
+            hits = set()
+            for h, ok in zip(fi.kg, fi.kg_ok):
+                if ok:
+                    hits.update(self.ix.tok.get(h, ()))
+            for fid in hits:
+                per_fid.setdefault(fid, []).append(path)
+        out = []
+        for fid in sorted(per_fid):
+            paths = per_fid[fid]
+            if len(paths) < 2:
+                continue
+            full = self._full(fid)
+            cpos = self._corpus_positions(fid)
+            ours = {}     # path -> matched positions of ours
+            entries = []  # (corpus position, path, our position)
+            for path in paths:
+                fi = infos[path]
+                pos = [i for i, (h, ok) in enumerate(zip(fi.kg, fi.kg_ok)) if ok and h in full]
+                if not pos:
+                    continue
+                ours[path] = pos
+                for i in pos:
+                    for j in cpos.get(fi.kg[i], ()):
+                        entries.append((j, path, i))
+            if len(ours) < 2:
+                continue
+            entries.sort()
+            groups, cur, end = [], [], None
+            for j, path, i in entries:
+                if cur and j - end > p.g:
+                    groups.append(cur)
+                    cur = []
+                end = max(end, j + p.k) if cur else j + p.k
+                cur.append((j, path, i))
+            if cur:
+                groups.append(cur)
+            for grp in groups:
+                if len({path for _, path, _ in grp}) < 2:
+                    continue
+                cov = sum(c for _, _, c in merge_intervals([(j, j + p.k) for j, _, _ in grp], p.g))
+                if cov < p.r_min:
+                    continue
+                parts = []
+                for path in sorted({path for _, path, _ in grp}):
+                    mine = {i for _, pth, i in grp if pth == path}
+                    regions = merge_intervals([(i, i + p.k) for i in ours[path]], p.g)
+                    seeds = [n for n, (s, e, _) in enumerate(regions) if any(s <= i < e for i in mine)]
+                    fi = infos[path]
+                    for s, e, rcov in extend_regions_from(regions, seeds, EXTEND_FACTOR * p.g):
+                        if rcov < p.t:
+                            continue
+                        foot = {x for i in ours[path] if s <= i < e for j in cpos.get(fi.kg[i], ())
+                                for x in range(j, j + p.k)}
+                        parts.append((path, s, e, rcov, foot))
+                # A split puts different stretches of the corpus file in
+                # different files of ours: a part is kept when a part in
+                # another of our files joins it in this stretch and each of
+                # the two covers at least t tokens of the corpus file that the
+                # other does not (two files matching the same stretch are not
+                # a split).
+                kept = [(path, s, e, rcov) for path, s, e, rcov, foot in parts
+                        if any(pth != path and len(foot - f) >= p.t and len(f - foot) >= p.t
+                               for pth, _, _, _, f in parts)]
+                for path, s, e, rcov in kept:
+                    toks = infos[path].lx.tokens
+                    first, last = toks[s].line, toks[e - 1].line
+                    if any(first <= b and last >= a for a, b in taken.get(path, ())):
+                        continue
+                    out.append(Candidate("L-TOK", path, first, last, rcov, "tokens",
+                                         round(100 * rcov / (e - s)), [fid], "split", s, e - 1))
         return out
 
     # -- L-TXT (R-73)

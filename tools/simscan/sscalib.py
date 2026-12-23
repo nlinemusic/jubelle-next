@@ -1276,6 +1276,12 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "registered_dependency_candidates": sc["registered_dependency_candidates"],
             "false_positives_host_code": sc["false_positives_host_code"],
             "false_alarm_candidates": len(sc["false_alarms"]["candidates"]),
+            # R-136 item 1 per seed: since T-M01-04j a split-rule candidate in a
+            # control can depend on the plants of the seed
+            "false_alarms_per_lane": {lane: {g: {k: v[g][k] for k in ("candidates", "lines", "per_1000_lines",
+                                                                       "exceeded", "hard_cap_reached")}
+                                             for g in ("a", "b", "pooled")}
+                                      for lane, v in sorted(sc["false_alarms"]["per_lane"].items())},
         }
     bands = {}
     for rec in runs:
@@ -1370,5 +1376,11 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "distinct tokens) is a rule, not an entry, and has no length bound; it is unchanged",
             "R-137 Rules, R-138 (T-M01-04i): span_tokens and longest_type1_tokens of every listed candidate are "
             "measured by the tooling on our side (Scanner.measure); type1_at_least_t compares the latter with t",
+            "R-103 item 3, R-141 (T-M01-04j): L-TOK also forms 'split' candidates (Scanner.lane_tok_split): matched "
+            "k-grams of two or more of our files that join on the corpus side (gaps of at most g) into a stretch "
+            "of at least R_min tokens of one corpus file, each part covering at least t tokens and at least t "
+            "tokens of that stretch that the other part does not; k, t, w, R_min and g are unchanged and no "
+            "existing candidate changes. A split candidate in a control can join with a plant of the seed, so "
+            "false_alarms lists seed 1 and per_seed.false_alarms_per_lane gives every seed's counts",
         ],
     }

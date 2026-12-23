@@ -346,14 +346,20 @@ def run_scan(ix, hasher, commons, subject, recorded_digests, canary_pool=None, c
                 if canary_detected(found_c, tpath, at, count, twin_fid):
                     rr.canary = "detected"
     cands = []
+    scanned = {}
     for path in sorted(subject.files):
-        found_c, skips, _ = real.scan_file(path, subject.files[path])
+        found_c, skips, fi = real.scan_file(path, subject.files[path])
         cands.extend(found_c)
+        if fi.lx is not None:
+            scanned[path] = fi
         for lane, reason in skips.items():
             if reason is None:
                 rr.coverage[lane]["files_examined"] += 1
             else:
                 rr.coverage[lane]["files_skipped"].append({"path": path, "reason": reason})
+    # R-103 item 3, R-141 (T-M01-04j): copied code split across our files,
+    # joined on the corpus side; adds candidates only.
+    cands.extend(real.lane_tok_split(scanned, cands))
     cands = E.merge_candidates(cands)
     # R-137 Rules, R-138: span and longest type-1 stretch of every candidate.
     infos = {}

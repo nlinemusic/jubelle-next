@@ -163,6 +163,21 @@
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]
+    },
+    {
+      "session": "T-M01-04j",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04j (tasks/README.md; OD-926). Tests of the split rule (parts below R_min joined across two files; the same stretch in two files is not a split; an already reported part is not added again) and of T3-split-files-edited recall on seed 4; the record test reads CAL-004 and its R-135 comparison with CAL-003.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
     }
   ],
   "notes": "Run with: python3 -m unittest discover -s tests/tools/simscan -v. Every corpus used is the invented calibration corpus. test_T906_CAL_every_target_met is marked as an expected failure: one negative-control re-implementation written by this same session gives one L-TOK candidate (T-CAL-6); R-104 (a) needs the re-implementations from a different session [confirm]. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."

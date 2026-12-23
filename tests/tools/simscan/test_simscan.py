@@ -542,7 +542,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
     counts (R-145 D3), split-across-files plants and the split canary
     (R-141), the false-alarm counts of R-136 and the R-110 record."""
 
-    RECORD = os.path.join(CAL, "records", "CAL-003.json")
+    RECORD = os.path.join(CAL, "records", "CAL-004.json")
 
     @classmethod
     def setUpClass(cls):
@@ -726,10 +726,16 @@ class PlantsControlsAndRecord(unittest.TestCase):
         self.assertEqual(one["split_canary"], sc["split_canary"])
         # R-110: the earlier record is listed beside this one; R-135: the split
         # canary, missed on seeds 1 and 4 in CAL-001, is detected on every seed
-        self.assertEqual([e["version"] for e in rec["earlier_calibrations"]], ["CAL-001", "CAL-002"])
-        # R-135 (T-M01-04i): no recall, localisation, canary, split-canary or
-        # self-recall figure is lower than in CAL-002, on any seed
-        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-002")
+        self.assertEqual([e["version"] for e in rec["earlier_calibrations"]], ["CAL-001", "CAL-002", "CAL-003"])
+        # R-135 (T-M01-04j): no recall, localisation, canary, split-canary or
+        # self-recall figure is lower than in CAL-003, on any seed
+        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-003")
+        self.assertTrue(rec["summary"]["detection_targets_met_on_every_seed"])
+        for s in sscalib.SEEDS:
+            self.assertEqual(rec["per_seed"][str(s)]["per_transformation"]["T3-split-files-edited"]["recall_pct"],
+                             100.0, s)
+        self.assertEqual(rec["per_seed"]["1"]["false_alarms_per_lane"]["L-TOK"]["a"]["candidates"],
+                         rec["false_alarms"]["per_lane"]["L-TOK"]["a"]["candidates"])
         self.assertEqual(rec["r135_comparison"]["lower"], [])
         self.assertTrue(rec["r135_comparison"]["none_lower"])
         # R-76 (b), R-143 and R-137/R-138 in the record
@@ -983,6 +989,70 @@ class Tool(unittest.TestCase):
         h = E.tool_sha256()
         self.assertRegex(h, r"^[0-9a-f]{64}$")
         self.assertEqual(h, E.tool_sha256())
+
+
+class SplitStructure(unittest.TestCase):
+    """T-M01-04j: copied code split across two of our files, each part below
+    R_min, joined on the corpus side (R-103 item 3, R-141; T-CAL-3 for
+    T3-split-files-edited)."""
+
+    REL = "foreign/alpha/src/midi_writer.cpp"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.manifest, cls.hasher, cls.commons, cls.ix, cls.sc = small_setup()
+
+    def place(self, path, a, b):
+        text, first, last = Lanes.host(None, lines_of(self.REL, a, b))
+        _, _, fi = self.sc.scan_file(path, text.encode("utf-8"))
+        return fi, first, last
+
+    def tok(self, cands):
+        return sorted((c.path, c.first, c.last, c.rule) for c in cands if c.lane == "L-TOK")
+
+    def test_SPEC906_R141_R103_parts_below_r_min_in_two_files_are_joined_on_the_corpus_side(self):
+        # lines 48-52 (42 tokens) and 53-60 (50 tokens): each part is below
+        # R_min, so R-72 forms no candidate in either file on its own
+        fa, a1, a2 = self.place("src/a.cpp", 48, 52)
+        fb, b1, b2 = self.place("src/b.cpp", 53, 60)
+        for fi in (fa, fb):
+            self.assertEqual(self.tok(self.sc.lane_tok(fi)), [])
+        got = self.tok(self.sc.lane_tok_split({"src/a.cpp": fa, "src/b.cpp": fb}))
+        self.assertEqual(len(got), 2, got)
+        for (path, first, last, rule), (lo, hi) in zip(got, ((a1, a2), (b1, b2))):
+            self.assertEqual(rule, "split")
+            # localised (R-105); the match may run into the host where its
+            # tokens equal the corpus file's in normalised form (R-70)
+            c = E.Candidate("L-TOK", path, first, last, 0, "tokens", 0, {0}, rule)
+            self.assertTrue(sscalib._localised([c], {"path": path, "lines": [lo, hi]}), (path, first, last))
+        # one part alone is not a split
+        self.assertEqual(self.sc.lane_tok_split({"src/a.cpp": fa}), [])
+
+    def test_SPEC906_R141_two_files_matching_the_same_stretch_are_not_a_split(self):
+        # lines 48-52 and 50-56 overlap in the corpus file: together they
+        # cover more than R_min tokens of it, but neither covers t tokens
+        # that the other does not
+        fa, _, _ = self.place("src/a.cpp", 48, 52)
+        fb, _, _ = self.place("src/b.cpp", 50, 56)
+        self.assertEqual(self.sc.lane_tok_split({"src/a.cpp": fa, "src/b.cpp": fb}), [])
+
+    def test_SPEC906_R141_a_part_already_reported_is_not_added_again(self):
+        fa, _, _ = self.place("src/a.cpp", 48, 52)
+        fb, _, _ = self.place("src/b.cpp", 53, 60)
+        existing = [E.Candidate("L-TOK", "src/b.cpp", 1, 10 ** 6, 70, "tokens", 90, {0}, "region")]
+        got = self.tok(self.sc.lane_tok_split({"src/a.cpp": fa, "src/b.cpp": fb}, existing))
+        self.assertEqual([g[0] for g in got], ["src/a.cpp"])
+
+    def test_SPEC906_R135_T_CAL_3_split_files_edited_on_seed_4(self):
+        # CAL-003: 3 of 4 eligible plants on seed 4 (75 %); the missed part
+        # had two matched regions 24 tokens apart (more than g), 69 tokens
+        # together, and its corpus stretch continues into the other part's
+        rec = sscalib.calibrate(CAL, seed=4, date="2026-12-23")
+        row = rec["scores"]["per_transformation"]["T3-split-files-edited"]
+        self.assertEqual(row["detected"], row["eligible"])
+        self.assertGreaterEqual(row["recall_pct"], sscalib.TARGETS["T-CAL-3-10"])
+        self.assertEqual(row["localised"], row["localisation_counted"])
+        self.assertEqual([f for f in rec["failures"] if not f.startswith(sscalib.LEGACY_FP_PREFIX)], [])
 
 
 if __name__ == "__main__":
