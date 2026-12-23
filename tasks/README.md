@@ -27,6 +27,20 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-03 | Provenance checks (PV-01..PV-18) and notices | 94d5a22 (top of the reviewed stack) | `impl/m01-t03-provenance` | **reviewed and accepted 10 Dec** (eebb7d7) |
 | T-M01-04 | The similarity scanner (our own) | eebb7d7 (top of the reviewed stack) | `impl/m01-t04-simscan` | **reviewed and accepted 10 Dec** (1b9abc5); calibration open |
 | T-M01-04b | Independent re-implementations, calibration re-run | 1b9abc5 | `impl/m01-t04b-reimpl` | **reviewed and accepted 10 Dec** (484761b); calibration still fails |
-| T-M01-04c | Scanner calibration fix | 484761b | `impl/m01-t04c-calfix` | **authorised 10 Dec** |
-| T-M01-05 | Platform basics: files, atomic replace, clocks, threads | `impl/m01-t00-build` | `impl/m01-t05-platform` | ready after T-M01-00 is reviewed |
+| T-M01-04c | Scanner calibration fix | 484761b | `impl/m01-t04c-calfix` | **reviewed 11 Dec** (ae01f97); T-CAL-6 open; owner chose option (b), OD-912 |
+| T-M01-04d | General programming-pattern exclusions, re-calibration | ae01f97 | `impl/m01-t04d-boilerplate` | **reviewed 12 Dec** (c17faeb), not accepted as a base; stopped and reported |
+| T-M01-05 | (withdrawn: outside contribution quarantined, OD-914) | | `impl/m01-t05-platform` | not used |
+| T-M01-06 | (withdrawn: outside contribution quarantined, OD-914) | | `impl/m01-t06-model-structure` | not used |
+| T-M01-05b | Platform basics (fresh) | ae01f97 | `impl/m01-t05b-platform` | **reviewed and accepted 15 Dec** (3c07c33) |
+| T-M01-06b | Model A1: value types, root, metadata, flows, players, instruments, staves | 3c07c33 | `impl/m01-t06b-model-org` | **reviewed and accepted 15 Dec** (3209dd0) |
+| T-M01-06c | Model A2: time, voices, events, notes | 3209dd0 | `impl/m01-t06c-model-time` | **reviewed and accepted 15 Dec** (03f5366) |
+| T-M01-07a | Runtime A1: logging (SPEC-002 §5.10), **by Astra (GPT)** | 3c07c33 + coordinator commit | `impl/m01-t07a-runtime-log` | **reviewed and accepted 17 Dec** (d1f772c) |
+| T-M01-07b..07e | Astra's further runtime tasks (scheduler, snapshots, audio boundary, I/O lanes) | 3c07c33 | `impl/m01-t07b..07e-*` | **authorised (OD-918); reviewed and accepted 17 Dec** (a203ec5, 0a59099, c772618, d67acbf) |
+| T-M01-07f | Settings schema (ARCH-R-43), **by Astra** | 3c07c33 + coordinator commit | `impl/m01-t07f-settings` | **authorised 17 Dec** (OD-920) |
+| T-M01-09 | Windows CI configuration | 2b4b3ea | `impl/m01-t09-windows-ci` | **authorised 17 Dec** (OD-917/OD-919) |
+| T-M01-04e | Calibration corpus part 1 (foreign code, descriptions, plants; R-145 D2/D3) | ae01f97 | `impl/m01-t04e-cal-corpus` | **authorised 22 Dec** (OD-917/919/920) |
+| T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
+| T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
+| T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **reviewed and accepted 17 Dec** (2b4b3ea) |
+| T-M01-06g | Model A6: Jubelle-specific data; R-064 layout sets | 2b4b3ea | `impl/m01-t06g-model-jubelle` | **authorised 17 Dec** (OD-917) |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
