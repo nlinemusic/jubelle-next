@@ -6,6 +6,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+
 using namespace jm_test;
 
 namespace {
@@ -25,13 +27,12 @@ Score::Parts parts_of(const Score& s) {
 }
 
 Object& object_in(Score::Parts& parts, Id id) {
-    for (Object& o : parts.objects) {
-        if (o.id == id) {
-            return o;
-        }
+    auto it = std::find_if(parts.objects.begin(), parts.objects.end(),
+                           [id](const Object& o) { return o.id == id; });
+    if (it == parts.objects.end()) {
+        FAIL("object not in parts");
     }
-    FAIL("object not in parts");
-    return parts.objects.front();
+    return *it;
 }
 
 Score rebuilt(const Score::Parts& parts) {

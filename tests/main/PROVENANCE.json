@@ -85,6 +85,21 @@
         "SPEC-002@0.3",
         "SPEC-901@0.4"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Integration of the M01 candidate (OD-922): tests/CMakeLists.txt joins every task's test directory; MSVC portability fix from manual run 51274493984 defines _CRT_SECURE_NO_WARNINGS for the tests (std::getenv, C4996).",
+      "spec_pins_used": [
+        "SPEC-901@0.5"
+      ]
     }
   ],
   "notes": "tests/CMakeLists.txt fetches D-03 and registers the CMake-script tests of cmake/tests/. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."

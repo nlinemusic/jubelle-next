@@ -143,6 +143,21 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "MSVC portability fix from manual run 51274493984: object_in() restructured so no statement follows FAIL (C4702); same checks.",
+      "spec_pins_used": [
+        "SPEC-001@0.5"
+      ]
     }
   ],
   "notes": "The random-sequence property test runs 100 000 cases by default; JUBELLE_PROPERTY_CASES raises the count (e.g. 1 000 000 nightly, SPEC-001-R-201). In the session that wrote them the tests were run against a local stand-in for the Catch2 macros because the pinned Catch2 archive could not be downloaded there; CI builds them with the pinned Catch2 (D-03)."

@@ -81,8 +81,8 @@ TEST_CASE("SPEC-001-R-105 SPEC-001-R-106 the effective feel: instrument override
     CHECK(r.object == ov);
     CHECK(r.feel.builtin == BuiltInFeel::two_to_one);
     // A whole-flow override applies from the start.
-    const Id whole = d.swing_override(fx.flow, fx.flute_inst, builtin_feel(BuiltInFeel::basie));
-    CHECK(resolve(fx.flute_inst, fx.at(0)).object == whole);
+    const Id whole_flow = d.swing_override(fx.flow, fx.flute_inst, builtin_feel(BuiltInFeel::basie));
+    CHECK(resolve(fx.flute_inst, fx.at(0)).object == whole_flow);
     CHECK(valid_complete(d.score));
     // Players and instruments must take part in the flow [confirm].
     {
@@ -104,7 +104,7 @@ TEST_CASE("SPEC-001-R-105 SPEC-001-R-106 the effective feel: instrument override
         m.system_attach(fx.flow, fx.at(0), Text{TextKind::system_text, {run("Swing")}, {}});
         auto rr = resolve_swing(m.score, fx.flow, fx.flute_inst, fx.at(0));
         REQUIRE(rr.has_value());
-        CHECK(rr->object == whole);
+        CHECK(rr->object == whole_flow);
     }
 }
 
