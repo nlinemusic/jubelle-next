@@ -103,12 +103,28 @@ public:
     // The local start of the second beat of a simple triple bar.
     std::optional<std::pair<Rational, Rational>> second_beat() const;
 
+    // The same in integer ticks (ticks_per_whole() ticks to a whole note),
+    // which write_values uses; -1 for an offset that is not on the grid.
+    std::int64_t ticks_per_whole() const noexcept { return d_; }
+    std::int64_t ticks(Rational offset) const noexcept;
+    int strength_ticks(std::int64_t offset) const noexcept;
+    std::int64_t strongest_inside_ticks(std::int64_t from, std::int64_t to) const noexcept; // -1 if none
+    std::int64_t length_ticks() const noexcept { return length_t_; }
+    std::int64_t half_bar_ticks() const noexcept;                                             // -1 if none
+    std::pair<std::int64_t, std::int64_t> beat_at_ticks(std::int64_t offset) const noexcept;  // local
+    const std::vector<std::pair<std::int64_t, std::int64_t>>& pairs_ticks() const noexcept { return pairs_t_; }
+    std::pair<std::int64_t, std::int64_t> second_beat_ticks() const noexcept;                 // (-1, 0) if none
+
 private:
     struct Beat {
         Rational start;  // full-bar coordinates
         Rational length;
         Rational unit3;  // the level-3 subdivision
     };
+    struct BeatTicks {
+        std::int64_t start, length, unit3;
+    };
+    core::Result<void> make_ticks() noexcept;
     Rational length_;    // local length
     Rational full_;      // reference length (a full bar for a pickup)
     Rational shift_;     // local + shift = full-bar coordinate
@@ -117,6 +133,11 @@ private:
     std::vector<std::pair<Rational, Rational>> pairs_;
     bool quadruple_ = false, compound_ = false, simple_triple_ = false, in_tuplet_ = false;
     bool regular_ = true;
+    // Ticks (full-bar coordinates except where noted).
+    std::int64_t d_ = 1, length_t_ = 0, full_t_ = 0, shift_t_ = 0, min_t_ = 1;
+    std::vector<std::int64_t> level1_t_;
+    std::vector<BeatTicks> beats_t_;
+    std::vector<std::pair<std::int64_t, std::int64_t>> pairs_t_; // local
 };
 
 // --- Writing one segment (SPEC-021-R-069 to R-072) --------------------------------

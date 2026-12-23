@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <memory>
 #include <cstdio>
 #include <random>
 
@@ -99,8 +100,8 @@ TEST_CASE("SPEC-021-R-205 write latency on a big score: core and tidy, and the w
     NullServices services;
     ManualClock clock;
     auto document = ModelDocument::create(d.score, services).value();
-    ModelDocumentPort port(*document);
-    Editor editor(port, clock);
+    auto port = std::make_unique<ModelDocumentPort>(*document);
+    auto editor = std::make_unique<Editor>(*port, clock);
     rh::WriteRequest current;
     CommandRegistry registry;
     CommandInfo info;
@@ -118,7 +119,7 @@ TEST_CASE("SPEC-021-R-205 write latency on a big score: core and tidy, and the w
     stages.rhythm_tidy = rh::tidy_stage();
     std::vector<double> full;
     {
-        Pipeline pipeline(registry, editor, stages);
+        Pipeline pipeline(registry, *editor, stages);
         for (int i = 0; i < edits / 3; ++i) {
             current = random_write();
             const auto t0 = Steady::now();
@@ -130,6 +131,8 @@ TEST_CASE("SPEC-021-R-205 write latency on a big score: core and tidy, and the w
     const Stats f = stats(full);
     std::printf("[T-M02-02] write through the pipeline (incl. model validation, commit): median %.0f us, p95 %.0f us\n",
                 f.median, f.p95);
+    editor.reset();
+    port.reset();
     document->close();
     while (document->backlog()) document->collect();
     CHECK(!core.empty());

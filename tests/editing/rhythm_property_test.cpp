@@ -7,9 +7,9 @@
 // (R-223), a refused command changes nothing (INV-01), undo restores the
 // document exactly and redo restores the result exactly (SPEC-020-R-102).
 //
-// 10^5 commands in total in optimised builds (10 seeded shards of 10^4, one
-// meter each; see cases_per_shard); JUBELLE_RHYTHM_CASES overrides the
-// number per shard.
+// 10^5 writes in total in optimised builds (10 seeded shards of 10^4 writes,
+// one meter each, with about one Regroup rhythms per nine writes on top; see
+// cases_per_shard); JUBELLE_RHYTHM_CASES overrides the writes per shard.
 #include "rhythm_support.h"
 
 #include "jubelle/editing/command.h"
@@ -51,7 +51,7 @@ struct Run {
     Score score() { return document->acquire({1, 0})->score; }
 };
 
-// 10 x 10^4 = 10^5 commands in optimised builds (the Release job of every CI
+// 10 x 10^4 = 10^5 writes in optimised builds (the Release job of every CI
 // run, which meets SPEC-021-R-222's 10^4 per run); 10 x 300 in debug and
 // sanitizer builds, where one case costs about ten times as much, so that
 // the serial jobs stay in time.
@@ -125,7 +125,7 @@ TEST_CASE("SPEC-021-R-222 seeded writes keep every invariant; undo and redo rest
 
     const char* pitches[] = {"C4", "D4", "E4", "F#4", "Bb3", "G5", "A3"};
     std::uint64_t writes = 0, committed = 0, refused = 0, regroups = 0;
-    for (std::uint64_t i = 0; i < cases; ++i) {
+    for (std::uint64_t i = 0; writes < cases; ++i) {
         if (i % 400 == 399) {
             // A fresh document now and then, so that histories stay short.
             pipeline.reset();
@@ -239,7 +239,7 @@ TEST_CASE("SPEC-021-R-222 seeded writes keep every invariant; undo and redo rest
         REQUIRE(dump(run->score()) == after_dump);
     }
     INFO("writes " << writes << ", regroups " << regroups << ", committed " << committed << ", refused " << refused);
-    CHECK(writes + regroups == cases);
+    CHECK(writes == cases);
     CHECK(committed > cases / 2);
     pipeline.reset();
 }

@@ -421,3 +421,30 @@ TEST_CASE("SPEC-021-R-075 the tidy stage in the pipeline keeps the transaction m
     CHECK(clean == copy);
     (void)untidied;
 }
+
+TEST_CASE("SPEC-021-R-069 writes across barlines in 2/4, 9/8, 5/4 and 2+2+3/8 (rests by R-071)") {
+    struct Row {
+        const char* meter;
+        const char* onset;
+        const char* length;
+        const char* expected;
+    };
+    const Row rows[] = {
+        {"2/4", "1/4", "1/2", "r4 4~ | 4 r4"},
+        {"9/8", "3/4", "3/4", "r4. r4. 4.~ | 4. r4. r4."},
+        {"5/4", "1", "1/2", "r1 4~ | 4 r4 r4 r4 r4"},           // R-071 (a): no beat groups in 5/4 [confirm]
+        {"2+2+3/8", "3/4", "3/8", "r4 r4 r4 8~ | 4 r4 r8 r8 r8"},
+        {"6/8", "5/8", "1/4", "r4. r4 8~ | 8 r8 r8 r4."},
+        {"12/8", "9/8", "3/4", "r4. r4. r4. 4.~ | 4. r4. r4. r4."},
+    };
+    for (const Row& r : rows) {
+        INFO(r.meter << " at " << r.onset << " for " << r.length);
+        Doc d = doc(r.meter, 2);
+        auto parse = [](std::string t) {
+            const auto slash = t.find('/');
+            return slash == std::string::npos ? R(std::stoll(t)) : R(std::stoll(t.substr(0, slash)), std::stoll(t.substr(slash + 1)));
+        };
+        Score s = write(d, d.score, sound(d, parse(r.onset), parse(r.length)));
+        CHECK(show(d, s) == r.expected);
+    }
+}
