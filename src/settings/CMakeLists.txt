@@ -1,0 +1,6 @@
+find_package(Threads REQUIRED)
+add_library(jubelle_settings STATIC settings.cpp include/jubelle/settings/settings.h)
+add_library(jubelle::settings ALIAS jubelle_settings)
+target_include_directories(jubelle_settings PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(jubelle_settings PUBLIC jubelle::core Threads::Threads)
+jubelle_target_settings(jubelle_settings)

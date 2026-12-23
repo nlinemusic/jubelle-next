@@ -1,0 +1,55 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-settings",
+  "kind": "module",
+  "title": "Settings schema and snapshots",
+  "scope": {
+    "dir": "src/settings",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_settings"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-100"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-core"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-settings"
+  ],
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-07f",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-17",
+        "last": "2026-12-17"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-07f (OD-920).",
+      "spec_pins_used": [
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "[confirm] ARCH-R-43 from T-M01-07f quotation of ARCH-001 v0.6, Reviewed (agent), DN-03 provisional. No ARCH pin in PROVENANCE.md. SPEC-002-R-100 covers the session switch only."
+}

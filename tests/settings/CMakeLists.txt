@@ -1,0 +1,6 @@
+add_executable(jubelle_settings_tests settings_test.cpp)
+target_link_libraries(jubelle_settings_tests PRIVATE jubelle::settings)
+jubelle_target_settings(jubelle_settings_tests)
+add_test(NAME "ARCH-R-43 schema and concurrent snapshots" COMMAND jubelle_settings_tests schema)
+add_test(NAME "SPEC-002-R-100 session switch" COMMAND jubelle_settings_tests session)
+add_test(NAME "ARCH-R-43 atomic batch settings updates" COMMAND jubelle_settings_tests batch)
