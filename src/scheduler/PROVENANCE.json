@@ -1,0 +1,71 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-scheduler",
+  "kind": "module",
+  "title": "Runtime scheduling",
+  "scope": {
+    "dir": "src/scheduler",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_scheduler"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-34",
+        "SPEC-002-R-35",
+        "SPEC-002-R-36",
+        "SPEC-002-R-37",
+        "SPEC-002-R-38",
+        "SPEC-002-R-39",
+        "SPEC-002-R-40",
+        "SPEC-002-R-41",
+        "SPEC-002-R-42",
+        "SPEC-002-R-43",
+        "SPEC-002-R-44",
+        "SPEC-002-R-45",
+        "SPEC-002-R-46",
+        "SPEC-002-R-47",
+        "SPEC-002-R-48",
+        "SPEC-002-R-181",
+        "SPEC-002-R-186"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-platform"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-scheduler: R-T04 synthetic seeded schedules, R-T06, pool contention, profiles, cooperative mode, B-RT-CANCEL, B-RT-SCHED"
+  ],
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-07b",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-15",
+        "last": "2026-12-15"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Task scope per T-M01-07b. Authorization inferred by coordinator.",
+      "spec_pins_used": [
+        "SPEC-002@0.4"
+      ]
+    }
+  ],
+  "notes": "GPT Astra (GPT-6 Codex), AI-authored. R-186 explores checkpoint and continuation order on one thread, cannot detect data races or ordering faults. Synthetic jobs only."
+}

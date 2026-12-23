@@ -28,6 +28,7 @@ message(STATUS "Jubelle Next ${PROJECT_VERSION}: sanitize=${JUBELLE_SANITIZE} "
 add_subdirectory(src/core)
 add_subdirectory(src/platform)
 add_subdirectory(src/runtime)
+add_subdirectory(src/scheduler)
 add_subdirectory(src/snapshots)
 add_subdirectory(src/model)
 add_subdirectory(src/cli)

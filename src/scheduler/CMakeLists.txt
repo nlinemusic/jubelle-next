@@ -1,0 +1,5 @@
+add_library(jubelle_scheduler STATIC scheduler.cpp)
+add_library(jubelle::scheduler ALIAS jubelle_scheduler)
+target_include_directories(jubelle_scheduler PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(jubelle_scheduler PUBLIC jubelle::platform)
+jubelle_target_settings(jubelle_scheduler)
