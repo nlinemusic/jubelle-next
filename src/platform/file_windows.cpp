@@ -89,6 +89,7 @@ bool move_replace(const std::filesystem::path& from, const std::filesystem::path
 
 IoResult<Bytes> read_file(const std::filesystem::path& p) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(p); !n) return n.error();
     Handle h(::CreateFileW(p.c_str(), GENERIC_READ, kShareAll, nullptr, OPEN_EXISTING,
                            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr));
     if (!h.ok()) return last_error();
@@ -107,6 +108,7 @@ IoResult<Bytes> read_file(const std::filesystem::path& p) {
 
 IoResult<FlushStrength> write_file(const std::filesystem::path& p, std::span<const std::byte> data, bool flush) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(p); !n) return n.error();
     Handle h(::CreateFileW(p.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
                            FILE_ATTRIBUTE_NORMAL, nullptr));
     if (!h.ok()) return last_error();
@@ -122,6 +124,7 @@ IoResult<FlushStrength> write_file(const std::filesystem::path& p, std::span<con
 
 IoResult<FlushStrength> flush_file(const std::filesystem::path& file) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(file); !n) return n.error();
     Handle h(::CreateFileW(file.c_str(), GENERIC_WRITE, kShareAll, nullptr, OPEN_EXISTING,
                            FILE_ATTRIBUTE_NORMAL, nullptr));
     if (!h.ok()) return last_error();
@@ -130,6 +133,7 @@ IoResult<FlushStrength> flush_file(const std::filesystem::path& file) {
 
 IoResult<FlushStrength> flush_directory(const std::filesystem::path& dir) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(dir); !n) return n.error();
     // Candidate method of SPEC-010-R-117: a handle to the folder opened with backup semantics
     // (CreateFileW, FILE_FLAG_BACKUP_SEMANTICS:
     // https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew), then FlushFileBuffers.
@@ -150,6 +154,7 @@ IoResult<FlushStrength> flush_directory(const std::filesystem::path& dir) {
 }
 
 IoStatus remove_file(const std::filesystem::path& p) {
+    if (auto n = detail::check_name_lengths(p); !n) return n.error();
     if (!::DeleteFileW(p.c_str())) {
         DWORD e = ::GetLastError();
         if (e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND) return map_win(e);
@@ -161,6 +166,9 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
                                              const std::filesystem::path& target,
                                              const ReplaceOptions& options) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(source); !n) return n.error();
+    if (auto n = detail::check_name_lengths(target); !n) return n.error();
+    if (auto n = detail::check_name_lengths(options.backup); !n) return n.error();
     bool replaced = false;
     if (windows_path_exists(target)) {
         // ReplaceFileW with a backup name, same folder
@@ -209,6 +217,7 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
 
 namespace detail {
 IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data) {
+    if (auto n = detail::check_name_lengths(temp); !n) return n.error();
     Handle h(::CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
     if (!h.ok()) return last_error();
     if (auto f = fault(FaultPoint::temp_created); !f) return f.error();

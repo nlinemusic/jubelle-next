@@ -41,7 +41,8 @@ jobs:
     needs: guard
     if: inputs.platform == 'windows' || inputs.platform == 'both'
     runs-on: windows-2025
-    timeout-minutes: 45
+    # asan builds and tests take longer than 45 minutes (OD-919).
+    timeout-minutes: ${{ matrix.flavour == 'asan' && 120 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,7 +64,8 @@ jobs:
     needs: guard
     if: inputs.platform == 'macos' || inputs.platform == 'both'
     runs-on: macos-15
-    timeout-minutes: 45
+    # asan builds and tests take longer than 45 minutes (OD-919).
+    timeout-minutes: ${{ matrix.flavour == 'asan' && 120 || 45 }}
     strategy:
       fail-fast: false
       matrix:

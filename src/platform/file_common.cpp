@@ -42,6 +42,14 @@ bool on_forbidden_context() noexcept {
 #endif
     return false;
 }
+
+IoStatus check_name_lengths(const std::filesystem::path& p) {
+    constexpr std::size_t kMaxName = 255; // wchar_t units on Windows, bytes elsewhere
+    for (const auto& part : p.relative_path()) {
+        if (part.native().size() > kMaxName) return IoError{IoErrc::path_too_long, 0};
+    }
+    return IoStatus::ok();
+}
 } // namespace detail
 
 std::filesystem::path backup_name_for(const std::filesystem::path& p, std::uint32_t random) {

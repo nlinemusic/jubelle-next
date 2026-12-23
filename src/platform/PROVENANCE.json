@@ -114,6 +114,21 @@
         "SPEC-010@0.6",
         "SPEC-020@0.7"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Coordinator decision (OD-919): names (path components) longer than 255 UTF-16 code units on Windows or 255 UTF-8 bytes elsewhere are path_too_long before any OS call (SPEC-010-R-45, R-109, section 5.15); found by manual run 51278792872, where Windows returned not_found.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
     }
   ],
   "notes": "Replaces the T-M01-00 placeholder (kept for the smoke test). Windows and macOS code is untested (written from public documentation, [confirm] marks in the code). Commits are recorded by the coordinator (SPEC-906-R-25)."

@@ -143,6 +143,9 @@ void cancellation() {
     std::weak_ptr<int> ref=owned;
     stale.step=[owned=std::move(owned)](Context){return Slice{true,owned};};
     auto h=submit(*e,std::move(stale));
+    // A moved-from std::function may keep its target (libc++ does): empty
+    // the test's own copy so the check sees only what the scheduler holds.
+    stale.step=nullptr;
     e->cancel(h);
     CHECK(ref.expired());
     for (auto k : {Kind::journal,Kind::save,Kind::analysis}) {

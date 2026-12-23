@@ -113,6 +113,21 @@
       "spec_pins_used": [
         "SPEC-901@0.4"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Coordinator decision (OD-919): timeout-minutes raised to 120 for the asan jobs of the manual Windows and macOS workflow (45 kept for debug and release); standard hosted runners, manual trigger unchanged.",
+      "spec_pins_used": [
+        "SPEC-901@0.5"
+      ]
     }
   ],
   "notes": "[confirm] SPEC-901-R-133 places Windows and macOS in the PR tier; this task makes them manual (workflow_dispatch) to stay within the free allowance (R-134, R-160). Third-party actions are pinned by commit: actions/checkout v6.1.0, actions/cache v6.1.0. Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."

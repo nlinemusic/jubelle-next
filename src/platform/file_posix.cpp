@@ -91,6 +91,7 @@ int open_for_write(const std::filesystem::path& p) {
 
 IoResult<Bytes> read_file(const std::filesystem::path& p) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(p); !n) return n.error();
     Fd fd(::open(p.c_str(), O_RDONLY | O_CLOEXEC));
     if (fd.get() < 0) return map_errno(errno);
     struct stat st{};
@@ -112,6 +113,7 @@ IoResult<Bytes> read_file(const std::filesystem::path& p) {
 
 IoResult<FlushStrength> write_file(const std::filesystem::path& p, std::span<const std::byte> data, bool flush) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(p); !n) return n.error();
     Fd fd(open_for_write(p));
     if (fd.get() < 0) return map_errno(errno);
     if (auto s = write_all(fd.get(), data); !s) return s.error();
@@ -127,6 +129,7 @@ IoResult<FlushStrength> write_file(const std::filesystem::path& p, std::span<con
 
 IoResult<FlushStrength> flush_directory(const std::filesystem::path& dir) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(dir); !n) return n.error();
     int flags = O_RDONLY | O_CLOEXEC;
 #ifdef O_DIRECTORY
     flags |= O_DIRECTORY;
@@ -138,12 +141,14 @@ IoResult<FlushStrength> flush_directory(const std::filesystem::path& dir) {
 
 IoResult<FlushStrength> flush_file(const std::filesystem::path& file) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(file); !n) return n.error();
     Fd fd(::open(file.c_str(), O_RDONLY | O_CLOEXEC));
     if (fd.get() < 0) return map_errno(errno);
     return flush_fd(fd.get());
 }
 
 IoStatus remove_file(const std::filesystem::path& p) {
+    if (auto n = detail::check_name_lengths(p); !n) return n.error();
     if (::unlink(p.c_str()) != 0 && errno != ENOENT) return map_errno(errno);
     return IoStatus::ok();
 }
@@ -152,6 +157,8 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
                                              const std::filesystem::path& target,
                                              const ReplaceOptions&) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(source); !n) return n.error();
+    if (auto n = detail::check_name_lengths(target); !n) return n.error();
     // rename(2) replaces the target atomically within one file system: afterwards
     // the target is the old or the new file, never a mixture
     // (POSIX: https://pubs.opengroup.org/onlinepubs/9799919799/functions/rename.html;
@@ -173,6 +180,7 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
 
 namespace detail {
 IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data) {
+    if (auto n = detail::check_name_lengths(temp); !n) return n.error();
     Fd fd(open_for_write(temp));
     if (fd.get() < 0) return map_errno(errno);
     if (auto f = fault(FaultPoint::temp_created); !f) return f.error();
