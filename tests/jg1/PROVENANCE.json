@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-test-jg1",
   "kind": "test",
-  "title": "JG1 reference score planning and tests",
+  "title": "JG1 reference score planning and public-model adapter tests",
   "scope": {
     "dir": "tests/jg1",
     "include": [
@@ -11,7 +11,8 @@
     "exclude": []
   },
   "build_targets": [
-    "jubelle_jg1_tests"
+    "jubelle_jg1_tests",
+    "jubelle_jg1_model_tests"
   ],
   "implements": [
     {
@@ -22,11 +23,15 @@
       "dn03_provisional": true,
       "requirements": [
         "SPEC-900-R-23",
+        "SPEC-900-R-24",
         "SPEC-900-R-25"
       ]
     }
   ],
-  "uses_units": [],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-core"
+  ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "references": [],
@@ -45,7 +50,23 @@
       "spec_pins_used": [
         "SPEC-900@0.6"
       ]
+    },
+    {
+      "session": "T-M01-08b",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorized continued unfinished M01 work; provisional continuation of the accepted T-M01-08a planning stage, with a fresh GPT implementation context.",
+      "spec_pins_used": [
+        "SPEC-900@0.6",
+        "SPEC-001@0.5"
+      ]
     }
   ],
-  "notes": "Planning only. No score publication. Coordinator review required for GPT task split and session isolation."
+  "notes": "T-M01-08a planning history and fingerprints retained. T-M01-08b: GPT-authored model adapter and readback tests from pinned cand/m01 55ad6fa013450dc44d9712b36bd9ad0ccaf607c4 in a dedicated context. Public primitives only; validate_document. SPEC-900-R-25 partial: see README for choices and deferred conformance/corpus items. No coordinator acceptance or corpus freeze claimed."
 }
