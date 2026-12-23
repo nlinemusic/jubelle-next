@@ -39,8 +39,8 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-07f | Settings schema (ARCH-R-43), **by Astra** | 3c07c33 + coordinator commit | `impl/m01-t07f-settings` | **authorised 17 Dec** (OD-920) |
 | T-M01-09 | Windows CI configuration | 2b4b3ea | `impl/m01-t09-windows-ci` | **authorised 17 Dec** (OD-917/OD-919) |
 | T-M01-04e | Calibration corpus part 1 (foreign code, descriptions) | ae01f97 | `impl/m01-t04e-cal-corpus` | **reviewed and accepted 23 Dec** (53a1011) |
-| T-M01-04f | Calibration controls part 2: re-implementations s3 (R-145 D2) | 53a1011 | `impl/m01-t04f-reimpl-s3` | **authorised 23 Dec** |
-| T-M01-04g | Plant configuration (R-145 D3) and calibration run; R-110 record | after 04f | — | queued |
+| T-M01-04f | Calibration controls part 2: re-implementations s3 (R-145 D2) | 53a1011 | `impl/m01-t04f-reimpl-s3` | **reviewed and accepted 23 Dec** (cad0509) |
+| T-M01-04g | Plant configuration (R-145 D3) and calibration run; R-110 record | cad0509 | `impl/m01-t04g-calibration` | **authorised 23 Dec** |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
 | T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
 | T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **reviewed and accepted 17 Dec** (2b4b3ea) |
