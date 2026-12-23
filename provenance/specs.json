@@ -1320,8 +1320,8 @@
       "status_history": [
         {
           "status": "Approved (owner)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1329,7 +1329,7 @@
         "commit": "fdf0afc",
         "path": "specs/SPEC-001-score-data-model.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1357,8 +1357,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1366,7 +1366,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-002-engine-runtime.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1385,8 +1385,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1394,7 +1394,7 @@
         "commit": "fdf0afc",
         "path": "specs/SPEC-010-native-project-format.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1418,8 +1418,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1427,7 +1427,7 @@
         "commit": "fdf0afc",
         "path": "specs/SPEC-012-musicxml.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1451,8 +1451,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1460,7 +1460,7 @@
         "commit": "fdf0afc",
         "path": "specs/SPEC-013-midi-files.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1484,8 +1484,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1493,7 +1493,7 @@
         "commit": "fdf0afc",
         "path": "specs/SPEC-020-undo-journal-recovery.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1517,8 +1517,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1526,7 +1526,7 @@
         "commit": "fdf0afc",
         "path": "specs/SPEC-021-editing-operations.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1550,8 +1550,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1559,7 +1559,7 @@
         "commit": "fdf0afc",
         "path": "specs/SPEC-030-engraving-overview-style.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1578,8 +1578,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1587,7 +1587,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-031-music-fonts-smufl-text.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1606,8 +1606,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1615,7 +1615,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-032-layout-pipeline-incremental.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1634,8 +1634,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1643,7 +1643,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-033-notes-chords-rhythm-shaping.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1662,8 +1662,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1671,7 +1671,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-034-horizontal-spacing-line-breaking.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1690,8 +1690,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1699,7 +1699,7 @@
         "commit": "fdf0afc",
         "path": "specs/SPEC-035-vertical-page-layout.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1718,8 +1718,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1727,7 +1727,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-040-spelling-courtesy-accidentals.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1746,8 +1746,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1755,7 +1755,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-050-display-list-rendering.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1774,8 +1774,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1783,7 +1783,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-900-performance-budgets.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1802,8 +1802,8 @@
       "status_history": [
         {
           "status": "Reviewed (agent)",
-          "date": "2026-12-15",
-          "record": "copied in 5cba9bf"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1811,7 +1811,7 @@
         "commit": "1ac200a",
         "path": "specs/SPEC-901-test-strategy.md"
       },
-      "copied_in": "5cba9bf68f2e5e20ecf806e55ab41db9bfd590da",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {
@@ -1830,8 +1830,8 @@
       "status_history": [
         {
           "status": "Approved (owner)",
-          "date": "2026-12-17",
-          "record": "copied in ab4e4e0"
+          "date": "2026-12-22",
+          "record": "copied in baf3aba"
         }
       ],
       "source": {
@@ -1839,7 +1839,7 @@
         "commit": "5677fbd",
         "path": "specs/SPEC-906-provenance-and-similarity-scan.md"
       },
-      "copied_in": "ab4e4e03c73513f166682ce8d1108c752fe28745",
+      "copied_in": "baf3abac8f0da1d07deaec5133e7e7647f1720bd",
       "copied_by": "ENV-C (coordinator)",
       "superseded_by": null,
       "reviewed_version": {

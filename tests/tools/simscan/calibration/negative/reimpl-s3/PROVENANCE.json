@@ -1,0 +1,48 @@
+{
+  "schema": "1.0",
+  "unit": "U-data-cal-reimpl-s3",
+  "kind": "data",
+  "title": "Scanner calibration negative control (a), set s3: independent re-implementations of descriptions 14 to 71",
+  "scope": {
+    "dir": "tests/tools/simscan/calibration/negative/reimpl-s3",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.5",
+      "sha256": "dc078dda958c4708915888676622458fcec034e193a9310ca9d173ebdc92e398",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-104",
+        "SPEC-906-R-145"
+      ]
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": "none beyond the pinned specifications",
+  "history": [
+    {
+      "session": "T-M01-04f",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [
+        "c6c6dbfd4eaa08ebc633c13ac36ba91dc33c8822"
+      ],
+      "dates": {
+        "first": "2026-12-22",
+        "last": "2026-12-22"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04f (tasks/README.md; OD-917, OD-919, OD-920).",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
+    }
+  ],
+  "notes": "Written by session T-M01-04f, a fresh ENV-I session different from the session that wrote the pseudo-foreign code (SPEC-906-R-104 (a)), and with no history on any scanner, generator or filter unit (R-145 D2). Each file dNN_*.cpp was written only from entry NN of negative/reimpl/DESCRIPTIONS.md; the session did not open the pseudo-foreign code, the other calibration files or the scanner source. None of these lines was used in any calibration or tuning run before this commit. run_checks.sh compiles each file with -DREIMPL_S3_CHECK and runs its behaviour checks (check.h); the files are not part of the CMake build. Commits after the last one listed are recorded by the coordinator (SPEC-906-R-25)."
+}

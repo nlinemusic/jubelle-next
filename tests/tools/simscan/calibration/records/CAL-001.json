@@ -1,0 +1,4643 @@
+{
+ "schema": "1.0",
+ "record": "SPEC-906-R-110 calibration record",
+ "version": "CAL-001",
+ "date": "2026-12-22",
+ "specification": "SPEC-906@0.5",
+ "stage": "M01 minimum (SPEC-906-R-133 item 1)",
+ "seeds": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "tool": {
+  "name": "jubelle-simscan",
+  "version": "1.0"
+ },
+ "tool_sha256": "6d18e437357349217234b0a7ea734c5c5dfd45475f7efe4c9998fccd9d32efb6",
+ "parameters": {
+  "k": 20,
+  "t": 40,
+  "w": 21,
+  "r_min": 60,
+  "g": 12,
+  "containment_pct": 30,
+  "txt_words": 8,
+  "txt_chars": 50,
+  "hash_lines": 6,
+  "id_subwords": 3,
+  "id_chars": 16,
+  "id_max_files": 5,
+  "id_min_shared": 3,
+  "hash_seed": 5354308581285118769
+ },
+ "filter_version": "CF-001",
+ "filter_digest": "259c347a5e2b99c959b6e84fec1a7a8da5081d1a73097edb8929fe4343ff73c5",
+ "corpus": {
+  "files": 123,
+  "lines": 13464,
+  "cpp_lines": 12149,
+  "cpp_pct": 90.2
+ },
+ "corpus_version": "CV-001",
+ "projects": [
+  "pseudo-alpha",
+  "pseudo-beta",
+  "pseudo-gamma"
+ ],
+ "manifest_sha256": "8f69650134b7643298745ca099b85f50859e27f2cd2e828a6ae0cd2f921d395d",
+ "targets": {
+  "T-CAL-1": 99.0,
+  "T-CAL-2": 97.0,
+  "T-CAL-3-10": 90.0,
+  "T-CAL-3-20": 75.0,
+  "T-CAL-4": 99.0,
+  "T-CAL-5": 95.0,
+  "T-CAL-6": 0.5,
+  "T-CAL-7": 5.0,
+  "T-VAL": 100.0
+ },
+ "summary": {
+  "detection_targets_met_on_every_seed": false,
+  "detection_failures": {
+   "1": [
+    "T-CAN-2: split canary missed"
+   ],
+   "4": [
+    "T-CAL-3: T3-split-files-edited recall 75.0 % < 90.0 %",
+    "T-CAN-2: split canary missed"
+   ]
+  },
+  "canary": {
+   "1": "detected",
+   "2": "detected",
+   "3": "detected",
+   "4": "detected"
+  },
+  "split_canary": {
+   "1": "missed",
+   "2": "detected",
+   "3": "detected",
+   "4": "missed"
+  },
+  "split_files_t_can_2": {
+   "plants": 41,
+   "detected_at_both_locations": 41
+  },
+  "false_alarm_ceiling_exceeded": true,
+  "false_alarm_hard_cap_reached": true,
+  "status": "incomplete: the classification of every negative-control candidate, the blind set and T-CLS (R-137 to R-139) are the operator's and are not part of this record yet; no gate may rely on this calibration until they, any R-136 investigation and the owner's decisions are recorded"
+ },
+ "plants": {
+  "rule": "R-145 D3, Q-906-19: at least 10 planted copies per transformation and size band, pooled over the seeds; size band = fragment size in tokens (L-TOK), words (TXT-comment), lines (HASH-lines), identifiers (ID-names); one band for TXT-string and HASH-file",
+  "per_seed_per_band": 3,
+  "minimum_per_transformation_and_band": 12,
+  "met": true,
+  "per_transformation_and_band": {
+   "HASH-file": {
+    "file": {
+     "plants": 24,
+     "eligible": 24,
+     "detected": 24
+    }
+   },
+   "HASH-lines": {
+    "4": {
+     "plants": 16,
+     "eligible": 0,
+     "detected": 0
+    },
+    "6": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    },
+    "8": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    },
+    "10": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    }
+   },
+   "ID-names": {
+    "2": {
+     "plants": 16,
+     "eligible": 0,
+     "detected": 0
+    },
+    "3": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    },
+    "4": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    }
+   },
+   "T1-comments": {
+    "12": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "30": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "50": {
+     "plants": 12,
+     "eligible": 3,
+     "detected": 3
+    },
+    "70": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "250": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T1-layout": {
+    "12": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "30": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "50": {
+     "plants": 12,
+     "eligible": 4,
+     "detected": 4
+    },
+    "70": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "250": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T1-verbatim": {
+    "12": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "30": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "50": {
+     "plants": 12,
+     "eligible": 4,
+     "detected": 4
+    },
+    "70": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "250": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T2-literals-types": {
+    "12": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "30": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "50": {
+     "plants": 12,
+     "eligible": 5,
+     "detected": 5
+    },
+    "70": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "250": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T2-rename-consistent": {
+    "12": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "30": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "50": {
+     "plants": 12,
+     "eligible": 6,
+     "detected": 6
+    },
+    "70": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "250": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T2-rename-inconsistent": {
+    "12": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "30": {
+     "plants": 12,
+     "eligible": 0,
+     "detected": 0
+    },
+    "50": {
+     "plants": 12,
+     "eligible": 3,
+     "detected": 3
+    },
+    "70": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "250": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T3-10": {
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "200": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "320": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T3-20": {
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 11
+    },
+    "200": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "320": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T3-30": {
+    "120": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 10
+    },
+    "200": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    },
+    "320": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T3-split-file": {
+    "200": {
+     "plants": 12,
+     "eligible": 9,
+     "detected": 9
+    },
+    "320": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T3-split-files": {
+    "200": {
+     "plants": 12,
+     "eligible": 10,
+     "detected": 10
+    },
+    "320": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T3-split-files-edited": {
+    "200": {
+     "plants": 12,
+     "eligible": 8,
+     "detected": 7
+    },
+    "320": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "T3-split-files-renamed": {
+    "200": {
+     "plants": 12,
+     "eligible": 7,
+     "detected": 7
+    },
+    "320": {
+     "plants": 12,
+     "eligible": 12,
+     "detected": 12
+    }
+   },
+   "TXT-comment": {
+    "5": {
+     "plants": 16,
+     "eligible": 0,
+     "detected": 0
+    },
+    "8": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    },
+    "12": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    },
+    "20": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    }
+   },
+   "TXT-string": {
+    "string": {
+     "plants": 16,
+     "eligible": 16,
+     "detected": 16
+    }
+   }
+  }
+ },
+ "pooled": {
+  "per_transformation": {
+   "HASH-file": {
+    "lane": "L-HASH",
+    "plants": 24,
+    "eligible": 24,
+    "detected": 24,
+    "below_guarantee": 0,
+    "below_reported": 0,
+    "localised": 24,
+    "localisation_counted": 24,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "HASH-lines": {
+    "lane": "L-HASH",
+    "plants": 64,
+    "eligible": 48,
+    "detected": 48,
+    "below_guarantee": 16,
+    "below_reported": 0,
+    "localised": 48,
+    "localisation_counted": 48,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "ID-names": {
+    "lane": "L-ID",
+    "plants": 48,
+    "eligible": 32,
+    "detected": 32,
+    "below_guarantee": 16,
+    "below_reported": 0,
+    "localised": 32,
+    "localisation_counted": 32,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T1-comments": {
+    "lane": "L-TOK",
+    "plants": 72,
+    "eligible": 39,
+    "detected": 39,
+    "below_guarantee": 33,
+    "below_reported": 0,
+    "localised": 39,
+    "localisation_counted": 39,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T1-layout": {
+    "lane": "L-TOK",
+    "plants": 72,
+    "eligible": 40,
+    "detected": 40,
+    "below_guarantee": 32,
+    "below_reported": 0,
+    "localised": 40,
+    "localisation_counted": 40,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T1-verbatim": {
+    "lane": "L-TOK",
+    "plants": 72,
+    "eligible": 40,
+    "detected": 40,
+    "below_guarantee": 32,
+    "below_reported": 0,
+    "localised": 40,
+    "localisation_counted": 40,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T2-literals-types": {
+    "lane": "L-TOK",
+    "plants": 72,
+    "eligible": 41,
+    "detected": 41,
+    "below_guarantee": 31,
+    "below_reported": 0,
+    "localised": 41,
+    "localisation_counted": 41,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T2-rename-consistent": {
+    "lane": "L-TOK",
+    "plants": 72,
+    "eligible": 42,
+    "detected": 42,
+    "below_guarantee": 30,
+    "below_reported": 0,
+    "localised": 42,
+    "localisation_counted": 42,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T2-rename-inconsistent": {
+    "lane": "L-TOK",
+    "plants": 72,
+    "eligible": 39,
+    "detected": 39,
+    "below_guarantee": 33,
+    "below_reported": 0,
+    "localised": 39,
+    "localisation_counted": 39,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T3-10": {
+    "lane": "L-TOK",
+    "plants": 36,
+    "eligible": 36,
+    "detected": 36,
+    "below_guarantee": 0,
+    "below_reported": 0,
+    "localised": 34,
+    "localisation_counted": 36,
+    "recall_pct": 100.0,
+    "localisation_pct": 94.44
+   },
+   "T3-20": {
+    "lane": "L-TOK",
+    "plants": 36,
+    "eligible": 36,
+    "detected": 35,
+    "below_guarantee": 0,
+    "below_reported": 0,
+    "localised": 27,
+    "localisation_counted": 35,
+    "recall_pct": 97.22,
+    "localisation_pct": 77.14
+   },
+   "T3-30": {
+    "lane": "L-TOK",
+    "plants": 36,
+    "eligible": 36,
+    "detected": 34,
+    "below_guarantee": 0,
+    "below_reported": 0,
+    "localised": 25,
+    "localisation_counted": 34,
+    "recall_pct": 94.44,
+    "localisation_pct": 73.53
+   },
+   "T3-split-file": {
+    "lane": "L-TOK",
+    "plants": 24,
+    "eligible": 21,
+    "detected": 21,
+    "below_guarantee": 3,
+    "below_reported": 3,
+    "localised": 42,
+    "localisation_counted": 42,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T3-split-files": {
+    "lane": "L-TOK",
+    "plants": 24,
+    "eligible": 22,
+    "detected": 22,
+    "below_guarantee": 2,
+    "below_reported": 2,
+    "localised": 44,
+    "localisation_counted": 44,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "T3-split-files-edited": {
+    "lane": "L-TOK",
+    "plants": 24,
+    "eligible": 20,
+    "detected": 19,
+    "below_guarantee": 4,
+    "below_reported": 4,
+    "localised": 34,
+    "localisation_counted": 38,
+    "recall_pct": 95.0,
+    "localisation_pct": 89.47
+   },
+   "T3-split-files-renamed": {
+    "lane": "L-TOK",
+    "plants": 24,
+    "eligible": 19,
+    "detected": 19,
+    "below_guarantee": 5,
+    "below_reported": 5,
+    "localised": 38,
+    "localisation_counted": 38,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "TXT-comment": {
+    "lane": "L-TXT",
+    "plants": 64,
+    "eligible": 48,
+    "detected": 48,
+    "below_guarantee": 16,
+    "below_reported": 0,
+    "localised": 48,
+    "localisation_counted": 48,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   },
+   "TXT-string": {
+    "lane": "L-TXT",
+    "plants": 16,
+    "eligible": 16,
+    "detected": 16,
+    "below_guarantee": 0,
+    "below_reported": 0,
+    "localised": 16,
+    "localisation_counted": 16,
+    "recall_pct": 100.0,
+    "localisation_pct": 100.0
+   }
+  }
+ },
+ "per_seed": {
+  "1": {
+   "result": "fail",
+   "failures": [
+    "T-CAL-6: false_positives_negative_controls L-TOK 9.349 per 1,000 lines",
+    "T-CAN-2: split canary missed"
+   ],
+   "detection_failures": [
+    "T-CAN-2: split canary missed"
+   ],
+   "plants": 213,
+   "subject_files": 201,
+   "per_transformation": {
+    "HASH-file": {
+     "lane": "L-HASH",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 6,
+     "localisation_counted": 6,
+     "recall_pct": 100.0
+    },
+    "HASH-lines": {
+     "lane": "L-HASH",
+     "plants": 16,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "ID-names": {
+     "lane": "L-ID",
+     "plants": 12,
+     "eligible": 8,
+     "detected": 8,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 8,
+     "localisation_counted": 8,
+     "recall_pct": 100.0
+    },
+    "T1-comments": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 9,
+     "below_reported": 0,
+     "localised": 9,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T1-layout": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T1-verbatim": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T2-literals-types": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 6,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "T2-rename-consistent": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T2-rename-inconsistent": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-10": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 8,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-20": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 7,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-30": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 6,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-split-file": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 5,
+     "detected": 5,
+     "below_guarantee": 1,
+     "below_reported": 1,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-split-files": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "T3-split-files-edited": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 5,
+     "detected": 5,
+     "below_guarantee": 1,
+     "below_reported": 1,
+     "localised": 9,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-split-files-renamed": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 5,
+     "detected": 5,
+     "below_guarantee": 1,
+     "below_reported": 1,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "TXT-comment": {
+     "lane": "L-TXT",
+     "plants": 16,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "TXT-string": {
+     "lane": "L-TXT",
+     "plants": 4,
+     "eligible": 4,
+     "detected": 4,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 4,
+     "localisation_counted": 4,
+     "recall_pct": 100.0
+    }
+   },
+   "per_band": {
+    "HASH-file": {
+     "file": {
+      "plants": 6,
+      "eligible": 6,
+      "detected": 6
+     }
+    },
+    "HASH-lines": {
+     "4": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "6": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "8": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "10": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "ID-names": {
+     "2": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "3": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "4": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "T1-comments": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T1-layout": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T1-verbatim": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-literals-types": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-rename-consistent": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-rename-inconsistent": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-10": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-20": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-30": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-file": {
+     "200": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files": {
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files-edited": {
+     "200": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files-renamed": {
+     "200": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "TXT-comment": {
+     "5": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "8": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "12": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "20": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "TXT-string": {
+     "string": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    }
+   },
+   "localisation_pct": 97.55,
+   "localisation_counted": 163,
+   "below_k": {
+    "plants": 18,
+    "reported": 0,
+    "pct": 0.0
+   },
+   "canary": "detected",
+   "split_canary": "missed",
+   "split_canary_parts": [
+    {
+     "part": 0,
+     "path": "negative/reimplementations_s3/d64_format_duration.cpp",
+     "lines": [
+      32,
+      37
+     ],
+     "exact": true,
+     "candidates": {
+      "L-TOK": [
+       [
+        32,
+        37
+       ]
+      ],
+      "L-HASH": [
+       [
+        32,
+        37
+       ]
+      ]
+     }
+    },
+    {
+     "part": 1,
+     "path": "negative/reimplementations_s3/d29_convex_hull.cpp",
+     "lines": [
+      58,
+      63
+     ],
+     "exact": false,
+     "candidates": {
+      "L-TOK": [
+       [
+        56,
+        63
+       ]
+      ],
+      "L-HASH": [
+       [
+        58,
+        63
+       ]
+      ]
+     }
+    }
+   ],
+   "split_files_t_can_2": [
+    {
+     "plant": "P-0142",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      89,
+      118
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0143",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      119,
+      83
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0144",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      88,
+      119
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0145",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      206,
+      118
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0146",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      154,
+      173
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0147",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      153,
+      187
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0148",
+     "kind": "T3-split-files-renamed",
+     "band": "200",
+     "part_tokens": [
+      93,
+      109
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0149",
+     "kind": "T3-split-files-renamed",
+     "band": "200",
+     "part_tokens": [
+      89,
+      120
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0151",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      161,
+      160
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0152",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      194,
+      151
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0153",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      161,
+      167
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    }
+   ],
+   "index_check": "pass",
+   "self_recall": {
+    "found": 20,
+    "sampled": 20
+   },
+   "validator": {
+    "valid_report_accepted": true,
+    "synthetic": 5444,
+    "rejected": 5444,
+    "rejected_pct": 100.0
+   },
+   "registered_dependency_candidates": 0,
+   "false_positives_host_code": {
+    "L-TOK": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-TXT": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-HASH": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-ID": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    }
+   },
+   "false_alarm_candidates": 53
+  },
+  "2": {
+   "result": "fail",
+   "failures": [
+    "T-CAL-6: false_positives_negative_controls L-TOK 9.349 per 1,000 lines"
+   ],
+   "detection_failures": [],
+   "plants": 213,
+   "subject_files": 201,
+   "per_transformation": {
+    "HASH-file": {
+     "lane": "L-HASH",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 6,
+     "localisation_counted": 6,
+     "recall_pct": 100.0
+    },
+    "HASH-lines": {
+     "lane": "L-HASH",
+     "plants": 16,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "ID-names": {
+     "lane": "L-ID",
+     "plants": 12,
+     "eligible": 8,
+     "detected": 8,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 8,
+     "localisation_counted": 8,
+     "recall_pct": 100.0
+    },
+    "T1-comments": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T1-layout": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T1-verbatim": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 9,
+     "below_reported": 0,
+     "localised": 9,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T2-literals-types": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 9,
+     "below_reported": 0,
+     "localised": 9,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T2-rename-consistent": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 11,
+     "detected": 11,
+     "below_guarantee": 7,
+     "below_reported": 0,
+     "localised": 11,
+     "localisation_counted": 11,
+     "recall_pct": 100.0
+    },
+    "T2-rename-inconsistent": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-10": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 8,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-20": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 8,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 5,
+     "localisation_counted": 8,
+     "recall_pct": 88.89
+    },
+    "T3-30": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 7,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 5,
+     "localisation_counted": 7,
+     "recall_pct": 77.78
+    },
+    "T3-split-file": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 5,
+     "detected": 5,
+     "below_guarantee": 1,
+     "below_reported": 1,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-split-files": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 5,
+     "detected": 5,
+     "below_guarantee": 1,
+     "below_reported": 1,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-split-files-edited": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 5,
+     "detected": 5,
+     "below_guarantee": 1,
+     "below_reported": 1,
+     "localised": 8,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-split-files-renamed": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "TXT-comment": {
+     "lane": "L-TXT",
+     "plants": 16,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "TXT-string": {
+     "lane": "L-TXT",
+     "plants": 4,
+     "eligible": 4,
+     "detected": 4,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 4,
+     "localisation_counted": 4,
+     "recall_pct": 100.0
+    }
+   },
+   "per_band": {
+    "HASH-file": {
+     "file": {
+      "plants": 6,
+      "eligible": 6,
+      "detected": 6
+     }
+    },
+    "HASH-lines": {
+     "4": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "6": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "8": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "10": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "ID-names": {
+     "2": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "3": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "4": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "T1-comments": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T1-layout": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T1-verbatim": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-literals-types": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-rename-consistent": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-rename-inconsistent": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-10": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-20": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 2
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-30": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 1
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-file": {
+     "200": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files": {
+     "200": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files-edited": {
+     "200": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files-renamed": {
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "TXT-comment": {
+     "5": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "8": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "12": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "20": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "TXT-string": {
+     "string": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    }
+   },
+   "localisation_pct": 96.25,
+   "localisation_counted": 160,
+   "below_k": {
+    "plants": 18,
+    "reported": 0,
+    "pct": 0.0
+   },
+   "canary": "detected",
+   "split_canary": "detected",
+   "split_canary_parts": [
+    {
+     "part": 0,
+     "path": "negative/reimplementations_s3/d20_unescape_line.cpp",
+     "lines": [
+      22,
+      27
+     ],
+     "exact": true,
+     "candidates": {
+      "L-TOK": [
+       [
+        22,
+        27
+       ]
+      ],
+      "L-HASH": [
+       [
+        22,
+        27
+       ]
+      ]
+     }
+    },
+    {
+     "part": 1,
+     "path": "src/io/host_022.cpp",
+     "lines": [
+      172,
+      177
+     ],
+     "exact": true,
+     "candidates": {
+      "L-TOK": [
+       [
+        172,
+        177
+       ]
+      ],
+      "L-HASH": [
+       [
+        172,
+        177
+       ]
+      ]
+     }
+    }
+   ],
+   "split_files_t_can_2": [
+    {
+     "plant": "P-0143",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      109,
+      92
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0144",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      119,
+      90
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0145",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      101,
+      222
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0146",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      197,
+      132
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0147",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      145,
+      187
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0148",
+     "kind": "T3-split-files-renamed",
+     "band": "200",
+     "part_tokens": [
+      99,
+      112
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0149",
+     "kind": "T3-split-files-renamed",
+     "band": "200",
+     "part_tokens": [
+      118,
+      90
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0150",
+     "kind": "T3-split-files-renamed",
+     "band": "200",
+     "part_tokens": [
+      103,
+      108
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0151",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      146,
+      177
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0152",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      185,
+      152
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0153",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      170,
+      157
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    }
+   ],
+   "index_check": "pass",
+   "self_recall": {
+    "found": 20,
+    "sampled": 20
+   },
+   "validator": {
+    "valid_report_accepted": true,
+    "synthetic": 5357,
+    "rejected": 5357,
+    "rejected_pct": 100.0
+   },
+   "registered_dependency_candidates": 0,
+   "false_positives_host_code": {
+    "L-TOK": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-TXT": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-HASH": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-ID": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    }
+   },
+   "false_alarm_candidates": 53
+  },
+  "3": {
+   "result": "fail",
+   "failures": [
+    "T-CAL-6: false_positives_negative_controls L-TOK 9.349 per 1,000 lines"
+   ],
+   "detection_failures": [],
+   "plants": 213,
+   "subject_files": 202,
+   "per_transformation": {
+    "HASH-file": {
+     "lane": "L-HASH",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 6,
+     "localisation_counted": 6,
+     "recall_pct": 100.0
+    },
+    "HASH-lines": {
+     "lane": "L-HASH",
+     "plants": 16,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "ID-names": {
+     "lane": "L-ID",
+     "plants": 12,
+     "eligible": 8,
+     "detected": 8,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 8,
+     "localisation_counted": 8,
+     "recall_pct": 100.0
+    },
+    "T1-comments": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T1-layout": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T1-verbatim": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 11,
+     "detected": 11,
+     "below_guarantee": 7,
+     "below_reported": 0,
+     "localised": 11,
+     "localisation_counted": 11,
+     "recall_pct": 100.0
+    },
+    "T2-literals-types": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 11,
+     "detected": 11,
+     "below_guarantee": 7,
+     "below_reported": 0,
+     "localised": 11,
+     "localisation_counted": 11,
+     "recall_pct": 100.0
+    },
+    "T2-rename-consistent": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T2-rename-inconsistent": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-10": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 9,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-20": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 7,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-30": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 8,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-split-file": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 5,
+     "detected": 5,
+     "below_guarantee": 1,
+     "below_reported": 1,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-split-files": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 5,
+     "detected": 5,
+     "below_guarantee": 1,
+     "below_reported": 1,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T3-split-files-edited": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 11,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "T3-split-files-renamed": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 4,
+     "detected": 4,
+     "below_guarantee": 2,
+     "below_reported": 2,
+     "localised": 8,
+     "localisation_counted": 8,
+     "recall_pct": 100.0
+    },
+    "TXT-comment": {
+     "lane": "L-TXT",
+     "plants": 16,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "TXT-string": {
+     "lane": "L-TXT",
+     "plants": 4,
+     "eligible": 4,
+     "detected": 4,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 4,
+     "localisation_counted": 4,
+     "recall_pct": 100.0
+    }
+   },
+   "per_band": {
+    "HASH-file": {
+     "file": {
+      "plants": 6,
+      "eligible": 6,
+      "detected": 6
+     }
+    },
+    "HASH-lines": {
+     "4": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "6": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "8": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "10": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "ID-names": {
+     "2": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "3": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "4": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "T1-comments": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T1-layout": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T1-verbatim": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-literals-types": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-rename-consistent": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-rename-inconsistent": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-10": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-20": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-30": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-file": {
+     "200": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files": {
+     "200": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files-edited": {
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files-renamed": {
+     "200": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "TXT-comment": {
+     "5": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "8": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "12": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "20": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "TXT-string": {
+     "string": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    }
+   },
+   "localisation_pct": 98.15,
+   "localisation_counted": 162,
+   "below_k": {
+    "plants": 18,
+    "reported": 0,
+    "pct": 0.0
+   },
+   "canary": "detected",
+   "split_canary": "detected",
+   "split_canary_parts": [
+    {
+     "part": 0,
+     "path": "src/io/host_018.cpp",
+     "lines": [
+      122,
+      127
+     ],
+     "exact": true,
+     "candidates": {
+      "L-TOK": [
+       [
+        122,
+        127
+       ]
+      ],
+      "L-HASH": [
+       [
+        122,
+        127
+       ]
+      ]
+     }
+    },
+    {
+     "part": 1,
+     "path": "src/model/host_077.cpp",
+     "lines": [
+      41,
+      46
+     ],
+     "exact": true,
+     "candidates": {
+      "L-TOK": [
+       [
+        41,
+        46
+       ]
+      ],
+      "L-HASH": [
+       [
+        41,
+        46
+       ]
+      ]
+     }
+    }
+   ],
+   "split_files_t_can_2": [
+    {
+     "plant": "P-0142",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      91,
+      114
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0143",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      96,
+      107
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0145",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      177,
+      152
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0146",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      167,
+      155
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0147",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      146,
+      176
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0148",
+     "kind": "T3-split-files-renamed",
+     "band": "200",
+     "part_tokens": [
+      120,
+      80
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0151",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      102,
+      235
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0152",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      140,
+      223
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0153",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      144,
+      176
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    }
+   ],
+   "index_check": "pass",
+   "self_recall": {
+    "found": 20,
+    "sampled": 20
+   },
+   "validator": {
+    "valid_report_accepted": true,
+    "synthetic": 5456,
+    "rejected": 5456,
+    "rejected_pct": 100.0
+   },
+   "registered_dependency_candidates": 0,
+   "false_positives_host_code": {
+    "L-TOK": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-TXT": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-HASH": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-ID": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    }
+   },
+   "false_alarm_candidates": 53
+  },
+  "4": {
+   "result": "fail",
+   "failures": [
+    "T-CAL-3: T3-split-files-edited recall 75.0 % < 90.0 %",
+    "T-CAL-6: false_positives_negative_controls L-TOK 9.349 per 1,000 lines",
+    "T-CAN-2: split canary missed"
+   ],
+   "detection_failures": [
+    "T-CAL-3: T3-split-files-edited recall 75.0 % < 90.0 %",
+    "T-CAN-2: split canary missed"
+   ],
+   "plants": 213,
+   "subject_files": 201,
+   "per_transformation": {
+    "HASH-file": {
+     "lane": "L-HASH",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 6,
+     "localisation_counted": 6,
+     "recall_pct": 100.0
+    },
+    "HASH-lines": {
+     "lane": "L-HASH",
+     "plants": 16,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "ID-names": {
+     "lane": "L-ID",
+     "plants": 12,
+     "eligible": 8,
+     "detected": 8,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 8,
+     "localisation_counted": 8,
+     "recall_pct": 100.0
+    },
+    "T1-comments": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T1-layout": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T1-verbatim": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 10,
+     "detected": 10,
+     "below_guarantee": 8,
+     "below_reported": 0,
+     "localised": 10,
+     "localisation_counted": 10,
+     "recall_pct": 100.0
+    },
+    "T2-literals-types": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 9,
+     "below_reported": 0,
+     "localised": 9,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T2-rename-consistent": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 11,
+     "detected": 11,
+     "below_guarantee": 7,
+     "below_reported": 0,
+     "localised": 11,
+     "localisation_counted": 11,
+     "recall_pct": 100.0
+    },
+    "T2-rename-inconsistent": {
+     "lane": "L-TOK",
+     "plants": 18,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 9,
+     "below_reported": 0,
+     "localised": 9,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-10": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 9,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-20": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 8,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-30": {
+     "lane": "L-TOK",
+     "plants": 9,
+     "eligible": 9,
+     "detected": 9,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 6,
+     "localisation_counted": 9,
+     "recall_pct": 100.0
+    },
+    "T3-split-file": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "T3-split-files": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 6,
+     "detected": 6,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "T3-split-files-edited": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 4,
+     "detected": 3,
+     "below_guarantee": 2,
+     "below_reported": 2,
+     "localised": 6,
+     "localisation_counted": 6,
+     "recall_pct": 75.0
+    },
+    "T3-split-files-renamed": {
+     "lane": "L-TOK",
+     "plants": 6,
+     "eligible": 4,
+     "detected": 4,
+     "below_guarantee": 2,
+     "below_reported": 2,
+     "localised": 8,
+     "localisation_counted": 8,
+     "recall_pct": 100.0
+    },
+    "TXT-comment": {
+     "lane": "L-TXT",
+     "plants": 16,
+     "eligible": 12,
+     "detected": 12,
+     "below_guarantee": 4,
+     "below_reported": 0,
+     "localised": 12,
+     "localisation_counted": 12,
+     "recall_pct": 100.0
+    },
+    "TXT-string": {
+     "lane": "L-TXT",
+     "plants": 4,
+     "eligible": 4,
+     "detected": 4,
+     "below_guarantee": 0,
+     "below_reported": 0,
+     "localised": 4,
+     "localisation_counted": 4,
+     "recall_pct": 100.0
+    }
+   },
+   "per_band": {
+    "HASH-file": {
+     "file": {
+      "plants": 6,
+      "eligible": 6,
+      "detected": 6
+     }
+    },
+    "HASH-lines": {
+     "4": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "6": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "8": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "10": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "ID-names": {
+     "2": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "3": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "4": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "T1-comments": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T1-layout": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T1-verbatim": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-literals-types": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-rename-consistent": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 2,
+      "detected": 2
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T2-rename-inconsistent": {
+     "12": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "30": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "50": {
+      "plants": 3,
+      "eligible": 0,
+      "detected": 0
+     },
+     "70": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "250": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-10": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-20": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-30": {
+     "120": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-file": {
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files": {
+     "200": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files-edited": {
+     "200": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 0
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "T3-split-files-renamed": {
+     "200": {
+      "plants": 3,
+      "eligible": 1,
+      "detected": 1
+     },
+     "320": {
+      "plants": 3,
+      "eligible": 3,
+      "detected": 3
+     }
+    },
+    "TXT-comment": {
+     "5": {
+      "plants": 4,
+      "eligible": 0,
+      "detected": 0
+     },
+     "8": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "12": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     },
+     "20": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    },
+    "TXT-string": {
+     "string": {
+      "plants": 4,
+      "eligible": 4,
+      "detected": 4
+     }
+    }
+   },
+   "localisation_pct": 99.36,
+   "localisation_counted": 157,
+   "below_k": {
+    "plants": 18,
+    "reported": 0,
+    "pct": 0.0
+   },
+   "canary": "detected",
+   "split_canary": "missed",
+   "split_canary_parts": [
+    {
+     "part": 0,
+     "path": "negative/reimplementations_s3/d25_parse_ranges.cpp",
+     "lines": [
+      62,
+      67
+     ],
+     "exact": true,
+     "candidates": {
+      "L-TOK": [
+       [
+        62,
+        67
+       ]
+      ],
+      "L-HASH": [
+       [
+        62,
+        67
+       ]
+      ]
+     }
+    },
+    {
+     "part": 1,
+     "path": "src/io/host_029.cpp",
+     "lines": [
+      40,
+      45
+     ],
+     "exact": false,
+     "candidates": {
+      "L-TOK": [
+       [
+        38,
+        45
+       ]
+      ],
+      "L-HASH": [
+       [
+        40,
+        45
+       ]
+      ]
+     }
+    }
+   ],
+   "split_files_t_can_2": [
+    {
+     "plant": "P-0142",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      86,
+      116
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0143",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      110,
+      99
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0144",
+     "kind": "T3-split-files",
+     "band": "200",
+     "part_tokens": [
+      88,
+      113
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0145",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      195,
+      143
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0146",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      134,
+      203
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0147",
+     "kind": "T3-split-files",
+     "band": "320",
+     "part_tokens": [
+      189,
+      146
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0149",
+     "kind": "T3-split-files-renamed",
+     "band": "200",
+     "part_tokens": [
+      101,
+      110
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0151",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      147,
+      175
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0152",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      120,
+      201
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    },
+    {
+     "plant": "P-0153",
+     "kind": "T3-split-files-renamed",
+     "band": "320",
+     "part_tokens": [
+      141,
+      192
+     ],
+     "parts_reported": [
+      true,
+      true
+     ],
+     "detected": true
+    }
+   ],
+   "index_check": "pass",
+   "self_recall": {
+    "found": 20,
+    "sampled": 20
+   },
+   "validator": {
+    "valid_report_accepted": true,
+    "synthetic": 5435,
+    "rejected": 5435,
+    "rejected_pct": 100.0
+   },
+   "registered_dependency_candidates": 0,
+   "false_positives_host_code": {
+    "L-TOK": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-TXT": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-HASH": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    },
+    "L-ID": {
+     "candidates": 0,
+     "per_1000_lines": 0.0
+    }
+   },
+   "false_alarm_candidates": 53
+  }
+ },
+ "controls": {
+  "a": {
+   "sets": {
+    "reimplementations": "negative/reimpl-s2",
+    "reimplementations_s3": "negative/reimpl-s3"
+   },
+   "lines_examined_by_l_tok": 4443,
+   "files_examined_by_l_tok": 73
+  },
+  "b": {
+   "sets": {
+    "idioms": "negative/idiom"
+   },
+   "lines_examined_by_l_tok": 97,
+   "files_examined_by_l_tok": 2
+  }
+ },
+ "false_alarms": {
+  "lines_definition": "non-blank physical lines of the control files the lane examined (Q-906-17)",
+  "per_lane": {
+   "L-TOK": {
+    "a": {
+     "candidates": 49,
+     "files": 73,
+     "lines": 4443,
+     "per_1000_lines": 11.029,
+     "ceiling_per_1000": 5.0,
+     "applied_as": "rate",
+     "hard_cap_per_1000": 15.0,
+     "exceeded": true,
+     "hard_cap_reached": false
+    },
+    "b": {
+     "candidates": 0,
+     "files": 2,
+     "lines": 97,
+     "per_1000_lines": 0.0,
+     "ceiling_per_1000": 5.0,
+     "applied_as": "count (fewer than 2,000 lines)",
+     "ceiling_count": 1,
+     "hard_cap_count": 2,
+     "exceeded": false,
+     "hard_cap_reached": false
+    },
+    "pooled": {
+     "candidates": 49,
+     "files": 75,
+     "lines": 4540,
+     "per_1000_lines": 10.793,
+     "ceiling_per_1000": 5.0,
+     "applied_as": "rate",
+     "hard_cap_per_1000": 15.0,
+     "exceeded": true,
+     "hard_cap_reached": false
+    },
+    "ceiling_status": "provisional; this calibration has at least 2,000 lines of control (a), so the value expires: a re-derived value is proposed below and the owner records the ceiling before any MILESTONE or RELEASE gate relies on this calibration",
+    "proposed_ceiling_per_1000": {
+     "rule": "Q-906-16 default: one-sided 95 % upper confidence bound of the (a) rate, Poisson",
+     "value": 13.993,
+     "note": "a proposal for the owner's decision; it must not exceed 5.0 unless the owner records a reason that does not cite false-alarm workload (R-136 item 2)"
+    }
+   },
+   "L-TXT": {
+    "a": {
+     "candidates": 2,
+     "files": 73,
+     "lines": 4443,
+     "per_1000_lines": 0.45,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": true,
+     "hard_cap_reached": true
+    },
+    "b": {
+     "candidates": 0,
+     "files": 2,
+     "lines": 97,
+     "per_1000_lines": 0.0,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": false,
+     "hard_cap_reached": false
+    },
+    "pooled": {
+     "candidates": 2,
+     "files": 75,
+     "lines": 4540,
+     "per_1000_lines": 0.441,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": true,
+     "hard_cap_reached": true
+    }
+   },
+   "L-HASH": {
+    "a": {
+     "candidates": 2,
+     "files": 73,
+     "lines": 4443,
+     "per_1000_lines": 0.45,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": true,
+     "hard_cap_reached": true
+    },
+    "b": {
+     "candidates": 0,
+     "files": 2,
+     "lines": 97,
+     "per_1000_lines": 0.0,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": false,
+     "hard_cap_reached": false
+    },
+    "pooled": {
+     "candidates": 2,
+     "files": 75,
+     "lines": 4540,
+     "per_1000_lines": 0.441,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": true,
+     "hard_cap_reached": true
+    }
+   },
+   "L-ID": {
+    "a": {
+     "candidates": 0,
+     "files": 73,
+     "lines": 4443,
+     "per_1000_lines": 0.0,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": false,
+     "hard_cap_reached": false
+    },
+    "b": {
+     "candidates": 0,
+     "files": 2,
+     "lines": 97,
+     "per_1000_lines": 0.0,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": false,
+     "hard_cap_reached": false
+    },
+    "pooled": {
+     "candidates": 0,
+     "files": 75,
+     "lines": 4540,
+     "per_1000_lines": 0.0,
+     "ceiling_per_1000": 0.0,
+     "applied_as": "any non-zero count",
+     "exceeded": false,
+     "hard_cap_reached": false
+    }
+   }
+  },
+  "ceiling_exceeded": true,
+  "hard_cap_reached": true,
+  "investigation": "required (R-136 item 3)",
+  "candidates": [
+   {
+    "id": "NC-001",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations/cost_lru_cache.cpp",
+    "lines": [
+     3,
+     66
+    ]
+   },
+   {
+    "id": "NC-002",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations/skyline_add.cpp",
+    "lines": [
+     42,
+     54
+    ]
+   },
+   {
+    "id": "NC-003",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations/vlq_write.cpp",
+    "lines": [
+     9,
+     19
+    ]
+   },
+   {
+    "id": "NC-004",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d14_split_record.cpp",
+    "lines": [
+     48,
+     64
+    ]
+   },
+   {
+    "id": "NC-005",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d15_wrap_text.cpp",
+    "lines": [
+     10,
+     23
+    ]
+   },
+   {
+    "id": "NC-006",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d15_wrap_text.cpp",
+    "lines": [
+     34,
+     63
+    ]
+   },
+   {
+    "id": "NC-007",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d17_wildcard_match.cpp",
+    "lines": [
+     62,
+     75
+    ]
+   },
+   {
+    "id": "NC-008",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d18_bounded_edit_distance.cpp",
+    "lines": [
+     24,
+     30
+    ]
+   },
+   {
+    "id": "NC-009",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d19_escape_line.cpp",
+    "lines": [
+     12,
+     19
+    ]
+   },
+   {
+    "id": "NC-010",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d21_to_roman.cpp",
+    "lines": [
+     2,
+     27
+    ]
+   },
+   {
+    "id": "NC-011",
+    "lane": "L-HASH",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d22_from_roman.cpp",
+    "lines": [
+     13,
+     20
+    ]
+   },
+   {
+    "id": "NC-012",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d25_parse_ranges.cpp",
+    "lines": [
+     57,
+     71
+    ]
+   },
+   {
+    "id": "NC-013",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d25_parse_ranges.cpp",
+    "lines": [
+     82,
+     94
+    ]
+   },
+   {
+    "id": "NC-014",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d26_compact_list.cpp",
+    "lines": [
+     2,
+     28
+    ]
+   },
+   {
+    "id": "NC-015",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d28_point_in_polygon.cpp",
+    "lines": [
+     42,
+     48
+    ]
+   },
+   {
+    "id": "NC-016",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d29_convex_hull.cpp",
+    "lines": [
+     2,
+     32
+    ]
+   },
+   {
+    "id": "NC-017",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d30_polygon_area_centre.cpp",
+    "lines": [
+     2,
+     37
+    ]
+   },
+   {
+    "id": "NC-018",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d31_flatten_cubic.cpp",
+    "lines": [
+     2,
+     24
+    ]
+   },
+   {
+    "id": "NC-019",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d31_flatten_cubic.cpp",
+    "lines": [
+     36,
+     49
+    ]
+   },
+   {
+    "id": "NC-020",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d35_line_fit.cpp",
+    "lines": [
+     15,
+     49
+    ]
+   },
+   {
+    "id": "NC-021",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d36_window_median.cpp",
+    "lines": [
+     8,
+     13
+    ]
+   },
+   {
+    "id": "NC-022",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d38_table_lookup.cpp",
+    "lines": [
+     25,
+     32
+    ]
+   },
+   {
+    "id": "NC-023",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d39_ring_fifo.cpp",
+    "lines": [
+     17,
+     53
+    ]
+   },
+   {
+    "id": "NC-024",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d40_span_set.cpp",
+    "lines": [
+     15,
+     33
+    ]
+   },
+   {
+    "id": "NC-025",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d41_disjoint_groups.cpp",
+    "lines": [
+     20,
+     43
+    ]
+   },
+   {
+    "id": "NC-026",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d42_indexed_priority_queue.cpp",
+    "lines": [
+     18,
+     34
+    ]
+   },
+   {
+    "id": "NC-027",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d42_indexed_priority_queue.cpp",
+    "lines": [
+     38,
+     49
+    ]
+   },
+   {
+    "id": "NC-028",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d42_indexed_priority_queue.cpp",
+    "lines": [
+     55,
+     84
+    ]
+   },
+   {
+    "id": "NC-029",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d43_string_pool.cpp",
+    "lines": [
+     11,
+     35
+    ]
+   },
+   {
+    "id": "NC-030",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d44_job_order.cpp",
+    "lines": [
+     3,
+     28
+    ]
+   },
+   {
+    "id": "NC-031",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d46_single_worker_plan.cpp",
+    "lines": [
+     2,
+     60
+    ]
+   },
+   {
+    "id": "NC-032",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d47_timer_wheel.cpp",
+    "lines": [
+     15,
+     24
+    ]
+   },
+   {
+    "id": "NC-033",
+    "lane": "L-TXT",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d48_base64_encode.cpp",
+    "lines": [
+     12,
+     12
+    ]
+   },
+   {
+    "id": "NC-034",
+    "lane": "L-TXT",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d48_base64_encode.cpp",
+    "lines": [
+     13,
+     13
+    ]
+   },
+   {
+    "id": "NC-035",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d49_base64_decode.cpp",
+    "lines": [
+     12,
+     27
+    ]
+   },
+   {
+    "id": "NC-036",
+    "lane": "L-HASH",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d49_base64_decode.cpp",
+    "lines": [
+     13,
+     18
+    ]
+   },
+   {
+    "id": "NC-037",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d49_base64_decode.cpp",
+    "lines": [
+     46,
+     59
+    ]
+   },
+   {
+    "id": "NC-038",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d53_crc16.cpp",
+    "lines": [
+     8,
+     20
+    ]
+   },
+   {
+    "id": "NC-039",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d55_time_signature.cpp",
+    "lines": [
+     2,
+     45
+    ]
+   },
+   {
+    "id": "NC-040",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d55_time_signature.cpp",
+    "lines": [
+     58,
+     63
+    ]
+   },
+   {
+    "id": "NC-041",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d56_split_note_values.cpp",
+    "lines": [
+     20,
+     25
+    ]
+   },
+   {
+    "id": "NC-042",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d57_key_signature_letters.cpp",
+    "lines": [
+     6,
+     10
+    ]
+   },
+   {
+    "id": "NC-043",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d59_parse_note_name.cpp",
+    "lines": [
+     9,
+     18
+    ]
+   },
+   {
+    "id": "NC-044",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d60_dynamic_loudness.cpp",
+    "lines": [
+     23,
+     31
+    ]
+   },
+   {
+    "id": "NC-045",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d61_normalise_path.cpp",
+    "lines": [
+     24,
+     37
+    ]
+   },
+   {
+    "id": "NC-046",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d62_relative_path.cpp",
+    "lines": [
+     40,
+     52
+    ]
+   },
+   {
+    "id": "NC-047",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d62_relative_path.cpp",
+    "lines": [
+     73,
+     88
+    ]
+   },
+   {
+    "id": "NC-048",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d64_format_duration.cpp",
+    "lines": [
+     2,
+     11
+    ]
+   },
+   {
+    "id": "NC-049",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d66_days_since_1970.cpp",
+    "lines": [
+     15,
+     30
+    ]
+   },
+   {
+    "id": "NC-050",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d67_day_of_week.cpp",
+    "lines": [
+     8,
+     12
+    ]
+   },
+   {
+    "id": "NC-051",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d68_parse_timestamp.cpp",
+    "lines": [
+     23,
+     30
+    ]
+   },
+   {
+    "id": "NC-052",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d68_parse_timestamp.cpp",
+    "lines": [
+     45,
+     61
+    ]
+   },
+   {
+    "id": "NC-053",
+    "lane": "L-TOK",
+    "control": "a",
+    "path": "negative/reimplementations_s3/d71_settings_tokens.cpp",
+    "lines": [
+     2,
+     18
+    ]
+   }
+  ],
+  "classification": "pending: every candidate is classified blind by the operator (R-137, R-139 item 1); not done by the calibration tooling",
+  "identical_on_every_seed": true
+ },
+ "classification": "pending (operator, R-137 to R-139); nothing in this record classifies a candidate",
+ "blind_set": "not built in this record (R-139 item 1: the operator's seeded tool; key hash committed before classification)",
+ "earlier_calibrations": "none committed before this record (R-110; SPEC-906 section 5.20 background)",
+ "notes": [
+  "detection_failures are every failure of check_targets except its 'T-CAL-6:' entries, which compare the raw control rate with the 0.5 per 1,000 of SPEC-906 0.3 (with physical lines including blank lines); under 0.5 the raw counts are reported, not a pass condition, and T-CAL-6 passes only when no control candidate is classed F2 or F3 (R-105, R-136)",
+  "[confirm] R-141: split canary parts are checked with the canary criterion of R-106 (at least 80 % of the part's lines and no line outside them); split_canary_parts gives every matching candidate's lines",
+  "[confirm] T-CAL-3: T3-split-files-renamed and T3-split-files-edited are held to the 10 % type-3 target (90 %) like T3-split-file and T3-split-files; T-CAN-2 applies to T3-split-files and T3-split-files-renamed plants whose two parts each have at least 2t normalised tokens as planted"
+ ]
+}
