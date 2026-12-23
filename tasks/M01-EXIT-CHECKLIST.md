@@ -40,3 +40,5 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | similarity scan validated before engine code is merged | **blocked** | spec approved (OD-920); D2 and D3 met; first R-110 record CAL-001 (T-M01-04g) **reaches the R-136 hard cap** and misses the split canary on 2 of 4 seeds: gates blocked until investigation and owner decision; then blind classification (operator) and dry run D4; owner's isolated scan project (OD-903) |
 
 **Critical path (22 Dec):** most remaining exit criteria (benchmarks on ORCH-40×300, both platforms green on the whole code, 10⁶ sequences) need the separate branches combined. OD-915 item 2 requires a similarity scan before streams are joined, so the scan (R-145 D1–D4, T-M01-04e/04f, and the owner's isolated scan project) is on the critical path unless the owner allows a joined candidate branch before the scan.
+
+**22 Dec, OD-922:** the owner authorised a joined candidate branch `cand/m01` before the scan, finishing M01 on it, and starting M02. Integration is T-M01-10.
