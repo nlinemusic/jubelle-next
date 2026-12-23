@@ -12,7 +12,9 @@ offline.
                    [--spec-vocab DIR] [--filter-version CF-nnn]
       Inside the verification environment only (R-59): indexes the corpus
       and records per-item fingerprint counts and digests (R-127) in
-      INDEX.digests.json.
+      INDEX.digests.json. A category b directory with a SOURCES.json is
+      loaded entry by entry with its standard and section (R-76 (b)); a
+      filter with an R-76 (c) entry of t or more tokens is refused (R-143).
 
   simscan.py scan --index INDEX --subject DIR|ARCHIVE --commit HEX --run-id S-YYYYMMDD-nnn
                   --gate GATE --manifest FILE --calibration FILE --canary-pool DIR
@@ -78,6 +80,11 @@ def cmd_index(a):
     params = E.Params.from_dict(_load(a.params)) if a.params else E.Params()
     hasher = E.Hasher(params.hash_seed)
     commons = _commons_for(a, params, hasher)
+    problems = commons.r143_problems()
+    if problems:  # R-143: a filter version with an entry at or above t is not used
+        for p in problems:
+            print(p, file=sys.stderr)
+        return 2
     ix = E.build_index(_load(a.manifest), a.root, params, hasher, commons)
     ix.commons = commons
     ix.save(a.out)
@@ -157,7 +164,7 @@ def main(argv=None):
     i.add_argument("--out", required=True)
     i.add_argument("--commons", action="append", help="DIR:CATEGORY (a to e), repeatable")
     i.add_argument("--spec-vocab")
-    i.add_argument("--filter-version", default="CF-001")
+    i.add_argument("--filter-version", default=E.FILTER_VERSION)
     i.add_argument("--params")
 
     s = sub.add_parser("scan")

@@ -321,6 +321,8 @@ def run_scan(ix, hasher, commons, subject, recorded_digests, canary_pool=None, c
         problems = calibration_problems(calibration, ix.params, commons.digest(), run_date)
         rr.errors.extend(f"calibration: {p}" for p in problems)
     rr.calibration = calibration
+    # R-143: a filter version with an R-76 (c) entry of t or more tokens is not used.
+    rr.errors.extend(f"commons filter: {p}" for p in commons.r143_problems(ix.params.t))
     # R-127: index integrity and self-recall on the real index, before candidates.
     rr.index_check = "pass" if index_check(ix, recorded_digests) else "fail"
     if rr.index_check == "fail":
@@ -353,6 +355,12 @@ def run_scan(ix, hasher, commons, subject, recorded_digests, canary_pool=None, c
             else:
                 rr.coverage[lane]["files_skipped"].append({"path": path, "reason": reason})
     cands = E.merge_candidates(cands)
+    # R-137 Rules, R-138: span and longest type-1 stretch of every candidate.
+    infos = {}
+    for c in cands:
+        if c.path not in infos:
+            infos[c.path] = E.FileInfo(c.path, subject.files[c.path], real.p, hasher, commons)
+        real.measure(c, infos[c.path])
     if rr.canary == "missed":
         rr.errors.append("canary missed")
     # R-69: a required lane skipped for an in-scope file (other than a binary
@@ -378,6 +386,9 @@ def candidates_record(rr, ix):
             "id": f"C-{n:04d}", "lane": c.lane, "path": c.path, "lines": [c.first, c.last],
             "size": c.size, "size_unit": c.unit, "similarity_pct": max(0, min(100, int(c.similarity))),
             "rule": c.rule, "groups": sorted({f["group"] for f in files}),
+            # R-137 Rules, R-138: measured by the tooling, never judged by the operator
+            "span_tokens": c.span, "longest_type1_tokens": c.type1,
+            "type1_at_least_t": c.type1 is not None and c.type1 >= ix.params.t,
             "corpus_files": [{"item": f["item"], "path": f["path"], "vendored": f["vendored"]} for f in files],
             # R-57, R-84: a match only inside labelled vendored sub-trees is proposed F1.
             "proposed_class": "F1" if vendored else "none",

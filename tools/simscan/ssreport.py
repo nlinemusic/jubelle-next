@@ -28,6 +28,13 @@ REASONS = ("idiom", "public-standard-derived", "registered-dependency", "coincid
 STATUSES = ("no match", "matches under review", "not run")
 TOOL_NAMES = (E.TOOL_NAME,)
 COUNT_KEYS = ("candidates", "F0", "F1", "F2", "F3", "pending", "remembered_dismissals")
+TEST_IDS = ("CT1", "CT2", "CT3", "CT4", "CT5", "CT6", "CT7")
+TEST_ANSWERS = ("yes", "no", "unsure", "not-applied")
+CHOICE_KINDS = ("a", "b", "c", "d", "e", "f", "g")
+# Fixed list of standards a finding may name (R-138 outward part): the
+# public-standard sources loaded under R-76 (b).
+STANDARDS = ("RFC 4648",)
+RE_REQ = re.compile(r"(SPEC|ARCH|BR)-\d{3}-R-\d{2,3}|ARCH-R-\d{2,3}")
 
 RE_RUN = re.compile(r"S-\d{8}-\d{3}")
 RE_GATE = re.compile(r"M(0[1-9]|1\d|2[0-3])|REL-\d+\.\d+\.\d+(-(alpha|beta|rc)\d*)?|INTERIM")
@@ -75,6 +82,7 @@ def build_report(rr, ix, subject, *, run_id, gate, commit, corpus_version, manif
             "state": decided if decided in ("F2", "F3") else "pending",
             "proposed_class": t.get("proposed_class", c["proposed_class"]),
             "reason": t.get("reason", c["proposed_reason"]),
+            "tests": finding_tests(c, t.get("tests")),
         })
     findings.sort(key=lambda f: (f["path"], f["lines"], f["lane"]))
     for n, f in enumerate(findings, 1):
@@ -110,6 +118,23 @@ def build_report(rr, ix, subject, *, run_id, gate, commit, corpus_version, manif
         "limits": LIMITS,
     }
     return report
+
+
+def finding_tests(c, given=None):
+    """Appendix B 'tests' (R-138 outward part). The tooling fills only what
+    it measures, on our side: type1_t (a type-1 stretch of at least t tokens)
+    and span (R-137 Rules). The test answers, the CT-3 counts, the
+    requirement IDs and the standard are the operator's (R-137, R-85): until
+    the triage supplies them every test is 'not-applied', the counts are 0
+    and the lists are empty."""
+    given = given or {}
+    out = {k: given.get(k, "not-applied") for k in TEST_IDS}
+    out["arbitrary_choices"] = {k: int((given.get("arbitrary_choices") or {}).get(k, 0)) for k in CHOICE_KINDS}
+    out["requirements"] = list(given.get("requirements", []))
+    out["standard"] = given.get("standard")
+    out["type1_t"] = bool(c["type1_at_least_t"])
+    out["span"] = int(c["span_tokens"] or 0)
+    return out
 
 
 def status_of(rr, findings):
@@ -316,6 +341,7 @@ class _V:
             "state": lambda y, q: self.enum(y, q, STATES),
             "proposed_class": lambda y, q: self.enum(y, q, PROPOSED),
             "reason": lambda y, q: self.enum(y, q, REASONS),
+            "tests": self.tests,
         })
         if ok and isinstance(x.get("path"), str) and x["path"] in self.lines and isinstance(x.get("lines"), list) \
                 and len(x["lines"]) == 2 and all(type(n) is int for n in x["lines"]):
@@ -323,6 +349,17 @@ class _V:
             if b > max(self.lines[x["path"]], 1):
                 self.err(f"{p}.lines", "beyond the end of the file")
         return ok
+
+    def tests(self, x, p):
+        spec = {k: (lambda y, q: self.enum(y, q, TEST_ANSWERS)) for k in TEST_IDS}
+        spec.update({
+            "arbitrary_choices": lambda y, q: self.obj(y, q, {k: self.nonneg for k in CHOICE_KINDS}),
+            "requirements": lambda y, q: self.arr(y, q, lambda z, r: self.pat(z, r, RE_REQ)),
+            "standard": lambda y, q: y is None or self.enum(y, q, STANDARDS),
+            "type1_t": lambda y, q: type(y) is bool or self.err(q, "must be a boolean"),
+            "span": self.nonneg,
+        })
+        return self.obj(x, p, spec)
 
     def line_pair(self, x, p):
         if not (isinstance(x, list) and len(x) == 2 and all(type(n) is int for n in x)):

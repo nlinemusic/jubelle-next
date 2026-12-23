@@ -421,10 +421,19 @@ class Validator(unittest.TestCase):
         lines = s["subject"].line_counts()
         projects = s["manifest"]["projects"]
         self.assertEqual(ssreport.validate(s["report"], lines, projects), [])
-        bad = sscalib.synthetic_leaks(s["report"], 200)
-        self.assertGreaterEqual(len(bad), 200)
-        accepted = [b for b in bad if not ssreport.validate(b, lines, projects)]
-        self.assertEqual(accepted, [])
+        total = accepted = 0
+        for b in sscalib.iter_synthetic_leaks(s["report"], 200):
+            total += 1
+            accepted += not ssreport.validate(b, lines, projects)
+        self.assertGreaterEqual(total, 200)
+        self.assertEqual(accepted, 0)
+        # every field of every finding, the Appendix B 'tests' fields included, is planted
+        n_findings = len(s["report"]["findings"])
+        self.assertGreater(n_findings, 1)
+        planted = any(len(b["findings"]) == 1 and isinstance(b["findings"][0].get("tests"), dict)
+                      and isinstance(b["findings"][0]["tests"].get("span"), str)
+                      for b in sscalib.iter_synthetic_leaks(s["report"], 200))
+        self.assertTrue(planted)
 
     def test_SPEC906_R80_structural_rejections(self):
         s = shared()
@@ -433,7 +442,8 @@ class Validator(unittest.TestCase):
         rep = json.loads(json.dumps(s["report"]))
         rep["findings"] = [{"id": f"F-{rep['run_id']}-001", "path": sorted(lines)[0], "lines": [1, 1], "lane": "L-TOK",
                             "size": 61, "size_unit": "tokens", "similarity_pct": 90, "group": ["G1"],
-                            "state": "pending", "proposed_class": "none", "reason": "under-review"}]
+                            "state": "pending", "proposed_class": "none", "reason": "under-review",
+                            "tests": ssreport.finding_tests({"type1_at_least_t": False, "span_tokens": 61})}]
         rep["status"] = "matches under review"
         self.assertEqual(ssreport.validate(rep, lines, projects), [])
         for mutate in (
@@ -532,7 +542,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
     counts (R-145 D3), split-across-files plants and the split canary
     (R-141), the false-alarm counts of R-136 and the R-110 record."""
 
-    RECORD = os.path.join(CAL, "records", "CAL-002.json")
+    RECORD = os.path.join(CAL, "records", "CAL-003.json")
 
     @classmethod
     def setUpClass(cls):
@@ -691,7 +701,8 @@ class PlantsControlsAndRecord(unittest.TestCase):
         self.assertTrue(fa["per_lane"]["L-TXT"]["b"]["hard_cap_reached"])
         self.assertTrue(fa["hard_cap_reached"])
         # listed by ID and location only, never classified
-        self.assertEqual(set(fa["candidates"][0]), {"id", "lane", "control", "path", "lines"})
+        self.assertEqual(set(fa["candidates"][0]), {"id", "lane", "control", "path", "lines", "span_tokens",
+                                                    "longest_type1_tokens", "type1_at_least_t"})
         # at 2,000 lines of (a) or more the rate applies and a re-derived value is proposed
         controls["negative/reimplementations/x.cpp"]["nonblank_lines"] = 4000
         fa = sscalib.false_alarms(cands, controls)
@@ -715,7 +726,20 @@ class PlantsControlsAndRecord(unittest.TestCase):
         self.assertEqual(one["split_canary"], sc["split_canary"])
         # R-110: the earlier record is listed beside this one; R-135: the split
         # canary, missed on seeds 1 and 4 in CAL-001, is detected on every seed
-        self.assertEqual([e["version"] for e in rec["earlier_calibrations"]], ["CAL-001"])
+        self.assertEqual([e["version"] for e in rec["earlier_calibrations"]], ["CAL-001", "CAL-002"])
+        # R-135 (T-M01-04i): no recall, localisation, canary, split-canary or
+        # self-recall figure is lower than in CAL-002, on any seed
+        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-002")
+        self.assertEqual(rec["r135_comparison"]["lower"], [])
+        self.assertTrue(rec["r135_comparison"]["none_lower"])
+        # R-76 (b), R-143 and R-137/R-138 in the record
+        self.assertEqual(rec["filter"]["r143_problems"], [])
+        self.assertLess(rec["filter"]["r143_longest_entry_tokens"], P.t)
+        self.assertEqual({(e["standard"], e["section"]) for e in rec["filter"]["standards_b"]},
+                         {("RFC 4648", "4"), ("RFC 4648", "5")})
+        for c in rec["false_alarms"]["candidates"]:
+            self.assertGreater(c["span_tokens"], 0, c["id"])
+            self.assertEqual(c["type1_at_least_t"], c["longest_type1_tokens"] >= P.t, c["id"])
         self.assertEqual(set(rec["summary"]["split_canary"].values()), {"detected"})
         self.assertEqual(rec["false_alarms"]["candidates"], json.loads(json.dumps(sc["false_alarms"]["candidates"])))
         self.assertTrue(rec["plants"]["met"])
@@ -729,6 +753,186 @@ class PlantsControlsAndRecord(unittest.TestCase):
             self.assertNotIn(m, text)
         self.assertNotIn("foreign/", text)
         self.assertNotIn("proposed_class", text)
+
+
+class FilterStandardsAndMeasurement(unittest.TestCase):
+    """T-M01-04i: R-76 (b) public-standard sources, the R-143 length bound
+    of R-76 (c) entries, and the span and longest type-1 stretch of every
+    candidate (R-137 Rules, R-138)."""
+
+    STD = os.path.join(CAL, "standards")
+    ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.manifest, cls.hasher, cls.commons, cls.ix, cls.sc = small_setup()
+
+    def test_SPEC906_R76_b_standard_sources_are_loaded_with_standard_and_section(self):
+        with open(os.path.join(self.STD, "SOURCES.json"), encoding="utf-8") as f:
+            listed = json.load(f)["entries"]
+        got = {(e["file"], e["standard"], e["section"]) for e in self.commons.standards}
+        self.assertEqual(got, {(f"standards/{e['file']}", e["standard"], e["section"]) for e in listed})
+        self.assertTrue(all(c == "b" for c, lbl, _ in self.commons.sources if lbl.startswith("standards/")))
+        for e in self.commons.standards:
+            with open(os.path.join(CAL, e["file"]), "rb") as f:
+                self.assertEqual(e["sha256"], __import__("hashlib").sha256(f.read()).hexdigest())
+        # the tables hold values 0 to 63 and the alphabet of RFC 4648 sections 4 and 5
+        t1 = corpus_text("standards/rfc4648-s4-table1.txt")
+        t2 = corpus_text("standards/rfc4648-s5-table2.txt")
+        self.assertIn(self.ALPHABET, t1.split("\n"))
+        self.assertIn(self.ALPHABET[:62] + "-_", t2.split("\n"))
+        for v in (0, 25, 26, 51, 52, 61, 62, 63):
+            self.assertRegex(t1, rf"(?m)\b{v} {re.escape(self.ALPHABET[v])}(\s|$)")
+        # an add_tree of a category b directory with SOURCES.json records its entries too
+        c = E.Commons()
+        c.add_tree(self.STD, "b", P, self.hasher, "standards/")
+        self.assertEqual(len(c.standards), len(listed))
+
+    def test_SPEC906_R76_b_standard_alphabet_string_is_filtered_in_L_TXT(self):
+        corpus = f'static const char kA[] = "{self.ALPHABET}";\nint f(int x) {{ return x; }}\n'
+        ours = f'const char* table = "{self.ALPHABET}";\n'
+        manifest = {"items": [{"id": "x-1", "group": "G1", "project": "pseudo-alpha", "version": "1",
+                               "path": "x", "vendored": []}]}
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "x"))
+            with open(os.path.join(d, "x", "codec.cpp"), "w", encoding="utf-8") as f:
+                f.write(corpus)
+            for with_std in (False, True):
+                commons = E.builtin_commons(P, self.hasher)
+                if with_std:
+                    commons.add_standards(self.STD, P, self.hasher, "standards/")
+                ix = E.build_index(manifest, d, P, self.hasher, commons)
+                cands, _, _ = E.Scanner(ix, self.hasher, commons).scan_file("src/t.cpp", ours.encode())
+                txt = [c for c in cands if c.lane == "L-TXT"]
+                self.assertEqual(bool(txt), not with_std, with_std)
+
+    def test_SPEC906_R143_every_boilerplate_entry_is_below_t_and_recorded(self):
+        entries = self.commons.boilerplate
+        self.assertTrue(entries)
+        self.assertEqual(self.commons.r143_problems(), [])
+        for e in entries:
+            self.assertLess(e["max_tokens"], P.t, e)
+            self.assertTrue(e["source"].startswith("builtin:"))
+        rec = self.commons.filter_record()
+        self.assertEqual(rec["boilerplate_c"], entries)
+        self.assertEqual(rec["r143_longest_entry_tokens"], max(e["max_tokens"] for e in entries))
+        # the entries are the blocks between blank lines, and their lengths add
+        # up to the token count of each file
+        here = os.path.join(TOOL, "commons")
+        for name in ("boilerplate.cpp", "boilerplate.py"):
+            with open(os.path.join(here, name), encoding="utf-8") as f:
+                text = f.read()
+            mine = [e for e in entries if e["source"] == f"builtin:{name}"]
+            self.assertEqual([tuple(e["lines"]) for e in mine], E.boilerplate_entries(text))
+            self.assertEqual(sum(e["max_tokens"] for e in mine), len(sstok.lex(name, text).tokens))
+
+    def test_SPEC906_R143_kgrams_never_cross_entries_and_a_long_entry_is_refused(self):
+        h = self.hasher
+        ops = ("+", "-", "*", "/", "%", "^", "|", "&", "<<", ">>", "&&", "||")
+        stmts = [f"v{i} = w{i} {op} {i};" for i, op in enumerate(ops)]  # 6 tokens each, all distinct
+        one_block = "\n".join(stmts) + "\n"                  # 72 tokens: one entry of t or more
+        two_blocks = "\n".join(stmts[:6]) + "\n\n" + "\n".join(stmts[6:]) + "\n"
+        c = E.Commons()
+        c.add_file("long.cpp", one_block.encode(), "c", P, h, "x:")
+        self.assertEqual([e["max_tokens"] for e in c.boilerplate], [72])
+        self.assertEqual(len(c.r143_problems()), 1)
+        self.assertIn("R-143", c.r143_problems()[0])
+        c2 = E.Commons()
+        c2.add_file("split.cpp", two_blocks.encode(), "c", P, h, "x:")
+        self.assertEqual([e["max_tokens"] for e in c2.boilerplate], [36, 36])
+        self.assertEqual(c2.r143_problems(), [])
+        norms = [t.norm for t in sstok.lex("a.cpp", one_block).tokens]
+        crossing = h.kgrams(norms, P.k)[36 - P.k + 1]  # the k-gram starting in entry 1, ending in entry 2
+        self.assertIn(crossing, c.tok)
+        self.assertNotIn(crossing, c2.tok)
+        self.assertFalse(c2.files)  # no whole-file hash for a (c) file
+        # categories other than (c) are not bounded (R-143 last sentence)
+        c3 = E.Commons()
+        c3.add_file("dep.cpp", one_block.encode(), "a", P, h, "x:")
+        self.assertEqual((c3.boilerplate, c3.r143_problems(P.t)), ([], []))
+
+    def test_SPEC906_R143_a_run_with_a_long_entry_is_not_run_and_a_calibration_ends_error(self):
+        commons = E.builtin_commons(P, self.hasher)
+        commons.add_file("long.cpp", ("\n".join(f"v{i} = w{i} + {i};" for i in range(12)) + "\n").encode(),
+                         "c", P, self.hasher, "extra:")
+        ix = E.build_index({"items": []}, CAL, P, self.hasher, commons)
+        subject = ssrun.Subject({"src/a.cpp": b"int a = 1;\n"}, "a" * 64)
+        rr = ssrun.run_scan(ix, self.hasher, commons, subject, ix.item_digests(), check_calibration=False)
+        self.assertTrue(any("R-143" in e for e in rr.errors))
+        self.assertEqual(ssreport.status_of(rr, []), "not run")
+        orig = E.builtin_commons
+
+        def long_builtin(params, hasher, version=E.FILTER_VERSION):
+            cf = orig(params, hasher, version)
+            cf.add_file("long.cpp", ("\n".join(f"v{i} = w{i} + {i};" for i in range(12)) + "\n").encode(),
+                        "c", params, hasher, "extra:")
+            return cf
+        E.builtin_commons = long_builtin
+        try:
+            rec = sscalib.calibrate(CAL, seed=1, date="2026-12-23")
+        finally:
+            E.builtin_commons = orig
+        self.assertEqual(rec["result"], "error")
+        self.assertTrue(rec["failures"][0].startswith("R-143"))
+
+    def test_SPEC906_R137_R138_span_and_longest_type1_stretch(self):
+        rel = "foreign/alpha/src/pitch_speller.cpp"
+        body = lines_of(rel, 143, 160)
+        n_body = len(sstok.lex("x.cpp", body).tokens)
+        hw = sscalib.HostWriter(random.Random(11))
+        top = hw.cpp_function() + [""]
+        text = "\n".join(top + body.split("\n") + [""] + hw.cpp_function()) + "\n"
+        fi = E.FileInfo("src/x.cpp", text.encode(), P, self.hasher, self.commons)
+        cands = E.merge_candidates([c for c in self.sc.lane_tok(fi)])
+        self.assertEqual(len(cands), 1)
+        c = self.sc.measure(cands[0], fi)
+        # span: first to last matched token, gaps included
+        self.assertEqual(c.span, c.tok_last - c.tok_first + 1)
+        self.assertGreaterEqual(c.span, P.r_min)
+        self.assertLessEqual(c.span, n_body)
+        # a verbatim copy is a type-1 match over the whole matched region
+        self.assertEqual(c.type1, c.span)
+        # renaming every identifier keeps the span but breaks the type-1 stretch
+        used = {}
+        renamed = sstok.rewrite_tokens(body, "x.cpp", lambda t: used.setdefault(t.text, f"zq{len(used)}")
+                                       if t.norm == sstok.ID else None)
+        text2 = "\n".join(top + renamed.split("\n") + [""] + hw.cpp_function()) + "\n"
+        fi2 = E.FileInfo("src/y.cpp", text2.encode(), P, self.hasher, self.commons)
+        c2 = self.sc.measure(E.merge_candidates(self.sc.lane_tok(fi2))[0], fi2)
+        self.assertGreaterEqual(c2.span, P.r_min)
+        self.assertLess(c2.type1, P.t)
+        self.assertLess(c2.type1, c.type1)
+        self.assertEqual(E.longest_common_run(list("xabcdy"), list("zzabcdq")), 4)
+        self.assertEqual(E.longest_common_run([], list("ab")), 0)
+
+    def test_SPEC906_R138_span_and_type1_in_candidates_record_and_report(self):
+        rel = "foreign/alpha/src/staff_layout.cpp"
+        hw = sscalib.HostWriter(random.Random(7))
+        files = {"src/a.cpp": ("\n".join(hw.cpp_function() + lines_of(rel, 92, 125).split("\n")
+                                        + hw.cpp_function()) + "\n").encode()}
+        subject = ssrun.Subject(files, "a" * 64)
+        rr = ssrun.run_scan(self.ix, self.hasher, self.commons, subject, self.ix.item_digests(),
+                            canary_pool=os.path.join(CAL, "canary"), canary_seed=3, self_recall_seed=1,
+                            check_calibration=False)
+        rec = ssrun.candidates_record(rr, self.ix)
+        self.assertTrue(rec)
+        for c in rec:
+            self.assertIsInstance(c["span_tokens"], int)
+            self.assertEqual(c["type1_at_least_t"], c["longest_type1_tokens"] >= P.t)
+        tok = [c for c in rec if c["lane"] == "L-TOK"]
+        self.assertTrue(tok and tok[0]["type1_at_least_t"])
+        report = ssreport.build_report(rr, self.ix, subject, run_id="S-20261223-001", gate="M01", commit="b" * 40,
+                                       corpus_version="CV-001", manifest_sha256="c" * 64)
+        self.assertEqual(ssreport.validate(report, subject.line_counts(), self.manifest["projects"]), [])
+        f = [x for x in report["findings"] if x["lane"] == "L-TOK"][0]
+        self.assertEqual((f["tests"]["span"], f["tests"]["type1_t"]), (tok[0]["span_tokens"], True))
+        self.assertEqual({f["tests"][k] for k in ssreport.TEST_IDS}, {"not-applied"})
+        bad = json.loads(json.dumps(report))
+        bad["findings"][0]["tests"]["span"] = "foreign text"
+        self.assertTrue(ssreport.validate(bad, subject.line_counts(), self.manifest["projects"]))
+        bad = json.loads(json.dumps(report))
+        bad["findings"][0]["tests"]["standard"] = "computeTupletSpanOffsets"
+        self.assertTrue(ssreport.validate(bad, subject.line_counts(), self.manifest["projects"]))
 
 
 class Tool(unittest.TestCase):

@@ -59,11 +59,15 @@
       "status_at_implementation": "Approved (owner)",
       "dn03_provisional": false,
       "requirements": [
+        "SPEC-906-R-76",
         "SPEC-906-R-103",
         "SPEC-906-R-105",
         "SPEC-906-R-110",
         "SPEC-906-R-136",
+        "SPEC-906-R-137",
+        "SPEC-906-R-138",
         "SPEC-906-R-141",
+        "SPEC-906-R-143",
         "SPEC-906-R-145"
       ]
     }
@@ -101,6 +105,12 @@
       "edition": "Python 3.12",
       "url": "https://docs.python.org/3/library/",
       "retrieved": "not fetched in this session; used from prior knowledge"
+    },
+    {
+      "title": "S. Josefsson, The Base16, Base32, and Base64 Data Encodings (RFC 4648), sections 4 and 5, Tables 1 and 2",
+      "edition": "RFC 4648, October 2006",
+      "url": "https://www.rfc-editor.org/rfc/rfc4648.txt",
+      "retrieved": "2026-12-23 (the table contents, values 0 to 63 and the pad character, were checked against the published text; the tables were written by session T-M01-04i)"
     }
   ],
   "history": [
@@ -171,7 +181,22 @@
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]
+    },
+    {
+      "session": "T-M01-04i",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04i (tasks/README.md; OD-925). Loads R-76 (b) public-standard sources with standard and section; R-143 length bound of R-76 (c) entries (boilerplate split into blank-line entries, filter CF-002); span and longest type-1 stretch of every candidate in the candidates record, the report (Appendix B tests) and the calibration record; validator self-test linear in the number of findings. No detection parameter, R-70 normalisation, target or corpus/control file changed.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
     }
   ],
-  "notes": "Python 3 standard library only, no network use. Run 'python3 tools/simscan/simscan.py --help'. Calibration: 'simscan.py calibrate --dir tests/tools/simscan/calibration --out FILE'. [confirm] items: built-in C++ type keywords normalised to TYPE in L-TOK (R-70 against R-103 and T-CAL-2); a candidate region absorbs matched runs within 3g tokens (localisation, C-906-14); k-grams with fewer than 5 distinct tokens are boilerplate (R-76 (c)); guarantee size for L-TOK recall is R_min (types 1, 2) and max(2t, R_min) (type 3), counted in tokens that pass the commons filter; T3-30 plants are excluded from the T-CAL-5 localisation figure; one built-in type keyword changed per T2-literals-types plant; L-TXT size counted in words with size_unit tokens; L-ID located at clusters of the shared names; filter_version is CF-nnn and calibration version CAL-nnn; run date format YYYYMMDD in run IDs; a directory subject is hashed over its sorted (path, SHA-256) list; text files over 4 MiB are skipped as too-large; fewer than 20 eligible corpus files for self-recall are sampled in turn; remembered dismissals (R-94) not implemented (always 0); the canary copy of the target file is scanned against the index copy only for the canary check. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
+  "notes": "Python 3 standard library only, no network use. Run 'python3 tools/simscan/simscan.py --help'. Calibration: 'simscan.py calibrate --dir tests/tools/simscan/calibration --out FILE'. [confirm] items: built-in C++ type keywords normalised to TYPE in L-TOK (R-70 against R-103 and T-CAL-2); a candidate region absorbs matched runs within 3g tokens (localisation, C-906-14); k-grams with fewer than 5 distinct tokens are boilerplate (R-76 (c)); guarantee size for L-TOK recall is R_min (types 1, 2) and max(2t, R_min) (type 3), counted in tokens that pass the commons filter; T3-30 plants are excluded from the T-CAL-5 localisation figure; one built-in type keyword changed per T2-literals-types plant; L-TXT size counted in words with size_unit tokens; L-ID located at clusters of the shared names; filter_version is CF-nnn and calibration version CAL-nnn; run date format YYYYMMDD in run IDs; a directory subject is hashed over its sorted (path, SHA-256) list; text files over 4 MiB are skipped as too-large; fewer than 20 eligible corpus files for self-recall are sampled in turn; remembered dismissals (R-94) not implemented (always 0); the canary copy of the target file is scanned against the index copy only for the canary check. T-M01-04i [confirm] items: the low-complexity rule of the filter is a rule, not an R-76 (c) entry, and has no R-143 bound; an L-TXT candidate's span counts the tokens of its words read as code by the generic tokenizer, and the type-1 stretch of L-TXT, L-HASH and L-ID candidates is measured over our code tokens on the candidate's lines; a leak planted in a finding's field is validated in a report holding that finding alone (R-107 (a)); until triage supplies them, every test of a finding's Appendix B 'tests' is 'not-applied' with zero CT-3 counts. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
 }

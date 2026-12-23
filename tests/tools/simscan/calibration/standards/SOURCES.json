@@ -1,0 +1,22 @@
+{
+  "schema": "1.0",
+  "note": "Public-standard sources of the commons filter, SPEC-906-R-76 (b). Each file was written by session T-M01-04i from the published text of the standard named, and holds only what that standard fixes (values, names and order). Loaded by ssengine.Commons.add_standards, category b, each entry recorded with its standard and section.",
+  "entries": [
+    {
+      "file": "rfc4648-s4-table1.txt",
+      "standard": "RFC 4648",
+      "title": "The Base16, Base32, and Base64 Data Encodings",
+      "section": "4",
+      "item": "Table 1: The Base 64 Alphabet (values 0 to 63, pad '=')",
+      "url": "https://www.rfc-editor.org/rfc/rfc4648.txt"
+    },
+    {
+      "file": "rfc4648-s5-table2.txt",
+      "standard": "RFC 4648",
+      "title": "The Base16, Base32, and Base64 Data Encodings",
+      "section": "5",
+      "item": "Table 2: The \"URL and Filename safe\" Base 64 Alphabet (values 0 to 63, pad '=')",
+      "url": "https://www.rfc-editor.org/rfc/rfc4648.txt"
+    }
+  ]
+}

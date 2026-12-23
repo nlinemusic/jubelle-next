@@ -25,10 +25,28 @@
         "SPEC-906-R-108",
         "SPEC-906-R-133"
       ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.5",
+      "sha256": "dc078dda958c4708915888676622458fcec034e193a9310ca9d173ebdc92e398",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-76",
+        "SPEC-906-R-110"
+      ]
     }
   ],
   "licence": "LicenseRef-JubelleNext-Proprietary",
-  "references": "none beyond the pinned specifications",
+  "references": [
+    {
+      "title": "S. Josefsson, The Base16, Base32, and Base64 Data Encodings (RFC 4648), sections 4 and 5, Tables 1 and 2",
+      "edition": "RFC 4648, October 2006",
+      "url": "https://www.rfc-editor.org/rfc/rfc4648.txt",
+      "retrieved": "2026-12-23 (the table contents, values 0 to 63 and the pad character, were checked against the published text; the tables were written by session T-M01-04i)"
+    }
+  ],
   "history": [
     {
       "session": "T-M01-04",
@@ -112,6 +130,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04h (tasks/README.md; OD-917, OD-919, OD-920). Adds the R-110 calibration record records/CAL-002.json only; no corpus or control file changed.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
+    },
+    {
+      "session": "T-M01-04i",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04i (tasks/README.md; OD-925). Adds standards/ (R-76 (b) sources: RFC 4648 section 4 Table 1 and section 5 Table 2, written from the published text, with SOURCES.json naming standard and section) and the R-110 record records/CAL-003.json; no corpus or control file changed.",
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]

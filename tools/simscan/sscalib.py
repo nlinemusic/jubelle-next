@@ -715,7 +715,7 @@ def score(rr, truth, files, stats, params):
         "host_lines": stats["host_lines"],
         "per_band": {k: dict(sorted(v.items(), key=lambda kv: _band_key(kv[0]))) for k, v in sorted(bands.items())},
         "split_files_t_can_2": can2,
-        "false_alarms": false_alarms(rr.candidates, stats.get("controls", {})),
+        "false_alarms": false_alarms(rr.candidates, stats.get("controls", {}), params.t),
     }
     return result
 
@@ -749,7 +749,7 @@ def poisson_upper_95(n):
     return (lo + hi) / 2
 
 
-def false_alarms(candidates, controls):
+def false_alarms(candidates, controls, t=40):
     """R-105 (1), R-136 items 1 and 2, R-110 (SPEC-906 0.5): per lane, the raw
     count of candidates formed in negative controls (a) and (b) before any
     triage, the non-blank lines of those controls the lane examined
@@ -759,7 +759,10 @@ def false_alarms(candidates, controls):
     listed = []
     for n, c in enumerate(sorted((c for c in candidates if c.path in controls), key=lambda c: c.key()), 1):
         listed.append({"id": f"NC-{n:03d}", "lane": c.lane, "control": controls[c.path]["control"],
-                       "path": c.path, "lines": [c.first, c.last]})
+                       "path": c.path, "lines": [c.first, c.last],
+                       # R-137 Rules, R-138: measured on our side by the tooling
+                       "span_tokens": c.span, "longest_type1_tokens": c.type1,
+                       "type1_at_least_t": c.type1 is not None and c.type1 >= t})
     lanes = {}
     for lane in E.LANES:
         ceiling = FA_CEILING_PER_1000[lane]
@@ -887,41 +890,64 @@ def _set(obj, path, value):
     obj[path[-1]] = value
 
 
-def synthetic_leaks(report, minimum=200):
-    """Reports with pseudo-foreign text, paths, identifiers or free text
-    planted in every field (R-107 (a)), plus extra properties at every
-    level; at least 'minimum' of them."""
-    out = []
-    leaves = [(p, v) for p, v in _paths(report) if p and not isinstance(v, (dict, list))]
+def iter_synthetic_leaks(report, minimum=200):
+    """Yields reports with pseudo-foreign text, paths, identifiers or free
+    text planted in every field (R-107 (a)), plus extra properties at every
+    level; at least 'minimum' of them, each a fresh copy made one at a time.
+    [confirm] R-107 (a): a leak planted in a field of finding i is yielded in
+    a copy of the report whose findings list holds that finding alone (every
+    other field as in the report). The validator checks each finding on its
+    own (its only rule across findings is the duplicate-ID check), so this
+    tests the same rules on every field of every finding at a cost linear,
+    not quadratic, in the number of findings (T-M01-04i: Appendix B 'tests'
+    added about 20 fields per finding)."""
+    full_text = json.dumps(report)
+    one_text = [json.dumps(dict(report, findings=[f])) for f in report.get("findings", [])]
+
+    def located(path):
+        if len(path) >= 2 and path[0] == "findings" and isinstance(path[1], int):
+            return json.loads(one_text[path[1]]), ("findings", 0) + tuple(path[2:])
+        return json.loads(full_text), tuple(path)
+
+    leaves = [p for p, v in _paths(report) if p and not isinstance(v, (dict, list))]
     objects = [p for p, v in _paths(report) if isinstance(v, dict)]
-    while len(out) < minimum:
-        for i, (path, _) in enumerate(leaves):
-            bad = json.loads(json.dumps(report))
-            _set(bad, path, LEAK_PAYLOADS[(i + len(out)) % len(LEAK_PAYLOADS)])
-            out.append(bad)
+    n = 0
+    while n < minimum:
+        for i, path in enumerate(leaves):
+            bad, at = located(path)
+            _set(bad, at, LEAK_PAYLOADS[(i + n) % len(LEAK_PAYLOADS)])
+            n += 1
+            yield bad
         for i, path in enumerate(objects):
-            bad = json.loads(json.dumps(report))
+            bad, at = located(path)
             target = bad
-            for p in path:
+            for p in at:
                 target = target[p]
-            target["note"] = LEAK_PAYLOADS[(i + len(out)) % len(LEAK_PAYLOADS)]
-            out.append(bad)
-        bad = json.loads(json.dumps(report))
+            target["note"] = LEAK_PAYLOADS[(i + n) % len(LEAK_PAYLOADS)]
+            n += 1
+            yield bad
+        bad = json.loads(full_text)
         bad.setdefault("findings", []).append({"id": f"F-{report['run_id']}-999", "path": LEAK_PAYLOADS[1],
                                                "lines": [1, 2], "lane": "L-TOK", "size": 80, "size_unit": "tokens",
                                                "similarity_pct": 90, "group": ["G1"], "state": "pending",
                                                "proposed_class": "none", "reason": "under-review"})
-        out.append(bad)
-    return out
+        n += 1
+        yield bad
+
+
+def synthetic_leaks(report, minimum=200):
+    return list(iter_synthetic_leaks(report, minimum))
 
 
 def validator_selftest(report, subject_lines, projects, minimum=200):
     valid_errors = ssreport.validate(report, subject_lines, projects)
-    bad = synthetic_leaks(report, minimum)
-    rejected = sum(1 for b in bad if ssreport.validate(b, subject_lines, projects))
+    total = rejected = 0
+    for b in iter_synthetic_leaks(report, minimum):
+        total += 1
+        rejected += bool(ssreport.validate(b, subject_lines, projects))
     return {"valid_report_accepted": not valid_errors, "valid_report_errors": valid_errors[:5],
-            "synthetic": len(bad), "rejected": rejected,
-            "rejected_pct": round(100.0 * rejected / len(bad), 2) if valid_errors == [] else 0.0}
+            "synthetic": total, "rejected": rejected,
+            "rejected_pct": round(100.0 * rejected / total, 2) if valid_errors == [] else 0.0}
 
 
 # ---------------------------------------------------------------- split canary (R-141)
@@ -1046,10 +1072,11 @@ def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True)
 def corpus_stats(cal_dir):
     """Size of the calibration corpus (R-102, R-133). The calibration records
     under records/ are results, not corpus, and are not counted (T-M01-04h:
-    counting CAL-001 inflated the corpus of the next record)."""
+    counting CAL-001 inflated the corpus of the next record). The public-standard
+    sources under standards/ are filter material (R-76 (b)), not corpus."""
     lines = cpp = files = 0
     for rel in E.walk_files(cal_dir):
-        if rel.startswith("records/"):
+        if rel.startswith("records/") or rel.startswith(STANDARDS_DIR + "/"):
             continue
         with open(os.path.join(cal_dir, rel), "rb") as f:
             n = f.read().count(b"\n")
@@ -1060,6 +1087,9 @@ def corpus_stats(cal_dir):
     return {"files": files, "lines": lines, "cpp_lines": cpp, "cpp_pct": round(100.0 * cpp / max(lines, 1), 1)}
 
 
+STANDARDS_DIR = "standards"
+
+
 def setup(cal_dir, params, spec_vocab_dir=None, use_commons=True):
     with open(os.path.join(cal_dir, "manifest.json"), encoding="utf-8") as f:
         manifest = json.load(f)
@@ -1068,6 +1098,9 @@ def setup(cal_dir, params, spec_vocab_dir=None, use_commons=True):
     if use_commons:
         for c in manifest["commons"]:
             commons.add_tree(os.path.join(cal_dir, c["path"]), c["category"], params, hasher, f"{c['path']}/")
+        std = os.path.join(cal_dir, STANDARDS_DIR)
+        if os.path.isfile(os.path.join(std, "SOURCES.json")):  # R-76 (b), T-M01-04i
+            commons.add_standards(std, params, hasher, f"{STANDARDS_DIR}/")
     if spec_vocab_dir:
         commons.add_vocabulary_from_text(spec_vocab_dir, "d")
     ix = E.build_index(manifest, cal_dir, params, hasher, commons)
@@ -1098,19 +1131,23 @@ def calibrate(cal_dir, seed=1, params=None, version="CAL-001", date=None, spec_v
                                    manifest_sha256=hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest())
     sc["validator"] = validator_selftest(report, subject.line_counts(), manifest["projects"])
     fails = check_targets(sc)
+    # R-143: a calibration using a filter with an R-76 (c) entry of t or more
+    # tokens ends 'error', whatever its other results.
+    r143 = commons.r143_problems(params.t)
     record = {
         "schema": "1.0",
         "version": version,
         "date": date,
         "stage": STAGE,
-        "result": "pass" if not fails else "fail",
-        "failures": fails,
+        "result": "error" if r143 else ("pass" if not fails else "fail"),
+        "failures": r143 + fails,
         "tool": {"name": E.TOOL_NAME, "version": E.TOOL_VERSION},
         "tool_sha256": E.tool_sha256(),
         "parameters": params.as_dict(),
         "filter_version": commons.version,
         "filter_digest": commons.digest(),
         "filter_min_distinct": commons.min_distinct,
+        "filter": commons.filter_record(),
         "seed": seed,
         "corpus": corpus_stats(cal_dir),
         "plants": len(truth),
@@ -1159,6 +1196,46 @@ def earlier_summary(rec):
         "canary": rec["summary"]["canary"],
         "split_canary": rec["summary"]["split_canary"],
     }
+
+
+def r135_comparison(per_seed, in_force):
+    """R-135, R-136 item 3: every recall, localisation, canary, split-canary
+    (with T-CAN-2) and self-recall figure of this calibration beside the one
+    of the calibration in force, seed by seed; 'lower' lists every figure
+    that is lower. Computed, never a reason to change anything."""
+    old_seeds = in_force["per_seed"]
+    rows, lower = [], []
+
+    def add(seed, figure, old, new, worse):
+        rows.append({"seed": seed, "figure": figure, "in_force": old, "this": new})
+        if worse:
+            lower.append(f"seed {seed}: {figure} {old} -> {new}")
+    rank = {"detected": 1, "missed": 0}
+    for seed, n in sorted(per_seed.items()):
+        o = old_seeds.get(seed)
+        if o is None:
+            continue
+        for kind, orow in sorted(o["per_transformation"].items()):
+            nrow = n["per_transformation"].get(kind, {})
+            orc, nrc = orow.get("recall_pct"), nrow.get("recall_pct")
+            add(seed, f"recall {kind}", orc, nrc, orc is not None and (nrc is None or nrc < orc))
+            if orow.get("localisation_counted"):
+                ol = round(100.0 * orow.get("localised", 0) / orow["localisation_counted"], 2)
+                nl = (round(100.0 * nrow.get("localised", 0) / nrow["localisation_counted"], 2)
+                      if nrow.get("localisation_counted") else None)
+                add(seed, f"localisation {kind}", ol, nl, nl is None or nl < ol)
+        add(seed, "localisation (T-CAL-5)", o["localisation_pct"], n["localisation_pct"],
+            n["localisation_pct"] is None or n["localisation_pct"] < o["localisation_pct"])
+        for key in ("canary", "split_canary"):
+            add(seed, key, o[key], n[key], rank.get(n[key], 0) < rank.get(o[key], 0))
+        oc = sum(p["detected"] for p in o["split_files_t_can_2"])
+        nc = sum(p["detected"] for p in n["split_files_t_can_2"])
+        add(seed, "T-CAN-2 plants detected at both locations", f"{oc}/{len(o['split_files_t_can_2'])}",
+            f"{nc}/{len(n['split_files_t_can_2'])}", nc < oc or nc < len(n["split_files_t_can_2"]))
+        osr, nsr = o["self_recall"], n["self_recall"]
+        add(seed, "self-recall", f"{osr['found']}/{osr['sampled']}", f"{nsr['found']}/{nsr['sampled']}",
+            nsr["found"] < osr["found"] or nsr["found"] < nsr["sampled"])
+    return {"in_force": in_force["version"], "figures": rows, "lower": lower, "none_lower": not lower}
 
 
 def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, params=None, earlier=None):
@@ -1232,6 +1309,7 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
         "parameters": first["parameters"],
         "filter_version": first["filter_version"],
         "filter_digest": first["filter_digest"],
+        "filter": first["filter"],
         "corpus": first["corpus"],
         "corpus_version": manifest["corpus_version"],
         "projects": manifest["projects"],
@@ -1267,6 +1345,8 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
                      "classification)",
         "earlier_calibrations": ([earlier_summary(e) for e in earlier] if earlier else
                                  "none committed before this record (R-110; SPEC-906 section 5.20 background)"),
+        "r135_comparison": (r135_comparison(per_seed, earlier[-1]) if earlier else
+                            "no calibration in force to compare with"),
         "notes": [
             "detection_failures are every failure of check_targets except its 'T-CAL-6:' entries, which compare the "
             "raw control rate with the 0.5 per 1,000 of SPEC-906 0.3 (with physical lines including blank lines); "
@@ -1280,5 +1360,15 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "[confirm] T-CAL-3: T3-split-files-renamed and T3-split-files-edited are held to the 10 % type-3 "
             "target (90 %) like T3-split-file and T3-split-files; T-CAN-2 applies to T3-split-files and "
             "T3-split-files-renamed plants whose two parts each have at least 2t normalised tokens as planted",
+            "R-76 (b) (T-M01-04i): the public-standard sources under standards/ (listed in its SOURCES.json, each "
+            "with its standard and section) are part of the filter, category b; filter.standards_b lists them",
+            "R-143 (T-M01-04i): every R-76 (c) entry (a block of lines between blank lines of a boilerplate file) "
+            "is added on its own (no k-gram, comment run or line run crosses entries; no whole-file hash) and its "
+            "length in normalised tokens is recorded in filter.boilerplate_c; a calibration using a filter with "
+            "an entry of t or more tokens ends 'error'",
+            "[confirm] R-143: the low-complexity rule of the filter (k-grams with fewer than filter_min_distinct "
+            "distinct tokens) is a rule, not an entry, and has no length bound; it is unchanged",
+            "R-137 Rules, R-138 (T-M01-04i): span_tokens and longest_type1_tokens of every listed candidate are "
+            "measured by the tooling on our side (Scanner.measure); type1_at_least_t compares the latter with t",
         ],
     }

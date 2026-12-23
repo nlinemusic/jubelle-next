@@ -211,33 +211,94 @@ class Commons:
         self.tok, self.txt, self.txt_whole, self.lines, self.files = set(), set(), set(), set(), set()
         self.vocab = set()
         self.sources = []  # (category, label, sha256)
+        # R-76 (b) entries with their standard and section; R-143: every
+        # R-76 (c) entry with its lines and its length in normalised tokens.
+        self.standards = []
+        self.boilerplate = []
+        self.t = None  # the t that the (c) entries were checked against (R-143)
 
     def add_tree(self, root, category, params, hasher, label=None):
         if category not in self.CATEGORIES:
             raise ValueError(f"commons category must be one of a-e, not {category!r}")
+        if category == "b" and os.path.isfile(os.path.join(root, "SOURCES.json")):
+            return self.add_standards(root, params, hasher, label)
         for rel in sorted(walk_files(root)):
             with open(os.path.join(root, rel), "rb") as f:
                 data = f.read()
             self.add_file(rel, data, category, params, hasher, label)
 
     def add_file(self, rel, data, category, params, hasher, label=None):
+        """Adds one source file. Category (c) files (the boilerplate list) are
+        added entry by entry (boilerplate_entries): k-grams, comment runs and
+        line runs never cross an entry, no whole-file hash is added, and each
+        entry's length in normalised tokens is recorded (R-143)."""
         self.sources.append((category, f"{label or ''}{rel}", hashlib.sha256(data).hexdigest()))
         text, _ = decode_text(data)
-        self.files.add(hashlib.sha256(normalised_file_bytes(data, text is not None)).hexdigest())
+        if category != "c":
+            self.files.add(hashlib.sha256(normalised_file_bytes(data, text is not None)).hexdigest())
         if text is None:
             return
         lx = sstok.lex(rel, text)
-        self.tok.update(hasher.kgrams([t.norm for t in lx.tokens], params.k))
-        for run in lx.texts:
+        if category == "c":
+            self.t = params.t
+            src_lines = text.replace("\r\n", "\n").split("\n")
+            for a, b in boilerplate_entries(text):
+                norms = [t.norm for t in lx.tokens if a <= t.line <= b]
+                self.tok.update(hasher.kgrams(norms, params.k))
+                self._add_texts([r for r in lx.texts if a <= r[0][1] <= b], params, hasher)
+                self._add_lines(src_lines[a - 1:b], params, hasher)
+                self.boilerplate.append({"source": f"{label or ''}{rel}", "lines": [a, b], "max_tokens": len(norms)})
+        else:
+            self.tok.update(hasher.kgrams([t.norm for t in lx.tokens], params.k))
+            self._add_texts(lx.texts, params, hasher)
+            self._add_lines(text.split("\n"), params, hasher)
+        for name, _ in lx.idents:
+            self.vocab.add(name.lower())
+
+    def _add_texts(self, runs, params, hasher):
+        for run in runs:
             ws = norm_text_words(run)
             for i in range(len(ws) - params.txt_words + 1):
                 self.txt.add(hasher.text(" ".join(ws[i:i + params.txt_words])))
             self.txt_whole.add(hasher.text(" ".join(ws)))
-        nl = [normalise_line(ln) for ln in text.split("\n") if is_nontrivial_line(ln)]
+
+    def _add_lines(self, lines, params, hasher):
+        nl = [normalise_line(ln) for ln in lines if is_nontrivial_line(ln)]
         for i in range(len(nl) - params.hash_lines + 1):
             self.lines.add(hasher.text("\n".join(nl[i:i + params.hash_lines])))
-        for name, _ in lx.idents:
-            self.vocab.add(name.lower())
+
+    def add_standards(self, root, params, hasher, label=None):
+        """Loads the public-standard sources of R-76 (b) listed in
+        root/SOURCES.json, each recorded with its standard and section."""
+        with open(os.path.join(root, "SOURCES.json"), encoding="utf-8") as f:
+            index = json.load(f)
+        for e in index["entries"]:
+            with open(os.path.join(root, e["file"]), "rb") as f:
+                data = f.read()
+            self.add_file(e["file"], data, "b", params, hasher, label)
+            self.standards.append({"file": f"{label or ''}{e['file']}", "standard": e["standard"],
+                                   "section": e["section"], "item": e["item"], "url": e["url"],
+                                   "sha256": hashlib.sha256(data).hexdigest()})
+
+    def r143_problems(self, t=None):
+        """R-143: every R-76 (c) entry must be shorter than t normalised
+        tokens. Returns the entries at or above t (empty when none is)."""
+        t = self.t if t is None else t
+        if t is None:
+            return []
+        return [f"R-143: commons (c) entry {e['source']} lines {e['lines'][0]}-{e['lines'][1]} has "
+                f"{e['max_tokens']} normalised tokens, not below t = {t}"
+                for e in self.boilerplate if e["max_tokens"] >= t]
+
+    def filter_record(self):
+        """What a calibration record lists of the filter: the (b) entries
+        with their sources and sections, the (c) entries with their lengths
+        (R-143), and the other sources by category."""
+        return {"version": self.version, "digest": self.digest(), "min_distinct": self.min_distinct,
+                "r143_t": self.t, "r143_problems": self.r143_problems(),
+                "r143_longest_entry_tokens": max((e["max_tokens"] for e in self.boilerplate), default=0),
+                "standards_b": list(self.standards), "boilerplate_c": list(self.boilerplate),
+                "sources": [{"category": c, "label": lbl, "sha256": h} for c, lbl, h in self.sources]}
 
     def add_vocabulary(self, words, category="d", label="vocabulary"):
         words = sorted({w.strip().lower() for w in words if w.strip()})
@@ -269,7 +330,27 @@ class Commons:
         return h.hexdigest()
 
 
-def builtin_commons(params, hasher, version="CF-001"):
+def boilerplate_entries(text):
+    """The entries of an R-76 (c) boilerplate file: [(first line, last
+    line)] of every block of non-blank lines between blank lines (R-143)."""
+    out, start = [], None
+    lines = text.replace("\r\n", "\n").split("\n")
+    for n, ln in enumerate(lines, 1):
+        if ln.strip():
+            if start is None:
+                start = n
+        elif start is not None:
+            out.append((start, n - 1))
+            start = None
+    if start is not None:
+        out.append((start, len(lines)))
+    return out
+
+
+FILTER_VERSION = "CF-002"  # T-M01-04i: (c) entries split and bounded (R-143); (b) sources loadable
+
+
+def builtin_commons(params, hasher, version=FILTER_VERSION):
     """The built-in part of the filter: the boilerplate list (R-76 (c)) and the
     commons vocabulary (R-75, R-76 (d)), both kept in tools/simscan/commons."""
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "commons")
@@ -488,12 +569,19 @@ def build_index(manifest, root, params, hasher, commons):
 
 # ---------------------------------------------------------------- candidates
 class Candidate:
-    __slots__ = ("lane", "path", "first", "last", "size", "unit", "similarity", "fids", "rule")
+    """One candidate region of our file. tok_first and tok_last are the
+    positions of its first and last matched normalised tokens (L-TOK; None
+    for the other lanes); span and type1 are set by Scanner.measure (R-137
+    Rules, R-138)."""
+    __slots__ = ("lane", "path", "first", "last", "size", "unit", "similarity", "fids", "rule",
+                 "tok_first", "tok_last", "span", "type1")
 
-    def __init__(self, lane, path, first, last, size, unit, similarity, fids, rule):
+    def __init__(self, lane, path, first, last, size, unit, similarity, fids, rule, tok_first=None, tok_last=None):
         self.lane, self.path, self.first, self.last = lane, path, first, last
         self.size, self.unit, self.similarity = size, unit, similarity
         self.fids, self.rule = set(fids), rule
+        self.tok_first, self.tok_last = tok_first, tok_last
+        self.span = self.type1 = None
 
     def key(self):
         return (self.path, self.first, self.last, self.lane)
@@ -576,7 +664,7 @@ class Scanner:
             regions = merge_intervals([(i, i + p.k) for i in pos], p.g)
             for s, e, cov in extend_regions(regions, p.r_min, EXTEND_FACTOR * p.g):
                 out.append(Candidate("L-TOK", fi.path, toks[s].line, toks[e - 1].line, cov, "tokens",
-                                     round(100 * cov / (e - s)), [fid], "region"))
+                                     round(100 * cov / (e - s)), [fid], "region", s, e - 1))
                 found = True
             if not found and len(fi.norms) >= p.containment_min_tokens:
                 if win is None:
@@ -587,7 +675,8 @@ class Scanner:
                     if pct >= p.containment_pct:
                         first, last = shared[0][1], shared[-1][1]
                         out.append(Candidate("L-TOK", fi.path, toks[first].line, toks[last + p.k - 1].line,
-                                             len(shared), "tokens", int(pct), [fid], "containment"))
+                                             len(shared), "tokens", int(pct), [fid], "containment",
+                                             first, last + p.k - 1))
         return out
 
     # -- L-TXT (R-73)
@@ -666,6 +755,45 @@ class Scanner:
                                      round(100 * n_names / max(len(lines_of), 1)), [fid], "identifiers"))
         return out
 
+    # -- span and type-1 measurement (R-137 Rules, R-138)
+    def _corpus_texts(self, fid):
+        """Raw token texts of a corpus file (before R-70 normalisation)."""
+        cache = self.__dict__.setdefault("_texts", {})
+        if fid not in cache:
+            text, _ = decode_text(self.ix.read(fid))
+            cache[fid] = [] if text is None else [t.text for t in sstok.lex(self.ix.files[fid]["path"], text).tokens]
+            if len(cache) > 512:
+                cache.pop(next(iter(cache)))
+        return cache[fid]
+
+    def measure(self, c, fi):
+        """Sets c.span and c.type1. The span is the number of normalised
+        tokens (R-70) of our file from the first to the last matched token of
+        the region, gaps included; for a comment, string or line-run
+        candidate, the number of normalised tokens of the matched text. The
+        longest type-1 stretch is the longest run of consecutive tokens of
+        that region identical, token for token, to consecutive tokens of a
+        matched corpus file before identifiers and literals are replaced by
+        class tokens (whitespace, layout and comments ignored).
+        [confirm] R-137: an L-TXT candidate's matched text is its words, read
+        as code by the generic tokenizer for the span; an L-ID candidate's
+        region is the tokens of its located lines; for L-TXT, L-HASH and L-ID
+        the type-1 stretch is measured over our code tokens on the
+        candidate's lines (comments have none)."""
+        toks = fi.lx.tokens if fi.lx is not None else []
+        if c.tok_first is not None:
+            ours = toks[c.tok_first:c.tok_last + 1]
+        else:
+            ours = [t for t in toks if c.first <= t.line <= c.last]
+        if c.lane == "L-TXT" and fi.lx is not None:
+            words = [w for run in fi.lx.texts for w, ln in run if c.first <= ln <= c.last]
+            c.span = len(sstok.lex_generic(" ".join(words), line_comments=(), block=None, quotes=()).tokens)
+        else:
+            c.span = len(ours)
+        mine = [t.text for t in ours]
+        c.type1 = max((longest_common_run(mine, self._corpus_texts(fid)) for fid in c.fids), default=0)
+        return c
+
     def scan_file(self, path, data):
         """Returns (candidates, {lane: skip reason or None})."""
         fi = FileInfo(path, data, self.p, self.hasher, self.commons)
@@ -678,6 +806,25 @@ class Scanner:
         cands += self.lane_tok(fi) + self.lane_txt(fi) + self.lane_id(fi)
         skips.update({"L-TOK": None, "L-TXT": None, "L-ID": None})
         return cands, skips, fi
+
+
+def longest_common_run(a, b):
+    """Length of the longest run of consecutive equal items shared by the
+    sequences a and b (longest common substring, by dynamic programming over
+    the positions where items are equal)."""
+    pos = {}
+    for j, x in enumerate(b):
+        pos.setdefault(x, []).append(j)
+    best, prev = 0, {}
+    for x in a:
+        cur = {}
+        for j in pos.get(x, ()):
+            v = prev.get(j - 1, 0) + 1
+            cur[j] = v
+            if v > best:
+                best = v
+        prev = cur
+    return best
 
 
 def merge_candidates(cands):
@@ -696,10 +843,14 @@ def merge_candidates(cands):
                 cur.size = max(cur.size, c.size)
                 cur.similarity = max(cur.similarity, c.similarity)
                 cur.fids |= c.fids
+                if cur.tok_first is not None and c.tok_first is not None:
+                    cur.tok_first = min(cur.tok_first, c.tok_first)
+                    cur.tok_last = max(cur.tok_last, c.tok_last)
             else:
                 if cur:
                     out.append(cur)
-                cur = Candidate(c.lane, c.path, c.first, c.last, c.size, c.unit, c.similarity, c.fids, c.rule)
+                cur = Candidate(c.lane, c.path, c.first, c.last, c.size, c.unit, c.similarity, c.fids, c.rule,
+                                c.tok_first, c.tok_last)
         out.append(cur)
     return out
 

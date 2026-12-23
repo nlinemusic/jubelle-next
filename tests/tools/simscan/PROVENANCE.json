@@ -53,9 +53,13 @@
       "status_at_implementation": "Approved (owner)",
       "dn03_provisional": false,
       "requirements": [
+        "SPEC-906-R-76",
         "SPEC-906-R-110",
         "SPEC-906-R-136",
+        "SPEC-906-R-137",
+        "SPEC-906-R-138",
         "SPEC-906-R-141",
+        "SPEC-906-R-143",
         "SPEC-906-R-145"
       ]
     }
@@ -139,6 +143,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04h (tasks/README.md; OD-917, OD-919, OD-920). Split-canary tests for every seed and the boundary rule; the record test reads CAL-002.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
+    },
+    {
+      "session": "T-M01-04i",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04i (tasks/README.md; OD-925). Tests of the R-76 (b) sources, the R-143 bound and its error, span and type-1 measurement and the report's tests field; the record test reads CAL-003 and its R-135 comparison with CAL-002.",
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]
