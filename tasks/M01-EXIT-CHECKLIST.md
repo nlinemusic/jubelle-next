@@ -42,3 +42,5 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 **Critical path (22 Dec):** most remaining exit criteria (benchmarks on ORCH-40×300, both platforms green on the whole code, 10⁶ sequences) need the separate branches combined. OD-915 item 2 requires a similarity scan before streams are joined, so the scan (R-145 D1–D4, T-M01-04e/04f, and the owner's isolated scan project) is on the critical path unless the owner allows a joined candidate branch before the scan.
 
 **22 Dec, OD-922:** the owner authorised a joined candidate branch `cand/m01` before the scan, finishing M01 on it, and starting M02. Integration is T-M01-10.
+
+**23 Dec, scanner status:** CAL-007 meets every detection target on every seed (both plant draws, split canary on all 24 runs); tooling gaps closed (04i, 04k, 04n). Remaining before a gate may rely on calibration: owner approval of SPEC-906 v0.7; the v0.7 blind set and sealed regression set (tooling, after approval); blind classification by two fresh, independent operators (fresh GPT chats); owner's ceiling decision; dry run D4.
