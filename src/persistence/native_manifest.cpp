@@ -479,6 +479,57 @@ ManifestResult<void> validate_manifest(const NativeManifest& manifest) try {
     return fail(ManifestError::out_of_memory);
 }
 
+ManifestResult<PartVerification> verify_manifest_parts(
+    const NativeManifest& manifest, std::span<const NativePartView> supplied,
+    FormatVersion supported, std::span<const std::string_view> known_features) try {
+    const auto compatibility = classify_manifest_compatibility(manifest, supported, known_features);
+    if (compatibility.access == ManifestAccess::refuse) {
+        return fail(ManifestError::incompatible_manifest);
+    }
+    if (supplied.size() > max_listed_parts) {
+        return fail(ManifestError::part_limit_exceeded);
+    }
+    std::vector<const NativePartView*> index;
+    index.reserve(supplied.size());
+    std::uint64_t total = 0;
+    for (const auto& entry : supplied) {
+        if (entry.name.size() > max_manifest_field_bytes || !is_native_part_name(entry.name)) {
+            return fail(ManifestError::invalid_part_name);
+        }
+        if (entry.bytes.size() > max_part_bytes || entry.bytes.size() > max_content_bytes - total) {
+            return fail(ManifestError::part_limit_exceeded);
+        }
+        total += entry.bytes.size();
+        index.push_back(&entry);
+    }
+    std::sort(index.begin(), index.end(), [](auto a, auto b) {
+        return name_key_less(a->name, b->name);
+    });
+    for (std::size_t i = 1; i < index.size(); ++i) {
+        if (equal_name_key(index[i - 1]->name, index[i]->name)) {
+            return fail(ManifestError::duplicate_part_name);
+        }
+    }
+    if (auto status = validate_manifest(manifest); !status) {
+        return fail(status.error());
+    }
+    PartVerification report{compatibility, {}};
+    for (std::size_t i = 0; i < manifest.parts.size(); ++i) {
+        const auto& part = manifest.parts[i];
+        const auto found = std::lower_bound(index.begin(), index.end(), part.name,
+            [](auto entry, std::string_view name) { return name_key_less(entry->name, name); });
+        // A key collision is unsafe, but only an exact name supplies a listed part.
+        if (found == index.end() || (*found)->name != part.name) {
+            report.damage.push_back({i, ManifestError::missing_listed_part});
+        } else if (auto status = verify_part_bytes(part, (*found)->bytes); !status) {
+            report.damage.push_back({i, status.error()});
+        }
+    }
+    return report;
+} catch (const std::bad_alloc&) {
+    return fail(ManifestError::out_of_memory);
+}
+
 ManifestResult<std::string> serialize_manifest(const NativeManifest& manifest) try {
     auto status = validate_manifest(manifest);
     if (!status) {

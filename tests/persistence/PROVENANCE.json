@@ -26,6 +26,7 @@
         "SPEC-010-R-09",
         "SPEC-010-R-108",
         "SPEC-010-R-12",
+        "SPEC-010-R-13",
         "SPEC-010-R-14",
         "SPEC-010-R-18",
         "SPEC-010-R-22",
@@ -34,7 +35,8 @@
         "SPEC-010-R-36",
         "SPEC-010-R-37",
         "SPEC-010-R-38",
-        "SPEC-010-R-58"
+        "SPEC-010-R-58",
+        "SPEC-010-R-59"
       ]
     }
   ],
@@ -74,7 +76,22 @@
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]
+    },
+    {
+      "session": "T-M03-03",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized ongoing isolated M03 work. Fresh Astra/GPT-6.2 implementation on 53be2f2164bff9294e3bb36d0a47646a3c39a818. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
     }
   ],
-  "notes": "Five CTest cases (sha256, digest, canonical, metadata, damage); standalone synthetic contract runner, no external test/fixture dependency. SHA-256 published known values and independent Python standard-library hashlib expected values; manifest bytes compared with independently constructed canonical JSON. T-03/T-04/T-09/T-10 tested at the metadata/part-byte level only; no claim of document round-trip, fuzz corpus, hostile ZIP reader, repair, model schema checks or cross-platform CI. Commit recorded by coordinator (SPEC-906-R-25). T-M03-02 adds seven CTest cases: roundtrip, json_variants, bad_json, schema, limits, compatibility, damage. Covers typed manifest only, including unknown listed metadata, fixed-depth hostile input, malformed UTF-8/Unicode escapes, decoded duplicate keys, decimal strings and bounded integer/count/field limits, version and feature policy, truncation/mutation, and digest-verification separation. No full document or hostile ZIP corpus, and no migration or unknown part payload roundtrip."
+  "notes": "Five CTest cases (sha256, digest, canonical, metadata, damage); standalone synthetic contract runner, no external test/fixture dependency. SHA-256 published known values and independent Python standard-library hashlib expected values; manifest bytes compared with independently constructed canonical JSON. T-03/T-04/T-09/T-10 tested at the metadata/part-byte level only; no claim of document round-trip, fuzz corpus, hostile ZIP reader, repair, model schema checks or cross-platform CI. Commit recorded by coordinator (SPEC-906-R-25). T-M03-02 adds seven CTest cases: roundtrip, json_variants, bad_json, schema, limits, compatibility, damage. Covers typed manifest only, including unknown listed metadata, fixed-depth hostile input, malformed UTF-8/Unicode escapes, decoded duplicate keys, decimal strings and bounded integer/count/field limits, version and feature policy, truncation/mutation, and digest-verification separation. No full document or hostile ZIP corpus, and no migration or unknown part payload roundtrip. T-M03-03: supplied ASCII part verification, compatibility before digests, foreign entries ignored after structural checks (R-13), indexed damage for R-59 only. No ZIP, repair report UI or recovery. Tests: parts and part_damage."
 }

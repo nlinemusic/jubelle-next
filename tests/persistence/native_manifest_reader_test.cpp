@@ -378,6 +378,60 @@ void damage() {
     }
 }
 
+// SPEC-010-R-08, SPEC-010-R-13, SPEC-010-R-14, SPEC-010-R-37, SPEC-010-R-58
+void parts() {
+    auto m = take(parse_manifest(fixture()));
+    std::vector<NativePartView> input{
+        {"score/score.json", bytes("{}\n")}, {"foreign", bytes("ignore")},
+        {"ext/example/new.bin", bytes("x")}};
+    CHECK(take(verify_manifest_parts(m, input)).damage.empty());
+    input.push_back({"FOREIGN", {}});
+    CHECK(failed_with(verify_manifest_parts(m, input), ManifestError::duplicate_part_name));
+    input.back() = input.front();
+    CHECK(failed_with(verify_manifest_parts(m, input), ManifestError::duplicate_part_name));
+    input.back() = {"../bad", {}};
+    CHECK(failed_with(verify_manifest_parts(m, input), ManifestError::invalid_part_name));
+    input.pop_back();
+    m.features.read_only.push_back({"future", {1, 0}});
+    CHECK(take(verify_manifest_parts(m, input)).compatibility.access == ManifestAccess::read_only);
+    m.content_digest.front() ^= std::byte{1};
+    CHECK(failed_with(verify_manifest_parts(m, input), ManifestError::content_digest_mismatch));
+    m.format_version.major = 2;
+    CHECK(failed_with(verify_manifest_parts(m, input), ManifestError::incompatible_manifest));
+    m.format_version.major = 1;
+    m.features.incompatible.push_back({"unknown", {1, 0}});
+    CHECK(failed_with(verify_manifest_parts(m, input), ManifestError::incompatible_manifest));
+}
+
+// SPEC-010-R-58, SPEC-010-R-59: retain every finding for the caller.
+void part_damage() {
+    auto m = example();
+    m.parts.push_back(take(make_part_record(std::string(thumbnail_name), "thumbnail", "png",
+                                            false, bytes("a"))));
+    std::vector<NativePartView> input{
+        {thumbnail_name, bytes("b")}, {"score/score.json", bytes("{}\n")},
+        {"ext/example/new.bin", bytes("x")}};
+    auto report = take(verify_manifest_parts(m, input));
+    CHECK(report.damage.size() == 1);
+    CHECK(report.damage[0].manifest_index == 2);
+    CHECK(report.damage[0].reason == ManifestError::part_digest_mismatch);
+    input[1].name = "SCORE/score.json";
+    input[2].bytes = bytes("xx");
+    report = take(verify_manifest_parts(m, input));
+    CHECK(report.damage.size() == 3);
+    CHECK(report.damage[0].manifest_index == 0);
+    CHECK(report.damage[0].reason == ManifestError::size_mismatch);
+    CHECK(report.damage[1].manifest_index == 1);
+    CHECK(report.damage[1].reason == ManifestError::missing_listed_part);
+    CHECK(m.parts[report.damage[1].manifest_index].required);
+    input[1] = {"score/score.json", bytes("[]\n")};
+    input.pop_back();
+    report = take(verify_manifest_parts(m, input));
+    CHECK(report.damage.size() == 3);
+    CHECK(report.damage[0].reason == ManifestError::missing_listed_part);
+    CHECK(report.damage[1].reason == ManifestError::part_digest_mismatch);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -392,6 +446,8 @@ int main(int argc, char** argv) {
     else if (name == "limits") limits();
     else if (name == "compatibility") compatibility();
     else if (name == "damage") damage();
+    else if (name == "parts") parts();
+    else if (name == "part_damage") part_damage();
     else return EXIT_FAILURE;
     std::cout << name << ": OK\n";
     return EXIT_SUCCESS;

@@ -101,7 +101,9 @@ enum class ManifestError {
     invalid_integer,
     invalid_format,
     invalid_digest,
-    manifest_limit_exceeded
+    manifest_limit_exceeded,
+    incompatible_manifest,
+    missing_listed_part
 };
 
 template <class T>
@@ -176,5 +178,31 @@ struct ManifestCompatibility {
 ManifestCompatibility classify_manifest_compatibility(
     const NativeManifest& manifest, FormatVersion supported = {},
     std::span<const std::string_view> known_features = {}) noexcept;
+
+struct NativePartView {
+    std::string_view name;
+    std::span<const std::byte> bytes;
+};
+
+struct PartDamage {
+    std::size_t manifest_index; // index into NativeManifest::parts, not archive order
+    ManifestError reason;
+};
+
+struct PartVerification {
+    ManifestCompatibility compatibility;
+    std::vector<PartDamage> damage;
+};
+
+// SPEC-010-R-58: supply a parsed manifest and uncompressed payloads (omit
+// mimetype and manifest). Archive checks including full Unicode name keys,
+// CRC and aggregate limits remain the container reader's responsibility.
+// This helper accepts the native ASCII subset only. R-13 foreign entries
+// are ignored after structural checks. A successful result means the check
+// completed: inspect ALL damage before decoding, including missing optional
+// parts. The caller uses indexed names/required flags for R-59 recovery.
+ManifestResult<PartVerification> verify_manifest_parts(
+    const NativeManifest& manifest, std::span<const NativePartView> supplied,
+    FormatVersion supported = {}, std::span<const std::string_view> known_features = {});
 
 } // namespace jubelle::persistence
