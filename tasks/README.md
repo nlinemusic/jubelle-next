@@ -49,6 +49,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04l | GPT control set (CONTROLS-GPT-001), committed as received | 10cb6fd | `impl/m01-t04l-gpt-controls` | committed 23 Dec (1c306aa) |
 | T-M01-04m | Calibration with GPT controls and new plants; CAL-006 | 1c306aa | `impl/m01-t04m-cal-gpt` | **reviewed and accepted 23 Dec** (f7d6f2a) |
 | T-M01-04n | Split-canary insertion check vs 4g region growth; CAL-007 | f7d6f2a | `impl/m01-t04n-canary-4g` | **reviewed and accepted 23 Dec** (3a143be) |
+| T-M01-04o | v0.7 blind set BS-001 and sealed regression set | 3a143be | `impl/m01-t04o-blind-set` | **authorised 24 Dec** (OD-926, OD-927) |
 | T-M02-01 | Editing engine A1: undo/redo history, command pipeline | cand/m01 3ca6395 | `impl/m02-t01-history` | **reviewed and accepted 23 Dec** (cf0a9b4) |
 | T-M02-02 | Editing engine A2: the rhythm notation engine (SPEC-021 §8) | cf0a9b4 | `impl/m02-t02-rhythm` | **reviewed and accepted 24 Dec** (4c8bd3c) |
 | T-M02-03 | Editing engine A3: note input (SPEC-021 §7) | 4c8bd3c | `impl/m02-t03-note-input` | **authorised 24 Dec** (OD-922) |
