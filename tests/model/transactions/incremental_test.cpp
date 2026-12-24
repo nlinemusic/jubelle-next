@@ -307,16 +307,11 @@ struct EqStats {
                   committed = 0, false_signals = 0;
 };
 
-#if defined(__has_feature)
-#if __has_feature(thread_sanitizer)
-#define JUBELLE_INC_TSAN 1
-#endif
-#endif
-
-// 100,000 in the Release, Debug and ASan+UBSan builds. [confirm] The
-// thread-sanitizer and single-threaded CI jobs run 10,000 by default, to stay
-// inside their 30-minute job limit (they also cross-check every transaction
-// of every other test); JUBELLE_PROPERTY_CASES sets any count.
+// 100,000 in the Release and Debug builds. [confirm] The sanitizer builds
+// (ASan+UBSan, TSan) and the single-threaded build run 10,000 by default, to
+// stay inside their CI jobs' 30-minute limit (runs 51631282456, 51643830285;
+// they also cross-check every transaction of every other test); set
+// JUBELLE_PROPERTY_CASES=100000 for the full count there.
 std::uint64_t configured_sequences() {
     if (const char* env = std::getenv("JUBELLE_PROPERTY_CASES")) {
         const auto n = std::strtoull(env, nullptr, 10);
@@ -324,14 +319,14 @@ std::uint64_t configured_sequences() {
             return n;
         }
     }
-#if defined(JUBELLE_INC_TSAN) || JUBELLE_SINGLE_THREAD
+#if JUBELLE_SANITIZER_BUILD || JUBELLE_SINGLE_THREAD
     return 10000;
 #else
     return 100000;
 #endif
 }
 std::uint64_t required_sequences() {
-#if defined(JUBELLE_INC_TSAN) || JUBELLE_SINGLE_THREAD
+#if JUBELLE_SANITIZER_BUILD || JUBELLE_SINGLE_THREAD
     return 10000;
 #else
     return 100000;
