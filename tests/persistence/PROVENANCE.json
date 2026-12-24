@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-test-persistence-native-manifest",
   "kind": "test",
-  "title": "Synthetic native manifest integrity, canonical metadata and bounded reader tests",
+  "title": "Synthetic native manifest integrity, canonical metadata and bounded reader tests and native archive preflight",
   "scope": {
     "dir": "tests/persistence",
     "include": [
@@ -12,7 +12,8 @@
   },
   "build_targets": [
     "jubelle_native_manifest_tests",
-    "jubelle_native_manifest_reader_tests"
+    "jubelle_native_manifest_reader_tests",
+    "jubelle_native_archive_tests"
   ],
   "implements": [
     {
@@ -22,6 +23,8 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
+        "SPEC-010-R-06",
+        "SPEC-010-R-07",
         "SPEC-010-R-08",
         "SPEC-010-R-09",
         "SPEC-010-R-108",
@@ -91,7 +94,22 @@
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]
+    },
+    {
+      "session": "T-M03-04",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized ongoing independent M03 work. Fresh Astra/GPT implementation on 047b60ddf8cfb6ba394a2d5192f6be75d964bc7d. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
     }
   ],
-  "notes": "Five CTest cases (sha256, digest, canonical, metadata, damage); standalone synthetic contract runner, no external test/fixture dependency. SHA-256 published known values and independent Python standard-library hashlib expected values; manifest bytes compared with independently constructed canonical JSON. T-03/T-04/T-09/T-10 tested at the metadata/part-byte level only; no claim of document round-trip, fuzz corpus, hostile ZIP reader, repair, model schema checks or cross-platform CI. Commit recorded by coordinator (SPEC-906-R-25). T-M03-02 adds seven CTest cases: roundtrip, json_variants, bad_json, schema, limits, compatibility, damage. Covers typed manifest only, including unknown listed metadata, fixed-depth hostile input, malformed UTF-8/Unicode escapes, decoded duplicate keys, decimal strings and bounded integer/count/field limits, version and feature policy, truncation/mutation, and digest-verification separation. No full document or hostile ZIP corpus, and no migration or unknown part payload roundtrip. T-M03-03: supplied ASCII part verification, compatibility before digests, foreign entries ignored after structural checks (R-13), indexed damage for R-59 only. No ZIP, repair report UI or recovery. Tests: parts and part_damage."
+  "notes": "Five CTest cases (sha256, digest, canonical, metadata, damage); standalone synthetic contract runner, no external test/fixture dependency. SHA-256 published known values and independent Python standard-library hashlib expected values; manifest bytes compared with independently constructed canonical JSON. T-03/T-04/T-09/T-10 tested at the metadata/part-byte level only; no claim of document round-trip, fuzz corpus, hostile ZIP reader, repair, model schema checks or cross-platform CI. Commit recorded by coordinator (SPEC-906-R-25). T-M03-02 adds seven CTest cases: roundtrip, json_variants, bad_json, schema, limits, compatibility, damage. Covers typed manifest only, including unknown listed metadata, fixed-depth hostile input, malformed UTF-8/Unicode escapes, decoded duplicate keys, decimal strings and bounded integer/count/field limits, version and feature policy, truncation/mutation, and digest-verification separation. No full document or hostile ZIP corpus, and no migration or unknown part payload roundtrip. T-M03-03: supplied ASCII part verification, compatibility before digests, foreign entries ignored after structural checks (R-13), indexed damage for R-59 only. No ZIP, repair report UI or recovery. Tests: parts and part_damage. T-M03-04: native ASCII directory metadata preflight (R-06..09, R-58), including first mimetype, final manifest, all-entry bounds and header agreement. [confirm] R-08 thresholds provisional pending RD-3. Caller supplies resolved ZIP64 fields, directory bounds and MIME bytes. No raw ZIP parser, foreign profile, Unicode name keys, stream checks, CRC calculation or full part ordering."
 }

@@ -14,3 +14,8 @@ foreach(case roundtrip json_variants bad_json schema limits compatibility damage
     add_test(NAME "SPEC-010 native manifest reader ${case}"
         COMMAND jubelle_native_manifest_reader_tests "${case}")
 endforeach()
+
+add_executable(jubelle_native_archive_tests native_archive_test.cpp)
+target_link_libraries(jubelle_native_archive_tests PRIVATE jubelle::persistence)
+jubelle_target_settings(jubelle_native_archive_tests)
+add_test(NAME "SPEC-010 native archive preflight" COMMAND jubelle_native_archive_tests)

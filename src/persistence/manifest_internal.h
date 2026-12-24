@@ -5,6 +5,7 @@
 
 namespace jubelle::persistence::detail {
 
+bool ascii_name_less(std::string_view a, std::string_view b) noexcept;
 bool valid_utf8(std::string_view text) noexcept;
 ManifestResult<void> validate_manifest_metadata(const NativeManifest& manifest);
 

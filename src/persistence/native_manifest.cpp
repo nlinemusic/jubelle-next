@@ -311,6 +311,10 @@ bool detail::valid_utf8(std::string_view text) noexcept {
     return true;
 }
 
+bool detail::ascii_name_less(std::string_view a, std::string_view b) noexcept {
+    return name_key_less(a, b);
+}
+
 bool is_native_part_name(std::string_view name) noexcept {
     if (name.empty() || equal_name_key(name, "mimetype") || equal_name_key(name, manifest_name)) {
         return false;
