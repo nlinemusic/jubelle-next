@@ -33,3 +33,6 @@ Each implementation agent received `tasks/LAUNCH-PREAMBLE.md` verbatim, then the
 | T-M01-04j | 23 Dec 2026 | `/home/claude/jn-t04j` (single-branch clone), `impl/m01-t04j-split-recall` | reviewed T-M01-04i `845c6b1` + coordinator commit | Fresh Claude agent; scanner verification work, isolated from engine development (OD-926). |
 | T-M01-04k | 23 Dec 2026 | `/home/claude/jn-t04k` (single-branch clone), `impl/m01-t04k-validator` | reviewed T-M01-04j `0ec7911` + coordinator commit | Fresh Claude agent; scanner verification work, isolated from engine development. |
 | T-M02-02 | 23 Dec 2026 | `/home/claude/jn-m02-02` (single-branch clone), `impl/m02-t02-rhythm` | reviewed T-M02-01 `cf0a9b4` + coordinator commit | Fresh Claude agent; M02 sequential. |
+| T-M01-04m | 23 Dec 2026 | `/home/claude/jn-t04m` (single-branch clone), `impl/m01-t04m-cal-gpt` | `1c306aa` | Fresh Claude agent; scanner verification (isolated from engine work); GPT controls never edited. |
+| T-M01-04n | 23 Dec 2026 | `/home/claude/jn-t04n` (single-branch clone), `impl/m01-t04n-canary-4g` | reviewed T-M01-04m `f7d6f2a` + coordinator commit | Fresh Claude agent; scanner verification work. |
+| T-M02-03 | 24 Dec 2026 | `/home/claude/jn-m02-03` (single-branch clone), `impl/m02-t03-note-input` | reviewed T-M02-02 `4c8bd3c` + coordinator commit | Fresh Claude agent; M02 sequential. |

@@ -35,10 +35,12 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | snapshot cost ≤ 50 µs for a single-note edit on ORCH-40×300 | todo | needs 06h + generator |
 | generator produces ORCH-40×300 and BB-18×200 deterministically | todo | T-M01-08 |
 | model memory within budget (ARCH §8.7) | todo | T-M01-08 |
-| both platforms green | in progress | run 50147596578 (06f branch): **macOS debug and release green**; Windows failed at configure (no Visual Studio 2022 on the windows-2025 image); fix in T-M01-09 |
+| both platforms green | **debug and release green on Linux, Windows and macOS** (`cand/m01` 55ad6fa); ASan on Windows/macOS pending | run 50147596578 (06f branch): **macOS debug and release green**; Windows failed at configure (no Visual Studio 2022 on the windows-2025 image); fix in T-M01-09 |
 | owner check: plain-language model summary | todo | after 06g |
 | similarity scan validated before engine code is merged | **blocked** | spec approved (OD-920); D2 and D3 met; first R-110 record CAL-001 (T-M01-04g) **reaches the R-136 hard cap** and misses the split canary on 2 of 4 seeds: gates blocked until investigation and owner decision; then blind classification (operator) and dry run D4; owner's isolated scan project (OD-903) |
 
 **Critical path (22 Dec):** most remaining exit criteria (benchmarks on ORCH-40×300, both platforms green on the whole code, 10⁶ sequences) need the separate branches combined. OD-915 item 2 requires a similarity scan before streams are joined, so the scan (R-145 D1–D4, T-M01-04e/04f, and the owner's isolated scan project) is on the critical path unless the owner allows a joined candidate branch before the scan.
 
 **22 Dec, OD-922:** the owner authorised a joined candidate branch `cand/m01` before the scan, finishing M01 on it, and starting M02. Integration is T-M01-10.
+
+**23 Dec, scanner status:** CAL-007 meets every detection target on every seed (both plant draws, split canary on all 24 runs); tooling gaps closed (04i, 04k, 04n). Remaining before a gate may rely on calibration: owner approval of SPEC-906 v0.7; the v0.7 blind set and sealed regression set (tooling, after approval); blind classification by two fresh, independent operators (fresh GPT chats); owner's ceiling decision; dry run D4.
