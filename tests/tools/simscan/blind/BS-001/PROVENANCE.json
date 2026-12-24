@@ -33,7 +33,7 @@
       "comparison_rule": "byte-identical (every file of the folder except PROVENANCE.json, and the key whose SHA-256 SEALED.md records); compared by tests/tools/simscan/test_ssblind.py, which rebuilds from the seed (about 20 s, so PV-08 does not rerun it at PR tier). [confirm] the output is in fact identical across platforms (D1 strength); D2 is recorded because the schema offers only D2 or D3 without an output hash",
       "determinism": "D2",
       "generator": "U-tool-blindset",
-      "generator_commit": null,
+      "generator_commit": "bba651e3b424a118daad4abfce383cddda55e337",
       "generator_version": "ssblind 1.0",
       "inputs": [
         {
@@ -76,7 +76,9 @@
       "session": "T-M01-04o",
       "env": "ENV-I",
       "role": "author",
-      "commits": [],
+      "commits": [
+        "bba651e3b424a118daad4abfce383cddda55e337"
+      ],
       "dates": {
         "first": "2026-12-24",
         "last": "2026-12-24"
