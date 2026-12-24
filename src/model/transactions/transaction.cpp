@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <map>
+#include <numeric>
 #include <set>
 #include <type_traits>
 
@@ -232,6 +233,43 @@ Result<ChangeSummary> summarize(const Score& before, const Score& after, const T
         return set && !set->id.is_valid();
     });
 }
+// SPEC-001-R-180. The previous revision passed validation. Exactly one
+// successfully applied note_pitch Set preserves ownership, references,
+// pitch kind (including spanner/attachment restrictions) and timing.
+// Prove the remaining pitch invariants from the resulting score. Any
+// uncertainty goes to the full checker, including for its diagnostics.
+[[maybe_unused]] bool valid_isolated_pitch(const Score& score,
+                                           const std::vector<Primitive>& steps) {
+    if (steps.size() != 1) return false;
+    const auto* set = std::get_if<SetPrimitive>(&steps.front());
+    if (!set || set->property != Property::note_pitch) return false;
+    const auto* object = score.find(set->id);
+    const auto* note = object ? std::get_if<NoteData>(&object->data) : nullptr;
+    if (!note || note->kind != PitchKind::pitched || note->written_override ||
+        note->string_index || note->tie_target.is_valid()) return false;
+
+    // INV-009, INV-025. No written spelling or string to reconcile.
+    const auto alteration = note->pitch.alteration();
+    if (alteration.den() <= 0 || std::gcd(alteration.num(), alteration.den()) != 1 ||
+        !concert_pitch_in_range(note->pitch)) return false;
+
+    // INV-018. No sibling can collide with the new spelling.
+    const auto* parent = score.find(object->parent);
+    const auto* event = parent ? std::get_if<EventData>(&parent->data) : nullptr;
+    if (!event || event->notes.size() != 1 || event->notes.front() != object->id)
+        return false;
+
+    // INV-026. The source note owns a tie, so inspecting the target's
+    // flags alone cannot rule out a tie ending here.
+    bool incoming = false;
+    score.for_each_referrer(object->id, [&](Id id, std::uint32_t) {
+        const auto* source = score.find(id);
+        const auto* other = source ? std::get_if<NoteData>(&source->data) : nullptr;
+        if (!source || (other && other->tie_target == object->id)) incoming = true;
+    });
+    return !incoming;
+}
+
 Result<void> validate_transaction(const Score& score, const std::vector<Primitive>& steps) {
     // Metadata and allocator edits cannot affect object invariants; each
     // primitive already checks its value/counter. General edits use the full
@@ -241,6 +279,7 @@ Result<void> validate_transaction(const Score& score, const std::vector<Primitiv
     (void)steps;
     return validate_document(score);
 #else
+    if (valid_isolated_pitch(score, steps)) return {};
     if (only_metadata_or_allocation(steps))
         return check_metadata_values(score.metadata(), score.project());
     return validate_document(score);

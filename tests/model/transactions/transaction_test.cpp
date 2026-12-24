@@ -238,6 +238,74 @@ void test_music_region() {
         for (const auto& step : plan->primitives) emit(step);
     }
     CHECK(validate_document(score));
+    // SPEC-001-R-180, R-181: compare isolated Set and fallback cases
+    // against full validation. A rejected edit must never reach readers.
+    const auto d4 = SpelledPitch::make(Letter::D, Rational(), 4).value();
+    auto rejected_pitch = [&](const Score& base, Id target, SpelledPitch pitch) {
+        auto edit = make_set(base, target, Property::note_pitch, pitch).value();
+        auto candidate = apply_primitive(base, edit);
+        CHECK(!candidate || !validate_document(*candidate));
+        auto document = ModelDocument::create(base, services).value();
+        auto queue = document->subscribe().value();
+        CHECK(!document->submit({0, false, false, 0, "Invalid pitch", {edit}}));
+        CHECK(!queue->take());
+        auto latest = document->acquire({0,1});
+        CHECK(latest->number == 0 && latest->score == base);
+    };
+    rejected_pitch(score, note, SpelledPitch::make(Letter::A, Rational(), 9).value());
+    {
+        auto document = ModelDocument::create(score, services).value();
+        auto set = make_set(score, note, Property::note_pitch, d4).value();
+        const auto full = score.children(Id(), Slot::score_layouts).front();
+        auto remove = make_delete(score, full).value();
+        auto invalid = apply_primitive(score, remove).value();
+        CHECK(!validate_document(invalid));
+        CHECK(!ModelDocument::create(invalid, services));
+        CHECK(!document->submit({0, false, false, 0, "Mixed", {set, remove}}));
+        CHECK(document->acquire({1,1})->score == score);
+        auto result = document->submit({0, false, false, 0, "Pitch", {set}});
+        CHECK(result);
+        auto latest = document->acquire({0,1});
+        CHECK(validate_document(latest->score));
+        CHECK(std::get<NoteData>(latest->score.find(note)->data).pitch == d4);
+        CHECK(!document->submit({1, false, false, 0, "Wrong old pitch", {set}}));
+        auto stale_pitch = document->submit({0, true, true, 0, "Stale pitch", {set}});
+        CHECK(!stale_pitch && stale_pitch.error().code() == ErrorCode::model_stale);
+        CHECK(document->undo(**result));
+        CHECK(document->acquire({1,1})->score == score);
+        CHECK(document->redo(**result));
+        CHECK(document->acquire({1,1})->score == latest->score);
+    }
+    {
+        auto written = make_set(score, note, Property::note_written_override,
+                                std::optional<SpelledPitch>(n.pitch)).value();
+        rejected_pitch(apply_primitive(score, written).value(), note, d4);
+    }
+    {
+        const auto initial = score;
+        cell_data.bar = b2;
+        const auto second_cell = add(timeline, Slot::timeline_cells, cell_data);
+        const auto second_voice = add(second_cell, Slot::cell_voices, VoiceData{});
+        const auto second_event = reserve(2);
+        const auto second_note = Id::from_value(second_event.value()+1);
+        auto continuation = e;
+        continuation.notes = {second_note};
+        emit(CreatePrimitive{second_voice, Slot::voice_items, 0,
+            {{second_event, second_voice, Slot::voice_items, continuation},
+             {second_note, second_event, Slot::event_notes, n}}});
+        emit(make_set(score, note, Property::note_tie_target, second_note).value());
+        rejected_pitch(score, second_note, d4);
+        rejected_pitch(score, note, d4);
+        score = initial;
+    }
+    {
+        const auto initial = score;
+        auto sibling = n;
+        sibling.pitch = d4;
+        add(event, Slot::event_notes, sibling);
+        rejected_pitch(score, note, d4);
+        score = initial;
+    }
     auto doc = ModelDocument::create(score, services).value();
     auto old = doc->acquire({0,1});
     auto replacement = subtree_of(old->score, event).value();
@@ -266,5 +334,5 @@ void test_music_region() {
 int main() {
     test_transaction();
     test_music_region();
-    std::puts("SPEC-001-R-170..179, R-181..183 transaction/snapshot checks passed");
+    std::puts("SPEC-001-R-170..183 transaction/snapshot checks passed");
 }

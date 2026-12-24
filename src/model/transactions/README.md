@@ -22,9 +22,10 @@ publish separately and never create Undo steps.
 
 Outstanding:
 - SPEC-001-R-180: general transactions conservatively validate the full
-  document; only metadata or allocation-only edits use the restricted path.
+  document. Restricted paths cover metadata, allocation and the isolated
+  pitch edits described below.
   Existing validator layers remain for older unit fixtures. Production
-  document creation and commit use the complete document validator.
+  document creation and save use the complete document validator.
 - SPEC-001-R-176/R-178: broad dirty regions (both old and new full-flow
   ranges) are safe for consumers; narrow per-staff invalidation is later.
 - SPEC-002-R-31: publication accounting is a lower-bound estimate pending
@@ -33,3 +34,15 @@ Outstanding:
 - SPEC-001-R-007: Save As document-ID and history policy needs confirmation in
   the history layer. Queue and reader handles have to be released before
   destruction of the runtime domain, as in the reviewed snapshot API.
+
+## T-M01-06i isolated pitch validation
+
+ModelDocument starts with a fully validated score. After a single successful
+note_pitch Set, validation reads the resulting object, event and reverse
+references. A pitched note alone in its event, without a written override,
+string assignment or tie in either direction, needs only rational and
+concert-range checks. A pitch Set cannot alter pitch kind, ownership,
+timing or references. If any condition fails, the full validator determines
+the outcome and supplies diagnostics. Check level 2 always uses full
+validation. Mixed edits and ReplaceItems stay on the general path.
+Undo, redo and rebases all apply the same preconditions and checks.
