@@ -1,0 +1,3606 @@
+{
+ "package": "RS-001",
+ "rules": "",
+ "entries": [
+  {
+   "item": "RS1-1386",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-5916",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6233",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6188",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6425",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7566",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9045",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6517",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6300",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-1549",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-5142",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-5409",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4157",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9908",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3531",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-1434",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6115",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6922",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-5458",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6367",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9944",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-1882",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3946",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4738",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4928",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-1446",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-2860",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4078",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4866",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7507",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-8253",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4762",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7940",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3115",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9399",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-8496",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7739",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7476",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9834",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9090",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-8470",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4169",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7733",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-8080",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-5388",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-5958",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-8182",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-1454",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9661",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-1382",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6295",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3473",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-8730",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7204",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-2135",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9730",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3561",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-1776",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7697",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9417",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3071",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3018",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3163",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7809",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3698",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3670",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-3017",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4566",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6822",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7198",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-4316",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-8454",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-5020",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7562",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-5372",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-2443",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-1536",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-9102",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-7547",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  },
+  {
+   "item": "RS1-6486",
+   "tests": {
+    "CT-1": "",
+    "CT-2": "",
+    "CT-3": "",
+    "CT-4": "",
+    "CT-5": "",
+    "CT-6": "",
+    "CT-7": ""
+   },
+   "ct2_source": "",
+   "ct3": {
+    "unique_decision_total": null,
+    "by_kind": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0,
+     "e": 0,
+     "f": 0,
+     "g": 0
+    },
+    "decisions": [],
+    "excluded": [],
+    "groups": [],
+    "counted_in_doubt": []
+   },
+   "ct5": {
+    "quoted_text": "",
+    "mapping": [],
+    "alternatives_considered": [],
+    "order_record": []
+   },
+   "exclusion_changed_eligibility": "",
+   "class": "",
+   "reason_code": "",
+   "disputed": false,
+   "dispute_grounds": [],
+   "reference_set_version": "",
+   "operator": "",
+   "date": "",
+   "blind": true,
+   "rules": ""
+  }
+ ]
+}

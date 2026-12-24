@@ -1,0 +1,52 @@
+{
+  "schema": "1.0",
+  "unit": "U-tool-blindset",
+  "kind": "tool",
+  "title": "Blind-set builder: blind classification sets with exclusion pairs and the sealed classification regression set, operator packages and the sealed key (SPEC-906 v0.7 R-139 items 1, 4 and 5; R-144)",
+  "scope": {
+    "dir": "tools/blindset",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.7",
+      "sha256": "46a837e3aed49305d16970542a524595d45cdedb38e895f1495232dadfc6c866",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-135",
+        "SPEC-906-R-139",
+        "SPEC-906-R-144"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-tool-simscan"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": "none beyond the pinned specifications",
+  "history": [
+    {
+      "session": "T-M01-04o",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04o (tasks/README.md; OD-926, OD-927). Written from SPEC-906 v0.7 R-139 items 1 and 4 to 6, R-144 and R-135 only. Reads the calibration corpus and CAL-007 through the scanner's modules (sscalib, ssengine, sstok; imported, unchanged) and uses sscalib's R-103 transformations through subclasses that produce neutral names and comments; ssblind_pairs.py holds the invented exclusion-pair material (written for this purpose by this session, which is not an operator and has no history on the scanner, generator or filter units). Kept outside tools/simscan so that the scanner's SHA-256 recorded by CAL-007 stays valid. No detection, parameter, R-70 normalisation, commons entry, target, canary rule, earlier plant, control or corpus file changed; nothing is classified.",
+      "spec_pins_used": [
+        "SPEC-906@0.7"
+      ]
+    }
+  ],
+  "notes": "Python 3 standard library only, no network use. Run 'python3 tools/blindset/ssblind.py --seed N --out DIR --key FILE'; the key file must be written outside the repository (public). [confirm] items: the task names tools/simscan/ for the builder and tests/tools/simscan/calibration/blind/BS-001/ for its output; both moved (tools/blindset/, tests/tools/simscan/blind/BS-001/) because any .py file under tools/simscan changes ssengine.tool_sha256 (CAL-007 would no longer match the tool) and any file under the calibration directory enters sscalib.corpus_stats (cpp share below the R-133 60 %). The corpus-side function of each control candidate is the description block holding most of its matched k-gram lines (two candidates with no matched line in any block are shown with their own description's block); the span and longest type-1 stretch are measured on the region shown, for every item alike. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
+}

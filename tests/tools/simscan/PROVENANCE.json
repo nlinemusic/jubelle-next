@@ -66,6 +66,18 @@
         "SPEC-906-R-144",
         "SPEC-906-R-145"
       ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.7",
+      "sha256": "46a837e3aed49305d16970542a524595d45cdedb38e895f1495232dadfc6c866",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-135",
+        "SPEC-906-R-139",
+        "SPEC-906-R-144"
+      ]
     }
   ],
   "uses_units": [
@@ -234,6 +246,21 @@
       "human_contribution": "Owner authorised task T-M01-04n (tasks/README.md; OD-926). Tests read CAL-007: the insertion check keeps a point if and only if the scanner's L-TOK candidate stays within the part (within g, beyond 3g within 4g, beyond 4g); the CAL-006 new-draw seeds 6 and 7 split canary detected exactly by both lanes; the new draw on seeds 1 to 16 with the split canary detected on every seed and none lower than CAL-006. No test weakened or skipped.",
       "spec_pins_used": [
         "SPEC-906@0.5"
+      ]
+    },
+    {
+      "session": "T-M01-04o",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04o (tasks/README.md; OD-926, OD-927). Adds test_ssblind.py: a rebuild from the seed reproduces blind/BS-001 byte for byte and the key hash in SEALED.md; no package file reveals an item's origin; neutral file names and identical fields; the same items in both operator packages in different orders; the composition of the blind set, its exclusion pairs and the regression set (R-139 items 1, 4 to 6; R-144). The output folder blind/BS-001 is its own unit.",
+      "spec_pins_used": [
+        "SPEC-906@0.7"
       ]
     }
   ],
