@@ -24,3 +24,12 @@ target_sources(jubelle_editing_tests PRIVATE
     rhythm_write_test.cpp
     rhythm_property_test.cpp
     rhythm_bench_test.cpp)
+
+# T-M02-03: note input (SPEC-021 section 7): unit tests by requirement,
+# scripted key-press sessions, seeded input-action properties and latency.
+target_sources(jubelle_editing_tests PRIVATE
+    input_support.h
+    input_values_test.cpp
+    input_session_test.cpp
+    input_property_test.cpp
+    input_bench_test.cpp)

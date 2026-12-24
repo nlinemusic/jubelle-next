@@ -27,3 +27,16 @@ target_sources(jubelle_editing PRIVATE
     rhythm_write.cpp
     rhythm_tidy.cpp
     rhythm_regroup.cpp)
+
+# T-M02-03: note input (SPEC-021 section 7) and the selection operations it
+# needs (section 6).
+target_sources(jubelle_editing PRIVATE
+    include/jubelle/editing/note_input.h
+    input_internal.h
+    input_context.h
+    input_state.cpp
+    input_pitch.cpp
+    input_context.cpp
+    input_write.cpp
+    input_selection.cpp
+    input_commands.cpp)
