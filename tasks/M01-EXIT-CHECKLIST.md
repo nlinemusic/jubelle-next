@@ -35,7 +35,7 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | snapshot cost ≤ 50 µs for a single-note edit on ORCH-40×300 | todo | needs 06h + generator |
 | generator produces ORCH-40×300 and BB-18×200 deterministically | todo | T-M01-08 |
 | model memory within budget (ARCH §8.7) | todo | T-M01-08 |
-| both platforms green | **debug and release green on Linux, Windows and macOS** (`cand/m01` 55ad6fa); ASan on Windows/macOS pending | run 50147596578 (06f branch): **macOS debug and release green**; Windows failed at configure (no Visual Studio 2022 on the windows-2025 image); fix in T-M01-09 |
+| both platforms green | **done**: `cand/m01` ef076ae green on Linux, Windows and macOS in every flavour incl. ASan (runs 51477539258, 51477543219) | run 50147596578 (06f branch): **macOS debug and release green**; Windows failed at configure (no Visual Studio 2022 on the windows-2025 image); fix in T-M01-09 |
 | owner check: plain-language model summary | todo | after 06g |
 | similarity scan validated before engine code is merged | **blocked** | spec approved (OD-920); D2 and D3 met; first R-110 record CAL-001 (T-M01-04g) **reaches the R-136 hard cap** and misses the split canary on 2 of 4 seeds: gates blocked until investigation and owner decision; then blind classification (operator) and dry run D4; owner's isolated scan project (OD-903) |
 
