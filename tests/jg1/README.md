@@ -116,3 +116,208 @@ This work also does not establish the M01 million-random-primitive run,
 single-note snapshot budget, model-memory budget, both-platform green status,
 or similarity-scan clearance. Integration and acceptance remain with the
 coordinator. No files outside this unit are modified.
+
+## T-M01-08c: optional model/runtime diagnostics
+
+This benchmark builds on the exact T-M01-08b commit
+`ef141f2c825c74205ff1d39a266346b7814da3d0`. It does not change JG1's
+planning code, generated documents, model adapter, or correctness tests.
+It measures the **actual** two generated models, not a simulated container
+of records. It does not run automatically as a CTest test or fail on a
+wall-clock budget. A failed operation, wrong revision, incorrect
+change-summary, unexpected digest, or leaked persistent nodes does fail
+the process.
+
+Build the optional target explicitly (no extra dependencies):
+
+```sh
+cmake --preset linux-clang-release
+cmake --build --preset linux-clang-release --target jubelle_jg1_bench
+```
+
+Run the resulting executable (in the preset's build tree). For example,
+from the directory containing the binary:
+
+```sh
+./jubelle_jg1_bench bb --micro 10000 --edits 4 --idle-seconds 10 > bb.jsonl
+./jubelle_jg1_bench orch --micro 10000 --edits 4 --idle-seconds 10 > orch.jsonl
+```
+
+For independent processes and reproducible raw records, run each
+document five times (substitute the executable directory and the exact
+source SHA; the latter is optional, but necessary to identify a build):
+
+```sh
+for r in 1 2 3 4 5; do
+  ./jubelle_jg1_bench bb --run "$r" --micro 10000 --edits 64 --source-commit "$sha" >> bb.jsonl
+  ./jubelle_jg1_bench orch --run "$r" --micro 10000 --edits 64 --source-commit "$sha" >> orch.jsonl
+done
+```
+
+The default sample counts are 10,000 micro-operations and 64 note
+transactions per process; `--edits` is separately configurable because
+the current general note validator is a full-document validation and can
+take seconds. Five processes of 10,000 micro-operations are the
+R-51 micro-benchmark run-set size, but 64 single-note transactions each
+are only a **diagnostic sample**, not the R-51 full micro-operation
+sample requirement. The optional smaller smoke runs above are not
+statistically qualified.
+
+### Timing intervals and verification
+
+All timings use `std::chrono::steady_clock` and raw integer nanoseconds
+(SPEC-900-R-31). One untimed operation warms each micro-operation; two
+untimed pitch transactions warm the edit path and restore its initial
+state. One clock-pair baseline is separately recorded; no clock time
+is subtracted from any sample. Use the raw samples to recompute the
+nearest-rank p50, p95, p99 and maximum (R-52); none is discarded (R-56).
+
+- **JG1 generation / R-28**: entry into `generate` through return
+  (including its full validator), measured once per process; not a
+  parsed-stream open benchmark.
+- **SPEC-001-R-194 / SPEC-002-R-160**: uncontended public
+  `ModelDocument::acquire`, typed snapshot-handle copy, and underlying
+  immutable `Score` value copy are timed separately. The copied/acquired
+  objects are verified to refer to the same revision and shared note
+  storage. Destruction is outside the measured intervals.
+- **SPEC-002-R-159**: separately measure the runtime
+  `snapshots::Document::publish` of a prepared revision holding a real
+  JG1 Score; construct the draft before timing and pump reclamation
+  afterwards. This is the uncontended, no-subscriber publication path,
+  independent of transaction preparation. Revisions and payload identity
+  are verified after each publication. Contended 16-reader / 1 kHz
+  measurements are the separate snapshot runtime tests, not this harness.
+- **SPEC-001-R-191**: choose the lowest eligible stable note ID in
+  bar 150: pitched, monophonic, no ties in either direction, no written
+  override or string assignment, away from MIDI limits. Alternately change
+  its concert pitch by a semitone and restore it via one public
+  `note_pitch` Set primitive. Time `ModelDocument::submit` only
+  (apply, current full validator, summary, commit, publication and one
+  subscriber's notification). Request construction, verification,
+  subscriber consumption and reclamation are outside timing.
+  Verify each publication, exact note identity/pitch, old snapshot
+  immutability, one modified note in the summary and notification
+  revision. An odd sample count is restored by an untimed transaction.
+  The final complete canonical dump fingerprint must match the input,
+  which must itself equal the existing 08b fixture fingerprint (64-bit
+  regression digest, **not** R-21's SHA-256 corpus manifest).
+
+### Memory intervals and what the numbers mean
+
+The executable records process-wide OS readings and existing engine node
+counters at the same defined points. The generated-model node delta is
+`after_generate - before_generate`. For one measured edit, the only
+superseded typed snapshot is retained while the cell's retirement queue
+is collected; the difference in persistent live-node bytes before and
+after releasing the old handle and collecting measures *that snapshot's
+exclusive persistent-node storage*. Other temporary Score copies have
+already been dropped. Idle points are taken after the configurable wait
+(default ten seconds); the document is actually destroyed at close.
+The persistent-node baseline must be restored after close.
+
+- Linux: current process RSS from `/proc/self/statm`.
+- Windows: current working set and private commit from process memory
+  counters; macOS: resident and physical footprint from task VM info.
+  An unavailable measurement is JSON `null`, never zero.
+- `persistent_live_bytes`, `persistent_live_nodes`,
+  `persistent_allocations_total`, and `persistent_allocated_bytes_total`
+  are the existing core container allocation counters. These account
+  nodes, including their inline values, but **not** all allocations made
+  by values' vectors/strings, root metadata, transaction records,
+  runtime handle bookkeeping, or allocator overhead. A zero persistent
+  allocation delta does not prove zero general heap allocations. OS
+  readings are process totals (including allocator retention, temporary
+  validator/dump storage, test instrumentation, executable and libraries),
+  not the accounted model category. The document's own runtime
+  exclusive-byte bookkeeping is a lower-bound estimate, not a governor,
+  and is deliberately not presented as measured bytes.
+
+### Qualification limits
+
+These are model/runtime-only, provisional JG1 diagnostics, with no
+rendering, presentation, playback, history, file parsing or command
+layer; no budget verdict or comparative speed claim. ORCH-40x300 is
+the dense score, **not RD-1** (SPEC-900-R-18); BB-18x200 is RD-2.
+R-190/R-191 specifically target RD-1 on reference hardware and cannot
+be certified by this measurement. R-194 and R-159/R-160 remain open for
+complete allocation accounting and contended/reference-machine tests.
+R-44 is partial: OS snapshots plus persistent-node accounting, no
+100-ms footprint sampling/peak, footprint calibration, full governor
+by category, or five-run memory qualification. R-51/R-54/R-87 also
+require full run sets, calibrated machine/conditions, two-level
+bootstrap confidence intervals, machine fingerprint, environmental
+sampling, exact corpus SHA-256 and a complete results schema; this
+diagnostic JSONL intentionally does not claim those. Raw timings and
+memory bytes are still retained per process. This standalone test
+executable is provisional until integration into the headless CLI,
+corpus freeze and calibrated measurement infrastructure. No changes
+to performance budgets, CI gates or existing test acceptance criteria.
+
+### Local execution evidence (23 Dec 2026; not reference hardware)
+
+One process per document, 10,000 measured operations for each micro
+metric and **four** measured note transactions per document (plus the
+untimed warm-ups). Linux 6.18.64 x86-64 virtual executor, AMD EPYC 9V74
+(reported 80-core CPU model; executor exposed nine logical CPUs),
+9,967 MiB available total reported memory. Other workload, power mode,
+thermal state, and machine conditions were not qualified. GCC Debian
+14.2.0-19, C++20, direct build of the pinned library source list from
+the core, model and snapshots CMakeLists, flags `-O1 -DNDEBUG
+-DJUBELLE_CHECK_LEVEL=0 -DJUBELLE_SINGLE_THREAD=0
+-DJUBELLE_SANITIZER_BUILD=0 -DJUBELLE_BUILD_FLAVOUR="Release"
+-fno-fast-math -ffp-contract=off -pthread`; include paths
+`src/core/include`, `src/model/include`, `src/snapshots`. Test and
+benchmark translation units additionally used `-Wall -Wextra -Wpedantic
+-Wconversion -Wsign-conversion -Werror`. The three libraries' 57 source
+files were compiled to objects and archived with `ar rcs`; the test
+executables were linked with the same adapter/model/core/snapshot
+objects where applicable. CMake and Clang were unavailable, so these
+were direct GCC builds, **not** CMake preset or reference Release
+runs. The benchmark raw samples are retained in
+`diagnostic-results-2026-12-23.jsonl` (two records; source_commit null
+because they were taken before committing this exact harness).
+No user score content is in those records.
+
+Commands actually executed:
+
+```sh
+build-direct/jg1_tests
+build-direct/jg1_model_tests
+build-direct/jubelle_jg1_bench bb --micro 10000 --edits 4 --idle-seconds 10 > build-direct/bb.jsonl
+build-direct/jubelle_jg1_bench orch --micro 10000 --edits 4 --idle-seconds 10 > build-direct/orch.jsonl
+```
+
+Both unchanged JG1 test executables exited 0 (both documents, all
+existing readback and canonical byte-comparison checks); both optional
+benchmark invocations exited 0. For both JSONL records, a separate
+Python check sorted every raw sample series, checked exact counts and
+recomputed every nearest-rank percentile and maximum, which matched
+the reported summaries. Both start/end canonical fingerprints matched
+the 08b pinned fingerprints. Four edit samples make the p95 and p99
+the observed maximum, not reliable high-percentile estimates.
+
+| Diagnostic (one process each) | BB-18x200 | ORCH-40x300 |
+|---|---:|---:|
+| JG1 generation, incl. validator | 0.857 s | 7.71 s |
+| Acquire typed snapshot p99 / max | 91 ns / 105 µs | 110 ns / 21.8 µs |
+| Copy typed handle p99 | 71 ns | 81 ns |
+| Copy immutable Score value p99 | 31 ns | 40 ns |
+| Publish prepared runtime revision p99 / max | 101 ns / 192 µs | 111 ns / 195 µs |
+| Actual note-pitch transaction p50 / max | 337 ms / 549 ms | 3.86 s / 3.86 s |
+| Generated model, persistent node bytes only | 99,945,992 B | 527,324,784 B |
+| Superseded snapshot, exclusive persistent node bytes only | 84,520 B | 105,912 B |
+| Process RSS after edits and 10 s idle | 172,724,224 B | 645,775,360 B |
+| Process RSS after close and 10 s idle | 112,336,896 B | 583,323,648 B |
+| Persistent live nodes / bytes after close | 0 / 0 | 0 / 0 |
+
+The measured acquire/copy and isolated publish intervals are distinct
+from the full edit transaction; the M01 snapshot micro-target (50 µs)
+must not be used to disguise the edit latency. Even though local p99
+snapshot values were small, some maxima exceeded 50 µs; this is *not*
+a machine-qualified exit pass. The full edit path is slow and the
+persistent-node-only footprint is large; even the measured exclusive
+node bytes exceed 64 KB for each document, without counting all heap
+allocations. These are concrete follow-up issues; further measurement
+on designated reference machines and proper model memory accounting
+are needed. The OS retained considerable RSS after close even when all
+persistent nodes were released; no process-wide leak claim is made.

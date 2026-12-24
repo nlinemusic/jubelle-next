@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-test-jg1",
   "kind": "test",
-  "title": "JG1 reference score planning and public-model adapter tests",
+  "title": "JG1 reference score planning, public-model adapter tests and optional model/runtime benchmark",
   "scope": {
     "dir": "tests/jg1",
     "include": [
@@ -12,7 +12,8 @@
   },
   "build_targets": [
     "jubelle_jg1_tests",
-    "jubelle_jg1_model_tests"
+    "jubelle_jg1_model_tests",
+    "jubelle_jg1_bench"
   ],
   "implements": [
     {
@@ -24,13 +25,43 @@
       "requirements": [
         "SPEC-900-R-23",
         "SPEC-900-R-24",
-        "SPEC-900-R-25"
+        "SPEC-900-R-25",
+        "SPEC-900-R-28",
+        "SPEC-900-R-31",
+        "SPEC-900-R-44",
+        "SPEC-900-R-51",
+        "SPEC-900-R-52",
+        "SPEC-900-R-56"
+      ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-190",
+        "SPEC-001-R-191",
+        "SPEC-001-R-194"
+      ]
+    },
+    {
+      "spec": "SPEC-002",
+      "version": "0.4",
+      "sha256": "d362ae6ecef8ee87cf2b90684ecd254a738166753b8fdd79bf8d6466968cdcc7",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-002-R-159",
+        "SPEC-002-R-160"
       ]
     }
   ],
   "uses_units": [
     "U-mod-model",
-    "U-mod-core"
+    "U-mod-core",
+    "U-mod-snapshots"
   ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
@@ -66,7 +97,24 @@
         "SPEC-900@0.6",
         "SPEC-001@0.5"
       ]
+    },
+    {
+      "session": "T-M01-08c",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorized Astra to continue unfinished M01 work independently; optional benchmark harness on the exact published JG1 adapter base.",
+      "spec_pins_used": [
+        "SPEC-900@0.6",
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
     }
   ],
-  "notes": "T-M01-08a planning history and fingerprints retained. T-M01-08b: GPT-authored model adapter and readback tests from pinned cand/m01 55ad6fa013450dc44d9712b36bd9ad0ccaf607c4 in a dedicated context. Public primitives only; validate_document. SPEC-900-R-25 partial: see README for choices and deferred conformance/corpus items. No coordinator acceptance or corpus freeze claimed."
+  "notes": "T-M01-08a planning history and fingerprints retained. T-M01-08b: GPT-authored model adapter and readback tests from pinned cand/m01 55ad6fa013450dc44d9712b36bd9ad0ccaf607c4 in a dedicated context. Public primitives only; validate_document. SPEC-900-R-25 partial: see README for choices and deferred conformance/corpus items. No coordinator acceptance or corpus freeze claimed. T-M01-08c: fresh GPT-authored optional headless diagnostic harness on ef141f2c825c74205ff1d39a266346b7814da3d0, real generated documents; cited performance requirements are partial measurement coverage only, see README. No certified budget or corpus result; no CI time gate."
 }
