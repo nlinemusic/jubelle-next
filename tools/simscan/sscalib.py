@@ -59,7 +59,43 @@ MEASURED_ONLY = ("T3-30",)
 FA_CEILING_PER_1000 = {"L-TOK": 5.0, "L-TXT": 0.0, "L-HASH": 0.0, "L-ID": 0.0}
 FA_HARD_CAP_FACTOR = 3
 FA_RATE_MIN_LINES = 2000
-CONTROL_KEYS = (("reimplementations", "a"), ("reimplementations_s3", "a"), ("idioms", "b"))
+CONTROL_KEYS = (("reimplementations", "a"), ("reimplementations_s3", "a"), ("reimplementations_gpt", "a"),
+                ("idioms", "b"))
+# T-M01-04m (OD-926): control sets the calibration reads where the manifest
+# (a corpus file, not changed) does not list them. reimpl-gpt is CONTROLS-GPT-001,
+# written by a fresh session of another model family and kept as received.
+CONTROL_SET_DEFAULTS = {"reimplementations_gpt": "negative/reimpl-gpt"}
+# The authors of each control set, for the comparison of R-136 item 3 (d)
+# (the s2 and s3 sets were written by sessions of the same model family as the
+# scanner and the pseudo-foreign code; the gpt set by another family).
+CONTROL_SET_AUTHORS = {"reimplementations": "same-model", "reimplementations_s3": "same-model",
+                       "reimplementations_gpt": "other-model", "idioms": "same-model"}
+
+# R-144 (T-M01-04m): plant seed spaces. Space 1 is the draw of CAL-001 to
+# CAL-005 (the plant seed is the calibration seed). Space 2 is drawn fresh after
+# the test-wording revision: plant seed = PLANT_SPACE_2_BASE + calibration seed,
+# with every L-TOK fragment of an earlier draw (space 1, seeds 1 to 8) excluded.
+PLANT_SPACE_2_BASE = 2026122300
+EARLIER_DRAW_SEEDS = tuple(range(1, 9))
+
+
+def plant_seed(seed, space=1):
+    """The seed of the plant draw for a calibration seed in a plant seed space."""
+    if space == 1:
+        return seed
+    if space == 2:
+        return PLANT_SPACE_2_BASE + seed
+    raise ValueError(f"unknown plant seed space {space}")
+
+
+def control_sets(cal_dir, manifest):
+    """{set key: path} of every negative-control set: those the manifest
+    lists, then CONTROL_SET_DEFAULTS whose directory exists."""
+    neg = dict(manifest["negative_controls"])
+    for key, path in CONTROL_SET_DEFAULTS.items():
+        if key not in neg and os.path.isdir(os.path.join(cal_dir, path)):
+            neg[key] = path
+    return neg
 
 SYLLABLES = ("ka", "lo", "mi", "ren", "tu", "vex", "sor", "pa", "dun", "fel", "gri", "hob", "jas", "ny", "qua", "zet")
 TYPE_SWAPS = {"int": "long", "double": "float", "float": "double", "bool": "int", "unsigned": "signed",
@@ -391,8 +427,12 @@ def _plant_sources(cal_dir, manifest, params, hasher, commons):
     return srcs
 
 
-def build_subject(cal_dir, manifest, params, hasher, commons, seed):
-    """Returns (files {path: bytes}, ground truth list, stats)."""
+def build_subject(cal_dir, manifest, params, hasher, commons, seed, exclude=None):
+    """Returns (files {path: bytes}, ground truth list, stats). 'seed' seeds
+    the plant draw; 'exclude', a set of (source, first line, last line), lists
+    L-TOK fragments that may not be drawn again (R-144). With no exclusion the
+    draw is the same as before T-M01-04m."""
+    exclude = exclude or set()
     rng = random.Random(seed)
     hw = HostWriter(rng)
     tf = Transformer(rng, hw)
@@ -424,7 +464,7 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
                 for _try in range(50):
                     src = rng.choice(pool)
                     frag = src.fragment(rng, size, params.k)
-                    if frag:
+                    if frag and (src.rel, frag[0], frag[1]) not in exclude:
                         break
                 else:
                     continue
@@ -564,7 +604,7 @@ def build_subject(cal_dir, manifest, params, hasher, commons, seed):
     # lists (reimplementations, reimplementations_s3); control (b) the idiom
     # code. For R-136 each file's non-blank physical lines (Q-906-17) are
     # recorded with the lanes that examine it.
-    neg = manifest["negative_controls"]
+    neg = control_sets(cal_dir, manifest)
     negative_lines = 0
     controls = {}
     for key, control in CONTROL_KEYS:
@@ -759,18 +799,23 @@ def false_alarms(candidates, controls, t=40):
     listed = []
     for n, c in enumerate(sorted((c for c in candidates if c.path in controls), key=lambda c: c.key()), 1):
         listed.append({"id": f"NC-{n:03d}", "lane": c.lane, "control": controls[c.path]["control"],
-                       "path": c.path, "lines": [c.first, c.last],
+                       "set": controls[c.path]["set"], "path": c.path, "lines": [c.first, c.last],
                        # R-137 Rules, R-138: measured on our side by the tooling
                        "span_tokens": c.span, "longest_type1_tokens": c.type1,
                        "type1_at_least_t": c.type1 is not None and c.type1 >= t})
     lanes = {}
+    sets = sorted({v["set"] for v in controls.values()})
     for lane in E.LANES:
         ceiling = FA_CEILING_PER_1000[lane]
         out = {}
-        for group in ("a", "b", "pooled"):
-            files = [p for p, v in controls.items() if lane in v["lanes"] and (group == "pooled" or v["control"] == group)]
+        for group in ("a", "b", "pooled") + tuple(f"set:{k}" for k in sets):
+            def member(v):
+                if group.startswith("set:"):
+                    return v["set"] == group[4:]
+                return group == "pooled" or v["control"] == group
+            files = [p for p, v in controls.items() if lane in v["lanes"] and member(v)]
             lines = sum(controls[p]["nonblank_lines"] for p in files)
-            count = sum(1 for c in listed if c["lane"] == lane and (group == "pooled" or c["control"] == group))
+            count = sum(1 for c in listed if c["lane"] == lane and member(c))
             g = {"candidates": count, "files": len(files), "lines": lines,
                  "per_1000_lines": round(1000.0 * count / lines, 3) if lines else None,
                  "ceiling_per_1000": ceiling}
@@ -789,7 +834,14 @@ def false_alarms(candidates, controls, t=40):
                 g["hard_cap_per_1000"] = FA_HARD_CAP_FACTOR * ceiling
                 g["exceeded"] = 1000.0 * count / lines > ceiling
                 g["hard_cap_reached"] = 1000.0 * count / lines >= FA_HARD_CAP_FACTOR * ceiling
-            out[group] = g
+            if group.startswith("set:"):
+                # T-M01-04m: each control set separately; R-136 applies its
+                # ceilings to (a), (b) and pooled, so a set's figures are informational
+                g["ceiling_applies"] = False
+                g["authors"] = CONTROL_SET_AUTHORS.get(group[4:], "unknown")
+                out.setdefault("sets", {})[group[4:]] = g
+            else:
+                out[group] = g
         if lane == "L-TOK":
             a_lines = out["a"]["lines"]
             out["ceiling_status"] = ("provisional (R-136 item 2: set from one unverified measurement)"
@@ -808,6 +860,8 @@ def false_alarms(candidates, controls, t=40):
     exceeded = any(lanes[l][g]["exceeded"] for l in E.LANES for g in ("a", "b", "pooled"))
     capped = any(lanes[l][g]["hard_cap_reached"] for l in E.LANES for g in ("a", "b", "pooled"))
     return {"lines_definition": "non-blank physical lines of the control files the lane examined (Q-906-17)",
+            "sets_note": "per_lane.<lane>.sets gives each control set separately (T-M01-04m); the ceilings of "
+                         "R-136 apply to (a), (b) and pooled only, so 'exceeded' of a set is informational",
             "per_lane": lanes, "ceiling_exceeded": exceeded, "hard_cap_reached": capped,
             "investigation": "required (R-136 item 3)" if exceeded else "not required",
             "candidates": listed,
@@ -1240,14 +1294,33 @@ def setup(cal_dir, params, spec_vocab_dir=None, use_commons=True):
     return manifest, hasher, commons, ix
 
 
-def calibrate(cal_dir, seed=1, params=None, version="CAL-001", date=None, spec_vocab_dir=None, keep=None):
+def earlier_fragments(cal_dir, manifest, params, hasher, commons, seeds=EARLIER_DRAW_SEEDS):
+    """(source, first line, last line) of every L-TOK fragment drawn in plant
+    seed space 1 on the given seeds (the plants of CAL-001 to CAL-005), and
+    the (kind, source, lines) of every other plant of those draws (R-144)."""
+    frags, others = set(), set()
+    for s in seeds:
+        _, truth, _ = build_subject(cal_dir, manifest, params, hasher, commons, plant_seed(s, 1))
+        for r in truth:
+            if r["lane"] == "L-TOK":
+                frags.add((r["source"], r["source_lines"][0], r["source_lines"][1]))
+            else:
+                others.add((r["kind"], r["source"], tuple(r.get("source_lines", ()))))
+    return frags, others
+
+
+def calibrate(cal_dir, seed=1, params=None, version="CAL-001", date=None, spec_vocab_dir=None, keep=None,
+              plant_space=1, exclude=None):
     """Runs the full calibration and returns the calibration record (numbers
     only, no corpus text, R-110). 'keep', if a dict, receives the run
-    objects for tests."""
+    objects for tests. 'plant_space' selects the plant seed space (R-144,
+    plant_seed); 'exclude' lists L-TOK fragments not to draw again. The
+    canary, split canary and self-recall keep the calibration seed."""
     params = params or E.Params()
     manifest, hasher, commons, ix = setup(cal_dir, params, spec_vocab_dir)
     recorded = ix.item_digests()
-    files, truth, stats = build_subject(cal_dir, manifest, params, hasher, commons, seed)
+    files, truth, stats = build_subject(cal_dir, manifest, params, hasher, commons, plant_seed(seed, plant_space),
+                                        exclude=exclude)
     snap = hashlib.sha256()
     for p in sorted(files):
         snap.update(p.encode() + b"\0" + hashlib.sha256(files[p]).digest())
@@ -1285,6 +1358,8 @@ def calibrate(cal_dir, seed=1, params=None, version="CAL-001", date=None, spec_v
         "filter_min_distinct": commons.min_distinct,
         "filter": commons.filter_record(),
         "seed": seed,
+        "plant_space": plant_space,
+        "plant_seed": plant_seed(seed, plant_space),
         "corpus": corpus_stats(cal_dir),
         "plants": len(truth),
         "subject_files": len(files),
@@ -1374,51 +1449,50 @@ def r135_comparison(per_seed, in_force):
     return {"in_force": in_force["version"], "figures": rows, "lower": lower, "none_lower": not lower}
 
 
-def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, params=None, earlier=None):
-    """The R-110 calibration record over several seeds (R-145 D1 and D3,
-    SPEC-906 0.5): per seed and pooled, recall and localisation per lane and
-    transformation with plant counts per size band; the canary, the split
-    canary and T-CAN-2; the raw false-alarm counts, lines and rates per lane
-    for controls (a), (b) and pooled against the ceilings of R-136. Numbers
-    and our own locations only. Candidates are not classified here (R-137,
-    R-139)."""
-    params = params or E.Params()
-    date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-    runs = [calibrate(cal_dir, seed=s, params=params, version=version, date=date) for s in seeds]
-    with open(os.path.join(cal_dir, "manifest.json"), encoding="utf-8") as f:
-        manifest = json.load(f)
-    per_seed = {}
-    for s, rec in zip(seeds, runs):
-        sc = rec["scores"]
-        per_seed[str(s)] = {
-            "result": rec["result"],
-            "failures": rec["failures"],
-            "detection_failures": [x for x in rec["failures"] if not x.startswith(LEGACY_FP_PREFIX)],
-            "plants": rec["plants"],
-            "subject_files": rec["subject_files"],
-            "per_transformation": sc["per_transformation"],
-            "per_band": sc["per_band"],
-            "localisation_pct": sc["localisation_pct"],
-            "localisation_counted": sc["localisation_counted"],
-            "below_k": sc["below_k"],
-            "canary": sc["canary"],
-            "split_canary": sc["split_canary"],
-            "split_canary_parts": sc["split_canary_parts"],
-            "split_files_t_can_2": sc["split_files_t_can_2"],
-            "index_check": sc["index_check"],
-            "self_recall": sc["self_recall"],
-            "validator": {k: sc["validator"][k] for k in ("valid_report_accepted", "valid_copies_rejected",
-                                                           "synthetic", "rejected", "rejected_pct", "shapes")},
-            "registered_dependency_candidates": sc["registered_dependency_candidates"],
-            "false_positives_host_code": sc["false_positives_host_code"],
-            "false_alarm_candidates": len(sc["false_alarms"]["candidates"]),
-            # R-136 item 1 per seed: since T-M01-04j a split-rule candidate in a
-            # control can depend on the plants of the seed
-            "false_alarms_per_lane": {lane: {g: {k: v[g][k] for k in ("candidates", "lines", "per_1000_lines",
-                                                                       "exceeded", "hard_cap_reached")}
-                                             for g in ("a", "b", "pooled")}
-                                      for lane, v in sorted(sc["false_alarms"]["per_lane"].items())},
-        }
+def _fa_rows(fa):
+    """R-136 item 1 figures per lane for (a), (b), pooled and each control set."""
+    keys = ("candidates", "lines", "per_1000_lines", "exceeded", "hard_cap_reached")
+    out = {}
+    for lane, v in sorted(fa["per_lane"].items()):
+        row = {g: {k: v[g][k] for k in keys} for g in ("a", "b", "pooled")}
+        row["sets"] = {name: {k: g[k] for k in ("candidates", "lines", "per_1000_lines", "authors")}
+                       for name, g in sorted(v.get("sets", {}).items())}
+        out[lane] = row
+    return out
+
+
+def _seed_entry(rec):
+    sc = rec["scores"]
+    return {
+        "result": rec["result"],
+        "failures": rec["failures"],
+        "detection_failures": [x for x in rec["failures"] if not x.startswith(LEGACY_FP_PREFIX)],
+        "plant_seed": rec["plant_seed"],
+        "plants": rec["plants"],
+        "subject_files": rec["subject_files"],
+        "per_transformation": sc["per_transformation"],
+        "per_band": sc["per_band"],
+        "localisation_pct": sc["localisation_pct"],
+        "localisation_counted": sc["localisation_counted"],
+        "below_k": sc["below_k"],
+        "canary": sc["canary"],
+        "split_canary": sc["split_canary"],
+        "split_canary_parts": sc["split_canary_parts"],
+        "split_files_t_can_2": sc["split_files_t_can_2"],
+        "index_check": sc["index_check"],
+        "self_recall": sc["self_recall"],
+        "validator": {k: sc["validator"][k] for k in ("valid_report_accepted", "valid_copies_rejected",
+                                                       "synthetic", "rejected", "rejected_pct", "shapes")},
+        "registered_dependency_candidates": sc["registered_dependency_candidates"],
+        "false_positives_host_code": sc["false_positives_host_code"],
+        "false_alarm_candidates": len(sc["false_alarms"]["candidates"]),
+        # R-136 item 1 per seed: since T-M01-04j a split-rule candidate in a
+        # control can depend on the plants of the seed
+        "false_alarms_per_lane": _fa_rows(sc["false_alarms"]),
+    }
+
+
+def _band_totals(runs):
     bands = {}
     for rec in runs:
         for kind, bs in rec["scores"]["per_band"].items():
@@ -1426,15 +1500,156 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
                 o = bands.setdefault(kind, {}).setdefault(band, {"plants": 0, "eligible": 0, "detected": 0})
                 for key in o:
                     o[key] += v[key]
+    return bands
+
+
+def _control_candidates_by_location(per_run):
+    """Every negative-control candidate of every seed, by location, with the
+    seeds on which it was formed (unclassified)."""
+    where = {}
+    for s, rec in per_run:
+        for c in rec["scores"]["false_alarms"]["candidates"]:
+            key = (c["set"], c["path"], c["lines"][0], c["lines"][1], c["lane"])
+            e = where.setdefault(key, {"set": c["set"], "control": c["control"], "lane": c["lane"], "path": c["path"],
+                                       "lines": list(c["lines"]), "span_tokens": c["span_tokens"],
+                                       "longest_type1_tokens": c["longest_type1_tokens"],
+                                       "type1_at_least_t": c["type1_at_least_t"], "seeds": []})
+            e["seeds"].append(s)
+    return [where[k] for k in sorted(where)]
+
+
+def _comparison(per_seed, lane="L-TOK"):
+    """T-M01-04m: the lane's raw control counts and rates per seed for each
+    control set, the same-model sets of control (a) together, the other-model
+    set(s), (a), (b) and pooled (numbers only; never a reason to change
+    anything, R-135)."""
+    of_a = {k for k, c in CONTROL_KEYS if c == "a"}
+    rows = {}
+    for s, v in sorted(per_seed.items(), key=lambda kv: int(kv[0])):
+        fa = v["false_alarms_per_lane"][lane]
+        row = {name: {k: g[k] for k in ("candidates", "lines", "per_1000_lines")} for name, g in fa["sets"].items()}
+        for label, who in (("a_same_model", "same-model"), ("a_other_model", "other-model")):
+            names = sorted(n for n, g in fa["sets"].items() if n in of_a and g["authors"] == who)
+            n = sum(fa["sets"][x]["candidates"] for x in names)
+            lines = sum(fa["sets"][x]["lines"] for x in names)
+            row[label] = {"sets": names, "candidates": n, "lines": lines,
+                          "per_1000_lines": round(1000.0 * n / lines, 3) if lines else None}
+        for g in ("a", "b", "pooled"):
+            row[g] = {k: fa[g][k] for k in ("candidates", "lines", "per_1000_lines")}
+        rows[s] = row
+    totals = {}
+    for label in next(iter(rows.values())):
+        n = sum(r[label]["candidates"] for r in rows.values())
+        lines = sum(r[label]["lines"] for r in rows.values())
+        totals[label] = {"candidates_summed_over_seeds": n, "lines_summed_over_seeds": lines,
+                         "per_1000_lines_over_seeds": round(1000.0 * n / lines, 3) if lines else None,
+                         "candidates_min": min(r[label]["candidates"] for r in rows.values()),
+                         "candidates_max": max(r[label]["candidates"] for r in rows.values())}
+    return {"lane": lane, "per_seed": rows, "over_seeds": totals}
+
+
+def _new_draws(cal_dir, manifest, seeds, params, version, date, space):
+    """R-144 (T-M01-04m): the seeds run again on plants drawn in seed space
+    'space', with every L-TOK fragment of the earlier draw (space 1, seeds
+    EARLIER_DRAW_SEEDS) excluded; reported separately from the earlier draw."""
+    _, hasher, commons, _ = setup(cal_dir, params)
+    old_frags, old_others = earlier_fragments(cal_dir, manifest, params, hasher, commons)
+    old_by_src = {}
+    for src, a, b in old_frags:
+        old_by_src.setdefault(src, []).append((a, b))
+    runs = []
+    same_frag = overlap_frag = 0
+    other_repeats = {}
+    for s in seeds:
+        keep = {}
+        runs.append(calibrate(cal_dir, seed=s, params=params, version=version, date=date, keep=keep,
+                              plant_space=space, exclude=old_frags))
+        for r in keep["truth"]:
+            if r["lane"] == "L-TOK":
+                a, b = r["source_lines"]
+                same_frag += (r["source"], a, b) in old_frags
+                overlap_frag += any(a <= y and b >= x for x, y in old_by_src.get(r["source"], []))
+            elif (r["kind"], r["source"], tuple(r.get("source_lines", ()))) in old_others:
+                other_repeats[r["kind"]] = other_repeats.get(r["kind"], 0) + 1
+    per_seed = {str(s): _seed_entry(rec) for s, rec in zip(seeds, runs)}
+    bands = _band_totals(runs)
+    min_plants = min(v["plants"] for bs in bands.values() for v in bs.values())
+    can2 = [p for v in per_seed.values() for p in v["split_files_t_can_2"]]
+    detection_failures = {s: v["detection_failures"] for s, v in per_seed.items() if v["detection_failures"]}
+    return {
+        "rule": "R-144: newly drawn planted copies after a revision of the classification-test wording; reported "
+                "separately from the earlier draw (T-M01-04m)",
+        "plants_are_new": True,
+        "plant_seed_space": space,
+        "plant_seed_rule": (f"plant seed = {PLANT_SPACE_2_BASE} + calibration seed" if space == 2
+                            else f"space {space}"),
+        "plant_seeds": {str(s): plant_seed(s, space) for s in seeds},
+        "earlier_draw_excluded": {"plant_seed_space": 1, "seeds": list(EARLIER_DRAW_SEEDS),
+                                  "l_tok_fragments_excluded": len(old_frags),
+                                  "note": "every L-TOK fragment (source file and lines) drawn in space 1 on these "
+                                          "seeds, the plants of CAL-001 to CAL-005, is not drawn again"},
+        "repeats": {"l_tok_fragments_identical_to_an_earlier_draw": same_frag,
+                    "l_tok_fragments_overlapping_lines_of_an_earlier_draw": overlap_frag,
+                    "other_plants_identical_to_an_earlier_draw": dict(sorted(other_repeats.items())),
+                    "note": "overlapping lines are counted, not excluded. HASH-file plants are the corpus's data "
+                            "files, so every draw plants the same files; L-TXT, HASH-lines and ID-names plants are "
+                            "counted here when identical to an earlier draw (not excluded: the blind set of R-139 "
+                            "item 1 draws L-TOK plants of types 1 to 3)"},
+        "canary_split_canary_self_recall_seed": "the calibration seed, as in the earlier draw",
+        "summary": {
+            "detection_targets_met_on_every_seed": not detection_failures,
+            "detection_failures": detection_failures,
+            "canary": {s: v["canary"] for s, v in per_seed.items()},
+            "split_canary": {s: v["split_canary"] for s, v in per_seed.items()},
+            "split_files_t_can_2": {"plants": len(can2),
+                                    "detected_at_both_locations": sum(p["detected"] for p in can2)},
+            "localisation_pct": {s: v["localisation_pct"] for s, v in per_seed.items()},
+        },
+        "plants": {"per_seed_per_band": PER_SIZE, "minimum_per_transformation_and_band": min_plants,
+                   "met": min_plants >= 10, "per_transformation_and_band": dict(sorted(bands.items()))},
+        "pooled": {"per_transformation": _pooled_rows([r["scores"] for r in runs])},
+        "per_seed": per_seed,
+        "false_alarm_comparison": _comparison(per_seed),
+        "control_candidates_by_location": _control_candidates_by_location(zip(seeds, runs)),
+    }
+
+
+def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, params=None, earlier=None,
+                       new_plant_space=None):
+    """The R-110 calibration record over several seeds (R-145 D1 and D3,
+    SPEC-906 0.5): per seed and pooled, recall and localisation per lane and
+    transformation with plant counts per size band; the canary, the split
+    canary and T-CAN-2; the raw false-alarm counts, lines and rates per lane
+    for controls (a), (b), pooled and each control set against the ceilings
+    of R-136. With 'new_plant_space' (R-144, T-M01-04m), the same seeds are
+    run again on newly drawn plants of that seed space, excluding every L-TOK
+    fragment of the earlier draw, and reported separately. Numbers and our own
+    locations only. Candidates are not classified here (R-137, R-139)."""
+    params = params or E.Params()
+    date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    runs = [calibrate(cal_dir, seed=s, params=params, version=version, date=date) for s in seeds]
+    with open(os.path.join(cal_dir, "manifest.json"), encoding="utf-8") as f:
+        manifest = json.load(f)
+    neg = control_sets(cal_dir, manifest)
+    per_seed = {str(s): _seed_entry(rec) for s, rec in zip(seeds, runs)}
+    bands = _band_totals(runs)
     min_plants = min(v["plants"] for bs in bands.values() for v in bs.values())
     fa = runs[0]["scores"]["false_alarms"]
     same = all(r["scores"]["false_alarms"]["candidates"] == fa["candidates"] for r in runs)
     controls = {}
     for g in ("a", "b"):
-        sets = [k for k, c in CONTROL_KEYS if c == g and k in manifest["negative_controls"]]
-        controls[g] = {"sets": {k: manifest["negative_controls"][k] for k in sets},
+        sets = [k for k, c in CONTROL_KEYS if c == g and k in neg]
+        controls[g] = {"sets": {k: neg[k] for k in sets},
                        "lines_examined_by_l_tok": fa["per_lane"]["L-TOK"][g]["lines"],
                        "files_examined_by_l_tok": fa["per_lane"]["L-TOK"][g]["files"]}
+    controls["per_set"] = {k: {"path": neg[k], "control": c, "authors": CONTROL_SET_AUTHORS.get(k, "unknown"),
+                               "listed_in_manifest": k in manifest["negative_controls"],
+                               "lines_examined_by_l_tok": fa["per_lane"]["L-TOK"]["sets"][k]["lines"],
+                               "files_examined_by_l_tok": fa["per_lane"]["L-TOK"]["sets"][k]["files"]}
+                           for k, c in CONTROL_KEYS if k in neg}
+    new_plants = None
+    if new_plant_space is not None:
+        new_plants = _new_draws(cal_dir, manifest, seeds, params, version, date, new_plant_space)
     can2 = [p for s in per_seed.values() for p in s["split_files_t_can_2"]]
     detection_failures = {s: v["detection_failures"] for s, v in per_seed.items() if v["detection_failures"]}
     first = runs[0]
@@ -1457,6 +1672,10 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
         "projects": manifest["projects"],
         "manifest_sha256": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
         "targets": TARGETS,
+        "plant_draw": {"plant_seed_space": 1, "plant_seeds": {s: v["plant_seed"] for s, v in per_seed.items()},
+                       "note": "the earlier draw (CAL-001 to CAL-005), kept for the R-135 comparison"
+                               + ("; the newly drawn plants of R-144 are reported in new_plants" if new_plants
+                                  else "")},
         "summary": {
             "detection_targets_met_on_every_seed": not detection_failures,
             "detection_failures": detection_failures,
@@ -1465,6 +1684,9 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "split_files_t_can_2": {"plants": len(can2), "detected_at_both_locations": sum(p["detected"] for p in can2)},
             "false_alarm_ceiling_exceeded": fa["ceiling_exceeded"],
             "false_alarm_hard_cap_reached": fa["hard_cap_reached"],
+            "new_plants_detection_targets_met_on_every_seed": (new_plants["summary"]["detection_targets_met_on_every_seed"]
+                                                               if new_plants else None),
+            "new_plants_detection_failures": new_plants["summary"]["detection_failures"] if new_plants else None,
             "status": "incomplete: the classification of every negative-control candidate, the blind set and T-CLS "
                       "(R-137 to R-139) are the operator's and are not part of this record yet; no gate may rely on "
                       "this calibration until they, any R-136 investigation and the owner's decisions are recorded",
@@ -1482,6 +1704,9 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
         "per_seed": per_seed,
         "controls": controls,
         "false_alarms": dict(fa, identical_on_every_seed=same),
+        "false_alarm_comparison": _comparison(per_seed),
+        "control_candidates_by_location": _control_candidates_by_location(zip(seeds, runs)),
+        "new_plants": new_plants if new_plants is not None else "not drawn in this record",
         "classification": "pending (operator, R-137 to R-139); nothing in this record classifies a candidate",
         "blind_set": "not built in this record (R-139 item 1: the operator's seeded tool; key hash committed before "
                      "classification)",
@@ -1527,5 +1752,20 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "(was 3g; the split rule keeps 3g). No candidate is created by growth and every line reported at 3g is "
             "still reported; regions that now join form one candidate, so candidate counts, those of the controls "
             "included, can be lower while the lines reported are the same or more",
+            "R-104 (a), R-136 item 1 (T-M01-04m): control (a) also holds the set reimplementations_gpt "
+            "(negative/reimpl-gpt, CONTROLS-GPT-001, written by a fresh session of another model family and kept "
+            "as received). The manifest, a corpus file, is unchanged, so manifest_sha256 is that of CAL-005; the "
+            "tool adds the set (CONTROL_SET_DEFAULTS, controls.per_set.*.listed_in_manifest). false_alarms.per_lane."
+            "<lane>.sets and false_alarm_comparison give every set separately, the same-model sets of (a) together "
+            "and the other-model set; the ceilings of R-136 apply to (a), (b) and pooled only",
+            "R-136 item 1 (T-M01-04m): the control files are part of the scanned subject, so a split-rule candidate "
+            "can join parts in two control sets, and the split canary can be placed in a control file; adding a "
+            "set can therefore change the counts of the other sets and the split canary's placement",
+            "R-144 (T-M01-04m): new_plants runs the same seeds on plants drawn in seed space 2 (plant seed = "
+            f"{PLANT_SPACE_2_BASE} + seed), excluding every L-TOK fragment of the earlier draw (space 1, seeds 1 to "
+            "8); its figures are reported separately and the R-135 comparison covers the earlier draw only. The "
+            "canary, split canary and self-recall keep the calibration seed",
+            "control_candidates_by_location lists every control candidate of every seed by set, path, lines and "
+            "lane with the seeds on which it was formed; unclassified",
         ],
     }

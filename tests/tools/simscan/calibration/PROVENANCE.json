@@ -34,7 +34,9 @@
       "dn03_provisional": false,
       "requirements": [
         "SPEC-906-R-76",
-        "SPEC-906-R-110"
+        "SPEC-906-R-110",
+        "SPEC-906-R-136",
+        "SPEC-906-R-144"
       ]
     }
   ],
@@ -181,6 +183,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04k (tasks/README.md; OD-926). Adds the R-110 record records/CAL-005.json (seeds 1 to 8) only; no corpus or control file changed.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
+    },
+    {
+      "session": "T-M01-04m",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04m (tasks/README.md; OD-926). Adds the R-110 record records/CAL-006.json (seeds 1 to 8; earlier plant draw and the new draw of R-144) only; no corpus or control file changed, negative/reimpl-gpt kept as received.",
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]

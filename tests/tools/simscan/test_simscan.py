@@ -638,7 +638,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
     counts (R-145 D3), split-across-files plants and the split canary
     (R-141), the false-alarm counts of R-136 and the R-110 record."""
 
-    RECORD = os.path.join(CAL, "records", "CAL-005.json")
+    RECORD = os.path.join(CAL, "records", "CAL-006.json")
 
     @classmethod
     def setUpClass(cls):
@@ -648,8 +648,9 @@ class PlantsControlsAndRecord(unittest.TestCase):
     def test_SPEC906_R104_R145_controls_a_include_s2_and_s3_and_b_the_idioms(self):
         controls = self.built[1][2]["controls"]
         sets = {(v["control"], v["set"]) for v in controls.values()}
-        self.assertEqual(sets, {("a", "reimplementations"), ("a", "reimplementations_s3"), ("b", "idioms")})
-        neg = self.manifest["negative_controls"]
+        self.assertEqual(sets, {("a", "reimplementations"), ("a", "reimplementations_s3"),
+                                ("a", "reimplementations_gpt"), ("b", "idioms")})
+        neg = sscalib.control_sets(CAL, self.manifest)
         for key, control in sscalib.CONTROL_KEYS:
             base = os.path.join(CAL, neg[key])
             for rel in E.walk_files(base):
@@ -798,7 +799,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
         self.assertTrue(fa["hard_cap_reached"])
         # listed by ID and location only, never classified
         self.assertEqual(set(fa["candidates"][0]), {"id", "lane", "control", "path", "lines", "span_tokens",
-                                                    "longest_type1_tokens", "type1_at_least_t"})
+                                                    "longest_type1_tokens", "type1_at_least_t", "set"})
         # at 2,000 lines of (a) or more the rate applies and a re-derived value is proposed
         controls["negative/reimplementations/x.cpp"]["nonblank_lines"] = 4000
         fa = sscalib.false_alarms(cands, controls)
@@ -814,7 +815,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
             rec = json.load(f)
         self.assertEqual(rec["tool_sha256"], E.tool_sha256())
         self.assertEqual(rec["filter_digest"], shared()["commons"].digest())
-        # CAL-005 (T-M01-04k): seeds 1 to 8
+        # CAL-006 (T-M01-04m): seeds 1 to 8
         self.assertEqual(rec["seeds"], list(range(1, 9)))
         self.assertEqual(rec["specification"], "SPEC-906@0.5")
         sc = shared()["record"]["scores"]
@@ -824,10 +825,11 @@ class PlantsControlsAndRecord(unittest.TestCase):
         # R-110: the earlier record is listed beside this one; R-135: the split
         # canary, missed on seeds 1 and 4 in CAL-001, is detected on every seed
         self.assertEqual([e["version"] for e in rec["earlier_calibrations"]],
-                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004"])
+                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004", "CAL-005"])
         # R-135 (T-M01-04k): no recall, localisation, canary, split-canary or
-        # self-recall figure is lower than in CAL-004, on any seed
-        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-004")
+        # self-recall figure is lower than in the calibration in force, on any
+        # seed of the earlier plant draw (T-M01-04m: CAL-005)
+        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-005")
         self.assertTrue(rec["summary"]["detection_targets_met_on_every_seed"])
         for s in rec["seeds"]:
             # T-VAL and T-CAL-5 (T-M01-04k) on every seed, every leak shape planted and rejected
@@ -862,6 +864,86 @@ class PlantsControlsAndRecord(unittest.TestCase):
             self.assertNotIn(m, text)
         self.assertNotIn("foreign/", text)
         self.assertNotIn("proposed_class", text)
+
+    def test_SPEC906_R104_R136_R110_gpt_control_set_reported_separately(self):
+        # T-M01-04m: reimpl-gpt is a control (a) set of its own, beside s2 and
+        # s3, with (a) pooled, (b) and pooled; its candidates listed by location
+        with open(self.RECORD, encoding="utf-8") as f:
+            rec = json.load(f)
+        per_set = rec["controls"]["per_set"]
+        self.assertEqual(per_set["reimplementations_gpt"]["path"], "negative/reimpl-gpt")
+        self.assertEqual(per_set["reimplementations_gpt"]["control"], "a")
+        self.assertFalse(per_set["reimplementations_gpt"]["listed_in_manifest"])
+        self.assertEqual(set(rec["controls"]["a"]["sets"]),
+                         {"reimplementations", "reimplementations_s3", "reimplementations_gpt"})
+        for draw in (rec, rec["new_plants"]):
+            for s, v in draw["per_seed"].items():
+                for lane, row in v["false_alarms_per_lane"].items():
+                    sets = row["sets"]
+                    self.assertEqual(set(sets), {"reimplementations", "reimplementations_s3",
+                                                 "reimplementations_gpt", "idioms"}, (s, lane))
+                    a = [x for x in sets if x != "idioms"]
+                    self.assertEqual(row["a"]["candidates"], sum(sets[x]["candidates"] for x in a), (s, lane))
+                    self.assertEqual(row["a"]["lines"], sum(sets[x]["lines"] for x in a), (s, lane))
+                    self.assertEqual(row["b"]["candidates"], sets["idioms"]["candidates"], (s, lane))
+                    self.assertEqual(row["pooled"]["candidates"], row["a"]["candidates"] + row["b"]["candidates"])
+                cmp_ = draw["false_alarm_comparison"]["per_seed"][s]
+                self.assertEqual(cmp_["a_other_model"]["sets"], ["reimplementations_gpt"])
+                self.assertEqual(cmp_["a_same_model"]["sets"], ["reimplementations", "reimplementations_s3"])
+            listed = [c for c in draw["control_candidates_by_location"] if c["set"] == "reimplementations_gpt"]
+            self.assertTrue(listed)
+            for c in listed:
+                self.assertTrue(c["path"].startswith("negative/reimplementations_gpt/"), c)
+                self.assertEqual(len(c["lines"]), 2)
+                self.assertTrue(c["seeds"] and set(c["seeds"]) <= set(rec["seeds"]), c)
+        gpt_lines = rec["false_alarms"]["per_lane"]["L-TOK"]["sets"]["reimplementations_gpt"]["lines"]
+        base = os.path.join(CAL, "negative", "reimpl-gpt")
+        expected = 0
+        for rel in E.walk_files(base):
+            if rel.endswith(".md") or not ssrun.in_scope(rel):
+                continue
+            with open(os.path.join(base, rel), encoding="utf-8") as f:
+                expected += sum(1 for ln in f.read().splitlines() if ln.strip())
+        self.assertEqual(gpt_lines, expected)  # Q-906-17
+        self.assertNotIn("class", {k for c in rec["control_candidates_by_location"] for k in c})
+
+    def test_SPEC906_R144_new_plants_exclude_every_earlier_fragment(self):
+        # the earlier draw is unchanged when nothing is excluded
+        again = sscalib.build_subject(CAL, self.manifest, P, self.hasher, self.commons, sscalib.plant_seed(1, 1),
+                                      exclude=set())
+        self.assertEqual(again[1], self.built[1][1])
+        self.assertEqual(sscalib.plant_seed(3, 1), 3)
+        self.assertEqual(sscalib.plant_seed(3, 2), sscalib.PLANT_SPACE_2_BASE + 3)
+        old = {(r["source"], r["source_lines"][0], r["source_lines"][1])
+               for s in sscalib.SEEDS for r in self.built[s][1] if r["lane"] == "L-TOK"}
+        _, truth, _ = sscalib.build_subject(CAL, self.manifest, P, self.hasher, self.commons,
+                                            sscalib.plant_seed(1, 2), exclude=old)
+        new = {(r["source"], r["source_lines"][0], r["source_lines"][1]) for r in truth if r["lane"] == "L-TOK"}
+        self.assertTrue(new)
+        self.assertEqual(new & old, set())
+        kinds = {r["kind"] for r in truth}
+        self.assertTrue(set(sscalib.T1 + sscalib.T2 + sscalib.T3 + sscalib.SPLITS) <= kinds)
+
+    def test_SPEC906_R144_R145_D3_record_states_the_new_plants_and_their_seeds(self):
+        with open(self.RECORD, encoding="utf-8") as f:
+            rec = json.load(f)
+        newp = rec["new_plants"]
+        self.assertTrue(newp["plants_are_new"])
+        self.assertEqual(newp["plant_seed_space"], 2)
+        self.assertEqual(newp["plant_seeds"], {str(s): sscalib.PLANT_SPACE_2_BASE + s for s in rec["seeds"]})
+        self.assertEqual(rec["plant_draw"]["plant_seeds"], {str(s): s for s in rec["seeds"]})
+        self.assertEqual(newp["earlier_draw_excluded"]["seeds"], list(range(1, 9)))
+        self.assertEqual(newp["repeats"]["l_tok_fragments_identical_to_an_earlier_draw"], 0)
+        self.assertTrue(newp["plants"]["met"])  # R-145 D3 kept on the new draw
+        self.assertGreaterEqual(newp["plants"]["minimum_per_transformation_and_band"], 10)
+        self.assertEqual(sorted(newp["per_seed"], key=int), [str(s) for s in rec["seeds"]])
+        for s, v in newp["per_seed"].items():
+            self.assertEqual(v["plant_seed"], sscalib.PLANT_SPACE_2_BASE + int(s))
+            self.assertEqual(v["per_transformation"].keys(), rec["per_seed"][s]["per_transformation"].keys())
+        # the R-135 comparison covers the earlier draw; the new draw's figures stand apart
+        self.assertEqual(newp["summary"]["detection_failures"],
+                         {s: v["detection_failures"] for s, v in newp["per_seed"].items() if v["detection_failures"]})
+        self.assertEqual(rec["summary"]["new_plants_detection_failures"], newp["summary"]["detection_failures"])
 
 
 class FilterStandardsAndMeasurement(unittest.TestCase):

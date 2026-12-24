@@ -62,6 +62,7 @@
         "SPEC-906-R-76",
         "SPEC-906-R-80",
         "SPEC-906-R-103",
+        "SPEC-906-R-104",
         "SPEC-906-R-105",
         "SPEC-906-R-107",
         "SPEC-906-R-110",
@@ -71,6 +72,7 @@
         "SPEC-906-R-138",
         "SPEC-906-R-141",
         "SPEC-906-R-143",
+        "SPEC-906-R-144",
         "SPEC-906-R-145"
       ]
     }
@@ -232,6 +234,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04k (tasks/README.md; OD-926). Report validator (R-80) made stricter: ASCII-only patterns; integers bounded (10^9; hash seed 2^64 - 1); run-ID date a calendar date; findings numbered in (path, lines, lane) order; counts agree with each other and with the findings; size unit follows the lane; requirement IDs, skipped files and corpus project lists sorted and distinct; snapshot, tool, parameter, manifest and filter values checked against the values known in the VE where the caller knows them (expected_values). Self-test (R-107 (a)) plants eight further leak shapes in valid one-finding copies whose counts agree, reports counts per shape and fails T-VAL if the valid report or a copy is rejected. Localisation (T-CAL-5): R-72 regions grow over matched runs within 4g (REGION_EXTEND_FACTOR; the split rule keeps 3g). No detection parameter, R-70 normalisation, commons entry, target, plant or corpus/control file changed.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
+    },
+    {
+      "session": "T-M01-04m",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04m (tasks/README.md; OD-926). Calibration only (sscalib.py): control (a) also reads the set reimpl-gpt (CONTROLS-GPT-001, kept as received) through CONTROL_SET_DEFAULTS, the manifest unchanged; false alarms per lane for each control set (informational) beside (a), (b) and pooled, a same-model against other-model comparison and every control candidate by location and seed (unclassified). R-144: plant seed spaces (plant_seed; space 2 = 2026122300 + seed) and an exclusion of every L-TOK fragment of the earlier draw (space 1, seeds 1 to 8); with nothing excluded the earlier draw is unchanged. The R-110 record runs the earlier and the new draw on seeds 1 to 8 and reports them separately. No detection parameter, R-70 normalisation, commons entry, target, canary rule or corpus/control file changed.",
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]
