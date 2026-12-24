@@ -128,7 +128,7 @@
         "last": "2026-12-23"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Coordinator decision (OD-919, routine): MSVC /wd4324 accepted; C4324 only reports the intended alignas(64) padding. Portability fix found by manual run 51260673723.",
+      "human_contribution": "Coordinator decision (OD-919, routine): MSVC /wd4324 accepted; C4324 only reports the intended alignas(64) padding. Portability fix found by manual run 51260673723. CMakePresets.json (OD-919): the windows-msvc-asan and macos-clang-asan test presets run ctest with jobs 4 and 3 (hosted runner cores) so asan tests finish within the manual workflow's 240-minute limit.",
       "spec_pins_used": [
         "SPEC-901@0.5"
       ]
