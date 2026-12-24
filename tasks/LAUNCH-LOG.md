@@ -38,3 +38,4 @@ Each implementation agent received `tasks/LAUNCH-PREAMBLE.md` verbatim, then the
 | T-M02-03 | 24 Dec 2026 | `/home/claude/jn-m02-03` (single-branch clone), `impl/m02-t03-note-input` | reviewed T-M02-02 `4c8bd3c` + coordinator commit | Fresh Claude agent; M02 sequential. |
 | T-M01-04o | 24 Dec 2026 | `/home/claude/jn-t04o` (single-branch clone), `impl/m01-t04o-blind-set` | reviewed T-M01-04n `3a143be` + coordinator commit | Fresh Claude agent; answer key written only to /home/claude/scan-ve/keys (never committed). |
 | T-M01-11 | 24 Dec 2026 | `/home/claude/jn-t11` (single-branch clone of cand/m01), `impl/m01-t11-generator-bench` | `ef076ae` + coordinator commit | Fresh Claude agent; M01 exit measurements. |
+| T-M02-04 | 24 Dec 2026 | `/home/claude/jn-m02-04` (single-branch clone), `impl/m02-t04-incremental-validation` | reviewed T-M02-03 `82c1b27` + coordinator commit | Fresh Claude agent; model validation performance; full validator kept as reference. |
