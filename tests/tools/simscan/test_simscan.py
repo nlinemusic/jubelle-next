@@ -638,7 +638,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
     counts (R-145 D3), split-across-files plants and the split canary
     (R-141), the false-alarm counts of R-136 and the R-110 record."""
 
-    RECORD = os.path.join(CAL, "records", "CAL-006.json")
+    RECORD = os.path.join(CAL, "records", "CAL-007.json")
 
     @classmethod
     def setUpClass(cls):
@@ -761,6 +761,57 @@ class PlantsControlsAndRecord(unittest.TestCase):
         self.assertFalse(sscalib._boundary_distinct(host_brace, 4, part, kg, "h.cpp", hasher, P.k))
         self.assertTrue(sscalib._boundary_distinct(host_plain, 2, part, kg, "h.cpp", hasher, P.k))
 
+    def test_SPEC906_R141_R106_host_match_within_the_scanners_growth_is_not_an_insertion_point(self):
+        # T-M01-04n root cause: a host stretch wholly outside the part that
+        # matches the twin (here the twin's first part repeated in the host)
+        # joins the part's L-TOK region when it lies within g (merged) or
+        # within the 4g of R-72 region growth (T-M01-04k); the part then has
+        # no exact location. The check follows the scanner exactly: a point is
+        # kept if and only if the scanner's L-TOK candidate stays in the part.
+        manifest, hasher, commons, ix = sscalib.setup(CAL, P)
+        frag = ["long walk(long seed, int depth) { long here = seed | 1; int d = 0; while (d < depth && "
+                "here % 9 != 4) { here = here * 3 + d; ++d; } return here; }",
+                "bool gap(const short* marks, int n) { for (int i = 1; i < n; ++i) { if (marks[i] - "
+                "marks[i - 1] > 6) { return true; } } return false; }",
+                "int tally(const char* text) { int t = 0; while (*text) { t += (*text == ';') ? 2 : 1; ++text; } "
+                "return t; }"]
+        twin = ("\n".join(frag) + "\n").encode()
+        tfi = E.FileInfo("canary/split_canary.cpp", twin, P, hasher, commons)
+        twin_ok = frozenset(h for h, ok in zip(tfi.kg, tfi.kg_ok) if ok)
+        cix, fid = ssrun.index_copy_with_twin(ix, "canary/split_canary.cpp", twin, hasher, commons)
+        scanner = E.Scanner(cix, hasher, commons)
+        self.assertEqual(sscalib.canary_growth_reach(P), {"region": E.REGION_EXTEND_FACTOR * P.g,
+                                                          "split": E.EXTEND_FACTOR * P.g})
+        part, at = frag[1:], 3
+        kept = {}
+        for n in range(12):  # 6 + 5n host tokens between the part and the repeated stretch
+            host = ["#include <x>", "", "void h() {"] + [f"  stop({i});" for i in range(n)] + ["}", frag[0]]
+            ok = sscalib._growth_contained(host, at, part, "h.cpp", twin_ok, hasher, commons, P)
+            data = ("\n".join(host[:at - 1] + part + host[at - 1:]) + "\n").encode()
+            found, _, _ = scanner.scan_file("h.cpp", data)
+            tok = [(c.first, c.last) for c in found if c.lane == "L-TOK" and fid in c.fids]
+            self.assertTrue(tok, n)
+            self.assertEqual(ok, all(at <= a and b <= at + len(part) - 1 for a, b in tok), (n, tok))
+            kept[n] = ok
+        # within g (n = 0, 1), beyond 3g but within 4g (n = 7, 8: 41 and 46
+        # tokens), beyond 4g (n >= 9: 51 tokens or more)
+        self.assertEqual([n for n, ok in kept.items() if not ok], list(range(9)))
+
+    def test_SPEC906_R141_split_canary_detected_on_the_new_draws_of_cal006_seeds_6_and_7(self):
+        # CAL-006 new draw (R-144): missed on seeds 6 and 7, the host part's
+        # L-TOK region running 5 and 10 host lines past the part
+        old = {(r["source"], r["source_lines"][0], r["source_lines"][1])
+               for s in sscalib.SEEDS for r in self.built[s][1] if r["lane"] == "L-TOK"}
+        for s in (6, 7):
+            files, _, _ = sscalib.build_subject(CAL, self.manifest, P, self.hasher, self.commons,
+                                                sscalib.plant_seed(s, 2), exclude=old)
+            result, parts = sscalib.split_canary(self.ix, self.hasher, self.commons, ssrun.Subject(files, "x"),
+                                                 os.path.join(CAL, "canary"), s)
+            self.assertEqual(result, "detected", s)
+            for p in parts:
+                self.assertEqual(p["candidates"]["L-TOK"], [p["lines"]], (s, p))
+                self.assertEqual(p["candidates"]["L-HASH"], [p["lines"]], (s, p))
+
     def test_SPEC906_R141_split_files_plants_t_can_2_listed(self):
         sc = shared()["record"]["scores"]
         can2 = sc["split_files_t_can_2"]
@@ -815,7 +866,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
             rec = json.load(f)
         self.assertEqual(rec["tool_sha256"], E.tool_sha256())
         self.assertEqual(rec["filter_digest"], shared()["commons"].digest())
-        # CAL-006 (T-M01-04m): seeds 1 to 8
+        # CAL-007 (T-M01-04n): seeds 1 to 8 (the new draw: seeds 1 to 16)
         self.assertEqual(rec["seeds"], list(range(1, 9)))
         self.assertEqual(rec["specification"], "SPEC-906@0.5")
         sc = shared()["record"]["scores"]
@@ -825,11 +876,11 @@ class PlantsControlsAndRecord(unittest.TestCase):
         # R-110: the earlier record is listed beside this one; R-135: the split
         # canary, missed on seeds 1 and 4 in CAL-001, is detected on every seed
         self.assertEqual([e["version"] for e in rec["earlier_calibrations"]],
-                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004", "CAL-005"])
+                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004", "CAL-005", "CAL-006"])
         # R-135 (T-M01-04k): no recall, localisation, canary, split-canary or
         # self-recall figure is lower than in the calibration in force, on any
-        # seed of the earlier plant draw (T-M01-04m: CAL-005)
-        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-005")
+        # seed of the earlier plant draw (T-M01-04n: CAL-006)
+        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-006")
         self.assertTrue(rec["summary"]["detection_targets_met_on_every_seed"])
         for s in rec["seeds"]:
             # T-VAL and T-CAL-5 (T-M01-04k) on every seed, every leak shape planted and rejected
@@ -895,7 +946,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
             for c in listed:
                 self.assertTrue(c["path"].startswith("negative/reimplementations_gpt/"), c)
                 self.assertEqual(len(c["lines"]), 2)
-                self.assertTrue(c["seeds"] and set(c["seeds"]) <= set(rec["seeds"]), c)
+                self.assertTrue(c["seeds"] and set(c["seeds"]) <= set(draw["seeds"]), c)
         gpt_lines = rec["false_alarms"]["per_lane"]["L-TOK"]["sets"]["reimplementations_gpt"]["lines"]
         base = os.path.join(CAL, "negative", "reimpl-gpt")
         expected = 0
@@ -930,16 +981,26 @@ class PlantsControlsAndRecord(unittest.TestCase):
         newp = rec["new_plants"]
         self.assertTrue(newp["plants_are_new"])
         self.assertEqual(newp["plant_seed_space"], 2)
-        self.assertEqual(newp["plant_seeds"], {str(s): sscalib.PLANT_SPACE_2_BASE + s for s in rec["seeds"]})
+        # T-M01-04n: the new draw runs seeds 1 to 16, the earlier draw 1 to 8
+        self.assertEqual(newp["seeds"], list(range(1, 17)))
+        self.assertEqual(newp["plant_seeds"], {str(s): sscalib.PLANT_SPACE_2_BASE + s for s in newp["seeds"]})
         self.assertEqual(rec["plant_draw"]["plant_seeds"], {str(s): s for s in rec["seeds"]})
         self.assertEqual(newp["earlier_draw_excluded"]["seeds"], list(range(1, 9)))
         self.assertEqual(newp["repeats"]["l_tok_fragments_identical_to_an_earlier_draw"], 0)
         self.assertTrue(newp["plants"]["met"])  # R-145 D3 kept on the new draw
         self.assertGreaterEqual(newp["plants"]["minimum_per_transformation_and_band"], 10)
-        self.assertEqual(sorted(newp["per_seed"], key=int), [str(s) for s in rec["seeds"]])
+        self.assertEqual(sorted(newp["per_seed"], key=int), [str(s) for s in newp["seeds"]])
         for s, v in newp["per_seed"].items():
             self.assertEqual(v["plant_seed"], sscalib.PLANT_SPACE_2_BASE + int(s))
-            self.assertEqual(v["per_transformation"].keys(), rec["per_seed"][s]["per_transformation"].keys())
+            self.assertEqual(v["per_transformation"].keys(), rec["per_seed"]["1"]["per_transformation"].keys())
+        # R-141, R-135 (T-M01-04n): the split canary is detected on every seed of
+        # both draws; no figure of the new draw is lower than CAL-006's
+        self.assertEqual(set(newp["summary"]["split_canary"].values()), {"detected"})
+        self.assertEqual(len(newp["summary"]["split_canary"]), 16)
+        self.assertTrue(newp["summary"]["detection_targets_met_on_every_seed"])
+        self.assertEqual(newp["r135_comparison"]["in_force"], "CAL-006")
+        self.assertEqual(newp["r135_comparison"]["lower"], [])
+        self.assertEqual({r["seed"] for r in newp["r135_comparison"]["figures"]}, {str(s) for s in range(1, 9)})
         # the R-135 comparison covers the earlier draw; the new draw's figures stand apart
         self.assertEqual(newp["summary"]["detection_failures"],
                          {s: v["detection_failures"] for s, v in newp["per_seed"].items() if v["detection_failures"]})

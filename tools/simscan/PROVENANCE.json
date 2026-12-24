@@ -254,6 +254,21 @@
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]
+    },
+    {
+      "session": "T-M01-04n",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04n (tasks/README.md; OD-926). Canary placement only (sscalib.py): a split-canary part is inserted only where the scanner's L-TOK regions holding a token of the part, merged over gaps of at most g and grown as each rule grows them (canary_growth_reach: R-72 regions 4g, split parts 3g, read from the engine), stay within the part (_growth_contained), beside the boundary check of T-M01-04h. Root cause of the CAL-006 new-draw misses on seeds 6 and 7: a host k-gram wholly outside the part matched the twin 4 tokens (merged within g) and 39 tokens (grown within 4g, beyond 3g) after the part. The R-110 record can run the new draw on its own seeds and compares it with the new draw of the calibration in force. No detection, growth, parameter, R-70 normalisation, commons entry, target, plant, control or R-106 criterion changed.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
     }
   ],
   "notes": "Python 3 standard library only, no network use. Run 'python3 tools/simscan/simscan.py --help'. Calibration: 'simscan.py calibrate --dir tests/tools/simscan/calibration --out FILE'. [confirm] items: built-in C++ type keywords normalised to TYPE in L-TOK (R-70 against R-103 and T-CAL-2); a candidate region absorbs matched runs within 3g tokens (localisation, C-906-14); k-grams with fewer than 5 distinct tokens are boilerplate (R-76 (c)); guarantee size for L-TOK recall is R_min (types 1, 2) and max(2t, R_min) (type 3), counted in tokens that pass the commons filter; T3-30 plants are excluded from the T-CAL-5 localisation figure; one built-in type keyword changed per T2-literals-types plant; L-TXT size counted in words with size_unit tokens; L-ID located at clusters of the shared names; filter_version is CF-nnn and calibration version CAL-nnn; run date format YYYYMMDD in run IDs; a directory subject is hashed over its sorted (path, SHA-256) list; text files over 4 MiB are skipped as too-large; fewer than 20 eligible corpus files for self-recall are sampled in turn; remembered dismissals (R-94) not implemented (always 0); the canary copy of the target file is scanned against the index copy only for the canary check. T-M01-04i [confirm] items: the low-complexity rule of the filter is a rule, not an R-76 (c) entry, and has no R-143 bound; an L-TXT candidate's span counts the tokens of its words read as code by the generic tokenizer, and the type-1 stretch of L-TXT, L-HASH and L-ID candidates is measured over our code tokens on the candidate's lines; a leak planted in a finding's field is validated in a report holding that finding alone (R-107 (a)); until triage supplies them, every test of a finding's Appendix B 'tests' is 'not-applied' with zero CT-3 counts. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25). T-M01-04j [confirm] items: the 'split' rule is a third L-TOK candidate rule beside R-72's region size and containment (R-72, R-141), added under OD-926 to raise sensitivity; its parts must each cover at least t tokens and at least t corpus tokens the other part does not. T-M01-04k [confirm] items: R-72 regions grow over matched runs within 4g tokens (REGION_EXTEND_FACTOR, C-906-14, T-CAL-5), the split rule keeps 3g; the validator's integer bound is 10^9 (hash seed 2^64 - 1); the subject commit and the previous report's hash cannot be checked against a known value inside the VE, so the 'unverified-hash' leak shape is planted only in the snapshot, tool, parameter, manifest and filter fields."

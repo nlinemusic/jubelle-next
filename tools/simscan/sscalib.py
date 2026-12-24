@@ -1199,6 +1199,53 @@ def _boundary_distinct(lines, at, part, twin_kgrams, path, hasher, k):
     return True
 
 
+# R-141 with R-106 (T-M01-04n): how far the scanner joins matched runs with
+# one corpus file on our side, per L-TOK rule: runs closer than g tokens merge
+# (R-72 item 1, both rules); R-72 regions then grow over runs within
+# REGION_EXTEND_FACTOR * g tokens (4g since T-M01-04k) and split-rule parts
+# within EXTEND_FACTOR * g (3g). Read from the engine, never copied, so the
+# canary's insertion check follows the growth the scanner actually applies.
+def canary_growth_reach(params):
+    """{L-TOK rule: tokens over which a region of ours grows} (T-M01-04n)."""
+    return {"region": E.REGION_EXTEND_FACTOR * params.g, "split": E.EXTEND_FACTOR * params.g}
+
+
+def _growth_contained(lines, at, part, path, twin_ok, hasher, commons, params):
+    """True when, for every L-TOK rule, the regions of matched k-grams of the
+    host-with-part against the twin that hold a token of the part, merged
+    (gaps of at most g) and grown as the scanner grows them
+    (canary_growth_reach), stay within the part's tokens. The k-grams are
+    those the scanner matches: the filter-passing k-grams of our file
+    (FileInfo.kg_ok) that are filter-passing k-grams of the twin ('twin_ok').
+    T-M01-04n root cause: _boundary_distinct (T-M01-04h) looked only at
+    k-grams holding both part and host tokens. A k-gram wholly in the host
+    can also match the twin (the normalised host repeats a stretch of the
+    twin, for example 'TYPE ID , TYPE ID ) { TYPE ID = NUM ; for ( ...');
+    when it lies within g of the part the scanner merges it into the part's
+    region (CAL-006 new draw, seed 6: 4 tokens after the part), and within
+    4g it grows the region over it (seed 7: 39 tokens, beyond the 3g that
+    T-M01-04h's placements were made under and within the 4g of T-M01-04k).
+    The match then genuinely runs on into the host and the part has no exact
+    location in normalised form; such points are skipped like the others.
+    No parameter, normalisation, growth or criterion changes."""
+    text = "\n".join(lines[:at - 1] + part + lines[at - 1:]) + "\n"
+    fi = E.FileInfo(path, text.encode("utf-8"), params, hasher, commons)
+    if fi.lx is None:
+        return False
+    inside = [i for i, t in enumerate(fi.lx.tokens) if at <= t.line < at + len(part)]
+    if not inside:
+        return False
+    lo, hi = inside[0], inside[-1] + 1
+    pos = [i for i, (h, ok) in enumerate(zip(fi.kg, fi.kg_ok)) if ok and h in twin_ok]
+    regions = E.merge_intervals([(i, i + params.k) for i in pos], params.g)
+    seeds = [n for n, (s, e, _) in enumerate(regions) if s < hi and e > lo]
+    for reach in canary_growth_reach(params).values():
+        for s, e, _ in E.extend_regions_from(regions, seeds, reach):
+            if s < lo or e > hi:
+                return False
+    return True
+
+
 def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True):
     """R-141 at calibration: the two parts of a split canary go into two
     different files of a copy of the subject, the whole twin into a copy of
@@ -1208,8 +1255,9 @@ def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True)
     outside them). Returns ('detected' or 'missed', per-part detail).
     The twin is the whole fragment; each part is inserted only where its
     boundaries are distinct from the twin in normalised form
-    (_boundary_distinct, T-M01-04h), drawing again from the remaining safe
-    lines otherwise. The detail records the lines of each part and of every
+    (_boundary_distinct, T-M01-04h) and the scanner's region growth from
+    the part stays within the part (_growth_contained, T-M01-04n), drawing
+    again from the remaining safe lines otherwise. The detail records the lines of each part and of every
     candidate that matches the twin."""
     rng = random.Random(seed)
     got = split_canary_fragment(pool_dir, rng, ix.params)
@@ -1226,13 +1274,16 @@ def split_canary(ix, hasher, commons, subject, pool_dir, seed, insert_twin=True)
     twin = ("\n".join(frag) + "\n").encode("utf-8")
     twin_kgrams = set(hasher.kgrams([t.norm for t in sstok.lex("split_canary.cpp", twin.decode("utf-8")).tokens],
                                     ix.params.k))
+    tfi = E.FileInfo("canary/split_canary.cpp", twin, ix.params, hasher, commons)
+    twin_ok = frozenset(h for h, ok in zip(tfi.kg, tfi.kg_ok) if ok)
     placed = []
     for (path, text), part in zip(rng.sample(targets, 2), parts):
         lines, safe = _safe_lines(text, path)
         at = None
         while safe:
             at = rng.choice(safe)
-            if _boundary_distinct(lines, at, part, twin_kgrams, path, hasher, ix.params.k):
+            if (_boundary_distinct(lines, at, part, twin_kgrams, path, hasher, ix.params.k)
+                    and _growth_contained(lines, at, part, path, twin_ok, hasher, commons, ix.params)):
                 break
             safe.remove(at)
             at = None
@@ -1595,6 +1646,7 @@ def _new_draws(cal_dir, manifest, seeds, params, version, date, space):
                             "files, so every draw plants the same files; L-TXT, HASH-lines and ID-names plants are "
                             "counted here when identical to an earlier draw (not excluded: the blind set of R-139 "
                             "item 1 draws L-TOK plants of types 1 to 3)"},
+        "seeds": list(seeds),
         "canary_split_canary_self_recall_seed": "the calibration seed, as in the earlier draw",
         "summary": {
             "detection_targets_met_on_every_seed": not detection_failures,
@@ -1615,7 +1667,7 @@ def _new_draws(cal_dir, manifest, seeds, params, version, date, space):
 
 
 def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, params=None, earlier=None,
-                       new_plant_space=None):
+                       new_plant_space=None, new_plant_seeds=None):
     """The R-110 calibration record over several seeds (R-145 D1 and D3,
     SPEC-906 0.5): per seed and pooled, recall and localisation per lane and
     transformation with plant counts per size band; the canary, the split
@@ -1623,7 +1675,10 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
     for controls (a), (b), pooled and each control set against the ceilings
     of R-136. With 'new_plant_space' (R-144, T-M01-04m), the same seeds are
     run again on newly drawn plants of that seed space, excluding every L-TOK
-    fragment of the earlier draw, and reported separately. Numbers and our own
+    fragment of the earlier draw, and reported separately; 'new_plant_seeds'
+    (T-M01-04n) runs the new draw on other seeds than the earlier draw (by
+    default the same), and when the calibration in force has a new draw, its
+    figures are compared seed by seed (new_plants.r135_comparison). Numbers and our own
     locations only. Candidates are not classified here (R-137, R-139)."""
     params = params or E.Params()
     date = date or datetime.datetime.now(datetime.timezone.utc).date().isoformat()
@@ -1649,7 +1704,12 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
                            for k, c in CONTROL_KEYS if k in neg}
     new_plants = None
     if new_plant_space is not None:
-        new_plants = _new_draws(cal_dir, manifest, seeds, params, version, date, new_plant_space)
+        new_plants = _new_draws(cal_dir, manifest, list(new_plant_seeds or seeds), params, version, date,
+                                new_plant_space)
+        prior = earlier[-1].get("new_plants") if earlier else None
+        new_plants["r135_comparison"] = (
+            r135_comparison(new_plants["per_seed"], {"version": earlier[-1]["version"], "per_seed": prior["per_seed"]})
+            if isinstance(prior, dict) else "no new draw in the calibration in force to compare with")
     can2 = [p for s in per_seed.values() for p in s["split_files_t_can_2"]]
     detection_failures = {s: v["detection_failures"] for s, v in per_seed.items() if v["detection_failures"]}
     first = runs[0]
@@ -1724,6 +1784,12 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "R-141 (T-M01-04h): each split-canary part is inserted only where no k-gram of normalised tokens "
             "holding both part and host tokens occurs in the whole-fragment twin, so the part's lines are its "
             "exact location in normalised form as well; the criterion, the twin and every parameter are unchanged",
+            "R-141 (T-M01-04n): a split-canary part is also inserted only where the scanner's L-TOK regions holding "
+            "a token of the part, merged over gaps of at most g and grown as each rule grows them (R-72 regions "
+            "4g since T-M01-04k, split parts 3g; canary_growth_reach reads both from the engine), stay within the "
+            "part's tokens: a host k-gram wholly outside the part that matches the twin within that reach makes "
+            "the match run on into the host, so the part's location is not exact in normalised form. Detection, "
+            "growth, the criterion of R-106, the twin and every parameter are unchanged",
             "[confirm] T-CAL-3: T3-split-files-renamed and T3-split-files-edited are held to the 10 % type-3 "
             "target (90 %) like T3-split-file and T3-split-files; T-CAN-2 applies to T3-split-files and "
             "T3-split-files-renamed plants whose two parts each have at least 2t normalised tokens as planted",
@@ -1761,10 +1827,11 @@ def calibration_record(cal_dir, seeds=SEEDS, version="CAL-001", date=None, param
             "R-136 item 1 (T-M01-04m): the control files are part of the scanned subject, so a split-rule candidate "
             "can join parts in two control sets, and the split canary can be placed in a control file; adding a "
             "set can therefore change the counts of the other sets and the split canary's placement",
-            "R-144 (T-M01-04m): new_plants runs the same seeds on plants drawn in seed space 2 (plant seed = "
-            f"{PLANT_SPACE_2_BASE} + seed), excluding every L-TOK fragment of the earlier draw (space 1, seeds 1 to "
-            "8); its figures are reported separately and the R-135 comparison covers the earlier draw only. The "
-            "canary, split canary and self-recall keep the calibration seed",
+            "R-144 (T-M01-04m): new_plants runs the seeds new_plants.seeds on plants drawn in seed space 2 (plant "
+            f"seed = {PLANT_SPACE_2_BASE} + seed), excluding every L-TOK fragment of the earlier draw (space 1, seeds "
+            "1 to 8); its figures are reported separately. r135_comparison covers the earlier draw; "
+            "new_plants.r135_comparison (T-M01-04n) compares the new draw with the new draw of the calibration in "
+            "force on the seeds both ran. The canary, split canary and self-recall keep the calibration seed",
             "control_candidates_by_location lists every control candidate of every seed by set, path, lines and "
             "lane with the seeds on which it was formed; unclassified",
         ],

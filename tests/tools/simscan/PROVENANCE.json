@@ -218,6 +218,21 @@
       "spec_pins_used": [
         "SPEC-906@0.5"
       ]
+    },
+    {
+      "session": "T-M01-04n",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04n (tasks/README.md; OD-926). Tests read CAL-007: the insertion check keeps a point if and only if the scanner's L-TOK candidate stays within the part (within g, beyond 3g within 4g, beyond 4g); the CAL-006 new-draw seeds 6 and 7 split canary detected exactly by both lanes; the new draw on seeds 1 to 16 with the split canary detected on every seed and none lower than CAL-006. No test weakened or skipped.",
+      "spec_pins_used": [
+        "SPEC-906@0.5"
+      ]
     }
   ],
   "notes": "Run with: python3 -m unittest discover -s tests/tools/simscan -v. Every corpus used is the invented calibration corpus. test_T906_CAL_every_target_met is marked as an expected failure: one negative-control re-implementation written by this same session gives one L-TOK candidate (T-CAL-6); R-104 (a) needs the re-implementations from a different session [confirm]. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
