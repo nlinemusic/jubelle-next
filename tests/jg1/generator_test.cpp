@@ -64,6 +64,13 @@ std::string check_document(const jg1::Options& options, const char* label) {
     if (!first) std::fprintf(stderr, "generation failed: %s\n", std::string(first.error().id()).c_str());
     CHECK(first.has_value());
     print(label, first->counts);
+    std::size_t kinds[32]{};
+    first->score.for_each_object([&](const model::Object& o) {
+        if (const auto* sp = std::get_if<model::SpannerData>(&o.data)) ++kinds[sp->content.index()];
+    });
+    std::printf("%s spanners by kind: slur %zu, hairpin %zu, octave %zu, pedal %zu, trill %zu, glissando %zu, "
+                "slash region %zu, volta %zu, tempo change %zu\n", label, kinds[0], kinds[1], kinds[2], kinds[3],
+                kinds[4], kinds[5], kinds[13], kinds[14], kinds[15]);
     const auto validation_start = std::chrono::steady_clock::now();
     report_violations(first->score);
     CHECK(model::validate_document(first->score).has_value());

@@ -15,3 +15,14 @@ jubelle_target_settings(jubelle_jg1_generator_tests)
 # sanitizers, where they would take too long) prefixes of both.
 add_test(NAME "SPEC-900-R-21 R-22 R-24 JG1 documents are deterministic and valid"
     COMMAND jubelle_jg1_generator_tests $<IF:$<CONFIG:Release>,full,quick>)
+
+# T-M01-11: the M01 exit's 10^6 random primitive-operation sequences
+# (SPEC-901 section 6; SPEC-001-R-201), in 8 shards of 125 000 in Release;
+# 8 shards of 2 000 in the other builds.
+add_executable(jubelle_jg1_property_tests property_test.cpp)
+target_link_libraries(jubelle_jg1_property_tests PRIVATE jubelle_jg1)
+jubelle_target_settings(jubelle_jg1_property_tests)
+foreach(shard RANGE 1 8)
+    add_test(NAME "SPEC-001-R-201 M01 random primitive-operation sequences, shard ${shard} of 8"
+        COMMAND jubelle_jg1_property_tests ${shard} $<IF:$<CONFIG:Release>,125000,2000>)
+endforeach()

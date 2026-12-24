@@ -39,4 +39,6 @@ add_subdirectory(src/cli)
 if(JUBELLE_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+    # T-M01-11: the M01 benchmarks (they use the JG1 generator of tests/jg1).
+    add_subdirectory(bench)
 endif()

@@ -1,0 +1,68 @@
+{
+  "schema": "1.0",
+  "unit": "U-bench-m01",
+  "kind": "test",
+  "title": "M01 exit measurements: generation cost, snapshot publication, model memory",
+  "scope": {
+    "dir": "bench",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_m01_bench"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-900",
+      "version": "0.6",
+      "sha256": "0cdef1f3c98d03e433fb54ca4224aecb0f18b23445a40ce1199459302154370e",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-900-R-13",
+        "SPEC-900-R-28"
+      ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-194",
+        "SPEC-001-R-206"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-test-jg1",
+    "U-mod-model",
+    "U-mod-snapshots",
+    "U-mod-core"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-11",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-11 (OD-917, OD-922); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-900@0.6",
+        "SPEC-001@0.5"
+      ]
+    }
+  ],
+  "notes": "Engine-only benchmarks (no window). Results in M01-RESULTS.md, measured on a non-reference VM (SPEC-900-R-04)."
+}

@@ -13,7 +13,8 @@
   "build_targets": [
     "jubelle_jg1_tests",
     "jubelle_jg1",
-    "jubelle_jg1_generator_tests"
+    "jubelle_jg1_generator_tests",
+    "jubelle_jg1_property_tests"
   ],
   "implements": [
     {
@@ -40,8 +41,11 @@
       "status_at_implementation": "Approved (owner)",
       "dn03_provisional": false,
       "requirements": [
+        "SPEC-001-R-172",
         "SPEC-001-R-181",
         "SPEC-001-R-189",
+        "SPEC-001-R-200",
+        "SPEC-001-R-201",
         "SPEC-001-R-208"
       ]
     }
