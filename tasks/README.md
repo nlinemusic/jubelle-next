@@ -46,6 +46,8 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04i | Filter standards, R-143, span/type-1; CAL-003 | a9c3c99 | `impl/m01-t04i-tooling` | **reviewed and accepted 23 Dec** (845c6b1) |
 | T-M01-04j | Split-file edited recall (seed 4, 75 % vs 90 %) | 845c6b1 | `impl/m01-t04j-split-recall` | **reviewed and accepted 23 Dec** (0ec7911) |
 | T-M01-04k | Report validator leak (T-VAL) and seed-7 localisation; CAL-005 | 0ec7911 | `impl/m01-t04k-validator` | **reviewed and accepted 23 Dec** (10cb6fd) |
+| T-M01-04l | GPT control set (CONTROLS-GPT-001), committed as received | 10cb6fd | `impl/m01-t04l-gpt-controls` | committed 23 Dec (1c306aa) |
+| T-M01-04m | Calibration with GPT controls and new plants; CAL-006 | 1c306aa | `impl/m01-t04m-cal-gpt` | **authorised 23 Dec** (OD-926) |
 | T-M02-01 | Editing engine A1: undo/redo history, command pipeline | cand/m01 3ca6395 | `impl/m02-t01-history` | **reviewed and accepted 23 Dec** (cf0a9b4) |
 | T-M02-02 | Editing engine A2: the rhythm notation engine (SPEC-021 §8) | cf0a9b4 | `impl/m02-t02-rhythm` | **authorised 23 Dec** (OD-922) |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
