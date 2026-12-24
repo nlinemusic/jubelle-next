@@ -6,7 +6,9 @@
 namespace jubelle::jg1 {
 using Word = std::uint64_t;
 enum class Score { orchestra, band };
-enum class Purpose : Word { activity = 1, rhythm = 2, rest = 3, tie = 4, pitch = 5, chord = 6, articulation = 7, drums = 15, other = 16 };
+enum class Purpose : Word { activity = 1, rhythm = 2, rest = 3, tie = 4, pitch = 5, chord = 6, articulation = 7,
+                            dynamic = 8, hairpin = 9, slur = 10, text = 11, lyric = 12, chordSymbol = 13,
+                            pedal = 14, drums = 15, other = 16 };
 
 constexpr Word scramble(Word x) {
     x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;

@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-test-jg1",
   "kind": "test",
-  "title": "JG1 reference score planning and tests",
+  "title": "JG1 reference score planning, the JG1 document generator, and tests",
   "scope": {
     "dir": "tests/jg1",
     "include": [
@@ -11,7 +11,9 @@
     "exclude": []
   },
   "build_targets": [
-    "jubelle_jg1_tests"
+    "jubelle_jg1_tests",
+    "jubelle_jg1",
+    "jubelle_jg1_generator_tests"
   ],
   "implements": [
     {
@@ -21,12 +23,33 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
+        "SPEC-900-R-21",
+        "SPEC-900-R-22",
         "SPEC-900-R-23",
-        "SPEC-900-R-25"
+        "SPEC-900-R-24",
+        "SPEC-900-R-25",
+        "SPEC-900-R-26",
+        "SPEC-900-R-27",
+        "SPEC-900-R-28"
+      ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-181",
+        "SPEC-001-R-189",
+        "SPEC-001-R-208"
       ]
     }
   ],
-  "uses_units": [],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-core"
+  ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "references": [],
@@ -45,7 +68,23 @@
       "spec_pins_used": [
         "SPEC-900@0.6"
       ]
+    },
+    {
+      "session": "T-M01-11",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-11 (OD-917, OD-922); the task file defines the scope.",
+      "spec_pins_used": [
+        "SPEC-900@0.6",
+        "SPEC-001@0.5"
+      ]
     }
   ],
-  "notes": "Planning only. No score publication. Coordinator review required for GPT task split and session isolation."
+  "notes": "T-M01-08a: planning. T-M01-11: the generator turns the plans into model documents (ORCH-40x300, BB-18x200) through the public primitives, with the global plans, markings and layouts of SPEC-900 Appendix A."
 }
