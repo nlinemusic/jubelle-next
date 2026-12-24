@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-mod-persistence-native-manifest",
   "kind": "module",
-  "title": "Native manifest metadata, deterministic serialization and content/part digests",
+  "title": "Native manifest metadata, bounded reader, deterministic serialization and content/part digests",
   "scope": {
     "dir": "src/persistence",
     "include": [
@@ -23,14 +23,17 @@
       "requirements": [
         "SPEC-010-R-08",
         "SPEC-010-R-09",
+        "SPEC-010-R-108",
         "SPEC-010-R-12",
         "SPEC-010-R-14",
         "SPEC-010-R-18",
         "SPEC-010-R-22",
         "SPEC-010-R-31",
+        "SPEC-010-R-32",
         "SPEC-010-R-36",
-        "SPEC-010-R-58",
-        "SPEC-010-R-108"
+        "SPEC-010-R-37",
+        "SPEC-010-R-38",
+        "SPEC-010-R-58"
       ]
     }
   ],
@@ -71,7 +74,22 @@
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]
+    },
+    {
+      "session": "T-M03-02-manifest-reader",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized independent Astra M03 work. Fresh GPT-6.2 implementation based exactly on a900722cb49fe2dd8b5a8f4a9e4da57a6baf1245; no integration or final format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
     }
   ],
-  "notes": "R-14 content digest over typed listed records is implemented. R-12 covers the format-1 typed fields and deterministic writer, but no manifest parser; R-08 covers the ASCII listed writer-name subset, case-insensitive duplicate names and listed size/count limits only; full reader checks must run before decompression, over every archive entry and full Unicode name keys. R-09/R-31 are limited to root/fragment required-part metadata, not package layout. R-18/R-22 cover manifest names, UTF-8, escapes, integer and UUID/timestamp representation only, not general JSON/model defaults or non-integer encoding. R-36 covers the typed flags and classification only, not compatibility decisions. R-58 verifies individual supplied bytes and manifest content digest only. R-108 is the writer-side ASCII name subset. No ZIP/CRC/deflate reader or writer, JSON parser, model-schema decoder, version migration, file IO, journal/recovery, or benchmark gate. Spec 0.6 remains Reviewed (agent) and adoption of format 1.0 is provisional. Commit recorded by coordinator (SPEC-906-R-25)."
+  "notes": "R-14 content digest over typed listed records is implemented. R-12 covers the format-1 typed fields and deterministic writer; R-08 covers the ASCII listed writer-name subset, case-insensitive duplicate names and listed size/count limits only; full reader checks must run before decompression, over every archive entry and full Unicode name keys. R-09/R-31 are limited to root/fragment required-part metadata, not package layout. R-18/R-22 cover manifest names, UTF-8, escapes, integer and UUID/timestamp representation only, not general JSON/model defaults or non-integer encoding. R-36 covers the typed flags; compatibility decisions are implemented by T-M03-02. R-58 verifies individual supplied bytes and manifest content digest only. R-108 is the writer-side ASCII name subset. No ZIP/CRC/deflate reader or writer, model-schema decoder, version migration, file IO, journal/recovery, or benchmark gate. Spec 0.6 remains Reviewed (agent) and adoption of format 1.0 is provisional. Commit recorded by coordinator (SPEC-906-R-25). T-M03-02 adds a schema-directed manifest reader with fixed nesting, Unicode and exact integer decoding, mandatory decoded-member checks, bounded fields/counts and current-version feature decisions. Manifest metadata is validated before compatibility, content digest is verified separately by validate_manifest per R-58. R-38 retains unknown listed part kinds/encodings and feature strings only, not part payloads or model unknown data. [confirm] R-32/R-38 unknown manifest members are refused, not discarded, because no manifest extension slot is defined. [confirm] R-08/R-12 default manifest field and total feature-record caps (65,535 bytes and 200,000 records) are provisional and shared by reader and writer. Native part name checks remain ASCII only. No general model JSON parser, ZIP, schema migration, full unknown-data preservation, recovery or file IO."
 }

@@ -1,4 +1,5 @@
 #include "jubelle/persistence/native_manifest.h"
+#include "manifest_internal.h"
 #include "sha256_internal.h"
 
 #include <algorithm>
@@ -14,52 +15,8 @@ auto fail(T error) noexcept {
     return core::Unexpected<T>(error);
 }
 
-// RFC 3629: reject overlong forms, lone continuation bytes, surrogate code
-// points, code points above U+10FFFF and incomplete sequences.
-bool valid_utf8(std::string_view text) noexcept {
-    std::size_t i = 0;
-    while (i < text.size()) {
-        const auto first = static_cast<unsigned char>(text[i++]);
-        if (first < 0x80) {
-            continue;
-        }
-        unsigned length = 0;
-        std::uint32_t value = 0;
-        std::uint32_t minimum = 0;
-        if (first >= 0xc2 && first <= 0xdf) {
-            length = 1;
-            value = first & 0x1fu;
-            minimum = 0x80;
-        } else if (first >= 0xe0 && first <= 0xef) {
-            length = 2;
-            value = first & 0x0fu;
-            minimum = 0x800;
-        } else if (first >= 0xf0 && first <= 0xf4) {
-            length = 3;
-            value = first & 0x07u;
-            minimum = 0x10000;
-        } else {
-            return false;
-        }
-        if (length > text.size() - i) {
-            return false;
-        }
-        for (unsigned j = 0; j < length; ++j) {
-            const auto next = static_cast<unsigned char>(text[i++]);
-            if ((next & 0xc0u) != 0x80u) {
-                return false;
-            }
-            value = (value << 6) | (next & 0x3fu);
-        }
-        if (value < minimum || value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff)) {
-            return false;
-        }
-    }
-    return true;
-}
-
 bool present_text(std::string_view text) noexcept {
-    return !text.empty() && valid_utf8(text);
+    return !text.empty() && detail::valid_utf8(text);
 }
 
 char lower_ascii(char c) noexcept {
@@ -149,6 +106,11 @@ std::string_view role_name(NativeRole role) noexcept {
 }
 
 ManifestResult<void> validate_part(const PartRecord& part) noexcept {
+    // Keep files written by this version readable with the native defaults.
+    if (part.name.size() > max_manifest_field_bytes || part.kind.size() > max_manifest_field_bytes ||
+        part.encoding.size() > max_manifest_field_bytes) {
+        return fail(ManifestError::manifest_limit_exceeded);
+    }
     if (!is_native_part_name(part.name)) {
         return fail(ManifestError::invalid_part_name);
     }
@@ -305,6 +267,50 @@ void put_part(std::string& out, const PartRecord& part) {
 
 } // namespace
 
+// RFC 3629: reject overlong forms, lone continuation bytes, surrogate code
+// points, code points above U+10FFFF and incomplete sequences.
+bool detail::valid_utf8(std::string_view text) noexcept {
+    std::size_t i = 0;
+    while (i < text.size()) {
+        const auto first = static_cast<unsigned char>(text[i++]);
+        if (first < 0x80) {
+            continue;
+        }
+        unsigned length = 0;
+        std::uint32_t value = 0;
+        std::uint32_t minimum = 0;
+        if (first >= 0xc2 && first <= 0xdf) {
+            length = 1;
+            value = first & 0x1fu;
+            minimum = 0x80;
+        } else if (first >= 0xe0 && first <= 0xef) {
+            length = 2;
+            value = first & 0x0fu;
+            minimum = 0x800;
+        } else if (first >= 0xf0 && first <= 0xf4) {
+            length = 3;
+            value = first & 0x07u;
+            minimum = 0x10000;
+        } else {
+            return false;
+        }
+        if (length > text.size() - i) {
+            return false;
+        }
+        for (unsigned j = 0; j < length; ++j) {
+            const auto next = static_cast<unsigned char>(text[i++]);
+            if ((next & 0xc0u) != 0x80u) {
+                return false;
+            }
+            value = (value << 6) | (next & 0x3fu);
+        }
+        if (value < minimum || value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool is_native_part_name(std::string_view name) noexcept {
     if (name.empty() || equal_name_key(name, "mimetype") || equal_name_key(name, manifest_name)) {
         return false;
@@ -379,7 +385,32 @@ ManifestResult<Sha256> compute_content_digest(std::span<const PartRecord> parts)
     return fail(ManifestError::out_of_memory);
 }
 
-ManifestResult<void> validate_manifest(const NativeManifest& manifest) try {
+namespace {
+
+ManifestResult<void> validate_manifest_fields(const NativeManifest& manifest) {
+    // [confirm] R-08/R-12: share the provisional manifest reader ceilings
+    // with the writer so a successful serialized output is not rejected
+    // by this version's default reader due to those ceilings.
+    if (manifest.writer.app_version.size() > max_manifest_field_bytes ||
+        manifest.writer.saved_at.size() > max_manifest_field_bytes) {
+        return fail(ManifestError::manifest_limit_exceeded);
+    }
+    std::size_t records = 0;
+    for (const auto* list : {&manifest.features.compatible, &manifest.features.incompatible,
+                             &manifest.features.read_only, &manifest.features.unverified}) {
+        if (list->size() > max_manifest_feature_records - records) {
+            return fail(ManifestError::manifest_limit_exceeded);
+        }
+        records += list->size();
+        for (const auto& feature : *list) {
+            if (feature.name.size() > max_manifest_field_bytes) {
+                return fail(ManifestError::manifest_limit_exceeded);
+            }
+        }
+    }
+    if (manifest.parts.size() > max_listed_parts) {
+        return fail(ManifestError::part_limit_exceeded);
+    }
     if (role_name(manifest.role).empty()) {
         return fail(ManifestError::invalid_role);
     }
@@ -394,10 +425,6 @@ ManifestResult<void> validate_manifest(const NativeManifest& manifest) try {
     }
     if (!valid_features(manifest.features)) {
         return fail(ManifestError::invalid_feature);
-    }
-    auto digest = compute_content_digest(manifest.parts);
-    if (!digest) {
-        return fail(digest.error());
     }
     if (manifest.role != NativeRole::fragment) {
         const auto root = std::find_if(manifest.parts.begin(), manifest.parts.end(),
@@ -416,6 +443,33 @@ ManifestResult<void> validate_manifest(const NativeManifest& manifest) try {
                 return fail(ManifestError::missing_required_part);
             }
         }
+    }
+    return {};
+}
+} // namespace
+
+ManifestResult<void> detail::validate_manifest_metadata(const NativeManifest& manifest) try {
+    auto status = validate_manifest_fields(manifest);
+    if (!status) {
+        return fail(status.error());
+    }
+    auto sorted = ordered_parts(manifest.parts);
+    if (!sorted) {
+        return fail(sorted.error());
+    }
+    return {};
+} catch (const std::bad_alloc&) {
+    return fail(ManifestError::out_of_memory);
+}
+
+ManifestResult<void> validate_manifest(const NativeManifest& manifest) try {
+    auto status = validate_manifest_fields(manifest);
+    if (!status) {
+        return fail(status.error());
+    }
+    auto digest = compute_content_digest(manifest.parts);
+    if (!digest) {
+        return fail(digest.error());
     }
     if (*digest != manifest.content_digest) {
         return fail(ManifestError::content_digest_mismatch);
@@ -467,6 +521,9 @@ ManifestResult<std::string> serialize_manifest(const NativeManifest& manifest) t
     out += ",\"savedAt\":";
     put_text(out, manifest.writer.saved_at);
     out += "}}\n";
+    if (out.size() > max_part_bytes) {
+        return fail(ManifestError::manifest_limit_exceeded);
+    }
     return out;
 } catch (const std::bad_alloc&) {
     return fail(ManifestError::out_of_memory);

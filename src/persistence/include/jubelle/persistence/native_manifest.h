@@ -1,5 +1,5 @@
 // Native format metadata foundation (SPEC-010-R-12, R-14, R-58).
-// No ZIP reader/writer or JSON parser; all inputs are already typed values.
+// No ZIP reader/writer or model JSON reader.
 #pragma once
 
 #include "jubelle/core/result.h"
@@ -93,7 +93,15 @@ enum class ManifestError {
     size_mismatch,
     part_digest_mismatch,
     content_digest_mismatch,
-    out_of_memory
+    out_of_memory,
+    invalid_json,
+    duplicate_member,
+    unknown_member,
+    missing_member,
+    invalid_integer,
+    invalid_format,
+    invalid_digest,
+    manifest_limit_exceeded
 };
 
 template <class T>
@@ -127,5 +135,46 @@ ManifestResult<void> validate_manifest(const NativeManifest& manifest);
 // Sorts parts and feature lists by name (no normative order for these
 // lists); never mutates the supplied manifest. Does not parse untrusted JSON.
 ManifestResult<std::string> serialize_manifest(const NativeManifest& manifest);
+
+// Reader limits cannot override R-08's native part byte/count limits.
+// [confirm] SPEC-010-R-08/R-12: manifest-specific decoded field and total
+// feature-record limits are not specified. Defaults are conservative (the
+// ZIP name-length ceiling, and native entry count respectively); callers
+// may tighten them. Re-evaluate with the format-1/RD-3 benchmark gate.
+inline constexpr std::size_t max_manifest_field_bytes = 65535;
+inline constexpr std::size_t max_manifest_feature_records = 200000;
+
+struct ManifestReadLimits {
+    std::size_t input_bytes = static_cast<std::size_t>(max_part_bytes);
+    std::size_t field_bytes = max_manifest_field_bytes;
+    std::size_t feature_records = max_manifest_feature_records;
+    std::size_t part_records = max_listed_parts;
+};
+
+// Read ONE manifest JSON value from already acquired, uncompressed bytes.
+// Accepts JSON member order/whitespace/escape variants, both integer forms
+// of R-18, decoded Unicode scalar strings; rejects duplicates and missing
+// required members, malformed JSON, invalid UTF-8, invalid typed metadata
+// and limit violations. Fixed schema nesting; no generic JSON DOM.
+// [confirm] R-32/R-38: unknown manifest members have no defined preservation
+// slot; refuse them rather than silently lose data on a subsequent save.
+// Unknown listed part kinds and feature names remain typed as strings.
+// Does not verify digest equality or any part bytes; the caller first checks
+// compatibility (R-37), then validate_manifest and verify_part_bytes (R-58).
+ManifestResult<NativeManifest> parse_manifest(std::string_view json,
+                                              ManifestReadLimits limits = {});
+
+enum class ManifestAccess { read_write, read_write_with_notice, read_only, refuse };
+struct ManifestCompatibility {
+    ManifestAccess access;
+    bool needs_migration;
+};
+
+// R-32, R-36, R-37: pure decision over successfully parsed metadata. The
+// caller provides its supported version and feature names (not file input).
+// R-39's unverified list remains available for later full-model validation.
+ManifestCompatibility classify_manifest_compatibility(
+    const NativeManifest& manifest, FormatVersion supported = {},
+    std::span<const std::string_view> known_features = {}) noexcept;
 
 } // namespace jubelle::persistence
