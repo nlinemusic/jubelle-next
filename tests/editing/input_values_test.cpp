@@ -528,3 +528,38 @@ TEST_CASE("SPEC-021-INV-12 profiles differ only by preferences") {
     b.script(script);
     CHECK(Harness::dump_of(a.score()) == Harness::dump_of(b.score()));
 }
+
+TEST_CASE("SPEC-021-R-048 tie into a later ending") {
+    Doc d = doc("4/4", 3);
+    // Bar 1 ends with a whole C5; the 1st ending is bar 2, the 2nd bar 3.
+    auto volta = [&](std::size_t bar, std::int64_t ending) {
+        SpannerData sd;
+        Volta v;
+        v.endings = {ending};
+        sd.content = v;
+        sd.scope = SpannerScope::system;
+        sd.ends.kind = AnchorKind::time;
+        sd.ends.start.position = Anchor{d.bars[bar], R(0), 0};
+        sd.ends.end.position = Anchor{d.bars[bar], R(1), 0};
+        const Id id = Id::from_value(d.score.allocator().next_value());
+        apply_all_to(d.score, {AllocateIdsPrimitive{1}});
+        apply_all_to(d.score, {CreatePrimitive{d.flow, Slot::flow_spanners, d.score.children(d.flow, Slot::flow_spanners).size(),
+                                               {{id, d.flow, Slot::flow_spanners, sd}}}});
+    };
+    volta(1, 1);
+    volta(2, 2);
+    apply_all_to(d.score, {make_set(d.score, d.bars[1], Property::bar_end_repeat, std::optional<EndRepeat>(EndRepeat{})).value()});
+    must_be_valid(d.score);
+    Session s(d.score);
+    CHECK(s.script("start d1 C C C") == 0);
+    // The note at the start of the 2nd ending.
+    const Id third = s.data().last_note;
+    CHECK(s.cmd("note.tieIntoEnding"));
+    CHECK(std::get<NoteData>(s.score().find(third)->data).tie_from_elsewhere);
+    must_be_valid(s.score());
+    // In the 1st ending: refused.
+    CHECK(s.script("< <") == 0);
+    CHECK(s.script("D") == 0);
+    CHECK_FALSE(s.cmd("note.tieIntoEnding"));
+    CHECK(s.last_failure.reason == Reason::no_target);
+}

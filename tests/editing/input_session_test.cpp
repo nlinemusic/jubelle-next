@@ -241,3 +241,53 @@ TEST_CASE("SPEC-021-R-009 transposed view: typed letters are written pitch") {
     // Written D5 sounds C5.
     CHECK(music(d, s.score()) == "4C5 4r 2r");
 }
+
+TEST_CASE("SPEC-021-R-029 sessions in 12/8, 9/8 and 2+2+3/8 with ties and voices") {
+    {
+        Doc d = doc("12/8", 1);
+        CHECK(after(d, "start d4. C D d8 E F G d4. A") == "4.C5 4.D5 8E5 8F5 8G5 4.A5");
+    }
+    {
+        Doc d = doc("9/8", 2);
+        CHECK(after(d, "start d4. C d2. D") == "4.C5 2.D5 | R");
+        CHECK(after(d, "start d4. C D d2. E") == "4.C5 4.D5 4.E5~ | 4.E5 4.r 4.r");
+    }
+    {
+        Doc d = doc("2+2+3/8", 1);
+        CHECK(after(d, "start d4 C D d4. E") == "4C5 4D5 4.E5");
+    }
+    {
+        Doc d = doc("3/4", 1);
+        Session s(d.score);
+        CHECK(s.script("start d2. C << v2 d4 E E E") == 0);
+        CHECK(music(d, s.score(), 0, 1) == "2.C5");
+        CHECK(music(d, s.score(), 0, 2) == "4E5 4E5 4E5");
+    }
+}
+
+TEST_CASE("SPEC-021-R-050 a triplet in 6/8 and a quintuplet in 2/4") {
+    {
+        Doc d = doc("6/8", 1);
+        CHECK(after(d, "start d4. 2:3 C D d4. E") == "2:3[8C5 8D5] 4.E5");
+    }
+    {
+        Doc d = doc("2/4", 1);
+        CHECK(after(d, "start d4 5:4 C D E F G d4 A") == "5:4[16C5 16D5 16E5 16F5 16G5] 4A5");
+    }
+}
+
+TEST_CASE("SPEC-021-R-060 autoAdvanceAfterChordAdd moves on after an added note") {
+    Doc d = doc("4/4", 1);
+    // The caret back on the chord, then a note added: on, the caret moves
+    // past the chord; off, it stays on it (the next letter overwrites it).
+    CHECK(after(d, "start d4 C < +E G", 0, 0, 1, {{"autoAdvanceAfterChordAdd", "on"}}) == "4C5,E5 4G5 2r");
+    CHECK(after(d, "start d4 C < +E G") == "4G5 4r 2r");
+    CHECK(after(d, "start d4 C +E G") == "4C5,E5 4G5 2r");
+}
+
+TEST_CASE("SPEC-021-R-032 R-061 a rest entered in insert mode") {
+    Doc d = doc("4/4", 1);
+    Session s(d.score);
+    CHECK(s.script("start d4 C D E F << ins r") == 0);
+    CHECK(music(d, s.score()) == "4r 4C5 4D5 4E5 | 4F5 4r 2r");
+}

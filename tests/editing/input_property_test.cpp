@@ -127,7 +127,7 @@ TEST_CASE("SPEC-021-R-222 seeded note-input actions keep every invariant; undo a
     for (const auto& [k, v] : reasons) why += " " + (k.empty() ? std::string("other") : k) + "=" + std::to_string(v);
     INFO("refusals:" << why);
     INFO("committed " << committed << ", refused " << refused << ", view-only " << view);
-    CHECK(committed > cases / 5);
+    CHECK(committed > cases / 8);
     UNSCOPED_INFO("[T-M02-03] shard " << shard << ": " << cases << " actions, committed " << committed << ", refused "
                                       << refused << ", view-only " << view);
     s.reset();

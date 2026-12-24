@@ -23,7 +23,7 @@
 //   note.semitone / note.diatonic / note.octave   direction = up | down
 //   note.addInterval  number = 1..9 (unison..ninth), direction = above | below,
 //                     quality = perfect | major | minor | augmented | diminished
-//   note.tie / note.laissezVibrer
+//   note.tie / note.laissezVibrer / note.tieIntoEnding
 //   tuplet.create     actual, normal
 //   grace.add         position, kind, value, pitches (displayed, "C5,E5")
 //   rest.turnInto / rest.resetPosition / rest.move (steps = +-n)
@@ -450,13 +450,14 @@ Out add_to_chord(const CommandContext& c, InputData in, const Preferences& prefs
         in.last_note = fresh;
         if (displayed) in.octave_reference = *displayed;
         clear_pending(in);
-        if (prefs.auto_advance_after_chord_add) {
+        if (prefs.auto_advance_after_chord_add && in.active) {
+            // The caret moves past the chord if it is not already.
             auto h = here(cur, in);
-            if (h && h->timeline.is_valid()) {
-                Id rt;
-                (void)rt;
-                if (auto ev2 = event_containing(cur, h->bars, h->timeline, in.voice, h->t))
-                    set_caret(in, h->bars, add(ev2->start, ev2->length));
+            auto index = model::ContentIndex::build(cur);
+            const model::EventPlace* pl = index ? index->find(event) : nullptr;
+            if (h && pl) {
+                const Rational end = add(pl->flow_start, pl->duration);
+                if (h->t < end) set_caret(in, h->bars, end);
             }
         }
         refresh_context(in, cur);
@@ -831,8 +832,10 @@ Out change_pitches(const CommandContext& c, InputData in, bool last_note_only, F
             // R-038: the whole tie chain is re-pitched.
             for (Id m : tie_chain(cur, n)) {
                 done.insert(m);
-                const auto* md = rd::data_of<NoteData>(cur, m);
-                if (!md) continue;
+                const auto* found = rd::data_of<NoteData>(cur, m);
+                if (!found) continue;
+                const NoteData copy = *found; // cur changes below
+                const NoteData* md = &copy;
                 // INV-018: another note of the chord with this spelled pitch.
                 for (Id other : event_notes(cur, event_of_note(cur, m))) {
                     const auto* od = rd::data_of<NoteData>(cur, other);
@@ -996,6 +999,72 @@ Out tie(const CommandContext& c, InputData in, const Preferences& prefs) {
         p.input_after = to_state(in);
         p.selection_after = c.selection;
         p.name = StepName{"tie", {}};
+        return p;
+    });
+}
+
+// R-048: "Tie into ending". [confirm] SPEC-001 Q-15: the later endings'
+// notes carry the incoming flag; the source keeps its tie into the first.
+Out tie_into_ending(const CommandContext& c, InputData in) {
+    return guarded_out([&]() -> Out {
+        const Score& s = c.snapshot;
+        const auto notes = target_notes(s, c.selection, in, false);
+        if (notes.empty()) return Fail(precondition(Reason::no_target));
+        auto index = model::ContentIndex::build(s);
+        if (!index) return Fail(failure(index.error().code()));
+        std::vector<Primitive> prims;
+        Score cur = s;
+        bool any = false;
+        for (Id n : notes) {
+            const auto* nd = rd::data_of<NoteData>(cur, n);
+            const model::EventPlace* pl = index->find(event_of_note(s, n));
+            if (!nd || !pl || pl->grace_slot != 0) continue;
+            auto bars = model::BarMap::build(s, pl->flow);
+            if (!bars) continue;
+            // The voltas of the flow: (start, end, first ending number).
+            struct V { Rational start, end; bool first; };
+            std::vector<V> voltas;
+            for (Id sp : s.children(pl->flow, Slot::flow_spanners)) {
+                const auto* sd = rd::data_of<model::SpannerData>(s, sp);
+                const auto* vd = sd ? std::get_if<model::Volta>(&sd->content) : nullptr;
+                if (!vd) continue;
+                auto a = bars->flow_time(sd->ends.start.position);
+                auto b = bars->flow_time(sd->ends.end.position);
+                if (!a || !b) continue;
+                voltas.push_back(V{*a, *b, std::find(vd->endings.begin(), vd->endings.end(), 1) != vd->endings.end()});
+            }
+            auto at = std::find_if(voltas.begin(), voltas.end(), [&](const V& v) { return v.start == pl->flow_start; });
+            if (at == voltas.end() || at->first) continue;
+            // Back through adjacent voltas to the group's first.
+            Rational first = at->start;
+            for (bool moved = true; moved;) {
+                moved = false;
+                for (const V& v : voltas)
+                    if (v.end == first && v.start < first) {
+                        first = v.start;
+                        moved = true;
+                    }
+            }
+            if (first == at->start) continue;
+            // A note of the same pitch ending where the first ending starts.
+            bool found = false;
+            for (const auto& q : index->places()) {
+                if (q.flow != pl->flow || q.staff != pl->staff || q.grace_slot != 0 || add(q.flow_start, q.duration) != first) continue;
+                for (Id m : event_notes(s, q.event)) {
+                    const auto* md = rd::data_of<NoteData>(s, m);
+                    if (md && same_sound(*md, *nd)) found = true;
+                }
+            }
+            if (!found) continue;
+            push_set(cur, prims, n, model::Property::note_tie_from_elsewhere, true);
+            any = true;
+        }
+        if (!any) return Fail(precondition(Reason::no_target));
+        Proposal p;
+        p.primitives = std::move(prims);
+        p.input_after = to_state(in);
+        p.selection_after = c.selection;
+        p.name = StepName{"tie-into-ending", {}};
         return p;
     });
 }
@@ -1832,6 +1901,8 @@ std::vector<CommandInfo> commands() {
             return p;
         });
     }));
+    out.push_back(make("note.tieIntoEnding", "tie-into-ending", music,
+                       [](const CommandContext& c) { return tie_into_ending(c, from_state(c.input)); }));
     out.push_back(make("tuplet.create", "create-tuplet", music, [](const CommandContext& c) -> Out {
         std::int64_t a = 0, n = 0;
         if (!param_int(c, "actual", a) || !param_int(c, "normal", n)) return Fail(precondition());
