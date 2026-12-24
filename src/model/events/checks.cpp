@@ -9,6 +9,7 @@
 #include "../structure/structure_internal.h"
 #include "../layouts/layouts_internal.h"
 #include "../jubelle/jubelle_internal.h"
+#include "../organisation/incremental_internal.h"
 #include "jubelle/model/events.h"
 #include "jubelle/model/time.h"
 #include "jubelle/model/validate.h"
@@ -92,8 +93,12 @@ constexpr StaticText labels[] = {R012,   R045,   INV009, INV010, INV011, INV012,
 struct Checker {
     const Score& s;
     std::vector<Violation>& out;
-    std::map<Id, BarMap> maps; // flow -> bar map (flows whose map builds)
-    ContentIndex index;
+    // T-M02-04: the bar maps and the content index are passed in, so that
+    // the scoped checks of the incremental validator (check_content_scope)
+    // run the same code with the bar maps of the touched flows and a
+    // partial index.
+    const std::map<Id, BarMap>& maps; // flow -> bar map (flows whose map builds)
+    const ContentIndex& index;
 
     void report(StaticText inv, Id at, StaticText what) { out.push_back({inv, at, what}); }
 
@@ -136,7 +141,13 @@ struct Checker {
     }
 
     void inv009() {
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const Object& o) { rationals_of(o); });
+    }
+
+    // INV-009 for one object (T-M02-04: the body of inv009, shared with the
+    // scoped checks).
+    void rationals_of(const Object& o) {
+        {
             std::visit(
                 [&](const auto& d) {
                     using T = std::remove_cvref_t<decltype(d)>;
@@ -172,7 +183,7 @@ struct Checker {
                     }
                 },
                 o.data);
-        });
+        }
     }
 
     void flow_time_checks(Id flow) {
@@ -387,15 +398,16 @@ struct Checker {
         Anchor position;
     };
 
-    void instrument_changes(Id flow) {
-        const auto& fd = *data_of<FlowData>(flow);
-        auto mit = maps.find(flow);
-        if (mit == maps.end()) {
-            return;
-        }
-        const BarMap& m = mit->second;
-        std::map<Id, std::vector<Change>> per_player;
-        for (Id c : fd.instrument_changes) {
+    using PerPlayer = std::map<Id, std::vector<Change>>;
+
+    // The instrument changes of a flow by player, in list order, with their
+    // instants (T-M02-04: shared by instrument_changes and the scoped checks).
+    PerPlayer changes_by_player(const FlowData& fd, const BarMap& m) const {
+        return changes_by_player(fd.instrument_changes, m);
+    }
+    PerPlayer changes_by_player(const std::vector<Id>& changes, const BarMap& m) const {
+        PerPlayer per_player;
+        for (Id c : changes) {
             const auto* cd = data_of<InstrumentChangeData>(c);
             if (cd == nullptr) {
                 continue;
@@ -406,6 +418,75 @@ struct Checker {
             }
             per_player[cd->player].push_back({c, cd->instrument, *at, cd->position});
         }
+        return per_player;
+    }
+
+    // R-018 for the change list[i] (i > 0): at a bar start or at an event
+    // position in voice 1 of the outgoing instrument.
+    void change_position(Id flow, const std::vector<Change>& list, std::size_t i) {
+        if (list[i].position.offset.is_zero()) {
+            return;
+        }
+        const auto* outgoing = data_of<InstrumentData>(list[i - 1].instrument);
+        bool found = false;
+        for (const EventPlace& p : index.places()) {
+            if (p.flow == flow && p.voice_number == 1 && p.bar == list[i].position.bar &&
+                p.offset == list[i].position.offset && outgoing != nullptr &&
+                std::find(outgoing->staves.begin(), outgoing->staves.end(), p.staff) !=
+                    outgoing->staves.end()) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            report(R018, list[i].id,
+                   "instrument change neither at a bar start nor at a voice-1 event");
+        }
+    }
+
+    // Content only on the active instrument's staves (INV-006), for one
+    // place of the flow.
+    void active_instrument(const EventPlace& p, PerPlayer& per_player) {
+        const auto* ed = data_of<EventData>(p.event);
+        if (ed == nullptr || ed->variant != EventVariant::chord) {
+            return;
+        }
+        const Object* staff = s.find(p.staff);
+        const Object* inst = staff ? s.find(staff->parent) : nullptr;
+        if (inst == nullptr) {
+            return;
+        }
+        const auto* pd = data_of<PlayerData>(inst->parent);
+        if (pd == nullptr || pd->kind == PlayerKind::percussion_multi) {
+            return;
+        }
+        const auto& list = per_player[inst->parent];
+        const core::FlowInstant at{p.flow_start, p.grace_slot};
+        Id active;
+        // [confirm] SPEC-001-INV-006: a change at grace slot 0 also
+        // covers the grace notes at its time (they lead into the
+        // incoming instrument's note); a change at a grace slot covers
+        // the later grace slots.
+        for (const Change& c : list) {
+            if (c.at.flow_time < at.flow_time ||
+                (c.at.flow_time == at.flow_time &&
+                 (c.at.grace_slot == 0 || c.at.grace_slot <= at.grace_slot))) {
+                active = c.instrument;
+            }
+        }
+        if (active != inst->id) {
+            report(INV006, p.event, "content on a staff of an inactive instrument");
+        }
+    }
+
+    void instrument_changes(Id flow) {
+        const auto& fd = *data_of<FlowData>(flow);
+        auto mit = maps.find(flow);
+        if (mit == maps.end()) {
+            return;
+        }
+        const BarMap& m = mit->second;
+        PerPlayer per_player = changes_by_player(fd, m);
         for (Id player : fd.players) {
             const auto* pd = data_of<PlayerData>(player);
             if (pd == nullptr || pd->kind == PlayerKind::percussion_multi) {
@@ -426,26 +507,7 @@ struct Checker {
                 if (!(list[i - 1].at < list[i].at)) {
                     report(INV006, list[i].id, "instrument changes not strictly ordered");
                 }
-                // R-018: at a bar start or at an event position in voice 1
-                // of the outgoing instrument.
-                if (list[i].position.offset.is_zero()) {
-                    continue;
-                }
-                const auto* outgoing = data_of<InstrumentData>(list[i - 1].instrument);
-                bool found = false;
-                for (const EventPlace& p : index.places()) {
-                    if (p.flow == flow && p.voice_number == 1 && p.bar == list[i].position.bar &&
-                        p.offset == list[i].position.offset && outgoing != nullptr &&
-                        std::find(outgoing->staves.begin(), outgoing->staves.end(), p.staff) !=
-                            outgoing->staves.end()) {
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found) {
-                    report(R018, list[i].id,
-                           "instrument change neither at a bar start nor at a voice-1 event");
-                }
+                change_position(flow, list, i);
             }
         }
         // Content only on the active instrument's staves.
@@ -453,36 +515,7 @@ struct Checker {
             if (p.flow != flow) {
                 continue;
             }
-            const auto* ed = data_of<EventData>(p.event);
-            if (ed == nullptr || ed->variant != EventVariant::chord) {
-                continue;
-            }
-            const Object* staff = s.find(p.staff);
-            const Object* inst = staff ? s.find(staff->parent) : nullptr;
-            if (inst == nullptr) {
-                continue;
-            }
-            const auto* pd = data_of<PlayerData>(inst->parent);
-            if (pd == nullptr || pd->kind == PlayerKind::percussion_multi) {
-                continue;
-            }
-            const auto& list = per_player[inst->parent];
-            const core::FlowInstant at{p.flow_start, p.grace_slot};
-            Id active;
-            // [confirm] SPEC-001-INV-006: a change at grace slot 0 also
-            // covers the grace notes at its time (they lead into the
-            // incoming instrument's note); a change at a grace slot covers
-            // the later grace slots.
-            for (const Change& c : list) {
-                if (c.at.flow_time < at.flow_time ||
-                    (c.at.flow_time == at.flow_time &&
-                     (c.at.grace_slot == 0 || c.at.grace_slot <= at.grace_slot))) {
-                    active = c.instrument;
-                }
-            }
-            if (active != inst->id) {
-                report(INV006, p.event, "content on a staff of an inactive instrument");
-            }
+            active_instrument(p, per_player);
         }
     }
 
@@ -504,37 +537,49 @@ struct Checker {
             if (td == nullptr) {
                 continue;
             }
-            Ctx c{flow, td->staff, data_of<StaffData>(td->staff), nullptr, Rational()};
-            if (const Object* st = s.find(td->staff)) {
-                c.instrument = s.find(st->parent);
-            }
+            Ctx c = timeline_ctx(flow, *td);
             for (Id cell : td->cells) {
-                const auto* cd = data_of<CellData>(cell);
-                if (cd == nullptr || mit == maps.end()) {
-                    continue;
-                }
-                const auto index_of_bar = mit->second.index_of(cd->bar);
-                if (!index_of_bar) {
-                    continue; // R-045
-                }
-                c.bar_duration = mit->second.duration_of(*index_of_bar);
-                std::set<std::int64_t> numbers;
-                for (Id v : cd->voices) {
-                    const auto* vd = data_of<VoiceData>(v);
-                    if (vd == nullptr) {
-                        continue;
-                    }
-                    if (vd->number < 1 || vd->number > 8) {
-                        report(INV022, v, "voice number outside 1-8");
-                    }
-                    // [confirm] SPEC-001-INV-022: voice numbers are distinct
-                    // within a cell.
-                    if (!numbers.insert(vd->number).second) {
-                        report(INV022, v, "two voices with one number in a cell");
-                    }
-                    voice(c, v, *vd);
-                }
+                cell_content(c, mit == maps.end() ? nullptr : &mit->second, cell);
             }
+        }
+    }
+
+    // The context of a timeline's cells (T-M02-04: shared by cells and the
+    // scoped checks).
+    Ctx timeline_ctx(Id flow, const StaffTimelineData& td) const {
+        Ctx c{flow, td.staff, data_of<StaffData>(td.staff), nullptr, Rational()};
+        if (const Object* st = s.find(td.staff)) {
+            c.instrument = s.find(st->parent);
+        }
+        return c;
+    }
+
+    // The checks of one cell's voices (the body of cells).
+    void cell_content(Ctx c, const BarMap* m, Id cell) {
+        const auto* cd = data_of<CellData>(cell);
+        if (cd == nullptr || m == nullptr) {
+            return;
+        }
+        const auto index_of_bar = m->index_of(cd->bar);
+        if (!index_of_bar) {
+            return; // R-045
+        }
+        c.bar_duration = m->duration_of(*index_of_bar);
+        std::set<std::int64_t> numbers;
+        for (Id v : cd->voices) {
+            const auto* vd = data_of<VoiceData>(v);
+            if (vd == nullptr) {
+                continue;
+            }
+            if (vd->number < 1 || vd->number > 8) {
+                report(INV022, v, "voice number outside 1-8");
+            }
+            // [confirm] SPEC-001-INV-022: voice numbers are distinct
+            // within a cell.
+            if (!numbers.insert(vd->number).second) {
+                report(INV022, v, "two voices with one number in a cell");
+            }
+            voice(c, v, *vd);
         }
     }
 
@@ -830,36 +875,7 @@ struct Checker {
                 return;
             }
             ++incoming[n->tie_target];
-            const auto* t = data_of<NoteData>(n->tie_target);
-            if (t == nullptr) {
-                return; // INV-003
-            }
-            // INV-026.
-            bool same = n->kind == t->kind;
-            if (same && n->kind == PitchKind::pitched) {
-                auto a = n->pitch.semitone();
-                auto b = t->pitch.semitone();
-                same = a && b && *a == *b;
-            } else if (same && n->kind == PitchKind::unpitched) {
-                same = n->component == t->component && n->variant == t->variant;
-            }
-            if (!same) {
-                report(INV026, o.id, "tie between notes of different pitch");
-            }
-            // INV-027.
-            const EventPlace* from = index.find(index.event_of_note(o.id));
-            const EventPlace* to = index.find(index.event_of_note(n->tie_target));
-            bool adjacent = false;
-            if (from != nullptr && to != nullptr && from->flow == to->flow) {
-                auto end = from->flow_start.add(from->duration);
-                const Object* fs = s.find(from->staff);
-                const Object* ts = s.find(to->staff);
-                adjacent = end && *end == to->flow_start && fs != nullptr && ts != nullptr &&
-                           fs->parent == ts->parent && from->event != to->event;
-            }
-            if (!adjacent) {
-                report(INV027, o.id, "tie target does not start where the source ends");
-            }
+            tie(o.id, *n);
         });
         for (const auto& [target, count] : incoming) {
             if (count > 1) {
@@ -868,15 +884,43 @@ struct Checker {
         }
     }
 
+    // INV-026 and INV-027 for one note with a tie (T-M02-04: the body of
+    // ties, shared with the scoped checks).
+    void tie(Id id, const NoteData& n) {
+        const auto* t = data_of<NoteData>(n.tie_target);
+        if (t == nullptr) {
+            return; // INV-003
+        }
+        // INV-026.
+        bool same = n.kind == t->kind;
+        if (same && n.kind == PitchKind::pitched) {
+            auto a = n.pitch.semitone();
+            auto b = t->pitch.semitone();
+            same = a && b && *a == *b;
+        } else if (same && n.kind == PitchKind::unpitched) {
+            same = n.component == t->component && n.variant == t->variant;
+        }
+        if (!same) {
+            report(INV026, id, "tie between notes of different pitch");
+        }
+        // INV-027.
+        const EventPlace* from = index.find(index.event_of_note(id));
+        const EventPlace* to = index.find(index.event_of_note(n.tie_target));
+        bool adjacent = false;
+        if (from != nullptr && to != nullptr && from->flow == to->flow) {
+            auto end = from->flow_start.add(from->duration);
+            const Object* fs = s.find(from->staff);
+            const Object* ts = s.find(to->staff);
+            adjacent = end && *end == to->flow_start && fs != nullptr && ts != nullptr &&
+                       fs->parent == ts->parent && from->event != to->event;
+        }
+        if (!adjacent) {
+            report(INV027, id, "tie target does not start where the source ends");
+        }
+    }
+
     Result<void> run() {
         const std::vector<Id> flows = sorted_flows();
-        for (Id f : flows) {
-            auto m = BarMap::build(s, f);
-            if (m) {
-                maps.emplace(f, std::move(m).value());
-            }
-        }
-        JM_ASSIGN(index, ContentIndex::build(s));
         inv009();
         for (Id f : flows) {
             flow_time_checks(f);
@@ -906,12 +950,102 @@ struct Checker {
 
 Result<void> check_time_and_content(const Score& score, std::vector<Violation>& out) noexcept {
     return guarded<Result<void>>("check_time_and_content", [&]() -> Result<void> {
-        Checker c{score, out, {}, {}};
+        std::map<Id, BarMap> maps;
+        std::vector<Id> flows;
+        score.for_each_object([&](const Object& o) {
+            if (o.kind() == ObjectKind::flow) {
+                flows.push_back(o.id);
+            }
+        });
+        std::sort(flows.begin(), flows.end());
+        for (Id f : flows) {
+            auto m = BarMap::build(score, f);
+            if (m) {
+                maps.emplace(f, std::move(m).value());
+            }
+        }
+        ContentIndex index;
+        JM_ASSIGN(index, ContentIndex::build(score));
+        Checker c{score, out, maps, index};
         return c.run();
     });
 }
 
 } // namespace
+
+Result<void> check_content_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                 const ContentIndex& index, const ContentScope& scope,
+                                 std::vector<Violation>& out) noexcept {
+    return guarded<Result<void>>("check_content_scope", [&]() -> Result<void> {
+        Checker c{s, out, maps, index};
+        for (Id id : scope.rationals) {
+            if (const Object* o = s.find(id)) {
+                c.rationals_of(*o);
+            }
+        }
+        for (const IndexCell& cell : scope.cells) {
+            const Object* co = s.find(cell.cell);
+            const auto* td = co ? c.data_of<StaffTimelineData>(co->parent) : nullptr;
+            if (td == nullptr) {
+                continue;
+            }
+            auto mit = maps.find(cell.flow);
+            c.cell_content(c.timeline_ctx(cell.flow, *td), mit == maps.end() ? nullptr : &mit->second,
+                           cell.cell);
+        }
+        for (Id id : scope.tie_sources) {
+            const auto* n = c.data_of<NoteData>(id);
+            if (n != nullptr && n->tie_target.is_valid()) {
+                c.tie(id, *n);
+            }
+        }
+        // INV-028 from the reverse index: the notes whose tie names the
+        // target.
+        for (Id target : scope.tie_targets) {
+            std::size_t count = 0;
+            s.for_each_referrer(target, [&](Id r, std::uint32_t) {
+                const auto* n = c.data_of<NoteData>(r);
+                if (n != nullptr && n->tie_target == target) {
+                    ++count;
+                }
+            });
+            if (count > 1) {
+                c.report(INV028, target, "note with more than one incoming tie");
+            }
+        }
+        for (Id flow : scope.flows) {
+            const auto* fd = c.data_of<FlowData>(flow);
+            auto mit = maps.find(flow);
+            if (fd == nullptr || mit == maps.end()) {
+                continue;
+            }
+            // The changes of the players concerned (all of a player's
+            // changes, in list order), or all of the flow's.
+            auto listed = scope.flow_changes.find(flow);
+            auto per_player = listed == scope.flow_changes.end()
+                                  ? c.changes_by_player(*fd, mit->second)
+                                  : c.changes_by_player(listed->second, mit->second);
+            for (const EventPlace& p : index.places()) {
+                if (p.flow == flow) {
+                    c.active_instrument(p, per_player);
+                }
+            }
+            for (Id change : scope.instrument_changes) {
+                const auto* cd = c.data_of<InstrumentChangeData>(change);
+                if (cd == nullptr) {
+                    continue;
+                }
+                const auto& list = per_player[cd->player];
+                for (std::size_t i = 1; i < list.size(); ++i) {
+                    if (list[i].id == change) {
+                        c.change_position(flow, list, i);
+                    }
+                }
+            }
+        }
+        return {};
+    });
+}
 
 std::span<const InvariantChecker> time_and_content_checkers() noexcept {
     static constexpr InvariantChecker checkers[] = {

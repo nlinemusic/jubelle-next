@@ -117,6 +117,17 @@ core::Result<void> check_markings(const Score& s, const std::map<Id, BarMap>& ma
                                   const ContentIndex& index, std::vector<Violation>& out);
 
 // The attachment part of check_markings (src/model/attachments/checks.cpp).
+// T-M02-04: the checks of the listed attachments and spanners only (the
+// scoped checks of the incremental validator, validate_incremental.cpp),
+// with the same code as check_attachments and check_markings.
+core::Result<void> check_attachments_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                           const ContentIndex& index,
+                                           std::span<const Id> attachments,
+                                           std::vector<Violation>& out);
+core::Result<void> check_spanners_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                        const ContentIndex& index, std::span<const Id> spanners,
+                                        std::vector<Violation>& out);
+
 core::Result<void> check_attachments(const Score& s, const std::map<Id, BarMap>& maps,
                                      const ContentIndex& index, std::vector<Violation>& out);
 

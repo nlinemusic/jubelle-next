@@ -7,6 +7,7 @@
 #include "../organisation/score_internal.h"
 #include "../spanners/markings_internal.h"
 #include "../jubelle/jubelle_internal.h"
+#include "../organisation/incremental_internal.h"
 #include "jubelle/model/edit.h"
 #include "jubelle/model/time.h"
 
@@ -164,33 +165,45 @@ struct ContentIndexBuilder {
                     continue;
                 }
                 for (Id cell : td->cells) {
-                    const Object* co = s.find(cell);
-                    const auto* cd = co ? std::get_if<CellData>(&co->data) : nullptr;
-                    if (cd == nullptr) {
-                        continue;
-                    }
-                    const auto index = map->index_of(cd->bar);
-                    if (!index) {
-                        continue;
-                    }
-                    for (Id v : cd->voices) {
-                        const Object* vo = s.find(v);
-                        const auto* vd = vo ? std::get_if<VoiceData>(&vo->data) : nullptr;
-                        if (vd == nullptr) {
-                            continue;
-                        }
-                        Ctx c{flow,   td->staff, cell, cd->bar, v, *index, vd->number,
-                              map->start_of(*index), map->duration_of(*index)};
-                        const std::size_t before = out.places_.size();
-                        auto walked = walk(c, vd->items, Rational(), Rational::integer(1), false, 0);
-                        if (!walked) {
-                            // A damaged voice: leave it out (the validator says why).
-                            out.places_.resize(before);
-                        }
-                    }
+                    walk_cell(flow, td->staff, cell, *map);
                 }
             }
         }
+        assign_grace_slots();
+        finish();
+        return {};
+    }
+
+    // The places of one cell's voices (T-M02-04: the body of run, shared
+    // with the partial index of the incremental validator).
+    void walk_cell(Id flow, Id staff, Id cell, const BarMap& map) {
+        const Object* co = s.find(cell);
+        const auto* cd = co ? std::get_if<CellData>(&co->data) : nullptr;
+        if (cd == nullptr) {
+            return;
+        }
+        const auto index = map.index_of(cd->bar);
+        if (!index) {
+            return;
+        }
+        for (Id v : cd->voices) {
+            const Object* vo = s.find(v);
+            const auto* vd = vo ? std::get_if<VoiceData>(&vo->data) : nullptr;
+            if (vd == nullptr) {
+                continue;
+            }
+            Ctx c{flow,   staff, cell, cd->bar, v, *index, vd->number,
+                  map.start_of(*index), map.duration_of(*index)};
+            const std::size_t before = out.places_.size();
+            auto walked = walk(c, vd->items, Rational(), Rational::integer(1), false, 0);
+            if (!walked) {
+                // A damaged voice: leave it out (the validator says why).
+                out.places_.resize(before);
+            }
+        }
+    }
+
+    void assign_grace_slots() {
         // Grace slots (SPEC-001-R-038): counted backwards from the principal
         // time, after-group of the event ending there first.
         for (auto& [key, lists] : graces) {
@@ -212,6 +225,9 @@ struct ContentIndexBuilder {
             auto& count = tables.graces_[{{std::get<0>(key), std::get<1>(key)}, std::get<2>(key)}];
             count = std::max(count, total);
         }
+    }
+
+    void finish() {
         // Grace events of a voice that was left out were truncated away.
         std::vector<EventPlace>& p = out.places_;
         std::sort(p.begin(), p.end(), [](const EventPlace& a, const EventPlace& b) {
@@ -221,7 +237,64 @@ struct ContentIndexBuilder {
         for (std::size_t i = 0; i < p.size(); ++i) {
             tables.by_event_.emplace(p[i].event, i);
         }
-        return {};
+    }
+
+    // T-M02-04: the partial index (detail::build_partial_index).
+    static ContentIndex partial(const Score& score, const std::map<Id, BarMap>& maps,
+                                std::span<const detail::IndexCell> walked, const std::set<Id>& kept,
+                                std::span<const detail::GraceRange> exact) {
+        ContentIndex index;
+        auto tables = std::make_shared<ContentIndex::Lookups>();
+        ContentIndexBuilder b{score, index, *tables, {}};
+        b.run_partial(maps, walked, kept, exact);
+        index.lookups_ = std::move(tables);
+        return index;
+    }
+
+    // T-M02-04: the grace-position counts of an index.
+    static std::vector<detail::GraceCount> grace_table(const ContentIndex& index) {
+        std::vector<detail::GraceCount> out;
+        if (index.lookups_) {
+            for (const auto& [key, count] : index.lookups_->graces_) {
+                out.push_back({key.first.first, key.first.second, key.second, count});
+            }
+        }
+        return out;
+    }
+
+    void run_partial(const std::map<Id, BarMap>& maps, std::span<const detail::IndexCell> walked,
+                     const std::set<Id>& kept, std::span<const detail::GraceRange> exact) {
+        for (const detail::IndexCell& c : walked) {
+            auto mit = maps.find(c.flow);
+            if (mit != maps.end()) {
+                walk_cell(c.flow, c.staff, c.cell, mit->second);
+            }
+        }
+        assign_grace_slots();
+        // Keep the places of the kept cells only (their places are exact:
+        // the cells before and after them were walked too), the notes of the
+        // kept events, and the grace counts at the exact times.
+        std::vector<EventPlace> places;
+        std::set<Id> events;
+        for (const EventPlace& p : out.places_) {
+            if (kept.count(p.cell) != 0) {
+                places.push_back(p);
+                events.insert(p.event);
+            }
+        }
+        out.places_ = std::move(places);
+        for (auto it = tables.note_event_.begin(); it != tables.note_event_.end();) {
+            it = events.count(it->second) != 0 ? std::next(it) : tables.note_event_.erase(it);
+        }
+        for (auto it = tables.graces_.begin(); it != tables.graces_.end();) {
+            const auto& [where, t] = it->first;
+            const bool keep = std::any_of(exact.begin(), exact.end(), [&](const detail::GraceRange& r) {
+                return r.flow == where.first && r.staff == where.second && !(t < r.start) &&
+                       !(r.end < t);
+            });
+            it = keep ? std::next(it) : tables.graces_.erase(it);
+        }
+        finish();
     }
 };
 
@@ -234,6 +307,20 @@ Result<ContentIndex> ContentIndex::build(const Score& score) noexcept {
         index.lookups_ = std::move(tables);
         return index;
     });
+}
+
+Result<ContentIndex> detail::build_partial_index(const Score& score,
+                                                const std::map<Id, BarMap>& maps,
+                                                std::span<const IndexCell> walked,
+                                                const std::set<Id>& kept,
+                                                std::span<const GraceRange> exact) noexcept {
+    return detail::guarded<Result<ContentIndex>>("partial_index", [&]() -> Result<ContentIndex> {
+        return ContentIndexBuilder::partial(score, maps, walked, kept, exact);
+    });
+}
+
+std::vector<detail::GraceCount> detail::grace_counts(const ContentIndex& index) {
+    return ContentIndexBuilder::grace_table(index);
 }
 
 const EventPlace* ContentIndex::find(Id event) const noexcept {

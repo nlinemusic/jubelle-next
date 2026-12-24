@@ -194,6 +194,19 @@ std::optional<core::FlowInstant> check_point_anchor(const Score& s, const BarMap
 core::Result<void> check_structure(const Score& s, const std::map<Id, BarMap>& maps,
                                    const ContentIndex& index, std::vector<Violation>& out);
 
+// T-M02-04: INV-051 for the listed bar-repeat spanners only, and R-109 and
+// R-110 (a mid-bar key change at an event position) for the listed global
+// and local key changes only (the scoped checks of the incremental
+// validator), with the same code as check_structure and check_keys.
+core::Result<void> check_bar_repeats_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                           const ContentIndex& index,
+                                           std::span<const Id> spanners,
+                                           std::vector<Violation>& out);
+core::Result<void> check_key_positions_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                             const ContentIndex& index,
+                                             std::span<const Id> key_changes,
+                                             std::vector<Violation>& out);
+
 // The flow-start presence checks (SPEC-001-INV-011 key part, INV-038), run
 // by find_complete_violations (validate.h) only.
 core::Result<void> check_flow_start_presence(const Score& s, std::vector<Violation>& out);

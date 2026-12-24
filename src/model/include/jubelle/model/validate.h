@@ -12,8 +12,11 @@
 #pragma once
 
 #include "jubelle/core/result.h"
+#include "jubelle/model/primitive.h"
 #include "jubelle/model/score.h"
 
+#include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -105,6 +108,82 @@ find_document_violations(const Score& score) noexcept;
 // The labels of the layout presence checks (SPEC-001-INV-042,
 // SPEC-001-R-112).
 std::span<const core::StaticText> layout_presence_invariants() noexcept;
+
+// --- The incremental validator (T-M02-04) ----------------------------------
+//
+// SPEC-001-R-170, R-180: after a transaction, the invariants the change set
+// can affect, checked over the objects it touched, their owners, their
+// referrers (through the reverse index), the cells around them (their
+// voices, events and notes, the places of their events and the grace
+// positions at their barlines) and the spanners, attachments, key changes
+// and instrument changes that depend on those cells. The checks are the full
+// validator's own code, run over that scope (src/model/organisation/
+// validate_incremental.cpp lists what the scope covers).
+//
+// Precondition: `before` satisfies every invariant (as every committed
+// revision does) and `after` is `before` with `primitives` applied.
+//
+// find_scoped_violations: the scoped checks alone. nullopt when the change
+// set reaches objects they do not cover (the full validator must decide);
+// otherwise the violations they found (empty: `after` satisfies every
+// invariant). Their violations are not in the full validator's order and
+// may include violations the full validator would not report (the scope is
+// an over-approximation); they are a signal, not the report.
+[[nodiscard]] core::Result<std::optional<std::vector<Violation>>>
+find_scoped_violations(const Score& before, const Score& after,
+                       std::span<const Primitive> primitives) noexcept;
+
+// How the incremental validator decided.
+enum class IncrementalRoute : std::uint8_t {
+    scoped, // the scoped checks found nothing: no violation
+    full,   // the full validator decided (outside the scope, or something found)
+};
+struct IncrementalResult {
+    // Exactly find_document_violations(after): empty when the scoped checks
+    // found nothing (then route = scoped), otherwise the full validator's
+    // list (route = full).
+    std::vector<Violation> violations;
+    IncrementalRoute route = IncrementalRoute::full;
+};
+
+// Derived data the incremental validator keeps between the transactions of
+// one document (SPEC-001-R-184: computed per revision, never shared): the
+// bar maps of flows and the cells of timelines by bar. A transaction
+// decided by the scoped checks cannot change them (they read only bars,
+// meter changes, cell lists and cells' bars, which those transactions never
+// touch), so they stay valid until a transaction decided by the full
+// validator commits; then the owner calls clear(). Used on the writer only.
+namespace detail {
+struct IncrementalCacheState;
+}
+class IncrementalCache {
+public:
+    IncrementalCache() noexcept;
+    ~IncrementalCache();
+    IncrementalCache(const IncrementalCache&) = delete;
+    IncrementalCache& operator=(const IncrementalCache&) = delete;
+    void clear() noexcept;
+
+private:
+    friend struct detail::IncrementalCacheState;
+    std::unique_ptr<detail::IncrementalCacheState> state_;
+};
+
+// The same as find_scoped_violations and find_incremental_violations, with
+// a cache (nullptr: none). The cache is updated only when the scoped checks
+// decide; after committing a transaction whose route is full, call
+// cache->clear().
+[[nodiscard]] core::Result<std::optional<std::vector<Violation>>>
+find_scoped_violations(const Score& before, const Score& after, std::span<const Primitive> primitives,
+                       IncrementalCache* cache) noexcept;
+[[nodiscard]] core::Result<IncrementalResult>
+find_incremental_violations(const Score& before, const Score& after,
+                            std::span<const Primitive> primitives,
+                            IncrementalCache* cache = nullptr) noexcept;
+// Success, or the same model.E-INVARIANT as validate_document(after).
+[[nodiscard]] core::Result<void> validate_incremental(const Score& before, const Score& after,
+                                                      std::span<const Primitive> primitives,
+                                                      IncrementalCache* cache = nullptr) noexcept;
 
 // The pitch range of SPEC-001-INV-025: C-1 to G9 by spelling, semitone 0 to
 // 127, alteration in [-3, +3].

@@ -232,18 +232,44 @@ Result<ChangeSummary> summarize(const Score& before, const Score& after, const T
         return set && !set->id.is_valid();
     });
 }
-Result<void> validate_transaction(const Score& score, const std::vector<Primitive>& steps) {
-    // Metadata and allocator edits cannot affect object invariants; each
-    // primitive already checks its value/counter. General edits use the full
-    // validator until all registered checkers accept a touched-region input.
-    // [confirm] SPEC-001-R-180: general incremental validation remains open.
+// SPEC-001-R-170, R-181 and SPEC-002-R-91, R-94 (T-M02-04): Release runs
+// the incremental validator (validate.h), which hands anything outside its
+// scope, and every failure, to the full validator; Debug runs the full
+// validator after every transaction; the Test flavours (check level 3, the
+// sanitizer builds) run both and treat a difference as a contract
+// violation. Metadata and allocator edits cannot affect object invariants;
+// each primitive already checks its value/counter. `scoped` tells whether
+// the scoped checks decided (the incremental cache stays valid then).
+Result<void> validate_transaction(const Score& before, const Score& after,
+                                  const std::vector<Primitive>& steps, IncrementalCache& cache,
+                                  bool& scoped) {
+    scoped = false;
 #if defined(JUBELLE_CHECK_LEVEL) && JUBELLE_CHECK_LEVEL >= 2
-    (void)steps;
-    return validate_document(score);
+    auto full = validate_document(after);
+#if JUBELLE_CHECK_LEVEL >= 3
+    auto incremental = find_incremental_violations(before, after, steps, &cache);
+    if (!incremental) return core::fail(std::move(incremental).error());
+    scoped = incremental->route == IncrementalRoute::scoped;
+    if (incremental->violations.empty() != static_cast<bool>(full)) {
+        core::detail::contract_failure("incremental validation differs from full validation");
+    }
 #else
-    if (only_metadata_or_allocation(steps))
-        return check_metadata_values(score.metadata(), score.project());
-    return validate_document(score);
+    (void)before;
+    (void)steps;
+    (void)cache;
+#endif
+    return full;
+#else
+    if (only_metadata_or_allocation(steps)) {
+        scoped = true; // no object changed
+        return check_metadata_values(after.metadata(), after.project());
+    }
+    auto incremental = find_incremental_violations(before, after, steps, &cache);
+    if (!incremental) return core::fail(std::move(incremental).error());
+    scoped = incremental->route == IncrementalRoute::scoped;
+    if (incremental->violations.empty()) return {};
+    const Violation& first = incremental->violations.front();
+    return core::fail(detail::invariant(first.invariant, first.object));
 #endif
 }
 } // namespace
@@ -395,7 +421,8 @@ Result<std::shared_ptr<const ChangeSet>> ModelDocument::submit_impl(
             working = std::move(next).value();
             applied.push_back(std::move(primitive));
         }
-        const auto valid = validate_transaction(working, applied);
+        bool scoped = false;
+        const auto valid = validate_transaction(current_, working, applied, cache_, scoped);
         if (!valid) return core::fail(transaction_error(valid.error(), rebasing));
         ChangeSummary summary;
         JM_ASSIGN(summary, summarize(current_, working, touched));
@@ -404,7 +431,11 @@ Result<std::shared_ptr<const ChangeSet>> ModelDocument::submit_impl(
         // but never creates an undo step. Replay itself is a new change set.
         ChangeSet record{current_.document_id(), revision_, revision_ + 1, std::move(request.label),
                          std::move(applied), std::move(summary), undoable};
-        return prepare_and_publish(std::move(working), std::move(record));
+        auto published = prepare_and_publish(std::move(working), std::move(record));
+        // A transaction the full validator decided may have changed what the
+        // incremental cache holds (bar maps, cells by bar).
+        if (!scoped) cache_.clear();
+        return published;
     });
 }
 

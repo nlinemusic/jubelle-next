@@ -431,6 +431,26 @@ std::optional<FlowInstant> check_point_anchor(const Score& s, const BarMap& m,
     return *instant;
 }
 
+Result<void> check_bar_repeats_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                     const ContentIndex& index, std::span<const Id> spanners,
+                                     std::vector<Violation>& out) {
+    return guarded<Result<void>>("check_bar_repeats_scope", [&]() -> Result<void> {
+        Checker c{s, maps, index, out};
+        for (Id id : spanners) {
+            const Object* o = s.find(id);
+            const auto* d = o ? std::get_if<SpannerData>(&o->data) : nullptr;
+            const auto* br = d ? std::get_if<BarRepeat>(&d->content) : nullptr;
+            const auto* fd = br ? c.data_of<FlowData>(o->parent) : nullptr;
+            auto mit = maps.find(o ? o->parent : Id());
+            if (fd == nullptr || mit == maps.end()) {
+                continue;
+            }
+            c.bar_repeat(*fd, mit->second, id, *d, *br);
+        }
+        return {};
+    });
+}
+
 Result<void> check_structure(const Score& s, const std::map<Id, BarMap>& maps,
                              const ContentIndex& index, std::vector<Violation>& out) {
     if (!has_structure(s)) {

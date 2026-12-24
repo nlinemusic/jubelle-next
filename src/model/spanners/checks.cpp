@@ -273,23 +273,50 @@ struct SpannerChecker {
                 continue;
             }
             for (Id id : fd->spanners) {
-                const auto* d = data_of<SpannerData>(id);
-                if (d == nullptr) {
-                    continue; // INV-002
-                }
-                rationals(id, *d);
-                const SpannerRules rules = spanner_rules(kind_of(d->content));
-                if (d->ends.kind == AnchorKind::time) {
-                    time_spanner(flow, mit->second, id, *d, rules);
-                } else {
-                    element_spanner(flow, id, *d, rules);
-                }
+                one(flow, mit->second, id);
             }
+        }
+    }
+
+    // Every check of one spanner of `flow` (T-M02-04: the body of run,
+    // shared with the scoped checks of the incremental validator).
+    void one(Id flow, const BarMap& m, Id id) {
+        const auto* d = data_of<SpannerData>(id);
+        if (d == nullptr) {
+            return; // INV-002
+        }
+        rationals(id, *d);
+        const SpannerRules rules = spanner_rules(kind_of(d->content));
+        if (d->ends.kind == AnchorKind::time) {
+            time_spanner(flow, m, id, *d, rules);
+        } else {
+            element_spanner(flow, id, *d, rules);
         }
     }
 };
 
 } // namespace
+
+Result<void> check_spanners_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                  const ContentIndex& index, std::span<const Id> spanners,
+                                  std::vector<Violation>& out) {
+    return guarded<Result<void>>("check_spanners_scope", [&]() -> Result<void> {
+        SpannerChecker c{s, maps, index, out};
+        for (Id id : spanners) {
+            const Object* o = s.find(id);
+            if (o == nullptr || o->slot != Slot::flow_spanners) {
+                continue;
+            }
+            auto mit = maps.find(o->parent);
+            const auto* fd = c.data_of<FlowData>(o->parent);
+            if (fd == nullptr || mit == maps.end()) {
+                continue;
+            }
+            c.one(o->parent, mit->second, id);
+        }
+        return {};
+    });
+}
 
 Result<void> check_markings(const Score& s, const std::map<Id, BarMap>& maps,
                             const ContentIndex& index, std::vector<Violation>& out) {

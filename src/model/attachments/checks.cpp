@@ -267,7 +267,13 @@ struct AttachmentChecker {
     }
 
     void run() {
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const Object& o) { one(o); });
+    }
+
+    // Every check of one attachment (T-M02-04: the body of run, shared with
+    // the scoped checks of the incremental validator).
+    void one(const Object& o) {
+        {
             const auto* d = std::get_if<AttachmentData>(&o.data);
             if (d == nullptr) {
                 return;
@@ -288,11 +294,25 @@ struct AttachmentChecker {
             } else if (const auto* f = std::get_if<FretboardDiagram>(&d->content)) {
                 fretboard(o, *d, *f);
             }
-        });
+        }
     }
 };
 
 } // namespace
+
+Result<void> check_attachments_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                     const ContentIndex& index, std::span<const Id> attachments,
+                                     std::vector<Violation>& out) {
+    return guarded<Result<void>>("check_attachments_scope", [&]() -> Result<void> {
+        AttachmentChecker c{s, maps, index, out};
+        for (Id id : attachments) {
+            if (const Object* o = s.find(id)) {
+                c.one(*o);
+            }
+        }
+        return {};
+    });
+}
 
 Result<void> check_attachments(const Score& s, const std::map<Id, BarMap>& maps,
                                const ContentIndex& index, std::vector<Violation>& out) {

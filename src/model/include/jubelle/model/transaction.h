@@ -3,6 +3,7 @@
 #pragma once
 
 #include "jubelle/model/primitive.h"
+#include "jubelle/model/validate.h"
 #include "snapshots.h"
 
 #include <limits>
@@ -134,6 +135,9 @@ private:
     std::thread::id writer_;
     snapshots::Document publication_;
     Score current_;
+    // T-M02-04: derived data of the incremental validator (validate.h),
+    // valid for current_.
+    IncrementalCache cache_;
     RevisionNumber revision_{};
     bool closed_{};
     bool applying_{};

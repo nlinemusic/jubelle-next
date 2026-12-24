@@ -140,6 +140,44 @@ Result<void> check_keys(const Score& s, const std::map<Id, BarMap>& maps, const 
     return {};
 }
 
+Result<void> check_key_positions_scope(const Score& s, const std::map<Id, BarMap>& maps,
+                                       const ContentIndex& index, std::span<const Id> key_changes,
+                                       std::vector<Violation>& out) {
+    return guarded<Result<void>>("check_key_positions_scope", [&]() -> Result<void> {
+        Checker c{s, index, out};
+        for (Id k : key_changes) {
+            const Object* o = s.find(k);
+            if (o == nullptr) {
+                continue;
+            }
+            if (const auto* d = std::get_if<KeyChangeData>(&o->data)) {
+                auto mit = maps.find(o->parent);
+                if (mit == maps.end()) {
+                    continue;
+                }
+                const auto at = check_point_anchor(s, mit->second, index, o->parent, Id(),
+                                                   d->position, false, k, out);
+                if (at && !c.at_event(o->parent, Id(), d->position, *at)) {
+                    out.push_back({R109, k, "mid-bar key change not at an event position"});
+                }
+            } else if (const auto* d = std::get_if<LocalKeyChangeData>(&o->data)) {
+                const Object* tl = s.find(o->parent);
+                const auto* td = tl ? std::get_if<StaffTimelineData>(&tl->data) : nullptr;
+                auto mit = maps.find(tl ? tl->parent : Id());
+                if (td == nullptr || mit == maps.end()) {
+                    continue;
+                }
+                const auto at = check_point_anchor(s, mit->second, index, tl->parent, td->staff,
+                                                   d->position, false, k, out);
+                if (at && !c.at_event(tl->parent, td->staff, d->position, *at)) {
+                    out.push_back({R110, k, "mid-bar local key change not at an event position"});
+                }
+            }
+        }
+        return {};
+    });
+}
+
 Result<void> check_key_presence(const Score& s, std::vector<Violation>& out) {
     std::vector<Id> flows;
     s.for_each_object([&](const Object& o) {

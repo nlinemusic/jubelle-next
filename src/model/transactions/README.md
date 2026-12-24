@@ -21,10 +21,14 @@ mark. A history manager and its policy are outside this layer. Save stamps
 publish separately and never create Undo steps.
 
 Outstanding:
-- SPEC-001-R-180: general transactions conservatively validate the full
-  document; only metadata or allocation-only edits use the restricted path.
-  Existing validator layers remain for older unit fixtures. Production
-  document creation and commit use the complete document validator.
+- SPEC-001-R-180 (T-M02-04): commits run the incremental validator
+  (validate.h, organisation/validate_incremental.cpp) in Release, the full
+  document validator in Debug, and both, compared, in the Test flavours.
+  Music edits (voices, events, notes, their attachments, marking spanners)
+  are decided by scoped checks; everything else, and every failure, by the
+  full validator. Document creation and save use the full validator. The
+  document keeps an IncrementalCache (bar maps, cells by bar), cleared after
+  each commit the full validator decided.
 - SPEC-001-R-176/R-178: broad dirty regions (both old and new full-flow
   ranges) are safe for consumers; narrow per-staff invalidation is later.
 - SPEC-002-R-31: publication accounting is a lower-bound estimate pending

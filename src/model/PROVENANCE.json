@@ -71,6 +71,7 @@
         "SPEC-001-R-177",
         "SPEC-001-R-178",
         "SPEC-001-R-179",
+        "SPEC-001-R-180",
         "SPEC-001-R-181",
         "SPEC-001-R-182",
         "SPEC-001-R-183",
@@ -90,6 +91,7 @@
         "SPEC-002-R-76",
         "SPEC-002-R-78",
         "SPEC-002-R-91",
+        "SPEC-002-R-94",
         "SPEC-002-R-115",
         "SPEC-002-R-116",
         "SPEC-002-R-121",
@@ -270,6 +272,22 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner explicitly authorized GPT to take over unfinished M01 work on 21 Dec 2026; independent Claude review planned after M01.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4"
+      ]
+    },
+    {
+      "session": "T-M02-04",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M02-04 (OD-922); task file by the coordinator.",
       "spec_pins_used": [
         "SPEC-001@0.5",
         "SPEC-002@0.4"

@@ -33,6 +33,9 @@ add_library(jubelle_model STATIC
     organisation/property.cpp
     organisation/primitive.cpp
     organisation/validate.cpp
+    # T-M02-04: the incremental validator.
+    organisation/incremental_internal.h
+    organisation/validate_incremental.cpp
     organisation/edit.cpp
     organisation/dump.cpp
     organisation/testing.cpp
