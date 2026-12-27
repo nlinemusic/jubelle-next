@@ -78,7 +78,9 @@
         "SPEC-001-R-187",
         "SPEC-001-R-208",
         "SPEC-001-R-217",
-        "SPEC-001-R-220"
+        "SPEC-001-R-220",
+        "SPEC-001-R-185",
+        "SPEC-001-R-194"
       ]
     },
     {
@@ -291,6 +293,23 @@
       "spec_pins_used": [
         "SPEC-001@0.5",
         "SPEC-002@0.4"
+      ]
+    },
+    {
+      "session": "T-M01-12",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-27",
+        "last": "2026-12-27"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-12 (OD-917/OD-922); task file by the coordinator.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4",
+        "SPEC-900@0.6"
       ]
     }
   ],

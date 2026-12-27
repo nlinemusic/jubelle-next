@@ -12,6 +12,7 @@ namespace jubelle::model {
 
 using core::Result;
 using detail::ScoreAccess;
+using detail::StoredObject;
 
 namespace {
 
@@ -76,6 +77,39 @@ bool roots_equal(const ScoreAccess::Root& a, const ScoreAccess::Root& b,
 
 } // namespace
 
+// --- StoredObject (T-M01-12) ----------------------------------------------------
+
+namespace detail {
+
+StoredObject StoredObject::make(const Object& object) {
+    void* p = core::persistent_detail::allocate_node(sizeof(Node));
+    try {
+        return StoredObject(::new (p) Node{{}, object});
+    } catch (...) {
+        core::persistent_detail::free_node(p, sizeof(Node));
+        throw;
+    }
+}
+
+StoredObject StoredObject::make(Object&& object) {
+    void* p = core::persistent_detail::allocate_node(sizeof(Node));
+    try {
+        return StoredObject(::new (p) Node{{}, std::move(object)});
+    } catch (...) {
+        core::persistent_detail::free_node(p, sizeof(Node));
+        throw;
+    }
+}
+
+void StoredObject::release() noexcept {
+    if (node_->refs.release()) {
+        node_->~Node();
+        core::persistent_detail::free_node(node_, sizeof(Node));
+    }
+}
+
+} // namespace detail
+
 // --- ScoreAccess ----------------------------------------------------------------
 
 Result<void> ScoreAccess::add_referrer(ReverseIndex& index, Id target, Id referrer,
@@ -86,7 +120,7 @@ Result<void> ScoreAccess::add_referrer(ReverseIndex& index, Id target, Id referr
 Result<void> ScoreAccess::put(Score& s, const Object& object) noexcept {
     return detail::guarded<Result<void>>("score.put", [&]() -> Result<void> {
         std::vector<std::pair<Id, std::uint32_t>> before;
-        if (const Object* old = s.objects_.find(object.id)) {
+        if (const Object* old = s.find(object.id)) {
             before = counted_refs(old->data);
         }
         const std::vector<std::pair<Id, std::uint32_t>> after = counted_refs(object.data);
@@ -112,7 +146,7 @@ Result<void> ScoreAccess::put(Score& s, const Object& object) noexcept {
                 ++j;
             }
         }
-        JM_ASSIGN(s.objects_, s.objects_.set(object.id, object));
+        JM_ASSIGN(s.objects_, s.objects_.set(object.id, StoredObject::make(object)));
         s.reverse_ = std::move(index);
         return {};
     });
@@ -120,7 +154,7 @@ Result<void> ScoreAccess::put(Score& s, const Object& object) noexcept {
 
 Result<void> ScoreAccess::erase(Score& s, Id id) noexcept {
     return detail::guarded<Result<void>>("score.erase", [&]() -> Result<void> {
-        const Object* old = s.objects_.find(id);
+        const Object* old = s.find(id);
         if (old == nullptr) {
             return core::fail(detail::precondition_at("score.erase", id));
         }
@@ -141,7 +175,7 @@ Result<ScoreAccess::ReverseIndex> ScoreAccess::recompute_reverse(const Score& s)
             // build the persistent index.
             std::map<Id, std::map<Id, std::uint32_t>> all;
             for (const auto& entry : s.objects_) {
-                for (const auto& [target, count] : counted_refs(entry.second.data)) {
+                for (const auto& [target, count] : counted_refs(entry.second.get().data)) {
                     all[target][entry.first] += count;
                 }
             }
@@ -193,7 +227,7 @@ Result<Score> Score::from_parts(const Parts& parts) noexcept {
             if (s.objects_.contains(o.id)) {
                 return core::fail(detail::invariant("SPEC-001-INV-001", o.id));
             }
-            JM_ASSIGN(s.objects_, s.objects_.set(o.id, o));
+            JM_ASSIGN(s.objects_, s.objects_.set(o.id, StoredObject::make(o)));
         }
         JM_ASSIGN(s.reverse_, ScoreAccess::recompute_reverse(s));
         return s;
@@ -212,7 +246,7 @@ Result<Score::Parts> Score::to_parts() const noexcept {
         p.font_records = root_->font_records; // T-M01-06g
         p.objects.reserve(objects_.size());
         for (const auto& entry : objects_) {
-            p.objects.push_back(entry.second);
+            p.objects.push_back(entry.second.get());
         }
         std::sort(p.objects.begin(), p.objects.end(),
                   [](const Object& a, const Object& b) { return a.id < b.id; });
@@ -227,7 +261,7 @@ std::span<const Id> Score::children(Id owner, Slot slot) const noexcept {
         }
         return root_->children[root_index(slot)];
     }
-    const Object* o = objects_.find(owner);
+    const Object* o = find(owner);
     if (o == nullptr) {
         return {};
     }
@@ -246,17 +280,10 @@ bool canonically_equal(const Score& a, const Score& b, CompareAllocator allocato
     if (!roots_equal(ScoreAccess::root(a), ScoreAccess::root(b), stamps)) {
         return false;
     }
-    if (a.object_count() != b.object_count()) {
-        return false;
-    }
-    bool equal = true;
-    a.for_each_object([&](const Object& o) {
-        if (equal) {
-            const Object* other = b.find(o.id);
-            equal = other != nullptr && *other == o;
-        }
-    });
-    return equal;
+    // The same IDs with equal objects. T-M01-12: the tables are compared
+    // together (their shapes are functions of their key sets), skipping the
+    // nodes and objects the two versions share.
+    return ScoreAccess::objects(a) == ScoreAccess::objects(b);
 }
 
 bool operator==(const Score& a, const Score& b) noexcept {

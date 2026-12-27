@@ -34,7 +34,57 @@ namespace jubelle::model {
 
 namespace detail {
 struct ScoreAccess;
-}
+
+// T-M01-12 (SPEC-001-R-183, R-194; SPEC-002-R-25): one object of the
+// table, stored once in its own immutable heap node and shared by every
+// Score value, and every node of the object table, that holds it. The
+// table's nodes therefore hold a pointer per object instead of the object
+// itself, so path copying copies pointers (a superseded revision keeps only
+// the copied table nodes and the objects that changed), and an object a
+// change leaves equal can keep its node. The node is reference counted like
+// the persistent containers' nodes (persistent_common.h) and counted in
+// their statistics (SPEC-002-R-32). Copying, moving and destroying never
+// fail; making a node may (std::bad_alloc, caught by the callers' guards).
+class StoredObject {
+public:
+    static StoredObject make(const Object& object);
+    static StoredObject make(Object&& object);
+
+    StoredObject(const StoredObject& other) noexcept : node_(other.node_) { node_->refs.retain(); }
+    StoredObject(StoredObject&& other) noexcept : node_(other.node_) { other.node_ = nullptr; }
+    StoredObject& operator=(const StoredObject& other) noexcept {
+        StoredObject copy(other);
+        std::swap(node_, copy.node_);
+        return *this;
+    }
+    StoredObject& operator=(StoredObject&& other) noexcept {
+        StoredObject moved(std::move(other));
+        std::swap(node_, moved.node_);
+        return *this;
+    }
+    ~StoredObject() {
+        if (node_ != nullptr) {
+            release();
+        }
+    }
+
+    const Object& get() const noexcept { return node_->object; }
+    // True when both hold the same node (then the objects are equal).
+    bool same_node(const StoredObject& other) const noexcept { return node_ == other.node_; }
+    friend bool operator==(const StoredObject& a, const StoredObject& b) noexcept {
+        return a.node_ == b.node_ || a.get() == b.get();
+    }
+
+private:
+    struct Node {
+        core::persistent_detail::RefCount refs;
+        Object object;
+    };
+    explicit StoredObject(Node* node) noexcept : node_(node) {}
+    void release() noexcept;
+    Node* node_;
+};
+} // namespace detail
 
 // The Score's child lists: the six of T-M01-06b (players to import records)
 // and, from T-M01-06e, swing feels, text styles, chord conventions,
@@ -106,7 +156,10 @@ public:
     const std::vector<FontRecord>& font_records() const noexcept { return root_->font_records; }
 
     // The object with this ID, or nullptr.
-    const Object* find(Id id) const noexcept { return objects_.find(id); }
+    const Object* find(Id id) const noexcept {
+        const detail::StoredObject* stored = objects_.find(id);
+        return stored == nullptr ? nullptr : &stored->get();
+    }
     std::size_t object_count() const noexcept { return objects_.size(); }
 
     // The child list of an owner's slot: owner = Id() for the Score's slots.
@@ -118,7 +171,7 @@ public:
     template <class F>
     void for_each_object(F&& f) const {
         for (const auto& entry : objects_) {
-            f(entry.second);
+            f(entry.second.get());
         }
     }
 
@@ -160,7 +213,7 @@ private:
     Score() noexcept = default;
 
     std::shared_ptr<const Root> root_;
-    core::PersistentMap<Id, Object> objects_;
+    core::PersistentMap<Id, detail::StoredObject> objects_; // T-M01-12: shared object nodes
     ReverseIndex reverse_;
     core::IdAllocator allocator_;
 };

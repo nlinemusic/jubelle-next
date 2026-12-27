@@ -70,6 +70,9 @@ struct ContentScope {
     // place of the partial index or who makes a change above (all of each
     // such player's changes, in list order); a flow not listed uses all.
     std::map<Id, std::vector<Id>> flow_changes;
+    // T-M01-12: (flow, timeline) pairs whose cell structure is re-checked
+    // (R-045, INV-007, INV-008): the timelines that gained cells.
+    std::vector<std::pair<Id, Id>> timelines;
 };
 
 core::Result<void> check_content_scope(const Score& s, const std::map<Id, BarMap>& maps,

@@ -76,6 +76,40 @@ Result<void> check_forest(Id voice, const std::vector<Subtree>& forest,
     return {};
 }
 
+// Whether the live subtree rooted at `root` equals `expected`, compared in
+// place in the pre-order of subtree_of (T-M01-12: without copying the live
+// objects). As subtree_of followed by a comparison: an object of the live
+// subtree that is missing is subtree_of's error; otherwise any difference
+// is "old items differ".
+Result<void> matches_subtree(const Score& score, Id root, const Subtree& expected, Id voice) {
+    std::vector<Id> stack{root};
+    std::size_t k = 0;
+    bool equal = true;
+    while (!stack.empty()) {
+        const Id next = stack.back();
+        stack.pop_back();
+        const Object* o = score.find(next);
+        if (o == nullptr) {
+            return core::fail(precondition_at("subtree_of", next));
+        }
+        if (equal && (k >= expected.size() || !(expected[k] == *o))) {
+            equal = false;
+        }
+        ++k;
+        const auto slots = slots_of(o->kind());
+        for (auto slot = slots.rbegin(); slot != slots.rend(); ++slot) {
+            const std::vector<Id>* list = children_of(o->data, *slot);
+            for (auto c = list->rbegin(); c != list->rend(); ++c) {
+                stack.push_back(*c);
+            }
+        }
+    }
+    if (!equal || k != expected.size()) {
+        return core::fail(precondition_at("replace_items: old items differ", voice));
+    }
+    return {};
+}
+
 } // namespace
 
 Result<Score> apply_replace_items(const Score& score, const ReplaceItemsPrimitive& p) {
@@ -89,11 +123,7 @@ Result<Score> apply_replace_items(const Score& score, const ReplaceItemsPrimitiv
         return core::fail(precondition_at("replace_items: old items differ", p.voice));
     }
     for (std::size_t i = 0; i < items.size(); ++i) {
-        Subtree current;
-        JM_ASSIGN(current, subtree_of(score, items[i]));
-        if (current != p.old_items[i]) {
-            return core::fail(precondition_at("replace_items: old items differ", p.voice));
-        }
+        JM_TRY(matches_subtree(score, items[i], p.old_items[i], p.voice));
     }
     std::map<Id, const Object*> old_members;
     for (const Subtree& sub : p.old_items) {
@@ -121,22 +151,34 @@ Result<Score> apply_replace_items(const Score& score, const ReplaceItemsPrimitiv
             return core::fail(precondition_at("replace_items: ID live outside the voice", id));
         }
     }
+    // T-M01-12: only what changes is written. An object in both the old and
+    // the new items with an equal value (owner, slot and data) stays as it
+    // is, sharing its stored node with the revision before; the result is
+    // the same Score (objects, reverse index) as rewriting every object.
     Score s = score;
     for (const auto& [id, o] : old_members) {
-        JM_TRY(ScoreAccess::erase(s, id));
+        if (new_members.count(id) == 0) {
+            JM_TRY(ScoreAccess::erase(s, id));
+        }
     }
     for (const Subtree& sub : p.new_items) {
         for (const Object& o : sub) {
-            JM_TRY(ScoreAccess::put(s, o));
+            auto old = old_members.find(o.id);
+            if (old == old_members.end() || !(*old->second == o)) {
+                JM_TRY(ScoreAccess::put(s, o));
+            }
         }
     }
-    Object v = *voice;
-    std::vector<Id>& list = *children_of(v.data, Slot::voice_items);
-    list.clear();
+    std::vector<Id> list;
+    list.reserve(p.new_items.size());
     for (const Subtree& sub : p.new_items) {
         list.push_back(sub.front().id);
     }
-    JM_TRY(ScoreAccess::put(s, v));
+    if (list != items) {
+        Object v = *voice;
+        *children_of(v.data, Slot::voice_items) = std::move(list);
+        JM_TRY(ScoreAccess::put(s, v));
+    }
     return s;
 }
 

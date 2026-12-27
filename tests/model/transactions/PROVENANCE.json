@@ -12,7 +12,8 @@
   },
   "build_targets": [
     "jubelle_model_transaction_tests",
-    "jubelle_model_incremental_tests"
+    "jubelle_model_incremental_tests",
+    "jubelle_model_perf_tests"
   ],
   "implements": [
     {
@@ -36,7 +37,21 @@
         "SPEC-001-R-180",
         "SPEC-001-R-181",
         "SPEC-001-R-182",
-        "SPEC-001-R-183"
+        "SPEC-001-R-183",
+        "SPEC-001-R-168",
+        "SPEC-001-R-190",
+        "SPEC-001-R-194",
+        "SPEC-001-R-209"
+      ]
+    },
+    {
+      "spec": "SPEC-900",
+      "version": "0.6",
+      "sha256": "0cdef1f3c98d03e433fb54ca4224aecb0f18b23445a40ce1199459302154370e",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-900-R-46"
       ]
     }
   ],
@@ -86,7 +101,24 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-12",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-27",
+        "last": "2026-12-27"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-12 (OD-917/OD-922); task file by the coordinator.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4",
+        "SPEC-900@0.6"
+      ]
     }
   ],
-  "notes": "Standalone integration test with standard library only. T-M02-04 adds jubelle_model_incremental_tests (Catch2, D-03): the incremental validator against the full validator and edit-latency measurements."
+  "notes": "Standalone integration test with standard library only. T-M02-04 adds jubelle_model_incremental_tests (Catch2, D-03): the incremental validator against the full validator and edit-latency measurements. T-M01-12 adds jubelle_model_perf_tests (Catch2, D-03): shared object storage, allocation-free acquire, ReplaceItems writing only changed objects, scoped validation of cell creation, and memory/latency measurements on generated ORCH-40x300 and BB-18x200 equivalents (the executable replaces the global allocation functions to count heap bytes)."
 }

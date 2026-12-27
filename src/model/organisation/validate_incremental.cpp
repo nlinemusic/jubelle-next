@@ -18,7 +18,10 @@
 // note- and event-hosted attachments; staff- and system-position
 // attachments; spanners of the marking kinds (slur to slash region, except
 // ossias); cells, timelines and flows when only their voice, attachment or
-// spanner lists change; the Score root when only its metadata changes.
+// spanner lists change; the Score root when only its metadata changes;
+// (T-M01-12) timeline cells created by the transaction, with their
+// timeline's cell list gaining only them (the cell structure of that
+// timeline, R-045, INV-007, INV-008, is re-checked).
 // Everything else (players, instruments, staves, bars, meters, keys, tempo,
 // structure, layouts, Jubelle records, ossias, ...) goes to the full
 // validator. [confirm] SPEC-001-R-180: structural edits are validated in full
@@ -226,6 +229,10 @@ struct Scoped {
     std::map<Id, std::vector<std::pair<std::size_t, Id>>>& local_keys;
     std::map<Id, std::vector<Id>>& staff_spanners;
     std::map<Id, IndexCell> cell_place; // cell -> (flow, staff, cell)
+    // T-M01-12: timelines whose cell lists gain created cells, and their
+    // run-local bar index -> cell lookups.
+    std::set<Id> volatile_timelines;
+    std::map<Id, std::map<std::size_t, Id>> volatile_cells;
     std::set<Id> inside_set;            // the objects of the dependent cells
 
     void report(StaticText inv, Id at, StaticText what) { out.push_back({inv, at, what}); }
@@ -291,7 +298,10 @@ struct Scoped {
     // The cell of `timeline` at bar index `index`, or none: through the
     // reverse index of the bar (cells name their bar).
     Id cell_at(Id timeline, std::size_t index) {
-        auto& by_bar = timeline_cells[timeline];
+        // T-M01-12: a timeline that gains cells in this transaction is
+        // looked up afresh and never cached (the transaction may not commit).
+        auto& by_bar = volatile_timelines.count(timeline) != 0 ? volatile_cells[timeline]
+                                                                : timeline_cells[timeline];
         if (auto it = by_bar.find(index); it != by_bar.end()) {
             return it->second;
         }
@@ -542,6 +552,17 @@ struct Scoped {
             }
             return;
         case ObjectKind::cell:
+            // T-M01-12: a cell created in a staff timeline (its timeline is
+            // touched too and classified as gaining it).
+            if (b == nullptr && a != nullptr && a->slot == Slot::timeline_cells) {
+                const Object* tl = after.find(a->parent);
+                if (tl == nullptr || tl->kind() != ObjectKind::staff_timeline) {
+                    full = true;
+                    return;
+                }
+                changed_cells.insert(id);
+                return;
+            }
             if (!(a && b && equal_except(*b, *a, {Slot::cell_voices}))) {
                 full = true;
                 return;
@@ -549,8 +570,20 @@ struct Scoped {
             changed_cells.insert(id);
             return;
         case ObjectKind::staff_timeline:
-            if (!(a && b && equal_except(*b, *a, {Slot::timeline_attachments}))) {
+            if (!(a && b && equal_except(*b, *a, {Slot::timeline_attachments, Slot::timeline_cells}))) {
                 full = true;
+                return;
+            }
+            if (*children_of(a->data, Slot::timeline_cells) != *children_of(b->data, Slot::timeline_cells)) {
+                // T-M01-12: the list may only gain cells this transaction
+                // created (none removed, moved in or reordered).
+                if (!gains_created_cells_only(*b, *a)) {
+                    full = true;
+                    return;
+                }
+                timeline_cells.erase(id); // the cached lookups of `before`
+                volatile_timelines.insert(id);
+                content.timelines.push_back({a->parent, id});
             }
             return;
         case ObjectKind::flow:
@@ -562,6 +595,24 @@ struct Scoped {
             full = true;
             return;
         }
+    }
+
+    // Whether `a`'s cell list is `b`'s with only cells inserted that do not
+    // exist in `before` (T-M01-12).
+    bool gains_created_cells_only(const Object& b, const Object& a) const {
+        const std::vector<Id>& old = *children_of(b.data, Slot::timeline_cells);
+        const std::vector<Id>& now = *children_of(a.data, Slot::timeline_cells);
+        std::size_t k = 0;
+        for (Id c : now) {
+            if (before.find(c) == nullptr) {
+                continue; // created by the transaction
+            }
+            if (k >= old.size() || old[k] != c) {
+                return false;
+            }
+            ++k;
+        }
+        return k == old.size();
     }
 
     void classify_root() {

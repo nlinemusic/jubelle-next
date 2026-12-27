@@ -38,6 +38,10 @@ struct ScoreAccess {
     }
     static core::IdAllocator& allocator(Score& s) noexcept { return s.allocator_; }
     static const ReverseIndex& reverse(const Score& s) noexcept { return s.reverse_; }
+    // T-M01-12: the object table (shared object nodes).
+    static const core::PersistentMap<Id, StoredObject>& objects(const Score& s) noexcept {
+        return s.objects_;
+    }
     static void set_reverse(Score& s, ReverseIndex index) noexcept {
         s.reverse_ = std::move(index);
     }

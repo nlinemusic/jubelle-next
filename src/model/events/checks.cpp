@@ -347,7 +347,6 @@ struct Checker {
 
     void cell_structure(Id flow) {
         const auto& fd = *data_of<FlowData>(flow);
-        auto mit = maps.find(flow);
         std::set<Id> staves;
         for (Id tl : fd.staff_timelines) {
             const auto* td = data_of<StaffTimelineData>(tl);
@@ -357,35 +356,42 @@ struct Checker {
             if (!staves.insert(td->staff).second) {
                 report(R045, tl, "two timelines for one staff in a flow");
             }
-            std::set<Id> bars;
-            for (Id c : td->cells) {
-                const auto* cd = data_of<CellData>(c);
-                if (cd == nullptr) {
-                    continue;
-                }
-                if (mit == maps.end() || !mit->second.index_of(cd->bar)) {
-                    report(R045, c, "cell of a bar that is not in the flow");
-                }
-                if (!bars.insert(cd->bar).second) {
-                    report(R045, c, "two cells for one staff and bar");
-                }
-            }
-            if (td->cells.empty()) {
+            timeline_cells(fd, flow, tl, *td);
+        }
+    }
+
+    // The cells of one timeline (the body of cell_structure; T-M01-12:
+    // shared with the scoped checks of cell creation).
+    void timeline_cells(const FlowData& fd, Id flow, Id tl, const StaffTimelineData& td) {
+        auto mit = maps.find(flow);
+        std::set<Id> bars;
+        for (Id c : td.cells) {
+            const auto* cd = data_of<CellData>(c);
+            if (cd == nullptr) {
                 continue;
             }
-            const Object* staff = s.find(td->staff);
-            const auto* sd = staff ? std::get_if<StaffData>(&staff->data) : nullptr;
-            if (sd == nullptr) {
-                continue; // INV-003
+            if (mit == maps.end() || !mit->second.index_of(cd->bar)) {
+                report(R045, c, "cell of a bar that is not in the flow");
             }
-            if (sd->mirror_source.is_valid()) {
-                report(INV007, tl, "mirror staff with cells");
+            if (!bars.insert(cd->bar).second) {
+                report(R045, c, "two cells for one staff and bar");
             }
-            const Object* inst = s.find(staff->parent);
-            if (inst != nullptr &&
-                !std::binary_search(fd.players.begin(), fd.players.end(), inst->parent)) {
-                report(INV008, tl, "cells for a staff of a player not taking part");
-            }
+        }
+        if (td.cells.empty()) {
+            return;
+        }
+        const Object* staff = s.find(td.staff);
+        const auto* sd = staff ? std::get_if<StaffData>(&staff->data) : nullptr;
+        if (sd == nullptr) {
+            return; // INV-003
+        }
+        if (sd->mirror_source.is_valid()) {
+            report(INV007, tl, "mirror staff with cells");
+        }
+        const Object* inst = s.find(staff->parent);
+        if (inst != nullptr &&
+            !std::binary_search(fd.players.begin(), fd.players.end(), inst->parent)) {
+            report(INV008, tl, "cells for a staff of a player not taking part");
         }
     }
 
@@ -981,6 +987,15 @@ Result<void> check_content_scope(const Score& s, const std::map<Id, BarMap>& map
         for (Id id : scope.rationals) {
             if (const Object* o = s.find(id)) {
                 c.rationals_of(*o);
+            }
+        }
+        // T-M01-12: the cell structure of timelines that gained cells
+        // (R-045, INV-007, INV-008).
+        for (const auto& [flow, tl] : scope.timelines) {
+            const auto* fd = c.data_of<FlowData>(flow);
+            const auto* td = c.data_of<StaffTimelineData>(tl);
+            if (fd != nullptr && td != nullptr) {
+                c.timeline_cells(*fd, flow, tl, *td);
             }
         }
         for (const IndexCell& cell : scope.cells) {
