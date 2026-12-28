@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-tool-blindset",
   "kind": "tool",
-  "title": "Blind-set builder: blind classification sets with exclusion pairs and the sealed classification regression set, operator packages and the sealed key (SPEC-906 v0.7 R-139 items 1, 4 and 5; R-144)",
+  "title": "Blind-set builder: blind classification sets with exclusion pairs and CT-5A groups, the sealed classification regression sets, operator packages with the reference set, and the sealed key (SPEC-906 v0.7 and v0.8 R-139 items 1, 4 and 5; R-140 item 3; R-144)",
   "scope": {
     "dir": "tools/blindset",
     "include": [
@@ -21,6 +21,20 @@
       "requirements": [
         "SPEC-906-R-135",
         "SPEC-906-R-139",
+        "SPEC-906-R-144"
+      ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.8",
+      "sha256": "ca9739d87c867b8b8a6d160799bf548de17b9dda23f883cb96ae44d4e527707b",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-135",
+        "SPEC-906-R-137",
+        "SPEC-906-R-139",
+        "SPEC-906-R-140",
         "SPEC-906-R-144"
       ]
     }
@@ -48,7 +62,22 @@
       "spec_pins_used": [
         "SPEC-906@0.7"
       ]
+    },
+    {
+      "session": "T-M01-04p",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-28",
+        "last": "2026-12-28"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04p (tasks/README.md; OD-926, OD-931). ssblind08.py and ssblind_pairs08.py written from SPEC-906 v0.8 R-137 (CT-5A), R-139 items 1 and 4 to 6, R-140 item 3 and R-144 only. ssblind.py and ssblind_pairs.py are unchanged (BS-001 still rebuilds byte for byte); ssblind08 imports them and rebuilds BS-001's planted copies and pair items from BS-001's seed for the R-144 exclusions and for regression set RS-002. ssblind_pairs08.py holds new invented pair material (written for this purpose by this session, which is not an operator and has no history on the scanner, generator or filter units); its X2 and X3 pairs rest on REF-001 items E07-D1 to D3, E12-D1 and E29-C1 to C3. No detection, parameter, R-70 normalisation, commons entry, target, canary rule, earlier plant, record, control, BS-001 file or REF-001 file changed; nothing is classified.",
+      "spec_pins_used": [
+        "SPEC-906@0.8"
+      ]
     }
   ],
-  "notes": "Python 3 standard library only, no network use. Run 'python3 tools/blindset/ssblind.py --seed N --out DIR --key FILE'; the key file must be written outside the repository (public). [confirm] items: the task names tools/simscan/ for the builder and tests/tools/simscan/calibration/blind/BS-001/ for its output; both moved (tools/blindset/, tests/tools/simscan/blind/BS-001/) because any .py file under tools/simscan changes ssengine.tool_sha256 (CAL-007 would no longer match the tool) and any file under the calibration directory enters sscalib.corpus_stats (cpp share below the R-133 60 %). The corpus-side function of each control candidate is the description block holding most of its matched k-gram lines (two candidates with no matched line in any block are shown with their own description's block); the span and longest type-1 stretch are measured on the region shown, for every item alike. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."
+  "notes": "Python 3 standard library only, no network use. Run 'python3 tools/blindset/ssblind.py --seed N --out DIR --key FILE'; the key file must be written outside the repository (public). [confirm] items: the task names tools/simscan/ for the builder and tests/tools/simscan/calibration/blind/BS-001/ for its output; both moved (tools/blindset/, tests/tools/simscan/blind/BS-001/) because any .py file under tools/simscan changes ssengine.tool_sha256 (CAL-007 would no longer match the tool) and any file under the calibration directory enters sscalib.corpus_stats (cpp share below the R-133 60 %). The corpus-side function of each control candidate is the description block holding most of its matched k-gram lines (two candidates with no matched line in any block are shown with their own description's block); the span and longest type-1 stretch are measured on the region shown, for every item alike. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25). v0.8 (T-M01-04p): run 'python3 tools/blindset/ssblind08.py --seed N --out DIR --key FILE'. [confirm] items: (1) R-144 fragments: a fresh fragment may not overlap any BS-001 fragment and may not be identical to a fragment of an earlier calibration plant draw; every fresh fragment overlaps some earlier calibration fragment, because those cover about 99 % of the description blocks' lines. (2) Our side's job for planted copies: a share of planted copies equal to the share of controls whose two descriptions differ is presented under the description of another function of the same corpus file, so that a difference between the descriptions reveals nothing ('normally that of the function it copies', R-139 item 1). (3) Matched lines: where no k-gram is shared, the far-side lines of the longest shared run of normalised tokens are marked, the same rule for every item. (4) SPEC-906 v0.8 is copied into reference/specs/ of each package (the clean-room guard skips folders named specs, as for specs/approved/)."
 }
