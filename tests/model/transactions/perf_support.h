@@ -30,6 +30,20 @@
 #include <string>
 #include <vector>
 
+// Whether this build runs under a sanitizer (ASan+UBSan or TSan), which
+// brings its own allocation functions: then the heap counter is off and the
+// measurements and properties run at their small sizes.
+#if JUBELLE_SANITIZER_BUILD || defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#define JM_PERF_SANITIZED 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+#define JM_PERF_SANITIZED 1
+#endif
+#endif
+#ifndef JM_PERF_SANITIZED
+#define JM_PERF_SANITIZED 0
+#endif
+
 namespace jm_perf {
 
 using namespace jm_test;

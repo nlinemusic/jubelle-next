@@ -25,7 +25,7 @@ HeapCounts heap_counts() noexcept {
     return HeapCounts{g_live.load(std::memory_order_relaxed), g_count.load(std::memory_order_relaxed)};
 }
 
-#if !JUBELLE_SANITIZER_BUILD
+#if !JM_PERF_SANITIZED
 bool heap_counting_active() noexcept { return true; }
 #else
 bool heap_counting_active() noexcept { return false; }
@@ -33,7 +33,7 @@ bool heap_counting_active() noexcept { return false; }
 
 } // namespace jm_perf
 
-#if !JUBELLE_SANITIZER_BUILD
+#if !JM_PERF_SANITIZED
 
 namespace {
 

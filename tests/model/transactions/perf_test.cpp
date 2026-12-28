@@ -158,7 +158,7 @@ std::uint64_t cell_sequences() {
             return n / 4 > 0 ? n / 4 : 1;
         }
     }
-#if JUBELLE_SANITIZER_BUILD || JUBELLE_SINGLE_THREAD
+#if JM_PERF_SANITIZED || JUBELLE_SINGLE_THREAD
     return 2500;
 #else
     return 25000;

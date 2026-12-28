@@ -82,7 +82,7 @@ SpelledPitch other_pitch(const Score& s, Id note) {
 
 TEST_CASE("SPEC-001-R-190 SPEC-001-R-194 SPEC-900-R-46 model memory and snapshot cost on generated documents "
           "(measured, not gated)") {
-#if defined(NDEBUG) && !JUBELLE_SANITIZER_BUILD
+#if defined(NDEBUG) && !JM_PERF_SANITIZED
     const std::size_t orch_staves = 40, orch_players = 37, orch_bars = 300, bb_bars = 200;
     const std::size_t edits = 500, acquires = 20000;
 #else
