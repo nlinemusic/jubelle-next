@@ -62,15 +62,15 @@ std::vector<Primitive> set(const Score& s, Id id, Property p, PropertyValue v) {
 // The voice `number` of (flow, staff, bar).
 Id voice_at(const Score& s, Id flow, Id staff, Id bar, std::int64_t number = 1) {
     for (Id tl : s.children(flow, Slot::flow_staff_timelines)) {
-        if (std::get<StaffTimelineData>(s.find(tl)->data).staff != staff) {
+        if (s.find(tl)->get<StaffTimelineData>().staff != staff) {
             continue;
         }
         for (Id c : s.children(tl, Slot::timeline_cells)) {
-            if (std::get<CellData>(s.find(c)->data).bar != bar) {
+            if (s.find(c)->get<CellData>().bar != bar) {
                 continue;
             }
             for (Id v : s.children(c, Slot::cell_voices)) {
-                if (std::get<VoiceData>(s.find(v)->data).number == number) {
+                if (s.find(v)->get<VoiceData>().number == number) {
                     return v;
                 }
             }
@@ -135,8 +135,8 @@ TEST_CASE("SPEC-001-R-170 SPEC-001-R-180 music edits are decided by the scoped c
         MarkDoc w(s);
         w.staff_attach(fx.flow, fx.upper, fx.at(1, rat(1, 2)), Text{TextKind::staff_text, {run("p")}, {}});
         Id slur;
-        s.for_each_object([&](const Object& o) {
-            if (const auto* sp = std::get_if<SpannerData>(&o.data); sp && std::holds_alternative<Slur>(sp->content)) {
+        s.for_each_object([&](const ObjectRef& o) {
+            if (const auto* sp = o.get_if<SpannerData>(); sp && std::holds_alternative<Slur>(sp->content)) {
                 slur = o.id;
             }
         });
@@ -163,7 +163,7 @@ TEST_CASE("SPEC-001-R-180 SPEC-001-R-179 broken music edits report the full vali
     const Score& s = fx.d.score;
     const Id upper0 = voice_at(s, fx.flow, fx.upper, fx.bar(0));
     const Id tied = fx.d.notes(items_of(s, upper0)[3]).front();
-    const Id tie_target = std::get<NoteData>(s.find(tied)->data).tie_target;
+    const Id tie_target = s.find(tied)->get<NoteData>().tie_target;
     auto broken = [&](const std::vector<Primitive>& tx, std::string_view inv) {
         auto o = check(s, tx);
         REQUIRE(o.scoped.has_value());
@@ -196,18 +196,18 @@ TEST_CASE("SPEC-001-R-180 SPEC-001-R-179 broken music edits report the full vali
     }
     SECTION("SPEC-001-INV-003 a slur's note deleted without its policy") {
         Id slur;
-        s.for_each_object([&](const Object& o) {
-            if (const auto* sp = std::get_if<SpannerData>(&o.data); sp && std::holds_alternative<Slur>(sp->content)) {
+        s.for_each_object([&](const ObjectRef& o) {
+            if (const auto* sp = o.get_if<SpannerData>(); sp && std::holds_alternative<Slur>(sp->content)) {
                 slur = o.id;
             }
         });
-        const Id start = std::get<SpannerData>(s.find(slur)->data).ends.start.element;
+        const Id start = s.find(slur)->get<SpannerData>().ends.start.element;
         broken({make_delete(s, start).value()}, "SPEC-001-INV-003");
     }
     SECTION("SPEC-001-R-087 the trill line's ornament deleted") {
         Id orn;
-        s.for_each_object([&](const Object& o) {
-            if (const auto* a = std::get_if<AttachmentData>(&o.data); a && std::holds_alternative<Ornament>(a->content)) {
+        s.for_each_object([&](const ObjectRef& o) {
+            if (const auto* a = o.get_if<AttachmentData>(); a && alt_holds<Ornament>(a->content)) {
                 orn = o.id;
             }
         });
@@ -215,14 +215,14 @@ TEST_CASE("SPEC-001-R-180 SPEC-001-R-179 broken music edits report the full vali
     }
     SECTION("SPEC-001-INV-032 a lyric extender to another staff's event") {
         Id lyric;
-        s.for_each_object([&](const Object& o) {
-            if (const auto* a = std::get_if<AttachmentData>(&o.data);
-                a && std::holds_alternative<LyricSyllable>(a->content)) {
+        s.for_each_object([&](const ObjectRef& o) {
+            if (const auto* a = o.get_if<AttachmentData>();
+                a && alt_holds<LyricSyllable>(a->content)) {
                 lyric = o.id;
             }
         });
-        auto c = std::get<AttachmentData>(s.find(lyric)->data).content;
-        std::get<LyricSyllable>(c).extender = items_of(s, upper0)[2];
+        auto c = s.find(lyric)->get<AttachmentData>().content;
+        alt_get<LyricSyllable>(c).extender = items_of(s, upper0)[2];
         broken(set(s, lyric, Property::attachment_content, c), "SPEC-001-INV-032");
     }
     SECTION("SPEC-001-R-018 no voice-1 event left at the instrument change") {

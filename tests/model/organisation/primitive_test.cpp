@@ -48,7 +48,7 @@ TEST_CASE("SPEC-001-R-168 SPEC-001-R-200 Delete and Create: apply then inverse f
           "[model][primitive]") {
     Fixture fx;
     std::set<ObjectKind> kinds;
-    fx.b.score.for_each_object([&](const Object& o) {
+    fx.b.score.for_each_object([&](const ObjectRef& o) {
         auto del = make_delete(fx.b.score, o.id);
         REQUIRE(del.has_value());
         check_inverse(fx.b.score, *del); // Delete, then Create restores

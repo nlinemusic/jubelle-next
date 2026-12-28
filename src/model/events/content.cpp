@@ -77,11 +77,11 @@ struct ContentIndexBuilder {
             return core::fail(detail::precondition("content: nesting too deep"));
         }
         for (Id id : items) {
-            const Object* o = s.find(id);
+            ObjectRef o = s.find(id);
             if (o == nullptr) {
                 return core::fail(detail::precondition_at("content: missing item", id));
             }
-            if (const auto* e = std::get_if<EventData>(&o->data)) {
+            if (const auto* e = o->get_if<EventData>()) {
                 Rational d;
                 if (e->bar_rest) {
                     d = c.bar_duration;
@@ -99,8 +99,8 @@ struct ContentIndexBuilder {
                 Rational end;
                 JM_ASSIGN(end, offset.add(d));
                 for (Id g : e->grace_groups) {
-                    const Object* go = s.find(g);
-                    const auto* gd = go ? std::get_if<GraceGroupData>(&go->data) : nullptr;
+                    ObjectRef go = s.find(g);
+                    const auto* gd = go ? go->get_if<GraceGroupData>() : nullptr;
                     if (gd == nullptr) {
                         continue;
                     }
@@ -110,8 +110,8 @@ struct ContentIndexBuilder {
                     JM_ASSIGN(t, c.bar_start.add(at));
                     auto& slot = graces[GraceKey{c.flow, c.staff, t, c.voice_number}];
                     for (Id ge : gd->events) {
-                        const Object* eo = s.find(ge);
-                        const auto* ed = eo ? std::get_if<EventData>(&eo->data) : nullptr;
+                        ObjectRef eo = s.find(ge);
+                        const auto* ed = eo ? eo->get_if<EventData>() : nullptr;
                         if (ed == nullptr) {
                             continue;
                         }
@@ -121,7 +121,7 @@ struct ContentIndexBuilder {
                     }
                 }
                 offset = end;
-            } else if (const auto* t = std::get_if<TupletData>(&o->data)) {
+            } else if (const auto* t = o->get_if<TupletData>()) {
                 if (t->actual < 1 || t->normal < 1) {
                     return core::fail(detail::precondition_at("content: tuplet ratio", id));
                 }
@@ -135,7 +135,7 @@ struct ContentIndexBuilder {
                 JM_ASSIGN(d, unit.multiply(normal));
                 JM_ASSIGN(d, d.multiply(scale));
                 JM_ASSIGN(offset, offset.add(d));
-            } else if (const auto* tr = std::get_if<TremoloData>(&o->data)) {
+            } else if (const auto* tr = o->get_if<TremoloData>()) {
                 JM_ASSIGN(offset, walk(c, tr->items, offset, scale, true, depth + 1));
             } else {
                 return core::fail(detail::precondition_at("content: not an item", id));
@@ -146,7 +146,7 @@ struct ContentIndexBuilder {
 
     Result<void> run() {
         std::vector<Id> flows;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() == ObjectKind::flow) {
                 flows.push_back(o.id);
             }
@@ -157,10 +157,10 @@ struct ContentIndexBuilder {
             if (!map) {
                 continue;
             }
-            const auto& fd = std::get<FlowData>(s.find(flow)->data);
+            const auto& fd = s.find(flow)->get<FlowData>();
             for (Id tl : fd.staff_timelines) {
-                const Object* to = s.find(tl);
-                const auto* td = to ? std::get_if<StaffTimelineData>(&to->data) : nullptr;
+                ObjectRef to = s.find(tl);
+                const auto* td = to ? to->get_if<StaffTimelineData>() : nullptr;
                 if (td == nullptr) {
                     continue;
                 }
@@ -177,8 +177,8 @@ struct ContentIndexBuilder {
     // The places of one cell's voices (T-M02-04: the body of run, shared
     // with the partial index of the incremental validator).
     void walk_cell(Id flow, Id staff, Id cell, const BarMap& map) {
-        const Object* co = s.find(cell);
-        const auto* cd = co ? std::get_if<CellData>(&co->data) : nullptr;
+        ObjectRef co = s.find(cell);
+        const auto* cd = co ? co->get_if<CellData>() : nullptr;
         if (cd == nullptr) {
             return;
         }
@@ -187,8 +187,8 @@ struct ContentIndexBuilder {
             return;
         }
         for (Id v : cd->voices) {
-            const Object* vo = s.find(v);
-            const auto* vd = vo ? std::get_if<VoiceData>(&vo->data) : nullptr;
+            ObjectRef vo = s.find(v);
+            const auto* vd = vo ? vo->get_if<VoiceData>() : nullptr;
             if (vd == nullptr) {
                 continue;
             }
@@ -390,8 +390,8 @@ Result<std::vector<Primitive>> plan_replace_items(const Score& score, Id voice,
             detail::clear_marking_refs(replace.new_items, gone);
             std::vector<Id> retarget_later; // T-M01-06d: spanners
             for (Id r : referrers) {
-                const Object* ro = w.find(r);
-                if (std::holds_alternative<SpannerData>(ro->data)) {
+                ObjectRef ro = w.find(r);
+                if (ro->holds<SpannerData>()) {
                     // T-M01-06d: spanner ends on deleted notes or events are
                     // retargeted after the replacement (SPEC-001-R-161).
                     retarget_later.push_back(r);
@@ -412,7 +412,7 @@ Result<std::vector<Primitive>> plan_replace_items(const Score& score, Id voice,
                         continue;
                     }
                 }
-                if (std::holds_alternative<AttachmentData>(ro->data)) {
+                if (ro->holds<AttachmentData>()) {
                     // T-M01-06d: lyric extenders to deleted events (nullify).
                     std::vector<SetPrimitive> sets;
                     JM_ASSIGN(sets, detail::marking_nullify(w, r, gone));

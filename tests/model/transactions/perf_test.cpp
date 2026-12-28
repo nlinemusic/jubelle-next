@@ -40,12 +40,12 @@ const RichFixture& rich_fixture() {
 // object (one node), except those in `changed`.
 bool shares_all_but(const Score& a, const Score& b, const std::set<Id>& changed) {
     bool ok = true;
-    a.for_each_object([&](const Object& o) {
-        const Object* other = b.find(o.id);
+    a.for_each_object([&](const ObjectRef& o) {
+        ObjectRef other = b.find(o.id);
         if (other == nullptr) {
             return;
         }
-        const bool same = other == &o;
+        const bool same = other.same_storage(o);
         if (changed.count(o.id) != 0 ? same : !same) {
             ok = false;
         }
@@ -55,15 +55,15 @@ bool shares_all_but(const Score& a, const Score& b, const std::set<Id>& changed)
 
 Id voice_of(const Score& s, Id flow, Id staff, Id bar, std::int64_t number = 1) {
     for (Id tl : s.children(flow, Slot::flow_staff_timelines)) {
-        if (std::get<StaffTimelineData>(s.find(tl)->data).staff != staff) {
+        if (s.find(tl)->get<StaffTimelineData>().staff != staff) {
             continue;
         }
         for (Id c : s.children(tl, Slot::timeline_cells)) {
-            if (std::get<CellData>(s.find(c)->data).bar != bar) {
+            if (s.find(c)->get<CellData>().bar != bar) {
                 continue;
             }
             for (Id v : s.children(c, Slot::cell_voices)) {
-                if (std::get<VoiceData>(s.find(v)->data).number == number) {
+                if (s.find(v)->get<VoiceData>().number == number) {
                     return v;
                 }
             }
@@ -85,7 +85,7 @@ std::vector<Subtree> item_subtrees(const Score& s, Id voice) {
 // The timeline of a staff in a flow, or none.
 Id timeline_of(const Score& s, Id flow, Id staff) {
     for (Id tl : s.children(flow, Slot::flow_staff_timelines)) {
-        if (std::get<StaffTimelineData>(s.find(tl)->data).staff == staff) {
+        if (s.find(tl)->get<StaffTimelineData>().staff == staff) {
             return tl;
         }
     }
@@ -94,7 +94,7 @@ Id timeline_of(const Score& s, Id flow, Id staff) {
 
 bool has_cell(const Score& s, Id tl, Id bar) {
     for (Id c : s.children(tl, Slot::timeline_cells)) {
-        if (std::get<CellData>(s.find(c)->data).bar == bar) {
+        if (s.find(c)->get<CellData>().bar == bar) {
             return true;
         }
     }
@@ -177,8 +177,8 @@ TEST_CASE("SPEC-001-R-183 SPEC-001-R-194 a single-note edit shares every unchang
     const Score after =
         apply_primitive(before, make_set(before, note, Property::note_pitch, pitch(Letter::F, 1, 4)).value()).value();
     CHECK(shares_all_but(before, after, {note}));
-    CHECK(after.find(note) != before.find(note));
-    CHECK(std::get<NoteData>(before.find(note)->data).pitch != std::get<NoteData>(after.find(note)->data).pitch);
+    CHECK(!after.find(note).same_storage(before.find(note)));
+    CHECK(before.find(note)->get<NoteData>().pitch != after.find(note)->get<NoteData>().pitch);
     if (!heap_counting_active()) {
         SKIP("heap counting is not active in this build (sanitizer allocator)");
     }
@@ -391,7 +391,7 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 seeded cell creations mixed with every p
     auto drop_cell = [&](Id flow, Id staff, Id bar) {
         const Id tl = timeline_of(base, flow, staff);
         for (Id c : base.children(tl, Slot::timeline_cells)) {
-            if (std::get<CellData>(base.find(c)->data).bar == bar) {
+            if (base.find(c)->get<CellData>().bar == bar) {
                 base = apply_all(base, plan_delete(base, c).value()).value();
                 return;
             }
@@ -440,7 +440,7 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 seeded cell creations mixed with every p
                     // The piccolo is not active before bar 3 (INV-006) and the
                     // percussion staff takes unpitched notes only: mostly
                     // the other staves.
-                    const Id staff = std::get<StaffTimelineData>(cur.find(tl)->data).staff;
+                    const Id staff = cur.find(tl)->get<StaffTimelineData>().staff;
                     if ((staff == fx.piccolo_staff || staff == fx.perc_staff) && rng.chance(90)) {
                         continue;
                     }
@@ -512,4 +512,52 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 seeded cell creations mixed with every p
     CHECK(creations * 4 > transactions);
     CHECK(scoped_creations * 5 > creations);
     CHECK(broken * 10 > transactions);
+}
+
+// T-M01-13 (SPEC-001-R-190, SPEC-900 PB-113): per-kind storage. Each object
+// is stored at the size of its own kind's data, read through ObjectRef as
+// it was written; values held out of line keep value semantics.
+TEST_CASE("SPEC-001-R-190 SPEC-900-PB-113 objects are stored at the size of their own kind and read back unchanged") {
+    using jubelle::model::detail::StoredObject;
+    // The common content kinds take far less than the largest kind.
+    CHECK(StoredObject::node_bytes(ObjectData(NoteData{})) == 24 + sizeof(NoteData));
+    CHECK(StoredObject::node_bytes(ObjectData(EventData{})) == 24 + sizeof(EventData));
+    CHECK(StoredObject::node_bytes(ObjectData(AttachmentData{})) == 24 + sizeof(AttachmentData));
+    CHECK(StoredObject::node_bytes(ObjectData(LayoutData{})) == 24 + sizeof(LayoutData));
+    CHECK(sizeof(NoteData) <= 160);
+    CHECK(sizeof(EventData) <= 176);
+    CHECK(sizeof(AttachmentData) <= 160);
+    CHECK(StoredObject::node_bytes(ObjectData(NoteData{})) < sizeof(Object) / 4);
+
+    // Every object of a generated document reads back equal to its parts.
+    Generated g = orch_like(4, 3, 6);
+    auto parts = g.score.to_parts();
+    REQUIRE(parts.has_value());
+    std::size_t checked = 0;
+    for (const Object& o : parts->objects) {
+        const ObjectRef r = g.score.find(o.id);
+        REQUIRE(r);
+        CHECK(r.kind() == o.kind());
+        CHECK(r == ObjectRef(o));
+        CHECK(r.to_object() == o);
+        ++checked;
+    }
+    CHECK(checked == g.score.object_count());
+    CHECK(g.score.find(Id::from_value(999999999)) == nullptr);
+
+    // Out-of-line values: a copy is independent of the original.
+    AttachmentData a;
+    a.content = Dynamic{DynamicKind::ff, "", {}, {}, {}};
+    AttachmentData b = a;
+    alt_get<Dynamic>(b.content).kind = DynamicKind::pp;
+    CHECK(alt_get<Dynamic>(a.content).kind == DynamicKind::ff);
+    CHECK(alt_get<Dynamic>(b.content).kind == DynamicKind::pp);
+    CHECK_FALSE(a == b);
+    NoteData n;
+    n.notehead = std::string("noteheadXBlack");
+    NoteData m = n;
+    CHECK(m == n);
+    m.notehead.reset();
+    CHECK(n.notehead == std::optional<std::string>("noteheadXBlack"));
+    CHECK_FALSE(m.notehead.has_value());
 }

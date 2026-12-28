@@ -885,7 +885,7 @@ TEST_CASE("SPEC-001-R-155 SPEC-001-R-159 SPEC-001-R-168 SPEC-001-R-208 the kinds
     d.root(Slot::score_stem_exports, StemExportData{d.first_instrument(perc), {}});
     CHECK(valid_all(d.score));
     std::uint64_t kinds = 0;
-    d.score.for_each_object([&](const Object& o) {
+    d.score.for_each_object([&](const ObjectRef& o) {
         const auto k = static_cast<std::size_t>(o.kind());
         if (k >= layout_object_kind_count) {
             kinds |= std::uint64_t{1} << (k - layout_object_kind_count);
@@ -971,7 +971,7 @@ struct Gen {
 
     std::vector<Id> of(ObjectKind k) const {
         std::vector<Id> v;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() == k) {
                 v.push_back(o.id);
             }
@@ -984,7 +984,7 @@ struct Gen {
     }
     Id any_object() {
         std::vector<Id> all;
-        s.for_each_object([&](const Object& o) { all.push_back(o.id); });
+        s.for_each_object([&](const ObjectRef& o) { all.push_back(o.id); });
         return all.empty() ? Id() : rng.pick(all);
     }
     Id flow() { return pick_of(ObjectKind::flow); }
@@ -1025,7 +1025,7 @@ struct Gen {
         const std::size_t b = rng.chance(90) ? a + rng.below(std::min<std::size_t>(2, bars.size() - a))
                                              : rng.below(bars.size());
         Anchor start{bars[a], rng.chance(80) ? Rational() : rat(1, 2), 0};
-        const Rational dur = std::get<BarData>(s.find(bars[b])->data).actual_duration;
+        const Rational dur = s.find(bars[b])->get<BarData>().actual_duration;
         Anchor end{bars[b], rng.chance(85) ? dur : rat(rng.range(0, 4), 4), 0};
         return {start, end};
     }
@@ -1039,7 +1039,7 @@ struct Gen {
     // The staves of the players taking part in a flow.
     std::vector<Id> flow_staves(Id flow_id) {
         std::vector<Id> out;
-        for (Id p : std::get<FlowData>(s.find(flow_id)->data).players) {
+        for (Id p : s.find(flow_id)->get<FlowData>().players) {
             for (Id i : s.children(p, Slot::player_instruments)) {
                 for (Id st : s.children(i, Slot::instrument_staves)) {
                     out.push_back(st);
@@ -1073,14 +1073,14 @@ struct Gen {
     // The events of a staff in a flow.
     std::vector<Id> events_on(Id flow_id, Id staff_id) {
         std::vector<Id> out;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() != ObjectKind::event) {
                 return;
             }
-            const Object* v = s.find(o.parent);
-            const Object* c = v ? s.find(v->parent) : nullptr;
-            const Object* t = c ? s.find(c->parent) : nullptr;
-            const auto* td = t ? std::get_if<StaffTimelineData>(&t->data) : nullptr;
+            ObjectRef v = s.find(o.parent);
+            ObjectRef c = v ? s.find(v->parent) : nullptr;
+            ObjectRef t = c ? s.find(c->parent) : nullptr;
+            const auto* td = t ? t->get_if<StaffTimelineData>() : nullptr;
             if (td != nullptr && td->staff == staff_id && t->parent == flow_id) {
                 out.push_back(o.id);
             }
@@ -1105,8 +1105,8 @@ struct Gen {
     // Correspondence between a follower's leader events and its own.
     std::vector<CorrespondenceEntry> correspondence(Id follower) {
         std::vector<CorrespondenceEntry> out;
-        const Object* f = s.find(follower);
-        const Object* g = f ? s.find(f->parent) : nullptr;
+        ObjectRef f = s.find(follower);
+        ObjectRef g = f ? s.find(f->parent) : nullptr;
         if (g == nullptr) {
             return out;
         }
@@ -1131,7 +1131,7 @@ struct Gen {
     std::vector<OwnMark> own_marks(Id follower) {
         std::vector<OwnMark> out;
         const auto fp = s.children(follower, Slot::link_follower_passage);
-        const Object* f = s.find(follower);
+        ObjectRef f = s.find(follower);
         if (fp.empty() || f == nullptr) {
             return out;
         }
@@ -1146,7 +1146,7 @@ struct Gen {
     std::vector<Id> guessed(Id follower) {
         std::vector<Id> out;
         const auto fp = s.children(follower, Slot::link_follower_passage);
-        const Object* f = s.find(follower);
+        ObjectRef f = s.find(follower);
         if (fp.empty() || f == nullptr) {
             return out;
         }
@@ -1327,9 +1327,9 @@ struct Gen {
     // A value for property p of object id: usually of the right type and
     // often valid.
     PropertyValue value(Property p, Id id) {
-        const Object* o = s.find(id);
+        ObjectRef o = s.find(id);
         const Id fl = [&] {
-            for (const Object* x = o; x != nullptr; x = x->parent.is_valid() ? s.find(x->parent) : nullptr) {
+            for (ObjectRef x = o; x != nullptr; x = x->parent.is_valid() ? s.find(x->parent) : nullptr) {
                 if (x->kind() == ObjectKind::flow) {
                     return x->id;
                 }
@@ -1538,7 +1538,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
     case 11:
     case 12: { // set a property of a T-M01-06g object
         std::vector<Id> objects;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (static_cast<std::size_t>(o.kind()) >= layout_object_kind_count) {
                 objects.push_back(o.id);
             }
@@ -1612,13 +1612,13 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         const Id staff = g.staff();
         const Id bar = g.bar_of(flow);
         if (!staff.is_valid() || !bar.is_valid() || s.find(bar)->parent != flow || big ||
-            std::get<BarData>(s.find(bar)->data).actual_duration != rat(1)) {
+            s.find(bar)->get<BarData>().actual_duration != rat(1)) {
             return {AllocateIdsPrimitive{1}};
         }
         const Id player = s.find(s.find(staff)->parent)->parent;
-        const auto& fd = std::get<FlowData>(s.find(flow)->data);
+        const auto& fd = s.find(flow)->get<FlowData>();
         if (!std::binary_search(fd.players.begin(), fd.players.end(), player) ||
-            std::get<StaffData>(s.find(staff)->data).type.kind != StaffKind::standard) {
+            s.find(staff)->get<StaffData>().type.kind != StaffKind::standard) {
             return {AllocateIdsPrimitive{1}};
         }
         std::vector<Item> items;
@@ -1635,7 +1635,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         if (!f.is_valid()) {
             return {AllocateIdsPrimitive{1}};
         }
-        const Object* o = s.find(f);
+        ObjectRef o = s.find(f);
         Id parent = o->parent;
         if (o->kind() == ObjectKind::link_follower && rng.chance(60)) {
             const Id other = g.pick_of(ObjectKind::link_group);
@@ -1778,14 +1778,14 @@ std::string run(std::uint64_t seed, std::uint64_t cases, std::uint64_t length, S
                 cur = *after;
                 ++stats.committed;
                 bool linked = false;
-                cur.for_each_object([&](const Object& o) {
+                cur.for_each_object([&](const ObjectRef& o) {
                     if (const auto* f = jubelle_if<LinkFollowerData>(o.data); f && !f->correspondence.empty()) {
                         linked = true;
                     }
                 });
                 stats.links += linked ? 1u : 0u;
                 if (k % 7 == 0) { // 5
-                    cur.for_each_object([&](const Object& o) {
+                    cur.for_each_object([&](const ObjectRef& o) {
                         if (o.kind() == ObjectKind::event) {
                             REQUIRE(link_role(cur, o.id).has_value());
                             ++stats.roles;
@@ -1797,7 +1797,7 @@ std::string run(std::uint64_t seed, std::uint64_t cases, std::uint64_t length, S
                 }
             }
         }
-        cur.for_each_object([&](const Object& o) {
+        cur.for_each_object([&](const ObjectRef& o) {
             if (static_cast<std::size_t>(o.kind()) >= layout_object_kind_count) {
                 stats.kinds |= std::uint64_t{1} << (static_cast<unsigned>(o.kind()) -
                                                     static_cast<unsigned>(layout_object_kind_count));

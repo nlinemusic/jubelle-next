@@ -20,18 +20,18 @@
 namespace jubelle::model::detail {
 
 // True for the data of an attachment or a spanner.
-inline bool is_marking(const ObjectData& data) noexcept {
-    return std::holds_alternative<AttachmentData>(data) ||
-           std::holds_alternative<SpannerData>(data);
+inline bool is_marking(const DataRef& data) noexcept {
+    return data.holds<AttachmentData>() ||
+           data.holds<SpannerData>();
 }
 
 // Calls one(RefField, Id&) for every reference field of an attachment or a
 // spanner, in the order of references_of (jubelle/model/references.h).
 template <class One>
 void rewrite_marking_refs(AttachmentData& d, One&& one) {
-    if (auto* lyric = std::get_if<LyricSyllable>(&d.content)) {
+    if (auto* lyric = alt_if<LyricSyllable>(d.content)) {
         one(RefField::lyric_extender, lyric->extender);
-    } else if (auto* diagram = std::get_if<FretboardDiagram>(&d.content)) {
+    } else if (auto* diagram = alt_if<FretboardDiagram>(d.content)) {
         one(RefField::fretboard_chord, diagram->chord_symbol);
     }
 }
@@ -74,7 +74,7 @@ void for_each_extra_anchor(ObjectData& data, F&& f) {
 
 // False for a spanner that lost an anchored note or event (a paste dropped
 // it); such a spanner is not pasted.
-bool marking_pastable(const ObjectData& data) noexcept;
+bool marking_pastable(const DataRef& data) noexcept;
 
 // The Set primitives that clear the references of the attachment `referrer`
 // to objects in `gone` (the nullify policy: lyric extender, fretboard link).

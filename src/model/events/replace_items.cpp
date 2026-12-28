@@ -88,7 +88,7 @@ Result<void> matches_subtree(const Score& score, Id root, const Subtree& expecte
     while (!stack.empty()) {
         const Id next = stack.back();
         stack.pop_back();
-        const Object* o = score.find(next);
+        ObjectRef o = score.find(next);
         if (o == nullptr) {
             return core::fail(precondition_at("subtree_of", next));
         }
@@ -113,7 +113,7 @@ Result<void> matches_subtree(const Score& score, Id root, const Subtree& expecte
 } // namespace
 
 Result<Score> apply_replace_items(const Score& score, const ReplaceItemsPrimitive& p) {
-    const Object* voice = score.find(p.voice);
+    ObjectRef voice = score.find(p.voice);
     if (voice == nullptr || voice->kind() != ObjectKind::voice) {
         return core::fail(precondition_at("replace_items: not a live voice", p.voice));
     }
@@ -175,7 +175,7 @@ Result<Score> apply_replace_items(const Score& score, const ReplaceItemsPrimitiv
         list.push_back(sub.front().id);
     }
     if (list != items) {
-        Object v = *voice;
+        Object v = voice->to_object();
         *children_of(v.data, Slot::voice_items) = std::move(list);
         JM_TRY(ScoreAccess::put(s, v));
     }

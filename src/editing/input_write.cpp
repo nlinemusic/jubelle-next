@@ -21,9 +21,9 @@ void walk(const Score& s, const std::vector<Id>& items, Rational start, Rational
           std::vector<Id> tuplets, VoiceItems& out) {
     Rational t = start;
     for (Id item : items) {
-        const Object* o = s.find(item);
+        model::ObjectRef o = s.find(item);
         if (!o) rd::broken();
-        if (const auto* td = std::get_if<TupletData>(&o->data)) {
+        if (const auto* td = o->get_if<TupletData>()) {
             const Rational len = mul(rd::item_length(s, item, bar_dur), scale);
             const Rational inner = mul(scale, rat(td->normal, td->actual));
             out.tuplets.push_back(TupletSpan{item, t, len, inner, tuplets});
@@ -34,7 +34,7 @@ void walk(const Score& s, const std::vector<Id>& items, Rational start, Rational
             continue;
         }
         const Rational len = mul(rd::item_length(s, item, bar_dur), scale);
-        Ev ev{item, t, len, tuplets, std::holds_alternative<model::TremoloData>(o->data)};
+        Ev ev{item, t, len, tuplets, o->holds<model::TremoloData>()};
         out.events.push_back(std::move(ev));
         t = add(t, len);
     }
@@ -90,11 +90,11 @@ std::optional<Ev> event_containing(const Score& s, const model::BarMap& bars, Id
 Id voice_of(const Score& s, Id item, Id* root) {
     Id cur = item;
     for (int guard = 0; guard < 64; ++guard) {
-        const Object* o = s.find(cur);
+        model::ObjectRef o = s.find(cur);
         if (!o) return Id();
-        const Object* p = s.find(o->parent);
+        model::ObjectRef p = s.find(o->parent);
         if (!p) return Id();
-        if (std::holds_alternative<model::VoiceData>(p->data)) {
+        if (p->holds<model::VoiceData>()) {
             if (root) *root = cur;
             return p->id;
         }
@@ -109,10 +109,10 @@ std::optional<TupletSpan> tuplet_span(const Score& s, const model::BarMap& bars,
     const Id v = voice_of(s, tuplet);
     const auto* vd = rd::data_of<model::VoiceData>(s, v);
     if (!vd || vd->number != voice) return std::nullopt;
-    const Object* vo = s.find(v);
-    const Object* cell = vo ? s.find(vo->parent) : nullptr;
+    model::ObjectRef vo = s.find(v);
+    model::ObjectRef cell = vo ? s.find(vo->parent) : nullptr;
     if (!cell || cell->parent != timeline) return std::nullopt;
-    const auto* cd = std::get_if<model::CellData>(&cell->data);
+    const auto* cd = cell->get_if<model::CellData>();
     if (!cd) return std::nullopt;
     const auto index = bars.index_of(cd->bar);
     if (!index) return std::nullopt;
@@ -290,7 +290,7 @@ plan_tuplet_write(const Score& s, Id tuplet, Rational t, Rational length, Segmen
         const std::vector<rd::Frame> frames{rd::Frame{Rational(), content, *h, false}};
         auto items = rd::notate_frames(s, segs, frames, o, ids, false);
         Subtree tree;
-        model::Object root = *s.find(tuplet);
+        model::Object root = s.find(tuplet)->to_object();
         auto& data = std::get<TupletData>(root.data);
         data.items.clear();
         for (const Subtree& sub : items.front().items) data.items.push_back(sub.front().id);
@@ -353,7 +353,7 @@ void emit_with_moves(Score& cur, std::vector<rd::CellContent>& targets, std::vec
         for (const rd::VoiceContent& v : c.voices) {
             for (const Subtree& sub : v.items) {
                 const Id id = sub.front().id;
-                const Object* o = cur.find(id);
+                model::ObjectRef o = cur.find(id);
                 if (!o || o->parent == v.id) continue;
                 const std::size_t at = cur.children(v.id, Slot::voice_items).size();
                 auto mv = model::make_move(cur, id, v.id, Slot::voice_items, at);

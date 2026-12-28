@@ -43,9 +43,9 @@ void remap_subtree(Subtree& tree, const IdRemap& map) {
 Result<void> remap_property(const Score& working, Id target, Property property,
                              PropertyValue& value, const IdRemap& map) {
     if (!target.is_valid()) return {}; // root properties contain no object IDs
-    const auto* original = working.find(target);
+    const ObjectRef original = working.find(target);
     if (!original) return core::fail(detail::precondition_at("remap target", target));
-    Object temp = *original;
+    Object temp = original->to_object();
     if (!write_property(temp.data, property, value))
         return core::fail(detail::precondition_at("remap property", target));
     detail::remap_object(temp, map);
@@ -54,7 +54,7 @@ Result<void> remap_property(const Score& working, Id target, Property property,
 }
 Result<void> remap_primitive(Primitive& primitive, const Score& working, const IdRemap& map,
                               bool background) {
-    return std::visit([&](auto& p) -> Result<void> {
+    return visit_data([&](auto& p) -> Result<void> {
         using P = std::remove_cvref_t<decltype(p)>;
         if constexpr (std::is_same_v<P, AllocateIdsPrimitive>) {
             if (background) return core::fail(detail::precondition("background allocation"));
@@ -130,7 +130,7 @@ struct Touched {
         for (const auto& o : objects) { add(o.id, true); add(o.parent, true); }
     }
     void primitive(const Primitive& primitive) {
-        std::visit([&](const auto& p) {
+        visit_data([&](const auto& p) {
             using P = std::remove_cvref_t<decltype(p)>;
             if constexpr (std::is_same_v<P, CreatePrimitive> ||
                           std::is_same_v<P, DeletePrimitive>) {
@@ -161,8 +161,8 @@ Result<ChangeSummary> summarize(const Score& before, const Score& after, const T
     ChangeSummary summary;
     bool music = false;
     for (const auto& [id, ownership] : touched.ids) {
-        const Object* left = before.find(id);
-        const Object* right = after.find(id);
+        ObjectRef left = before.find(id);
+        ObjectRef right = after.find(id);
         ObjectChange entry{id, ChangeKind::modified, {}, ownership};
         if (id.is_valid()) {
             if (!left && !right) continue;

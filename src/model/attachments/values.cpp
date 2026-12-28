@@ -367,7 +367,7 @@ Result<void> check_extended_values(const AttachmentData& d) {
         return bad("attachment.voice");
     }
     JM_TRY(check_fermata(d)); // T-M01-06e (SPEC-001-R-099)
-    return std::visit([](const auto& c) { return check_content(c); }, d.content);
+    return visit_unboxed([](const auto& c) { return check_content(c); }, d.content);
 }
 
 } // namespace detail
@@ -421,7 +421,7 @@ bool host_allowed(const AttachmentContent& content, AttachmentHost host) noexcep
     case AttachmentKind::capo_change:
         return host == H::staff_position;
     case AttachmentKind::text:
-        return std::get<Text>(content).kind == TextKind::system_text ? host == H::system_position
+        return alt_get<Text>(content).kind == TextKind::system_text ? host == H::system_position
                                                                      : host == H::staff_position;
     case AttachmentKind::rehearsal_mark:
         return host == H::system_position;

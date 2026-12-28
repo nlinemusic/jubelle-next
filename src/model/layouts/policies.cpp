@@ -49,11 +49,11 @@ struct Work {
 
 Result<LayoutNullifyPlan> layout_nullify(const Score& s, Id referrer, const std::set<Id>& gone) {
     LayoutNullifyPlan plan;
-    const Object* o = s.find(referrer);
+    ObjectRef o = s.find(referrer);
     if (o == nullptr || !is_layout(o->data)) {
         return plan;
     }
-    ObjectData updated = o->data;
+    ObjectData updated = o->data.to_data();
     rewrite_layout_refs(updated, [&](RefField field, Id t) -> std::optional<Id> {
         if (is_nullify(field) && gone.count(t) != 0) {
             return std::nullopt;
@@ -66,7 +66,7 @@ Result<LayoutNullifyPlan> layout_nullify(const Score& s, Id referrer, const std:
         }
     };
     if (const auto* now = std::get_if<LayoutData>(&updated)) {
-        const auto& was = std::get<LayoutData>(o->data);
+        const auto& was = o->get<LayoutData>();
         emit(Property::layout_players, was.players, now->players);
         emit(Property::layout_hidden_flows, was.hidden_flows, now->hidden_flows);
         emit(Property::layout_new_page_flows, was.new_page_flows, now->new_page_flows);
@@ -79,7 +79,7 @@ Result<LayoutNullifyPlan> layout_nullify(const Score& s, Id referrer, const std:
             plan.sets.clear();
             return plan;
         }
-        emit(Property::condensing_group_players, std::get<CondensingGroupData>(o->data).players,
+        emit(Property::condensing_group_players, o->get<CondensingGroupData>().players,
              g->players);
     } else if (const auto* c = std::get_if<CondensingChangeData>(&updated)) {
         // [confirm] A change left with neither group nor player is deleted.
@@ -88,7 +88,7 @@ Result<LayoutNullifyPlan> layout_nullify(const Score& s, Id referrer, const std:
             plan.sets.clear();
             return plan;
         }
-        emit(Property::condensing_change_players, std::get<CondensingChangeData>(o->data).players,
+        emit(Property::condensing_change_players, o->get<CondensingChangeData>().players,
              c->players);
     }
     return plan;
@@ -135,14 +135,14 @@ plan_layouts_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
     }
 
     for (Id layout : s.children(Id(), Slot::score_layouts)) {
-        const auto* ld = std::get_if<LayoutData>(&s.find(layout)->data);
+        const auto* ld = s.find(layout)->get_if<LayoutData>();
         if (ld == nullptr) {
             continue;
         }
         // Layout marks.
         for (Id m : ld->marks) {
-            const Object* mo = work.w.find(m);
-            const auto* md = mo ? std::get_if<LayoutMarkData>(&mo->data) : nullptr;
+            ObjectRef mo = work.w.find(m);
+            const auto* md = mo ? mo->get_if<LayoutMarkData>() : nullptr;
             if (md == nullptr) {
                 continue;
             }
@@ -154,8 +154,8 @@ plan_layouts_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
                 const Id dest_bar = map.bar_at(dest);
                 // R-162 item 3: one of the same kind already at the
                 // destination makes the moved one deleted.
-                for (Id other : std::get<LayoutData>(work.w.find(layout)->data).marks) {
-                    const auto* od = std::get_if<LayoutMarkData>(&work.w.find(other)->data);
+                for (Id other : work.w.find(layout)->get<LayoutData>().marks) {
+                    const auto* od = work.w.find(other)->get_if<LayoutMarkData>();
                     if (other != m && od != nullptr && same(od->content, dest_bar)) {
                         return work.remove(m);
                     }
@@ -185,7 +185,7 @@ plan_layouts_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
                                 LayoutMarkContent(make(map.bar_at(*first), map.bar_at(*last))));
             };
             const LayoutMarkContent content = md->content;
-            Result<void> r = std::visit(
+            Result<void> r = visit_data(
                 [&](const auto& c) -> Result<void> {
                     using C = std::remove_cvref_t<decltype(c)>;
                     if constexpr (std::is_same_v<C, LayoutBreak>) {
@@ -228,8 +228,8 @@ plan_layouts_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
         }
         // Frames placed before a deleted bar [confirm].
         for (Id f : ld->frames) {
-            const Object* fo = work.w.find(f);
-            const auto* fd = fo ? std::get_if<FrameData>(&fo->data) : nullptr;
+            ObjectRef fo = work.w.find(f);
+            const auto* fd = fo ? fo->get_if<FrameData>() : nullptr;
             if (fd == nullptr || fd->placement.position != FramePosition::before_bar ||
                 !is_deleted(fd->placement.bar)) {
                 continue;
@@ -246,8 +246,8 @@ plan_layouts_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
         }
         // Condensing changes [confirm].
         for (Id c : ld->condensing_changes) {
-            const Object* co = work.w.find(c);
-            const auto* found = co ? std::get_if<CondensingChangeData>(&co->data) : nullptr;
+            ObjectRef co = work.w.find(c);
+            const auto* found = co ? co->get_if<CondensingChangeData>() : nullptr;
             if (found == nullptr) {
                 continue;
             }
@@ -302,8 +302,8 @@ plan_layouts_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
                 dest = Anchor{map.bar_at(last_alive), map.duration_of(last_alive), 0};
             }
             bool clash = false;
-            for (Id other : std::get<LayoutData>(work.w.find(layout)->data).condensing_changes) {
-                const auto* od = std::get_if<CondensingChangeData>(&work.w.find(other)->data);
+            for (Id other : work.w.find(layout)->get<LayoutData>().condensing_changes) {
+                const auto* od = work.w.find(other)->get_if<CondensingChangeData>();
                 if (other != c && od != nullptr && !od->end && od->position == dest &&
                     od->group == cd->group && od->players == cd->players) {
                     clash = true;

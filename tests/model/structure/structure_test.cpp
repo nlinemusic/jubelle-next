@@ -374,7 +374,7 @@ TEST_CASE("SPEC-001-R-094 deleting a covered bar clips a bar repeat to the large
     const std::vector<Id> cut{fx.bar(3)};
     const Score after = applied(d.score, plan_delete_bars(d.score, fx.flow, cut).value());
     REQUIRE(after.find(two) != nullptr);
-    const SpannerData& sd = std::get<SpannerData>(after.find(two)->data);
+    const SpannerData& sd = after.find(two)->get<SpannerData>();
     BarMap map = BarMap::build(after, fx.flow).value();
     const auto first = map.index_of(sd.ends.start.position.bar).value();
     const auto last = map.index_of(sd.ends.end.position.bar).value();
@@ -480,10 +480,10 @@ TEST_CASE("SPEC-001-R-164 SPEC-001-R-165 copying a flow remaps markers and jumps
     REQUIRE(pasted.has_value());
     const Id copy = pasted->pasted_roots.front();
     CHECK(valid_complete(pasted->score));
-    const auto& fd = std::get<FlowData>(pasted->score.find(copy)->data);
+    const auto& fd = pasted->score.find(copy)->get<FlowData>();
     REQUIRE(fd.jumps.size() == 1);
     REQUIRE(fd.markers.size() == 1);
-    const auto& jd = std::get<JumpData>(pasted->score.find(fd.jumps[0])->data);
+    const auto& jd = pasted->score.find(fd.jumps[0])->get<JumpData>();
     CHECK(jd.target == fd.markers[0]); // remapped inside the fragment
     CHECK(fd.spanners.size() == 1);
     CHECK(fd.key_changes.size() == 1);
@@ -491,7 +491,7 @@ TEST_CASE("SPEC-001-R-164 SPEC-001-R-165 copying a flow remaps markers and jumps
     // Without rebinding the instrument, the playback passage is not pasted.
     auto unbound = paste_fragment(d.score, frag, PasteTarget{Id(), Slot::score_flows, 1}, RebindMap{});
     REQUIRE(unbound.has_value());
-    const auto& ud = std::get<FlowData>(unbound->score.find(unbound->pasted_roots.front())->data);
+    const auto& ud = unbound->score.find(unbound->pasted_roots.front())->get<FlowData>();
     CHECK(ud.spanners.empty());
     CHECK(ud.jumps.size() == 1);
 }

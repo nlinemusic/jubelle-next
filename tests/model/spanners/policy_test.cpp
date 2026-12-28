@@ -208,7 +208,7 @@ TEST_CASE("SPEC-001-R-164 copying a flow copies its spanners; a spanner whose an
     const auto spanners = pasted->score.children(copy, Slot::flow_spanners);
     REQUIRE(spanners.size() == 2);
     for (Id s : spanners) {
-        const auto& sd = std::get<SpannerData>(pasted->score.find(s)->data);
+        const auto& sd = pasted->score.find(s)->get<SpannerData>();
         if (sd.ends.kind == AnchorKind::note) {
             CHECK(d.score.find(sd.ends.start.element) == nullptr); // remapped
         } else {
@@ -248,7 +248,7 @@ TEST_CASE("SPEC-001-R-168 SPEC-001-R-200 Set, Delete and Create of spanners inve
     CHECK(covered == 10);
     check_exact_inverse(d.score, make_set(d.score, h, Property::spanner_ends,
                                           time_ends(fx.at(1), fx.at(2))).value());
-    d.score.for_each_object([&](const Object& o) {
+    d.score.for_each_object([&](const ObjectRef& o) {
         if (o.kind() == ObjectKind::spanner) {
             check_exact_inverse(d.score, make_delete(d.score, o.id).value());
         }

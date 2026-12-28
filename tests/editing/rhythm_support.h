@@ -299,11 +299,11 @@ inline void fill(Doc& d, std::size_t staff, std::size_t bar, std::int64_t voice,
     const Id timeline = d.timelines[staff];
     Id cell;
     for (Id c : score.children(timeline, Slot::timeline_cells))
-        if (std::get<CellData>(score.find(c)->data).bar == d.bars[bar]) cell = c;
+        if (score.find(c)->get<CellData>().bar == d.bars[bar]) cell = c;
     Id v;
     if (cell.is_valid())
         for (Id x : score.children(cell, Slot::cell_voices))
-            if (std::get<VoiceData>(score.find(x)->data).number == voice) v = x;
+            if (score.find(x)->get<VoiceData>().number == voice) v = x;
     const std::vector<Id> pending_before = d.pending;
     detail::Parser p{d, score.allocator().next_value(), {}, {}, {}};
     const Id new_cell = cell.is_valid() ? Id() : p.fresh();
@@ -380,12 +380,12 @@ inline std::string show_items(const Score& s, const std::vector<Id>& items) {
     std::string out;
     for (Id item : items) {
         if (!out.empty()) out += ' ';
-        const Object* o = s.find(item);
-        if (const auto* t = std::get_if<TupletData>(&o->data)) {
+        ObjectRef o = s.find(item);
+        if (const auto* t = o->get_if<TupletData>()) {
             out += std::to_string(t->actual) + ":" + std::to_string(t->normal) + "[" + show_items(s, t->items) + "]";
             continue;
         }
-        const auto& e = std::get<EventData>(o->data);
+        const auto& e = o->get<EventData>();
         if (e.bar_rest) {
             out += "R";
             continue;
@@ -396,7 +396,7 @@ inline std::string show_items(const Score& s, const std::vector<Id>& items) {
         if (e.variant == EventVariant::chord) {
             bool tied = !e.notes.empty();
             for (Id n : e.notes)
-                if (!std::get<NoteData>(s.find(n)->data).tie_target.is_valid()) tied = false;
+                if (!s.find(n)->get<NoteData>().tie_target.is_valid()) tied = false;
             if (tied) out += "~";
         }
     }
@@ -409,10 +409,10 @@ inline std::string show(const Doc& d, const Score& s, std::size_t staff = 0, std
         if (b) out += " | ";
         Id cell, v;
         for (Id c : s.children(d.timelines[staff], Slot::timeline_cells))
-            if (std::get<CellData>(s.find(c)->data).bar == d.bars[b]) cell = c;
+            if (s.find(c)->get<CellData>().bar == d.bars[b]) cell = c;
         if (cell.is_valid())
             for (Id x : s.children(cell, Slot::cell_voices))
-                if (std::get<VoiceData>(s.find(x)->data).number == voice) v = x;
+                if (s.find(x)->get<VoiceData>().number == voice) v = x;
         if (!v.is_valid()) {
             out += voice == 1 ? "R" : "-";
             continue;
@@ -425,7 +425,7 @@ inline std::string show(const Doc& d, const Score& s, std::size_t staff = 0, std
 
 inline Id cell_of(const Doc& d, const Score& s, std::size_t staff, std::size_t bar) {
     for (Id c : s.children(d.timelines[staff], Slot::timeline_cells))
-        if (std::get<CellData>(s.find(c)->data).bar == d.bars[bar]) return c;
+        if (s.find(c)->get<CellData>().bar == d.bars[bar]) return c;
     return Id();
 }
 

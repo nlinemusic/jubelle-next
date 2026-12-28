@@ -54,8 +54,8 @@ struct Checker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     // The bar indices covered by a bar-aligned time range [first, last], or
@@ -81,15 +81,15 @@ struct Checker {
     }
 
     void rationals() {
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             bool ok = true;
-            if (const auto* m = std::get_if<MarkerData>(&o.data)) {
+            if (const auto* m = data_if<MarkerData>(o.data)) {
                 ok = normalised(m->position.offset);
-            } else if (const auto* j = std::get_if<JumpData>(&o.data)) {
+            } else if (const auto* j = data_if<JumpData>(o.data)) {
                 ok = normalised(j->position.offset);
-            } else if (const auto* t = std::get_if<TextStyleData>(&o.data)) {
+            } else if (const auto* t = data_if<TextStyleData>(o.data)) {
                 ok = !t->size || normalised(*t->size);
-            } else if (const auto* sp = std::get_if<SpannerData>(&o.data)) {
+            } else if (const auto* sp = data_if<SpannerData>(o.data)) {
                 if (const auto* tc = std::get_if<TempoChange>(&sp->content)) {
                     ok = normalised(tc->target.value) && normalised(tc->curve.exponent);
                 } else if (const auto* pp = std::get_if<PlaybackPassage>(&sp->content)) {
@@ -175,11 +175,11 @@ struct Checker {
     // right kind.
     void jumps(Id flow, const FlowData& fd) {
         auto marker = [&](Id id) -> const MarkerData* {
-            const Object* o = s.find(id);
+            ObjectRef o = s.find(id);
             if (o == nullptr || o->parent != flow || o->slot != Slot::flow_markers) {
                 return nullptr;
             }
-            return std::get_if<MarkerData>(&o->data);
+            return o->get_if<MarkerData>();
         };
         auto is = [&](Id id, MarkerKind kind) {
             const MarkerData* m = marker(id);
@@ -229,7 +229,7 @@ struct Checker {
     // player taking part in the flow [confirm]) and has start < end.
     void passage(Id flow, const FlowData& fd, const BarMap& m, Id id, const SpannerData& d,
                  const PlaybackPassage& pp) {
-        const Object* inst = s.find(pp.instrument);
+        ObjectRef inst = s.find(pp.instrument);
         bool ok = inst != nullptr && inst->kind() == ObjectKind::instrument &&
                   std::binary_search(fd.players.begin(), fd.players.end(), inst->parent);
         if (d.ends.kind == AnchorKind::time) {
@@ -338,7 +338,7 @@ struct Checker {
         auto unique = [&](Slot slot, StaticText label, auto key) {
             std::set<std::string> seen;
             for (Id id : s.children(Id(), slot)) {
-                const Object* o = s.find(id);
+                ObjectRef o = s.find(id);
                 if (o == nullptr) {
                     continue;
                 }
@@ -348,16 +348,16 @@ struct Checker {
                 }
             }
         };
-        unique(Slot::score_text_styles, R073, [](const ObjectData& d) {
-            const auto* x = std::get_if<TextStyleData>(&d);
+        unique(Slot::score_text_styles, R073, [](const DataRef& d) {
+            const auto* x = data_if<TextStyleData>(d);
             return x ? x->name : std::string();
         });
-        unique(Slot::score_chord_conventions, R078, [](const ObjectData& d) {
-            const auto* x = std::get_if<ChordConventionData>(&d);
+        unique(Slot::score_chord_conventions, R078, [](const DataRef& d) {
+            const auto* x = data_if<ChordConventionData>(d);
             return x ? x->name : std::string();
         });
-        unique(Slot::score_techniques, R215, [](const ObjectData& d) {
-            const auto* x = std::get_if<TechniqueData>(&d);
+        unique(Slot::score_techniques, R215, [](const DataRef& d) {
+            const auto* x = data_if<TechniqueData>(d);
             return x ? x->identifier : std::string();
         });
         const auto settings = s.children(Id(), Slot::score_playback_settings);
@@ -371,15 +371,15 @@ struct Checker {
 // checks have nothing to do otherwise).
 bool has_structure(const Score& s) {
     bool any = false;
-    s.for_each_object([&](const Object& o) {
+    s.for_each_object([&](const ObjectRef& o) {
         if (any) {
             return;
         }
         if (is_structure(o.data)) {
             any = true;
-        } else if (const auto* b = std::get_if<BarData>(&o.data)) {
+        } else if (const auto* b = data_if<BarData>(o.data)) {
             any = b->start_repeat || b->end_repeat.has_value();
-        } else if (const auto* sp = std::get_if<SpannerData>(&o.data)) {
+        } else if (const auto* sp = data_if<SpannerData>(o.data)) {
             any = kind_of(sp->content) >= SpannerKind::volta;
         }
     });
@@ -412,11 +412,11 @@ std::optional<FlowInstant> check_point_anchor(const Score& s, const BarMap& m,
         std::int32_t graces = 0;
         if (staff.is_valid()) {
             graces = index.grace_positions(flow, staff, instant->flow_time);
-        } else if (const Object* fo = s.find(flow)) {
-            if (const auto* fd = std::get_if<FlowData>(&fo->data)) {
+        } else if (ObjectRef fo = s.find(flow)) {
+            if (const auto* fd = fo->get_if<FlowData>()) {
                 for (Id tl : fd->staff_timelines) {
-                    const Object* t = s.find(tl);
-                    if (const auto* td = t ? std::get_if<StaffTimelineData>(&t->data) : nullptr) {
+                    ObjectRef t = s.find(tl);
+                    if (const auto* td = t ? t->get_if<StaffTimelineData>() : nullptr) {
                         graces = std::max(graces,
                                           index.grace_positions(flow, td->staff, instant->flow_time));
                     }
@@ -437,8 +437,8 @@ Result<void> check_bar_repeats_scope(const Score& s, const std::map<Id, BarMap>&
     return guarded<Result<void>>("check_bar_repeats_scope", [&]() -> Result<void> {
         Checker c{s, maps, index, out};
         for (Id id : spanners) {
-            const Object* o = s.find(id);
-            const auto* d = o ? std::get_if<SpannerData>(&o->data) : nullptr;
+            ObjectRef o = s.find(id);
+            const auto* d = o ? o->get_if<SpannerData>() : nullptr;
             const auto* br = d ? std::get_if<BarRepeat>(&d->content) : nullptr;
             const auto* fd = br ? c.data_of<FlowData>(o->parent) : nullptr;
             auto mit = maps.find(o ? o->parent : Id());

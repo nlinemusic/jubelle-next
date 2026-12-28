@@ -246,7 +246,7 @@ Subtree regroup_tuplet(const Score& s, Id tuplet, const Options& o, IdSource& id
     const std::vector<Frame> frames{Frame{Rational(), h->length(), *h, false}};
     auto items = notate_frames(s, segs, frames, o, ids, true);
     Subtree out;
-    model::Object root = *s.find(tuplet);
+    model::Object root = s.find(tuplet)->to_object();
     auto& data = std::get<TupletData>(root.data);
     data.items.clear();
     for (const Subtree& sub : items.front().items) data.items.push_back(sub.front().id);

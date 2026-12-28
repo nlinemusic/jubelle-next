@@ -35,7 +35,7 @@ core::Result<void> check_key_signature(const KeySignature& key);
 // --- References ---------------------------------------------------------------------------
 
 // True for the data of the object kinds of T-M01-06e.
-bool is_structure(const ObjectData& data) noexcept;
+bool is_structure(const DataRef& data) noexcept;
 
 // Rewrites every reference of the data of a T-M01-06e kind: f(field, target)
 // returns the new target, or std::nullopt to drop the reference (single
@@ -48,7 +48,7 @@ void rewrite_structure_refs(ObjectData& data, F&& f) {
             ref = f(field, ref).value_or(Id());
         }
     };
-    std::visit(
+    visit_data(
         [&](auto& d) {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, JumpData>) {
@@ -99,7 +99,7 @@ void rewrite_structure_refs(ObjectData& data, F&& f) {
 // reference, a swing change that lost every player of a non-empty set, an override or a
 // playback passage that lost its instrument, a marking that lost its
 // change, and an assignment whose custom feel could not be kept or copied.
-bool structure_pastable(const ObjectData& original, const ObjectData& rewritten) noexcept;
+bool structure_pastable(const DataRef& original, const DataRef& rewritten) noexcept;
 
 // Calls f(Anchor&) for the anchors of T-M01-06e data that anchor_of
 // (time/extension_internal.h) does not return: a take's start and end and a

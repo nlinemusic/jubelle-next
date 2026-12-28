@@ -104,13 +104,13 @@ struct Checker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     // The flow owning an object (walking up the owners), or none.
     Id flow_of(Id id) const {
-        for (const Object* o = s.find(id); o != nullptr; o = s.find(o->parent)) {
+        for (ObjectRef o = s.find(id); o != nullptr; o = s.find(o->parent)) {
             if (o->kind() == ObjectKind::flow) {
                 return o->id;
             }
@@ -123,7 +123,7 @@ struct Checker {
 
     std::vector<Id> sorted_flows() const {
         std::vector<Id> flows;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() == ObjectKind::flow) {
                 flows.push_back(o.id);
             }
@@ -141,14 +141,14 @@ struct Checker {
     }
 
     void inv009() {
-        s.for_each_object([&](const Object& o) { rationals_of(o); });
+        s.for_each_object([&](const ObjectRef& o) { rationals_of(o); });
     }
 
     // INV-009 for one object (T-M02-04: the body of inv009, shared with the
     // scoped checks).
-    void rationals_of(const Object& o) {
+    void rationals_of(const ObjectRef& o) {
         {
-            std::visit(
+            visit_data(
                 [&](const auto& d) {
                     using T = std::remove_cvref_t<decltype(d)>;
                     if constexpr (std::is_same_v<T, BarData>) {
@@ -380,15 +380,15 @@ struct Checker {
         if (td.cells.empty()) {
             return;
         }
-        const Object* staff = s.find(td.staff);
-        const auto* sd = staff ? std::get_if<StaffData>(&staff->data) : nullptr;
+        ObjectRef staff = s.find(td.staff);
+        const auto* sd = staff ? staff->get_if<StaffData>() : nullptr;
         if (sd == nullptr) {
             return; // INV-003
         }
         if (sd->mirror_source.is_valid()) {
             report(INV007, tl, "mirror staff with cells");
         }
-        const Object* inst = s.find(staff->parent);
+        ObjectRef inst = s.find(staff->parent);
         if (inst != nullptr &&
             !std::binary_search(fd.players.begin(), fd.players.end(), inst->parent)) {
             report(INV008, tl, "cells for a staff of a player not taking part");
@@ -457,8 +457,8 @@ struct Checker {
         if (ed == nullptr || ed->variant != EventVariant::chord) {
             return;
         }
-        const Object* staff = s.find(p.staff);
-        const Object* inst = staff ? s.find(staff->parent) : nullptr;
+        ObjectRef staff = s.find(p.staff);
+        ObjectRef inst = staff ? s.find(staff->parent) : nullptr;
         if (inst == nullptr) {
             return;
         }
@@ -531,7 +531,7 @@ struct Checker {
         Id flow;
         Id staff;
         const StaffData* staff_data = nullptr;
-        const Object* instrument = nullptr;
+        ObjectRef instrument = nullptr;
         Rational bar_duration;
     };
 
@@ -554,7 +554,7 @@ struct Checker {
     // scoped checks).
     Ctx timeline_ctx(Id flow, const StaffTimelineData& td) const {
         Ctx c{flow, td.staff, data_of<StaffData>(td.staff), nullptr, Rational()};
-        if (const Object* st = s.find(td.staff)) {
+        if (ObjectRef st = s.find(td.staff)) {
             c.instrument = s.find(st->parent);
         }
         return c;
@@ -605,12 +605,12 @@ struct Checker {
                            Container where, std::size_t siblings) {
         Rational sum;
         for (Id id : list) {
-            const Object* o = s.find(id);
+            ObjectRef o = s.find(id);
             if (o == nullptr) {
                 return core::fail(precondition("missing item"));
             }
             Rational d;
-            if (const auto* e = std::get_if<EventData>(&o->data)) {
+            if (const auto* e = o->get_if<EventData>()) {
                 event(c, id, *e, where, siblings, false);
                 if (e->bar_rest) {
                     d = c.bar_duration;
@@ -626,7 +626,7 @@ struct Checker {
                         JM_ASSIGN(d, d.multiply(Rational::make(1, 2).value()));
                     }
                 }
-            } else if (const auto* t = std::get_if<TupletData>(&o->data)) {
+            } else if (const auto* t = o->get_if<TupletData>()) {
                 if (t->items.empty() || t->actual < 1 || t->normal < 1) {
                     report(INV015, id, "tuplet empty or with a ratio term below 1");
                     if (t->actual < 1 || t->normal < 1) {
@@ -644,7 +644,7 @@ struct Checker {
                 if (!content || *content != d) {
                     report(INV015, id, "tuplet content does not sum to actual x unit");
                 }
-            } else if (const auto* tr = std::get_if<TremoloData>(&o->data)) {
+            } else if (const auto* tr = o->get_if<TremoloData>()) {
                 bool ok = tr->items.size() == 2;
                 std::optional<NoteValue> value;
                 for (Id m : tr->items) {
@@ -707,7 +707,7 @@ struct Checker {
         }
         // INV-021.
         if (e.staff_shift != 0) {
-            const auto* inst = c.instrument ? std::get_if<InstrumentData>(&c.instrument->data)
+            const auto* inst = c.instrument ? c.instrument->get_if<InstrumentData>()
                                             : nullptr;
             bool ok = false;
             if (inst != nullptr) {
@@ -760,15 +760,15 @@ struct Checker {
 
     void note(const Ctx& c, Id id, const NoteData& n) {
         const StaffKind kind = c.staff_data ? c.staff_data->type.kind : StaffKind::standard;
-        const auto* inst = c.instrument ? std::get_if<InstrumentData>(&c.instrument->data) : nullptr;
+        const auto* inst = c.instrument ? c.instrument->get_if<InstrumentData>() : nullptr;
         // INV-020.
         if (n.kind == PitchKind::pitched &&
             !(kind == StaffKind::standard || kind == StaffKind::tablature)) {
             report(INV020, id, "pitched note on a percussion or slash staff");
         }
         if (n.kind == PitchKind::unpitched) {
-            const Object* comp = s.find(n.component);
-            const Object* var = n.variant.is_valid() ? s.find(n.variant) : nullptr;
+            ObjectRef comp = s.find(n.component);
+            ObjectRef var = n.variant.is_valid() ? s.find(n.variant) : nullptr;
             const bool ok = kind == StaffKind::percussion && inst != nullptr &&
                             inst->drum_kit.is_valid() && comp != nullptr &&
                             comp->kind() == ObjectKind::drum_component &&
@@ -843,7 +843,7 @@ struct Checker {
                 continue;
             }
             Ctx c{flow, sd->staff, data_of<StaffData>(sd->staff), nullptr, Rational()};
-            if (const Object* st = s.find(sd->staff)) {
+            if (ObjectRef st = s.find(sd->staff)) {
                 c.instrument = s.find(st->parent);
             }
             for (Id cell : sd->cells) {
@@ -875,8 +875,8 @@ struct Checker {
 
     void ties() {
         std::map<Id, std::size_t> incoming;
-        s.for_each_object([&](const Object& o) {
-            const auto* n = std::get_if<NoteData>(&o.data);
+        s.for_each_object([&](const ObjectRef& o) {
+            const auto* n = data_if<NoteData>(o.data);
             if (n == nullptr || !n->tie_target.is_valid()) {
                 return;
             }
@@ -915,8 +915,8 @@ struct Checker {
         bool adjacent = false;
         if (from != nullptr && to != nullptr && from->flow == to->flow) {
             auto end = from->flow_start.add(from->duration);
-            const Object* fs = s.find(from->staff);
-            const Object* ts = s.find(to->staff);
+            ObjectRef fs = s.find(from->staff);
+            ObjectRef ts = s.find(to->staff);
             adjacent = end && *end == to->flow_start && fs != nullptr && ts != nullptr &&
                        fs->parent == ts->parent && from->event != to->event;
         }
@@ -958,7 +958,7 @@ Result<void> check_time_and_content(const Score& score, std::vector<Violation>& 
     return guarded<Result<void>>("check_time_and_content", [&]() -> Result<void> {
         std::map<Id, BarMap> maps;
         std::vector<Id> flows;
-        score.for_each_object([&](const Object& o) {
+        score.for_each_object([&](const ObjectRef& o) {
             if (o.kind() == ObjectKind::flow) {
                 flows.push_back(o.id);
             }
@@ -985,7 +985,7 @@ Result<void> check_content_scope(const Score& s, const std::map<Id, BarMap>& map
     return guarded<Result<void>>("check_content_scope", [&]() -> Result<void> {
         Checker c{s, out, maps, index};
         for (Id id : scope.rationals) {
-            if (const Object* o = s.find(id)) {
+            if (ObjectRef o = s.find(id)) {
                 c.rationals_of(*o);
             }
         }
@@ -999,7 +999,7 @@ Result<void> check_content_scope(const Score& s, const std::map<Id, BarMap>& map
             }
         }
         for (const IndexCell& cell : scope.cells) {
-            const Object* co = s.find(cell.cell);
+            ObjectRef co = s.find(cell.cell);
             const auto* td = co ? c.data_of<StaffTimelineData>(co->parent) : nullptr;
             if (td == nullptr) {
                 continue;

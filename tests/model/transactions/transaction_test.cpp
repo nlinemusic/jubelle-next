@@ -113,7 +113,7 @@ void test_transaction() {
     auto after = doc->acquire({1, 1});
     const auto actual = Id::from_value(before->score.allocator().next_value());
     CHECK(after->score.find(actual) && !after->score.find(local));
-    CHECK(std::get<LayoutData>(after->score.find(actual)->data).name == "Custom 2");
+    CHECK(after->score.find(actual)->get<LayoutData>().name == "Custom 2");
     CHECK((*made)->summary.objects.size() >= 2);
     CHECK(doc->undo(**made));
     auto undone = doc->acquire({1, 1});
@@ -257,7 +257,7 @@ void test_music_region() {
     CHECK(doc->undo(**committed));
     CHECK(canonically_equal(doc->acquire({1,1})->score, score, CompareAllocator::no, CompareSaveStamps::no));
     CHECK(doc->redo(**committed));
-    CHECK(std::get<NoteData>(doc->acquire({1,1})->score.find(note)->data).pitch == new_note.pitch);
+    CHECK(doc->acquire({1,1})->score.find(note)->get<NoteData>().pitch == new_note.pitch);
     old = {};
     doc->close();
     while (doc->backlog()) doc->collect();

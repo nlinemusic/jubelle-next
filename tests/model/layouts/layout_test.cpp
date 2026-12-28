@@ -15,7 +15,7 @@ namespace {
 
 bool has_mark(const Score& s, Id layout, const LayoutMarkContent& c) {
     for (Id m : s.children(layout, Slot::layout_marks)) {
-        if (std::get<LayoutMarkData>(s.find(m)->data).content == c) {
+        if (s.find(m)->get<LayoutMarkData>().content == c) {
             return true;
         }
     }
@@ -710,8 +710,7 @@ TEST_CASE("SPEC-001-R-073 SPEC-001-R-078 SPEC-001-R-164 text runs refer to text 
                                  {});
     REQUIRE(pasted.has_value());
     REQUIRE(pasted->pasted_roots.size() == 1);
-    const auto& copy = std::get<ChordSymbol>(
-        std::get<AttachmentData>(pasted->score.find(pasted->pasted_roots[0])->data).content);
+    const auto& copy = alt_get<ChordSymbol>(pasted->score.find(pasted->pasted_roots[0])->get<AttachmentData>().content);
     CHECK(copy.convention == cv);
     // Once nothing refers to them, they can be deleted.
     LayoutDoc w(d.score);

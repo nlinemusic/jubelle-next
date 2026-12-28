@@ -227,7 +227,7 @@ TEST_CASE("SPEC-001-R-086 an octave line never changes stored pitches; its displ
                                  SpannerScope::staff, fx.flute_staff));
     for (Id e : f0) {
         const Id n = fx.note_of(e);
-        CHECK(std::get<NoteData>(d.score.find(n)->data) == std::get<NoteData>(before.find(n)->data));
+        CHECK(d.score.find(n)->get<NoteData>() == before.find(n)->get<NoteData>());
     }
     CHECK(octave_shift(OctaveKind::ottava_alta) == 1);
     CHECK(octave_shift(OctaveKind::ottava_bassa) == -1);
@@ -303,7 +303,7 @@ TEST_CASE("SPEC-001-R-088 an ossia owns the cells of the bars it covers, which f
     MarkDoc x(d.score);
     x.apply_plan(plan_delete(x.score, ossia).value());
     std::size_t cells = 0;
-    x.score.for_each_object([&](const Object& o) { cells += o.slot == Slot::spanner_cells; });
+    x.score.for_each_object([&](const ObjectRef& o) { cells += o.slot == Slot::spanner_cells; });
     CHECK(cells == 0);
     CHECK(valid_all(x.score));
 }

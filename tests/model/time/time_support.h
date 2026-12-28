@@ -180,7 +180,7 @@ public:
     // The staff timeline of (flow, staff), created if missing.
     Id timeline(Id flow, Id staff) {
         for (Id t : score.children(flow, Slot::flow_staff_timelines)) {
-            if (std::get<StaffTimelineData>(score.find(t)->data).staff == staff) {
+            if (score.find(t)->get<StaffTimelineData>().staff == staff) {
                 return t;
             }
         }
@@ -223,7 +223,7 @@ public:
         const Id tl = timeline(flow, staff);
         Id cell;
         for (Id c : score.children(tl, Slot::timeline_cells)) {
-            if (std::get<CellData>(score.find(c)->data).bar == bar) {
+            if (score.find(c)->get<CellData>().bar == bar) {
                 cell = c;
             }
         }
@@ -234,7 +234,7 @@ public:
                 tl, Slot::timeline_cells, n, {Object{cell, tl, Slot::timeline_cells, CellData{bar, {}}}}});
         }
         for (Id v : score.children(cell, Slot::cell_voices)) {
-            if (std::get<VoiceData>(score.find(v)->data).number == number) {
+            if (score.find(v)->get<VoiceData>().number == number) {
                 return v;
             }
         }
@@ -286,7 +286,7 @@ public:
 
     template <class T>
     const T& data(Id id) const {
-        return std::get<T>(score.find(id)->data);
+        return score.find(id)->get<T>();
     }
 
     // Applies a plan of primitives.

@@ -61,21 +61,21 @@ struct Checker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
+        ObjectRef o = s.find(id);
         if (o == nullptr) {
             return nullptr;
         }
         if constexpr (is_jubelle_kind_data<T>) {
             return jubelle_if<T>(o->data);
         } else {
-            return std::get_if<T>(&o->data);
+            return o->get_if<T>();
         }
     }
 
     // Whether `staff` belongs to a player taking part in `flow`.
     bool staff_in_flow(Id staff, Id flow) const {
-        const Object* st = s.find(staff);
-        const Object* inst = st ? s.find(st->parent) : nullptr;
+        ObjectRef st = s.find(staff);
+        ObjectRef inst = st ? s.find(st->parent) : nullptr;
         const auto* fd = data_of<FlowData>(flow);
         if (inst == nullptr || fd == nullptr) {
             return false;
@@ -145,7 +145,7 @@ struct Checker {
         return ElementPlace{ep->staff, ep->voice_number, ep->flow_start};
     }
     std::optional<ElementPlace> element_place(Id element) const {
-        const Object* o = s.find(element);
+        ObjectRef o = s.find(element);
         if (o == nullptr) {
             return std::nullopt;
         }
@@ -155,8 +155,8 @@ struct Checker {
         case ObjectKind::note:
             return event_place(index.event_of_note(element));
         case ObjectKind::attachment: {
-            const auto& a = std::get<AttachmentData>(o->data);
-            const Object* host = s.find(o->parent);
+            const auto& a = o->get<AttachmentData>();
+            ObjectRef host = s.find(o->parent);
             if (host == nullptr) {
                 return std::nullopt;
             }
@@ -166,7 +166,7 @@ struct Checker {
             if (host->kind() == ObjectKind::note) {
                 return event_place(index.event_of_note(host->id));
             }
-            if (const auto* tl = std::get_if<StaffTimelineData>(&host->data)) {
+            if (const auto* tl = host->get_if<StaffTimelineData>()) {
                 const BarMap* m = map_of(host->parent);
                 auto t = m ? m->flow_time(a.position) : core::Result<Rational>(Rational());
                 if (m == nullptr || !t) {
@@ -177,7 +177,7 @@ struct Checker {
             return std::nullopt;
         }
         case ObjectKind::spanner: {
-            const auto& sp = std::get<SpannerData>(o->data);
+            const auto& sp = o->get<SpannerData>();
             if (sp.ends.kind == AnchorKind::note) {
                 return event_place(index.event_of_note(sp.ends.start.element));
             }
@@ -377,7 +377,7 @@ struct Checker {
             if (d == nullptr || !d->position) {
                 continue;
             }
-            const Object* bar = s.find(d->position->bar);
+            ObjectRef bar = s.find(d->position->bar);
             const BarMap* m = bar ? map_of(bar->parent) : nullptr;
             if (m == nullptr) {
                 report(INV013, id, "dismissal position not on a bar of a flow");
@@ -404,7 +404,7 @@ struct Checker {
             }
             if (const StyleValue* v = find_setting(st->settings, chord_convention_setting)) {
                 const auto* r = std::get_if<LibraryRef>(v);
-                const Object* t = r ? s.find(r->target) : nullptr;
+                ObjectRef t = r ? s.find(r->target) : nullptr;
                 if (t == nullptr || t->kind() != ObjectKind::chord_convention) {
                     report(R143, id, "chord-symbol convention setting not a convention");
                 }
@@ -469,7 +469,7 @@ struct Checker {
             std::set<Id> seen;
             for (const StemGroup& g : d->groups) {
                 for (Id c : g.components) {
-                    const Object* co = s.find(c);
+                    ObjectRef co = s.find(c);
                     if (co != nullptr && co->parent != inst->drum_kit) {
                         report(INV049, id, "component not of the instrument's kit");
                     }

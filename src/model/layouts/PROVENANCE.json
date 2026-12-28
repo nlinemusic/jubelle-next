@@ -127,6 +127,23 @@
         "SPEC-030@0.4",
         "SPEC-035@0.4"
       ]
+    },
+    {
+      "session": "T-M01-13",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-28",
+        "last": "2026-12-28"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-13 (OD-917/OD-919); task file by the coordinator.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4",
+        "SPEC-900@0.6"
+      ]
     }
   ],
   "notes": "T-M01-06f. The checks run inside the registered checker of U-mod-model-events (check_layouts). The layout presence checks (INV-042 presence part, R-112 full score shows all players) run in validate_document only [confirm]. The layout IDs of explicit layout sets (R-064) remain refused by U-mod-model-attachments (its tests require it)."

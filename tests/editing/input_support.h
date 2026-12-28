@@ -192,14 +192,14 @@ inline std::string pitch_name(const SpelledPitch& p) {
 inline std::string show_with_pitches(const Score& s, const std::vector<Id>& items);
 
 inline std::string show_event(const Score& s, Id item) {
-    const Object* o = s.find(item);
-    if (const auto* t = std::get_if<TupletData>(&o->data))
+    ObjectRef o = s.find(item);
+    if (const auto* t = o->get_if<TupletData>())
         return std::to_string(t->actual) + ":" + std::to_string(t->normal) + "[" + show_with_pitches(s, t->items) + "]";
-    const auto& e = std::get<EventData>(o->data);
+    const auto& e = o->get<EventData>();
     if (e.bar_rest) return "R";
     std::string out;
     for (Id g : e.grace_groups) {
-        const auto& gd = std::get<GraceGroupData>(s.find(g)->data);
+        const auto& gd = s.find(g)->get<GraceGroupData>();
         if (gd.position == GracePosition::before) out += "g(" + show_with_pitches(s, gd.events) + ")";
     }
     out += value_text(e.value.base, e.value.dots);
@@ -208,7 +208,7 @@ inline std::string show_event(const Score& s, Id item) {
     else {
         bool first = true, tied = !e.notes.empty();
         for (Id n : e.notes) {
-            const auto& nd = std::get<NoteData>(s.find(n)->data);
+            const auto& nd = s.find(n)->get<NoteData>();
             out += (first ? "" : ",");
             first = false;
             if (nd.kind == PitchKind::unpitched) out += "x";
@@ -218,7 +218,7 @@ inline std::string show_event(const Score& s, Id item) {
         if (tied) out += "~";
     }
     for (Id g : e.grace_groups) {
-        const auto& gd = std::get<GraceGroupData>(s.find(g)->data);
+        const auto& gd = s.find(g)->get<GraceGroupData>();
         if (gd.position == GracePosition::after) out += "a(" + show_with_pitches(s, gd.events) + ")";
     }
     return out;
@@ -242,10 +242,10 @@ inline std::string music(const Doc& d, const Score& s, std::size_t staff = 0, st
         if (b) out += " | ";
         Id cell, v;
         for (Id c : s.children(d.timelines[staff], Slot::timeline_cells))
-            if (std::get<CellData>(s.find(c)->data).bar == bars[b]) cell = c;
+            if (s.find(c)->get<CellData>().bar == bars[b]) cell = c;
         if (cell.is_valid())
             for (Id x : s.children(cell, Slot::cell_voices))
-                if (std::get<VoiceData>(s.find(x)->data).number == voice) v = x;
+                if (s.find(x)->get<VoiceData>().number == voice) v = x;
         if (!v.is_valid()) {
             out += voice == 1 ? "R" : "-";
             continue;

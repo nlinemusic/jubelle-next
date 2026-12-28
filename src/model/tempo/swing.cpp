@@ -18,9 +18,9 @@ using core::Result;
 
 Result<ResolvedFeel> resolve_swing(const Score& score, Id flow, Id instrument,
                                    const Anchor& at) noexcept {
-    const Object* fo = score.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
-    const Object* io = score.find(instrument);
+    ObjectRef fo = score.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
+    ObjectRef io = score.find(instrument);
     if (fd == nullptr || io == nullptr || io->kind() != ObjectKind::instrument) {
         return core::fail(detail::precondition_at("resolve_swing", flow));
     }
@@ -42,8 +42,8 @@ Result<ResolvedFeel> resolve_swing(const Score& score, Id flow, Id instrument,
         std::optional<Key> best_override;
         const SwingOverrideData* override_data = nullptr;
         for (Id o : fd->swing_overrides) {
-            const Object* oo = score.find(o);
-            const auto* d = oo ? std::get_if<SwingOverrideData>(&oo->data) : nullptr;
+            ObjectRef oo = score.find(o);
+            const auto* d = oo ? oo->get_if<SwingOverrideData>() : nullptr;
             if (d == nullptr || d->instrument != instrument) {
                 continue;
             }
@@ -70,8 +70,8 @@ Result<ResolvedFeel> resolve_swing(const Score& score, Id flow, Id instrument,
         std::optional<Key> best_change;
         const SwingChangeData* change_data = nullptr;
         for (Id c : fd->swing_changes) {
-            const Object* co = score.find(c);
-            const auto* d = co ? std::get_if<SwingChangeData>(&co->data) : nullptr;
+            ObjectRef co = score.find(c);
+            const auto* d = co ? co->get_if<SwingChangeData>() : nullptr;
             if (d == nullptr ||
                 (!d->players.empty() &&
                  !std::binary_search(d->players.begin(), d->players.end(), player))) {
@@ -96,8 +96,8 @@ Result<ResolvedFeel> resolve_swing(const Score& score, Id flow, Id instrument,
         // (c) The score default.
         const auto settings = score.children(Id(), Slot::score_playback_settings);
         if (!settings.empty()) {
-            const Object* so = score.find(settings.front());
-            if (const auto* d = so ? std::get_if<PlaybackSettingsData>(&so->data) : nullptr) {
+            ObjectRef so = score.find(settings.front());
+            if (const auto* d = so ? so->get_if<PlaybackSettingsData>() : nullptr) {
                 return ResolvedFeel{d->default_feel, FeelSource::score_default, so->id};
             }
         }

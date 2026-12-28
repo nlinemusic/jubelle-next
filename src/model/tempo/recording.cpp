@@ -46,8 +46,8 @@ struct Plan {
 
 Result<std::vector<Primitive>> record_impl(const Score& score, Id flow, TempoTakeData take,
                                            std::vector<TempoPointData> points) {
-    const Object* fo = score.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+    ObjectRef fo = score.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
     if (fd == nullptr) {
         return core::fail(detail::precondition_at("plan_record_take", flow));
     }
@@ -84,8 +84,8 @@ Result<std::vector<Primitive>> record_impl(const Score& score, Id flow, TempoTak
         track = fd->tempo_tracks.front();
     }
     auto instant_of = [&](Id point) -> std::optional<FlowInstant> {
-        const Object* o = plan.w.find(point);
-        const auto* d = o ? std::get_if<TempoPointData>(&o->data) : nullptr;
+        ObjectRef o = plan.w.find(point);
+        const auto* d = o ? o->get_if<TempoPointData>() : nullptr;
         if (d == nullptr) {
             return std::nullopt;
         }
@@ -95,7 +95,7 @@ Result<std::vector<Primitive>> record_impl(const Score& score, Id flow, TempoTak
     const std::vector<Id> takes(plan.w.children(track, Slot::track_takes).begin(),
                                 plan.w.children(track, Slot::track_takes).end());
     for (Id k : takes) {
-        const auto* kd = std::get_if<TempoTakeData>(&plan.w.find(k)->data);
+        const auto* kd = plan.w.find(k)->get_if<TempoTakeData>();
         if (kd == nullptr) {
             continue;
         }
@@ -164,7 +164,7 @@ Result<std::vector<Primitive>> record_impl(const Score& score, Id flow, TempoTak
     }
     std::size_t index = 0;
     for (Id k : plan.w.children(track, Slot::track_takes)) {
-        const auto* kd = std::get_if<TempoTakeData>(&plan.w.find(k)->data);
+        const auto* kd = plan.w.find(k)->get_if<TempoTakeData>();
         auto ka = kd ? map.instant(kd->start) : core::Result<FlowInstant>(FlowInstant{});
         if (kd != nullptr && ka && *ka < s) {
             ++index;

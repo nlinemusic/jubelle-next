@@ -85,16 +85,16 @@ Hierarchy bar_hierarchy(const Score& s, const model::BarMap& bars, Id timeline, 
 }
 
 Rational item_length(const Score& s, Id item, Rational bar_duration) {
-    const Object* o = s.find(item);
+    model::ObjectRef o = s.find(item);
     if (!o) broken();
-    if (const auto* e = std::get_if<EventData>(&o->data)) {
+    if (const auto* e = o->get_if<EventData>()) {
         if (e->bar_rest) return bar_duration;
         if (e->explicit_duration) return *e->explicit_duration;
         return checked(model::plain_duration(e->value));
     }
-    if (const auto* t = std::get_if<TupletData>(&o->data))
+    if (const auto* t = o->get_if<TupletData>())
         return times(checked(model::plain_duration(t->unit)), t->normal);
-    if (const auto* tr = std::get_if<TremoloData>(&o->data)) {
+    if (const auto* tr = o->get_if<TremoloData>()) {
         if (tr->items.empty()) broken();
         const auto* m = data_of<EventData>(s, tr->items.front());
         if (!m) broken();

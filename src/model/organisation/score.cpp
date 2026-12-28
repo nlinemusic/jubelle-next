@@ -21,7 +21,7 @@ std::size_t root_index(Slot slot) noexcept {
 }
 
 // The references of an object, counted per target, sorted by target.
-std::vector<std::pair<Id, std::uint32_t>> counted_refs(const ObjectData& data) {
+std::vector<std::pair<Id, std::uint32_t>> counted_refs(const DataRef& data) {
     std::vector<OutgoingRef> refs = references_of(data);
     std::sort(refs.begin(), refs.end(),
               [](const OutgoingRef& a, const OutgoingRef& b) { return a.target < b.target; });
@@ -81,30 +81,72 @@ bool roots_equal(const ScoreAccess::Root& a, const ScoreAccess::Root& b,
 
 namespace detail {
 
-StoredObject StoredObject::make(const Object& object) {
-    void* p = core::persistent_detail::allocate_node(sizeof(Node));
+namespace {
+// Every alternative fits after the 24-byte header without padding.
+template <std::size_t... I>
+constexpr bool alignments_fit(std::index_sequence<I...>) {
+    return ((alignof(std::variant_alternative_t<I, ObjectData>) <= 8) && ...);
+}
+static_assert(alignments_fit(std::make_index_sequence<std::variant_size_v<ObjectData>>{}));
+
+// The size of each alternative, and its destructor, by alternative index.
+template <std::size_t... I>
+constexpr std::array<std::size_t, sizeof...(I)> data_sizes(std::index_sequence<I...>) {
+    return {sizeof(std::variant_alternative_t<I, ObjectData>)...};
+}
+constexpr auto sizes = data_sizes(std::make_index_sequence<std::variant_size_v<ObjectData>>{});
+
+using Destroy = void (*)(void*) noexcept;
+template <std::size_t... I>
+constexpr std::array<Destroy, sizeof...(I)> data_destructors(std::index_sequence<I...>) {
+    return {[](void* p) noexcept {
+        using T = std::variant_alternative_t<I, ObjectData>;
+        static_cast<T*>(p)->~T();
+    }...};
+}
+constexpr auto destructors =
+    data_destructors(std::make_index_sequence<std::variant_size_v<ObjectData>>{});
+} // namespace
+
+std::size_t StoredObject::node_bytes(const DataRef& data) noexcept {
+    return header_size + sizes[data.index()];
+}
+
+template <class O>
+StoredObject StoredObject::make_impl(O&& object) {
+    const std::size_t index = object.data.index();
+    const std::size_t bytes = header_size + sizes[index];
+    void* p = core::persistent_detail::allocate_node(bytes);
     try {
-        return StoredObject(::new (p) Node{{}, object});
+        auto* h = ::new (p) Header();
+        h->index = static_cast<std::uint8_t>(index);
+        h->slot = object.slot;
+        h->id = object.id;
+        h->parent = object.parent;
+        void* payload = static_cast<unsigned char*>(p) + header_size;
+        visit_data(
+            [payload](auto&& x) {
+                using T = std::remove_cvref_t<decltype(x)>;
+                ::new (payload) T(std::forward<decltype(x)>(x));
+            },
+            std::forward<O>(object).data);
+        return StoredObject(h);
     } catch (...) {
-        core::persistent_detail::free_node(p, sizeof(Node));
+        core::persistent_detail::free_node(p, bytes);
         throw;
     }
 }
 
-StoredObject StoredObject::make(Object&& object) {
-    void* p = core::persistent_detail::allocate_node(sizeof(Node));
-    try {
-        return StoredObject(::new (p) Node{{}, std::move(object)});
-    } catch (...) {
-        core::persistent_detail::free_node(p, sizeof(Node));
-        throw;
-    }
-}
+StoredObject StoredObject::make(const Object& object) { return make_impl(object); }
+
+StoredObject StoredObject::make(Object&& object) { return make_impl(std::move(object)); }
 
 void StoredObject::release() noexcept {
     if (node_->refs.release()) {
-        node_->~Node();
-        core::persistent_detail::free_node(node_, sizeof(Node));
+        const std::size_t index = node_->index;
+        destructors[index](reinterpret_cast<unsigned char*>(node_) + header_size);
+        node_->~Header();
+        core::persistent_detail::free_node(node_, header_size + sizes[index]);
     }
 }
 
@@ -120,7 +162,7 @@ Result<void> ScoreAccess::add_referrer(ReverseIndex& index, Id target, Id referr
 Result<void> ScoreAccess::put(Score& s, const Object& object) noexcept {
     return detail::guarded<Result<void>>("score.put", [&]() -> Result<void> {
         std::vector<std::pair<Id, std::uint32_t>> before;
-        if (const Object* old = s.find(object.id)) {
+        if (ObjectRef old = s.find(object.id)) {
             before = counted_refs(old->data);
         }
         const std::vector<std::pair<Id, std::uint32_t>> after = counted_refs(object.data);
@@ -154,7 +196,7 @@ Result<void> ScoreAccess::put(Score& s, const Object& object) noexcept {
 
 Result<void> ScoreAccess::erase(Score& s, Id id) noexcept {
     return detail::guarded<Result<void>>("score.erase", [&]() -> Result<void> {
-        const Object* old = s.find(id);
+        ObjectRef old = s.find(id);
         if (old == nullptr) {
             return core::fail(detail::precondition_at("score.erase", id));
         }
@@ -246,7 +288,7 @@ Result<Score::Parts> Score::to_parts() const noexcept {
         p.font_records = root_->font_records; // T-M01-06g
         p.objects.reserve(objects_.size());
         for (const auto& entry : objects_) {
-            p.objects.push_back(entry.second.get());
+            p.objects.push_back(entry.second.get().to_object());
         }
         std::sort(p.objects.begin(), p.objects.end(),
                   [](const Object& a, const Object& b) { return a.id < b.id; });
@@ -261,7 +303,7 @@ std::span<const Id> Score::children(Id owner, Slot slot) const noexcept {
         }
         return root_->children[root_index(slot)];
     }
-    const Object* o = find(owner);
+    ObjectRef o = find(owner);
     if (o == nullptr) {
         return {};
     }

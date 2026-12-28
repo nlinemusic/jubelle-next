@@ -135,7 +135,7 @@ TEST_CASE("SPEC-001-R-064 SPEC-001-R-065 SPEC-001-R-005 common properties: place
     MarkFixture fx;
     MarkDoc& d = fx.d;
     const Id dyn = d.staff_attach(fx.flow, fx.flute_staff, fx.at(0), Dynamic{}, 2);
-    CHECK(std::get<AttachmentData>(d.score.find(dyn)->data).voice == std::optional<std::int64_t>(2));
+    CHECK(d.score.find(dyn)->get<AttachmentData>().voice == std::optional<std::int64_t>(2));
     d.set(dyn, Property::attachment_placement, Placement::below);
     d.set(dyn, Property::attachment_visible, false);
     d.set(dyn, Property::attachment_colour, std::optional<Colour>(Colour{10, 20, 30, 255}));
@@ -642,7 +642,7 @@ TEST_CASE("SPEC-001-R-048 SPEC-001-INV-019 events hold attachments, spaces none;
     v.set(events[0], Property::event_variant, EventVariant::space);
     CHECK(violates_all(v.score, "SPEC-001-INV-019"));
     // The generation tag: none until generation records exist.
-    CHECK(std::get<EventData>(d.score.find(events[0])->data).generation_tag == Id());
+    CHECK(d.score.find(events[0])->get<EventData>().generation_tag == Id());
     CHECK(d.fails_with(make_set(d.score, events[0], Property::event_generation_tag, fx.flow).value()) ==
           ErrorCode::model_unsupported);
 }

@@ -243,7 +243,7 @@ TEST_CASE("SPEC-001-INV-009 stored rationals are normalised with a positive deno
     Fixture fx;
     Builder b(fx.b.score);
     b.set(fx.staff, Property::staff_size_factor, Rational::make(6, 8).value());
-    CHECK(std::get<StaffData>(b.score.find(fx.staff)->data).size_factor.num() == 3);
+    CHECK(b.score.find(fx.staff)->get<StaffData>().size_factor.num() == 3);
     CHECK_FALSE(violates(b.score, "SPEC-001-INV-009"));
 }
 

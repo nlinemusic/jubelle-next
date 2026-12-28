@@ -74,7 +74,7 @@ std::vector<std::pair<std::size_t, std::size_t>> edit_places(const Generated& g,
 }
 
 SpelledPitch other_pitch(const Score& s, Id note) {
-    const auto& n = std::get<NoteData>(s.find(note)->data);
+    const auto& n = s.find(note)->get<NoteData>();
     return n.pitch == pitch(Letter::G, 1, 4) ? pitch(Letter::A, -1, 4) : pitch(Letter::G, 1, 4);
 }
 

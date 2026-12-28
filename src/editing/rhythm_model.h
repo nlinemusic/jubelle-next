@@ -20,8 +20,8 @@ using model::Slot;
 
 template <class T>
 const T* data_of(const Score& s, Id id) {
-    const Object* o = s.find(id);
-    return o ? std::get_if<T>(&o->data) : nullptr;
+    model::ObjectRef o = s.find(id);
+    return o ? o->get_if<T>() : nullptr;
 }
 
 Id find_timeline(const Score& s, Id flow, Id staff);

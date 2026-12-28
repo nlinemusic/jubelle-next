@@ -121,7 +121,7 @@ struct W {
         out += 'v';
         out += std::to_string(value.index());
         out += ':';
-        std::visit([&](const auto& x) { v(x); }, value);
+        visit_data([&](const auto& x) { v(x); }, value);
     }
     void v(const StyleSetting& s) {
         out += '(';
@@ -311,7 +311,7 @@ void print_jubelle_value(std::string& out, const std::vector<DynamicLevel>& v) {
     W{out}.v(v);
 }
 void print_jubelle_value(std::string& out, const JubelleValue& v) {
-    std::visit(
+    visit_data(
         [&](const auto& x) {
             using T = std::remove_cvref_t<decltype(x)>;
             if constexpr (std::is_enum_v<T>) {

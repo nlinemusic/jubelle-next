@@ -601,7 +601,7 @@ Out repitch(const CommandContext& c, InputData in, std::optional<std::vector<Not
                         ed.notes.push_back(nid);
                         NoteData nd;
                         Subtree note_tree;
-                        if (const Object* o = cur.find(nid)) {
+                        if (model::ObjectRef o = cur.find(nid)) {
                             auto st = model::subtree_of(cur, nid);
                             if (!st) rd::broken();
                             note_tree = std::move(st).value();
@@ -687,7 +687,7 @@ Out add_grace(const CommandContext& c, InputData in, Id principal, const GraceMo
         }
         if (group.is_valid()) {
             auto it = std::find_if(ev.begin(), ev.end(), [&](const Object& o) { return o.id == group; });
-            auto& gd = std::get<model::GraceGroupData>(it->data);
+            auto& gd = it->get<model::GraceGroupData>();
             gd.events.push_back(grace_event);
             // After the group's last descendant.
             std::size_t at = static_cast<std::size_t>(it - ev.begin()) + 1;
@@ -877,10 +877,10 @@ Out percussion_move(const CommandContext& c, InputData in, int direction, bool c
         for (Id n : notes) {
             const auto* nd = rd::data_of<NoteData>(cur, n);
             if (!nd || nd->kind != model::PitchKind::unpitched) continue;
-            const Object* comp = cur.find(nd->component);
-            const Object* kit = comp ? cur.find(comp->parent) : nullptr;
-            const auto* kd = kit ? std::get_if<model::DrumKitData>(&kit->data) : nullptr;
-            const auto* cd = comp ? std::get_if<model::DrumComponentData>(&comp->data) : nullptr;
+            model::ObjectRef comp = cur.find(nd->component);
+            model::ObjectRef kit = comp ? cur.find(comp->parent) : nullptr;
+            const auto* kd = kit ? kit->get_if<model::DrumKitData>() : nullptr;
+            const auto* cd = comp ? comp->get_if<model::DrumComponentData>() : nullptr;
             if (!kd || !cd) continue;
             Id to_comp, to_var;
             if (cycle) {
@@ -1268,7 +1268,7 @@ Out turn_into_rest(const CommandContext& c, InputData in) {
                 }
                 bool under_attachment = false;
                 for (Id x = o.id; x.is_valid() && x != ev;) {
-                    const Object* xo = cur.find(x);
+                    model::ObjectRef xo = cur.find(x);
                     if (!xo) break;
                     if (xo->parent == ev && xo->slot == Slot::event_attachments) under_attachment = true;
                     x = xo->parent;
@@ -1554,8 +1554,8 @@ bool input_active(const CommandContext& c) { return c.input.note_input && from_s
 
 bool pitched_staff(const CommandContext& c) {
     const InputData in = from_state(c.input);
-    const Object* st = c.snapshot.find(in.staff);
-    const auto* sd = st ? std::get_if<model::StaffData>(&st->data) : nullptr;
+    model::ObjectRef st = c.snapshot.find(in.staff);
+    const auto* sd = st ? st->get_if<model::StaffData>() : nullptr;
     return sd && sd->type.kind != model::StaffKind::percussion && sd->type.kind != model::StaffKind::slash;
 }
 
@@ -2042,8 +2042,8 @@ Stage tie_repair_stage() {
                     ok = from && to && from->flow == to->flow && from->event != to->event &&
                          add(from->flow_start, from->duration) == to->flow_start;
                     if (ok) {
-                        const Object* fs = cur.find(from->staff);
-                        const Object* ts = cur.find(to->staff);
+                        model::ObjectRef fs = cur.find(from->staff);
+                        model::ObjectRef ts = cur.find(to->staff);
                         ok = fs && ts && fs->parent == ts->parent;
                     }
                 }

@@ -89,7 +89,7 @@ struct RichFixture {
         perc_type.kind = StaffKind::percussion;
         d.set(perc_staff, Property::staff_type, perc_type);
         d.set(perc_staff, Property::staff_line_count, std::int64_t{1});
-        std::vector<Id> players = d.score.find(flow) ? std::get<FlowData>(d.score.find(flow)->data).players
+        std::vector<Id> players = d.score.find(flow) ? d.score.find(flow)->get<FlowData>().players
                                                     : std::vector<Id>{};
         players.push_back(perc);
         std::sort(players.begin(), players.end());
@@ -193,7 +193,7 @@ public:
     Score working;                                // s with `out` applied
 
     TransactionGenerator(IncRng& r, const Score& score) : rng(r), s(score), working(score) {
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             ids.push_back(o.id);
             by_kind[o.kind()].push_back(o.id);
         });
@@ -340,9 +340,9 @@ public:
                         (rng.chance(50) ? x.start.element : x.end.element) = of_kind(k);
                     }
                 } else if constexpr (std::is_same_v<T, AttachmentContent>) {
-                    if (auto* l = std::get_if<LyricSyllable>(&x)) {
+                    if (auto* l = alt_if<LyricSyllable>(x)) {
                         l->extender = rng.chance(30) ? Id() : of_kind(ObjectKind::event);
-                    } else if (auto* o = std::get_if<Ornament>(&x)) {
+                    } else if (auto* o = alt_if<Ornament>(x)) {
                         o->kind = o->kind == OrnamentKind::trill ? OrnamentKind::mordent : OrnamentKind::trill;
                     } else if (rng.chance(50)) {
                         x = Ornament{};
@@ -387,7 +387,7 @@ public:
     // --- Primitives ---
     bool set_one() {
         const Id id = target();
-        const Object* o = working.find(id);
+        ObjectRef o = working.find(id);
         if (o == nullptr) {
             return false;
         }
@@ -419,12 +419,12 @@ public:
     // The first note of the event after this note's event in its voice (or
     // the next bar's first event): a plausible tie target.
     Id next_note(Id note) {
-        const Object* n = working.find(note);
-        const Object* e = n ? working.find(n->parent) : nullptr;
+        ObjectRef n = working.find(note);
+        ObjectRef e = n ? working.find(n->parent) : nullptr;
         if (e == nullptr) {
             return Id();
         }
-        const Object* list_owner = working.find(e->parent);
+        ObjectRef list_owner = working.find(e->parent);
         const std::vector<Id>* list = list_owner ? children_of(list_owner->data, e->slot) : nullptr;
         if (list != nullptr) {
             auto it = std::find(list->begin(), list->end(), e->id);
@@ -454,7 +454,7 @@ public:
     // into the same target), into the same or another owner of that kind.
     bool create_one() {
         const Id id = target();
-        const Object* o = working.find(id);
+        ObjectRef o = working.find(id);
         if (o == nullptr) {
             return false;
         }
@@ -472,7 +472,7 @@ public:
         }
         Id parent = o->parent;
         if (parent.is_valid() && rng.chance(40)) {
-            if (const Object* p = working.find(parent)) {
+            if (ObjectRef p = working.find(parent)) {
                 const Id other = of_kind(p->kind());
                 if (other.is_valid()) {
                     parent = other;
@@ -501,13 +501,13 @@ public:
 
     bool move_one() {
         const Id id = target();
-        const Object* o = working.find(id);
+        ObjectRef o = working.find(id);
         if (o == nullptr || !o->parent.is_valid()) {
             return false;
         }
         Id parent = o->parent;
         if (rng.chance(60)) {
-            if (const Object* p = working.find(parent)) {
+            if (ObjectRef p = working.find(parent)) {
                 const Id other = of_kind(p->kind());
                 if (other.is_valid()) {
                     parent = other;
@@ -595,15 +595,15 @@ public:
         switch (rng.below(4)) {
         case 0: {
             const Id note = of_kind(ObjectKind::note);
-            const Object* o = working.find(note);
-            if (o == nullptr || std::get<NoteData>(o->data).kind != PitchKind::pitched) {
+            ObjectRef o = working.find(note);
+            if (o == nullptr || o->get<NoteData>().kind != PitchKind::pitched) {
                 return false;
             }
             return push(make_set(working, note, Property::note_pitch, spelled()));
         }
         case 1: {
             const Id host = rng.chance(50) ? of_kind(ObjectKind::event) : of_kind(ObjectKind::note);
-            const Object* o = working.find(host);
+            ObjectRef o = working.find(host);
             if (o == nullptr) {
                 return false;
             }
@@ -624,11 +624,11 @@ public:
         default: {
             // Toggle a tie to the next chord's first note.
             const Id note = of_kind(ObjectKind::note);
-            const Object* o = working.find(note);
+            ObjectRef o = working.find(note);
             if (o == nullptr) {
                 return false;
             }
-            const Id t = std::get<NoteData>(o->data).tie_target.is_valid() ? Id() : next_note(note);
+            const Id t = o->get<NoteData>().tie_target.is_valid() ? Id() : next_note(note);
             return push(make_set(working, note, Property::note_tie_target, t));
         }
         }

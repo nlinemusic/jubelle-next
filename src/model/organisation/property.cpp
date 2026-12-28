@@ -418,7 +418,7 @@ static_assert(table_in_order(), "property table must list every property in orde
 // property's kind. f(field&) returns void.
 template <class Data, class F>
 bool with_field(Data& data, Property p, F&& f) {
-    return std::visit(
+    return visit_data(
         [&](auto& d) -> bool {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, PlayerData>) {
@@ -698,7 +698,14 @@ bool with_root_field(Meta& m, Project& pr, Property p, F&& f) {
 
 template <class V>
 bool assign_from(V& field, const PropertyValue& value) {
-    if constexpr (is_property_value_type<V>) {
+    if constexpr (detail::is_optional_box<V>::value) {
+        // T-M01-13: a field held out of line takes the std::optional value.
+        using O = typename detail::field_value<V>::type;
+        if (const O* v = std::get_if<O>(&value)) {
+            field = *v;
+            return true;
+        }
+    } else if constexpr (is_property_value_type<V>) {
         if (const V* v = std::get_if<V>(&value)) {
             field = *v;
             return true;
@@ -729,7 +736,8 @@ core::Result<PropertyValue> get_property(const Score& score, Id id, Property pro
         "get_property", [&]() -> core::Result<PropertyValue> {
             std::optional<PropertyValue> out;
             auto take = [&out](const auto& field) {
-                using F = std::remove_cvref_t<decltype(field)>;
+                // T-M01-13: an OptionalBox field reads as std::optional.
+                using F = typename detail::field_value<std::remove_cvref_t<decltype(field)>>::type;
                 if constexpr (is_property_value_type<F>) {
                     out.emplace(std::in_place_type<F>, field);
                 } else {
@@ -738,7 +746,7 @@ core::Result<PropertyValue> get_property(const Score& score, Id id, Property pro
             };
             if (!id.is_valid()) {
                 with_root_field(score.metadata(), score.project(), property, take);
-            } else if (const Object* o = score.find(id)) {
+            } else if (ObjectRef o = score.find(id)) {
                 with_field(o->data, property, take);
             }
             if (!out) {
@@ -748,13 +756,14 @@ core::Result<PropertyValue> get_property(const Score& score, Id id, Property pro
         });
 }
 
-core::Result<PropertyValue> detail::read_data_property(const ObjectData& data,
+core::Result<PropertyValue> detail::read_data_property(const DataRef& data,
                                                         Property property) noexcept {
     return detail::guarded<core::Result<PropertyValue>>(
         "read_data_property", [&]() -> core::Result<PropertyValue> {
             std::optional<PropertyValue> out;
             with_field(data, property, [&out](const auto& field) {
-                using F = std::remove_cvref_t<decltype(field)>;
+                // T-M01-13: an OptionalBox field reads as std::optional.
+                using F = typename detail::field_value<std::remove_cvref_t<decltype(field)>>::type;
                 if constexpr (is_property_value_type<F>) {
                     out.emplace(std::in_place_type<F>, field);
                 } else {

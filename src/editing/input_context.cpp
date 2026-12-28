@@ -24,11 +24,11 @@ core::Result<Here, CommandFailure> here(const Score& s, const InputData& in) noe
         auto t = h.bars.flow_time(model::Anchor{in.bar, in.offset, 0});
         if (!t) return Fail(failure(core::ErrorCode::model_precondition));
         h.t = *t;
-        const Object* st = s.find(in.staff);
-        h.staff = st ? std::get_if<model::StaffData>(&st->data) : nullptr;
+        model::ObjectRef st = s.find(in.staff);
+        h.staff = st ? st->get_if<model::StaffData>() : nullptr;
         if (!h.staff) return Fail(failure(core::ErrorCode::model_precondition));
-        const Object* inst = s.find(st->parent);
-        h.instrument = inst ? std::get_if<model::InstrumentData>(&inst->data) : nullptr;
+        model::ObjectRef inst = s.find(st->parent);
+        h.instrument = inst ? inst->get_if<model::InstrumentData>() : nullptr;
         h.instrument_id = st->parent;
         h.timeline = rd::find_timeline(s, in.flow, in.staff);
         return h;
@@ -114,8 +114,8 @@ std::vector<Id> event_notes(const Score& s, Id event) {
 }
 
 Id event_of_note(const Score& s, Id note) {
-    const Object* o = s.find(note);
-    return o && std::holds_alternative<NoteData>(o->data) ? o->parent : Id();
+    model::ObjectRef o = s.find(note);
+    return o && o->holds<NoteData>() ? o->parent : Id();
 }
 
 std::vector<Id> target_notes(const Score& s, const Selection& sel, const InputData& in, bool last_note_only) {
@@ -207,9 +207,9 @@ CommandFailure located(CommandFailure f, const Score& s, const InputData& in, Ra
             loc.bar = bb->display_text ? *bb->display_text : bb->number ? std::to_string(*bb->number) : "pickup";
             loc.beat = std::to_string(bb->beat);
         }
-        const Object* st = s.find(in.staff);
-        const Object* inst = st ? s.find(st->parent) : nullptr;
-        if (const auto* id = inst ? std::get_if<model::InstrumentData>(&inst->data) : nullptr) loc.staff = id->name_full;
+        model::ObjectRef st = s.find(in.staff);
+        model::ObjectRef inst = st ? s.find(st->parent) : nullptr;
+        if (const auto* id = inst ? inst->get_if<model::InstrumentData>() : nullptr) loc.staff = id->name_full;
         f.location = loc;
     } catch (...) {
     }

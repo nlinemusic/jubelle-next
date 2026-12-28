@@ -61,13 +61,13 @@ struct Checker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     void inv001() {
         const std::uint64_t next = s.allocator().next_value();
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (!o.id.is_valid()) {
                 report(INV001, o.id, "ID is 0");
             } else if (o.id.value() >= next) {
@@ -81,7 +81,7 @@ struct Checker {
         std::vector<Id> stack;
         auto visit_list = [&](Id owner, Slot slot, std::span<const Id> list) {
             for (Id child : list) {
-                const Object* c = s.find(child);
+                ObjectRef c = s.find(child);
                 if (c == nullptr) {
                     report(INV002, owner, "child list names a missing object");
                     continue;
@@ -103,12 +103,12 @@ struct Checker {
         while (!stack.empty()) {
             const Id id = stack.back();
             stack.pop_back();
-            const Object* o = s.find(id);
+            ObjectRef o = s.find(id);
             for (Slot slot : slots_of(o->kind())) {
                 visit_list(id, slot, *children_of(o->data, slot));
             }
         }
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (visited.count(o.id) == 0) {
                 report(INV002, o.id, "object not reachable from the Score (no owner or a cycle)");
             }
@@ -116,9 +116,9 @@ struct Checker {
     }
 
     void inv003() {
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             for (const OutgoingRef& r : references_of(o.data)) {
-                const Object* t = s.find(r.target);
+                ObjectRef t = s.find(r.target);
                 if (t == nullptr) {
                     report(INV003, o.id, "reference to a missing object");
                 } else if (!ref_target_accepts(r.field, t->kind())) { // T-M01-06f
@@ -138,12 +138,12 @@ struct Checker {
     }
 
     void inv005() {
-        s.for_each_object([&](const Object& o) {
-            if (const auto* inst = std::get_if<InstrumentData>(&o.data)) {
+        s.for_each_object([&](const ObjectRef& o) {
+            if (const auto* inst = data_if<InstrumentData>(o.data)) {
                 if (inst->staves.empty()) {
                     report(INV005, o.id, "instrument without a staff");
                 }
-            } else if (const auto* st = std::get_if<StaffData>(&o.data)) {
+            } else if (const auto* st = data_if<StaffData>(o.data)) {
                 const LineCountRange range = line_count_range(st->type.kind);
                 if (st->line_count < range.min || st->line_count > range.max) {
                     report(INV005, o.id, "line count outside the staff type's range");
@@ -161,8 +161,8 @@ struct Checker {
     }
 
     void inv006() {
-        s.for_each_object([&](const Object& o) {
-            const auto* flow = std::get_if<FlowData>(&o.data);
+        s.for_each_object([&](const ObjectRef& o) {
+            const auto* flow = data_if<FlowData>(o.data);
             if (flow == nullptr) {
                 return;
             }
@@ -178,7 +178,7 @@ struct Checker {
                 if (player->kind == PlayerKind::percussion_multi) {
                     continue; // excluded (SPEC-001-R-017)
                 }
-                const Object* inst = s.find(change->instrument);
+                ObjectRef inst = s.find(change->instrument);
                 if (inst == nullptr || inst->parent != change->player) {
                     report(INV006, cid, "instrument change names another player's instrument");
                 }
@@ -194,13 +194,13 @@ struct Checker {
     }
 
     void inv007() {
-        s.for_each_object([&](const Object& o) {
-            const auto* st = std::get_if<StaffData>(&o.data);
+        s.for_each_object([&](const ObjectRef& o) {
+            const auto* st = data_if<StaffData>(o.data);
             if (st == nullptr || !st->mirror_source.is_valid()) {
                 return;
             }
-            const Object* src = s.find(st->mirror_source);
-            const auto* src_staff = src ? std::get_if<StaffData>(&src->data) : nullptr;
+            ObjectRef src = s.find(st->mirror_source);
+            const auto* src_staff = src ? src->get_if<StaffData>() : nullptr;
             if (src_staff == nullptr || src->id == o.id || src_staff->mirror_source.is_valid() ||
                 src->parent != o.parent) {
                 report(INV007, o.id, "mirror source is not a non-mirror staff of the instrument");
@@ -209,13 +209,13 @@ struct Checker {
     }
 
     void inv008() {
-        s.for_each_object([&](const Object& o) {
-            const auto* flow = std::get_if<FlowData>(&o.data);
+        s.for_each_object([&](const ObjectRef& o) {
+            const auto* flow = data_if<FlowData>(o.data);
             if (flow == nullptr) {
                 return;
             }
             for (std::size_t i = 0; i < flow->players.size(); ++i) {
-                const Object* p = s.find(flow->players[i]);
+                ObjectRef p = s.find(flow->players[i]);
                 if (p == nullptr || p->kind() != ObjectKind::player || p->parent.is_valid()) {
                     report(INV008, o.id, "flow names a player that is not a score player");
                 }
@@ -233,8 +233,8 @@ struct Checker {
     }
 
     void inv009() {
-        s.for_each_object([&](const Object& o) {
-            std::visit(
+        s.for_each_object([&](const ObjectRef& o) {
+            visit_data(
                 [&](const auto& d) {
                     using T = std::remove_cvref_t<decltype(d)>;
                     if constexpr (std::is_same_v<T, InstrumentData>) {
@@ -266,14 +266,14 @@ struct Checker {
     }
 
     void inv025() {
-        s.for_each_object([&](const Object& o) {
-            if (const auto* t = std::get_if<TuningData>(&o.data)) {
+        s.for_each_object([&](const ObjectRef& o) {
+            if (const auto* t = data_if<TuningData>(o.data)) {
                 for (const TuningString& str : t->strings) {
                     if (!concert_pitch_in_range(str.pitch)) {
                         report(INV025, o.id, "tuning string pitch outside C-1 to G9");
                     }
                 }
-            } else if (const auto* i = std::get_if<InstrumentData>(&o.data)) {
+            } else if (const auto* i = data_if<InstrumentData>(o.data)) {
                 if (i->ranges && !(concert_pitch_in_range(i->ranges->professional_low) &&
                                    concert_pitch_in_range(i->ranges->professional_high) &&
                                    concert_pitch_in_range(i->ranges->comfortable_low) &&
@@ -290,8 +290,8 @@ struct Checker {
         for (std::size_t i = 0; i < order.size(); ++i) {
             position.emplace(order[i], i);
         }
-        s.for_each_object([&](const Object& o) {
-            const auto* g = std::get_if<PlayerGroupData>(&o.data);
+        s.for_each_object([&](const ObjectRef& o) {
+            const auto* g = data_if<PlayerGroupData>(o.data);
             if (g == nullptr) {
                 return;
             }

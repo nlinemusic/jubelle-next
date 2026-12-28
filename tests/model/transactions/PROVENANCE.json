@@ -118,6 +118,23 @@
         "SPEC-002@0.4",
         "SPEC-900@0.6"
       ]
+    },
+    {
+      "session": "T-M01-13",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-28",
+        "last": "2026-12-28"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-13 (OD-917/OD-919); task file by the coordinator.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4",
+        "SPEC-900@0.6"
+      ]
     }
   ],
   "notes": "Standalone integration test with standard library only. T-M02-04 adds jubelle_model_incremental_tests (Catch2, D-03): the incremental validator against the full validator and edit-latency measurements. T-M01-12 adds jubelle_model_perf_tests (Catch2, D-03): shared object storage, allocation-free acquire, ReplaceItems writing only changed objects, scoped validation of cell creation, and memory/latency measurements on generated ORCH-40x300 and BB-18x200 equivalents (the executable replaces the global allocation functions to count heap bytes)."

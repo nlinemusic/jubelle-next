@@ -139,7 +139,7 @@ TEST_CASE("SPEC-021-R-005 SPEC-021-R-199 SPEC-021-INV-01 a command is one transa
     stages.rhythm_tidy = [&](const StageContext& sc, std::vector<Primitive>& p) -> jubelle::core::Result<void, CommandFailure> {
         seen.push_back("tidy");
         // The stage sees the state after the core.
-        CHECK(std::get<NoteData>(sc.after.find(h.ids.note)->data).pitch.letter() == Letter::G);
+        CHECK(sc.after.find(h.ids.note)->get<NoteData>().pitch.letter() == Letter::G);
         CHECK(p.size() == 1);
         return {};
     };

@@ -236,13 +236,11 @@ Result<void> check_extended_values(const NoteData& d) {
     return {};
 }
 
-const Anchor* anchor_of(const ObjectData& data) noexcept {
-    return anchor_of(const_cast<ObjectData&>(data));
-}
-
-Anchor* anchor_of(ObjectData& data) noexcept {
-    return std::visit(
-        [](auto& d) -> Anchor* {
+namespace {
+template <class D, class A>
+A* anchor_impl(D& data) noexcept {
+    return visit_data(
+        [](auto& d) -> A* {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, InstrumentChangeData> ||
                           std::is_same_v<T, MeterChangeData> ||
@@ -266,6 +264,14 @@ Anchor* anchor_of(ObjectData& data) noexcept {
             }
         },
         data);
+}
+} // namespace
+
+const Anchor* anchor_of(const DataRef& data) noexcept {
+    return anchor_impl<const DataRef, const Anchor>(data);
+}
+Anchor* anchor_of(ObjectData& data) noexcept {
+    return anchor_impl<ObjectData, Anchor>(data);
 }
 
 } // namespace jubelle::model::detail

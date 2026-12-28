@@ -161,9 +161,9 @@ TEST_CASE("SPEC-001-R-161 SPEC-001-R-164 a swing feel in use cannot be deleted; 
     REQUIRE(pasted.has_value());
     const auto feels = pasted->score.children(Id(), Slot::score_swing_feels);
     REQUIRE(feels.size() == 1);
-    const auto& fd = std::get<FlowData>(pasted->score.find(pasted->pasted_roots.front())->data);
+    const auto& fd = pasted->score.find(pasted->pasted_roots.front())->get<FlowData>();
     REQUIRE(fd.swing_changes.size() == 1);
-    CHECK(std::get<SwingChangeData>(pasted->score.find(fd.swing_changes[0])->data).feel.custom == feels[0]);
+    CHECK(pasted->score.find(fd.swing_changes[0])->get<SwingChangeData>().feel.custom == feels[0]);
     CHECK(valid_complete(pasted->score));
     // Within the document the feel is kept.
     auto same = paste_fragment(d.score, frag, PasteTarget{Id(), Slot::score_flows, 1},

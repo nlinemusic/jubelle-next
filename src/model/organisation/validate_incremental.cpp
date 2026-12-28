@@ -76,15 +76,15 @@ bool content_kind(ObjectKind k) noexcept {
     }
 }
 
-bool cell_hosted_attachment(const Object& o) noexcept {
+bool cell_hosted_attachment(const ObjectRef& o) noexcept {
     return o.kind() == ObjectKind::attachment &&
            (o.slot == Slot::note_attachments || o.slot == Slot::event_attachments);
 }
 
 // A spanner kind the scoped checks cover: the marking spanners (whose checks
 // are per spanner) other than ossias, which own cells.
-bool covered_spanner(const Object& o) noexcept {
-    const auto* d = std::get_if<SpannerData>(&o.data);
+bool covered_spanner(const ObjectRef& o) noexcept {
+    const auto* d = data_if<SpannerData>(o.data);
     if (d == nullptr) {
         return false;
     }
@@ -92,7 +92,7 @@ bool covered_spanner(const Object& o) noexcept {
     return k < SpannerKind::volta && k != SpannerKind::ossia;
 }
 
-std::vector<std::pair<Id, std::uint32_t>> counted(const ObjectData& data) {
+std::vector<std::pair<Id, std::uint32_t>> counted(const DataRef& data) {
     std::vector<OutgoingRef> refs = references_of(data);
     std::sort(refs.begin(), refs.end(),
               [](const OutgoingRef& a, const OutgoingRef& b) { return a.target < b.target; });
@@ -108,11 +108,11 @@ std::vector<std::pair<Id, std::uint32_t>> counted(const ObjectData& data) {
 }
 
 // Two versions of one object equal except for the given child lists.
-bool equal_except(const Object& a, const Object& b, std::initializer_list<Slot> slots) {
+bool equal_except(const ObjectRef& a, const ObjectRef& b, std::initializer_list<Slot> slots) {
     if (a.parent != b.parent || a.slot != b.slot || a.kind() != b.kind()) {
         return false;
     }
-    Object x = b;
+    Object x = b.to_object();
     for (Slot slot : slots) {
         const std::vector<Id>* from = children_of(a.data, slot);
         std::vector<Id>* to = children_of(x.data, slot);
@@ -137,7 +137,7 @@ std::set<Id> touched_by(std::span<const Primitive> primitives) {
         }
     };
     for (const Primitive& primitive : primitives) {
-        std::visit(
+        visit_data(
             [&](const auto& p) {
                 using P = std::remove_cvref_t<decltype(p)>;
                 if constexpr (std::is_same_v<P, CreatePrimitive> ||
@@ -239,8 +239,8 @@ struct Scoped {
 
     template <class T>
     static const T* data_of(const Score& s, Id id) {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     const BarMap* map_of(Id flow) {
@@ -259,10 +259,10 @@ struct Scoped {
     // The timeline cell holding `id` in `s` (walking up the owners), or none
     // (then `full` is set when the object is not in a timeline cell).
     Id cell_of(const Score& s, Id id) {
-        const Object* o = s.find(id);
+        ObjectRef o = s.find(id);
         for (int depth = 0; o != nullptr && depth < max_depth; ++depth) {
             if (o->kind() == ObjectKind::cell) {
-                const Object* tl = s.find(o->parent);
+                ObjectRef tl = s.find(o->parent);
                 if (tl == nullptr || tl->kind() != ObjectKind::staff_timeline) {
                     full = true; // an ossia cell, or damaged
                     return Id();
@@ -283,9 +283,9 @@ struct Scoped {
         if (cell_place.count(cell) != 0) {
             return true;
         }
-        const Object* co = after.find(cell);
-        const Object* tl = co ? after.find(co->parent) : nullptr;
-        const auto* td = tl ? std::get_if<StaffTimelineData>(&tl->data) : nullptr;
+        ObjectRef co = after.find(cell);
+        ObjectRef tl = co ? after.find(co->parent) : nullptr;
+        const auto* td = tl ? tl->get_if<StaffTimelineData>() : nullptr;
         if (co == nullptr || co->kind() != ObjectKind::cell || td == nullptr ||
             co->slot != Slot::timeline_cells) {
             full = true;
@@ -306,13 +306,13 @@ struct Scoped {
             return it->second;
         }
         Id found;
-        const Object* tl = after.find(timeline);
+        ObjectRef tl = after.find(timeline);
         const BarMap* m = tl ? map_of(tl->parent) : nullptr;
         if (m != nullptr && index < m->size()) {
             const Id bar = m->bar_at(index);
             after.for_each_referrer(bar, [&](Id r, std::uint32_t) {
-                const Object* o = found.is_valid() ? nullptr : after.find(r);
-                const auto* cd = o ? std::get_if<CellData>(&o->data) : nullptr;
+                ObjectRef o = found.is_valid() ? nullptr : after.find(r);
+                const auto* cd = o ? o->get_if<CellData>() : nullptr;
                 if (cd != nullptr && o->parent == timeline && o->slot == Slot::timeline_cells &&
                     cd->bar == bar) {
                     found = r;
@@ -401,9 +401,9 @@ struct Scoped {
 
     // The bar index of a cell, and its timeline.
     std::optional<std::pair<Id, std::size_t>> cell_bar(Id cell) {
-        const Object* co = after.find(cell);
-        const auto* cd = co ? std::get_if<CellData>(&co->data) : nullptr;
-        const Object* tl = co ? after.find(co->parent) : nullptr;
+        ObjectRef co = after.find(cell);
+        const auto* cd = co ? co->get_if<CellData>() : nullptr;
+        ObjectRef tl = co ? after.find(co->parent) : nullptr;
         const BarMap* m = tl ? map_of(tl->parent) : nullptr;
         const auto i = (cd && m) ? m->index_of(cd->bar) : std::nullopt;
         if (!i) {
@@ -468,7 +468,7 @@ struct Scoped {
                 return {};
             }
             const IndexCell& c = cell_place.at(cell);
-            const Object* co = after.find(cell);
+            ObjectRef co = after.find(cell);
             const auto* fd = data_of<FlowData>(after, c.flow);
             const auto* td = data_of<StaffTimelineData>(after, co->parent);
             if (fd == nullptr || td == nullptr) {
@@ -493,8 +493,8 @@ struct Scoped {
 
     // --- Step 1: what the transaction touched --------------------------------------------
 
-    void classify(Id id, const Object* b, const Object* a) {
-        const Object* any = a ? a : b;
+    void classify(Id id, ObjectRef b, ObjectRef a) {
+        ObjectRef any = a ? a : b;
         const ObjectKind k = any->kind();
         if (b && a && b->kind() != a->kind() &&
             !(content_kind(b->kind()) && content_kind(a->kind()))) {
@@ -503,7 +503,7 @@ struct Scoped {
         }
         if (content_kind(k) || cell_hosted_attachment(*any)) {
             for (int version = 0; version < 2; ++version) {
-                const Object* o = version == 0 ? b : a;
+                ObjectRef o = version == 0 ? b : a;
                 if (o == nullptr || !(content_kind(o->kind()) || cell_hosted_attachment(*o))) {
                     if (o != nullptr) {
                         full = true;
@@ -540,8 +540,8 @@ struct Scoped {
                 full = true;
                 return;
             }
-            for (const Object* o : {b, a}) {
-                const auto* d = o ? std::get_if<SpannerData>(&o->data) : nullptr;
+            for (ObjectRef o : {b, a}) {
+                const auto* d = o ? o->get_if<SpannerData>() : nullptr;
                 if (d != nullptr && std::holds_alternative<TrillLine>(d->content)) {
                     staff_spanners.erase(d->staff);
                     volatile_staves.insert(d->staff);
@@ -555,7 +555,7 @@ struct Scoped {
             // T-M01-12: a cell created in a staff timeline (its timeline is
             // touched too and classified as gaining it).
             if (b == nullptr && a != nullptr && a->slot == Slot::timeline_cells) {
-                const Object* tl = after.find(a->parent);
+                ObjectRef tl = after.find(a->parent);
                 if (tl == nullptr || tl->kind() != ObjectKind::staff_timeline) {
                     full = true;
                     return;
@@ -599,7 +599,7 @@ struct Scoped {
 
     // Whether `a`'s cell list is `b`'s with only cells inserted that do not
     // exist in `before` (T-M01-12).
-    bool gains_created_cells_only(const Object& b, const Object& a) const {
+    bool gains_created_cells_only(const ObjectRef& b, const ObjectRef& a) const {
         const std::vector<Id>& old = *children_of(b.data, Slot::timeline_cells);
         const std::vector<Id>& now = *children_of(a.data, Slot::timeline_cells);
         std::size_t k = 0;
@@ -633,7 +633,7 @@ struct Scoped {
     // its slot, its owner chain reaches the Score, its child lists name its
     // children only, each once; it is not still listed by its former owner.
     void ownership(Id id) {
-        const Object* o = after.find(id);
+        ObjectRef o = after.find(id);
         if (o == nullptr) {
             return;
         }
@@ -645,7 +645,7 @@ struct Scoped {
                 }
                 list = after.children(Id(), slot);
             } else {
-                const Object* p = after.find(owner);
+                ObjectRef p = after.find(owner);
                 const std::vector<Id>* l = p ? children_of(p->data, slot) : nullptr;
                 if (l == nullptr) {
                     return 0;
@@ -659,13 +659,13 @@ struct Scoped {
             return;
         }
         // Reachability: every owner up the chain lists its child.
-        const Object* x = o;
+        ObjectRef x = o;
         std::set<Id> seen{id};
         for (int depth = 0;; ++depth) {
             if (!x->parent.is_valid()) {
                 break;
             }
-            const Object* p = after.find(x->parent);
+            ObjectRef p = after.find(x->parent);
             if (p == nullptr || depth >= max_depth || !seen.insert(p->id).second ||
                 listed(p->parent, p->slot, p->id) == 0) {
                 report(INV002, id, "object not reachable from the Score (no owner or a cycle)");
@@ -676,7 +676,7 @@ struct Scoped {
         // A flow, timeline or cell changed only in some child lists (step 1):
         // only the changed part of a changed list is new. (Removed entries
         // are deleted or moved objects, checked as such.)
-        const Object* b = before.find(id);
+        ObjectRef b = before.find(id);
         const bool container = b != nullptr && b->kind() == o->kind() &&
                                (o->kind() == ObjectKind::flow || o->kind() == ObjectKind::staff_timeline ||
                                 o->kind() == ObjectKind::cell);
@@ -699,7 +699,7 @@ struct Scoped {
                 }
                 for (std::size_t i = lo; i < list.size() - hi; ++i) {
                     const Id child = list[i];
-                    const Object* c = after.find(child);
+                    ObjectRef c = after.find(child);
                     if (c == nullptr) {
                         report(INV002, id, "child list names a missing object");
                     } else if (c->parent != id || c->slot != slot || !slot_accepts(slot, c->kind())) {
@@ -711,7 +711,7 @@ struct Scoped {
                 continue;
             }
             for (Id child : list) {
-                const Object* c = after.find(child);
+                ObjectRef c = after.find(child);
                 if (c == nullptr) {
                     report(INV002, id, "child list names a missing object");
                 } else if (c->parent != id || c->slot != slot || !slot_accepts(slot, c->kind())) {
@@ -730,12 +730,12 @@ struct Scoped {
 
     // INV-003 for the references of one object of `after`.
     void references(Id id) {
-        const Object* o = after.find(id);
+        ObjectRef o = after.find(id);
         if (o == nullptr) {
             return;
         }
         for (const OutgoingRef& r : references_of(o->data)) {
-            const Object* t = after.find(r.target);
+            ObjectRef t = after.find(r.target);
             if (t == nullptr) {
                 report(INV003, id, "reference to a missing object");
             } else if (!ref_target_accepts(r.field, t->kind())) {
@@ -751,13 +751,13 @@ struct Scoped {
     void reverse_entries(Id id) {
         std::map<Id, std::uint32_t> expected;
         std::set<Id> targets;
-        if (const Object* a = after.find(id)) {
+        if (ObjectRef a = after.find(id)) {
             for (const auto& [t, n] : counted(a->data)) {
                 expected[t] = n;
                 targets.insert(t);
             }
         }
-        if (const Object* b = before.find(id)) {
+        if (ObjectRef b = before.find(id)) {
             for (const auto& [t, n] : counted(b->data)) {
                 targets.insert(t);
             }
@@ -784,7 +784,7 @@ struct Scoped {
         while (!stack.empty()) {
             const Id id = stack.back();
             stack.pop_back();
-            const Object* o = after.find(id);
+            ObjectRef o = after.find(id);
             if (o == nullptr) {
                 continue;
             }
@@ -804,7 +804,7 @@ struct Scoped {
         if (inside.count(r) != 0 || touched.count(r) != 0) {
             return;
         }
-        const Object* o = after.find(r);
+        ObjectRef o = after.find(r);
         if (o == nullptr) {
             return;
         }
@@ -813,7 +813,7 @@ struct Scoped {
         case ObjectKind::note:
             content.tie_sources.push_back(r);
             relate_element(r);
-            if (const auto* n = std::get_if<NoteData>(&o->data)) {
+            if (const auto* n = o->get_if<NoteData>()) {
                 content.tie_targets.push_back(n->tie_target);
                 relate_element(n->tie_target);
             }
@@ -823,8 +823,8 @@ struct Scoped {
             if (cell_hosted_attachment(*o)) {
                 relate_element(o->parent);
             }
-            if (const auto* d = std::get_if<AttachmentData>(&o->data)) {
-                if (const auto* l = std::get_if<LyricSyllable>(&d->content)) {
+            if (const auto* d = o->get_if<AttachmentData>()) {
+                if (const auto* l = alt_if<LyricSyllable>(d->content)) {
                     relate_element(l->extender);
                 }
             }
@@ -852,7 +852,7 @@ struct Scoped {
     // trill-line start) and the time spanners on the changed cells' staves.
     void spanner_cells(Id id) {
         const auto* d = data_of<SpannerData>(after, id);
-        const Object* o = after.find(id);
+        ObjectRef o = after.find(id);
         if (d == nullptr || o == nullptr) {
             return;
         }
@@ -914,14 +914,14 @@ struct Scoped {
     }
 
     void attachment_cells(Id id) {
-        const Object* o = after.find(id);
-        const auto* d = o ? std::get_if<AttachmentData>(&o->data) : nullptr;
+        ObjectRef o = after.find(id);
+        const auto* d = o ? o->get_if<AttachmentData>() : nullptr;
         if (d == nullptr) {
             return;
         }
         if (o->slot == Slot::timeline_attachments && d->position.grace_slot < 0) {
-            const Object* tl = after.find(o->parent);
-            const auto* td = tl ? std::get_if<StaffTimelineData>(&tl->data) : nullptr;
+            ObjectRef tl = after.find(o->parent);
+            const auto* td = tl ? tl->get_if<StaffTimelineData>() : nullptr;
             if (td != nullptr) {
                 grace_anchor(tl->parent, td->staff, d->position);
             }
@@ -929,13 +929,13 @@ struct Scoped {
             grace_anchor(o->parent, Id(), d->position);
         }
         if (o->slot == Slot::timeline_attachments) {
-            if (const Object* tl = after.find(o->parent)) {
+            if (ObjectRef tl = after.find(o->parent)) {
                 map_of(tl->parent);
             }
         } else if (o->slot == Slot::flow_attachments) {
             map_of(o->parent);
         }
-        if (const auto* l = std::get_if<LyricSyllable>(&d->content);
+        if (const auto* l = alt_if<LyricSyllable>(d->content);
             l != nullptr && inside_set.count(l->extender) == 0) {
             relate_element(l->extender);
         }
@@ -970,8 +970,8 @@ struct Scoped {
             for (Id staff : staves) {
                 const std::vector<Id> candidates = spanners_of_staff(staff);
                 for (Id sp : candidates) {
-                    const Object* so = after.find(sp);
-                    const auto* d = so ? std::get_if<SpannerData>(&so->data) : nullptr;
+                    ObjectRef so = after.find(sp);
+                    const auto* d = so ? so->get_if<SpannerData>() : nullptr;
                     if (d == nullptr || so->parent != flow || d->ends.kind != AnchorKind::time ||
                         d->staff != staff) {
                         continue;
@@ -1004,8 +1004,8 @@ struct Scoped {
             }
             // R-110: mid-bar local key changes in a changed cell's bar.
             for (Id tl : timelines) {
-                const Object* to = after.find(tl);
-                const auto* td = to ? std::get_if<StaffTimelineData>(&to->data) : nullptr;
+                ObjectRef to = after.find(tl);
+                const auto* td = to ? to->get_if<StaffTimelineData>() : nullptr;
                 if (td == nullptr || to->parent != flow || staves.count(td->staff) == 0) {
                     continue;
                 }
@@ -1051,8 +1051,8 @@ struct Scoped {
             if (!id.is_valid()) {
                 classify_root();
             } else {
-                const Object* b = before.find(id);
-                const Object* a = after.find(id);
+                ObjectRef b = before.find(id);
+                ObjectRef a = after.find(id);
                 if (a != nullptr || b != nullptr) {
                     classify(id, b, a);
                 }
@@ -1070,8 +1070,8 @@ struct Scoped {
             if (!id.is_valid()) {
                 continue;
             }
-            const Object* a = after.find(id);
-            const Object* b = before.find(id);
+            ObjectRef a = after.find(id);
+            ObjectRef b = before.find(id);
             reverse_entries(id);
             if (a != nullptr) {
                 if (id.value() >= next) {
@@ -1139,9 +1139,9 @@ struct Scoped {
         inside_set.insert(inside_list.begin(), inside_list.end());
         const std::set<Id>& inside = inside_set;
         for (Id id : inside_list) {
-            const Object* o = after.find(id);
+            ObjectRef o = after.find(id);
             content.rationals.push_back(id);
-            if (const auto* n = std::get_if<NoteData>(&o->data)) {
+            if (const auto* n = o->get_if<NoteData>()) {
                 content.tie_targets.push_back(id);
                 if (n->tie_target.is_valid()) {
                     content.tie_sources.push_back(id);
@@ -1163,8 +1163,8 @@ struct Scoped {
             }
             // Containers changed only in their child lists keep their place;
             // their referrers (layouts naming a flow, ...) are unaffected.
-            const Object* a = after.find(id);
-            const Object* b = before.find(id);
+            ObjectRef a = after.find(id);
+            ObjectRef b = before.find(id);
             if (a != nullptr && b != nullptr && a->kind() == b->kind() &&
                 (a->kind() == ObjectKind::flow || a->kind() == ObjectKind::staff_timeline ||
                  a->kind() == ObjectKind::cell)) {
@@ -1267,15 +1267,15 @@ struct Scoped {
             std::map<Id, std::set<Id>> players;
             for (Id cell : kept) {
                 const IndexCell& c = cell_place.at(cell);
-                const Object* staff = after.find(c.staff);
-                const Object* inst = staff ? after.find(staff->parent) : nullptr;
+                ObjectRef staff = after.find(c.staff);
+                ObjectRef inst = staff ? after.find(staff->parent) : nullptr;
                 if (inst != nullptr) {
                     players[c.flow].insert(inst->parent);
                 }
             }
             for (Id change : content.instrument_changes) {
-                const Object* co = after.find(change);
-                if (const auto* d = co ? std::get_if<InstrumentChangeData>(&co->data) : nullptr) {
+                ObjectRef co = after.find(change);
+                if (const auto* d = co ? co->get_if<InstrumentChangeData>() : nullptr) {
                     players[co->parent].insert(d->player);
                 }
             }

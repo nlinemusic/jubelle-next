@@ -67,7 +67,7 @@ struct Gen {
 
     std::vector<Id> of(ObjectKind k) const {
         std::vector<Id> v;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() == k) {
                 v.push_back(o.id);
             }
@@ -89,7 +89,7 @@ struct Gen {
             return Anchor{};
         }
         const Id bar = rng.pick(std::vector<Id>(bars.begin(), bars.end()));
-        const Rational duration = std::get<BarData>(s.find(bar)->data).actual_duration;
+        const Rational duration = s.find(bar)->get<BarData>().actual_duration;
         if (end_allowed && rng.chance(25)) {
             return Anchor{bar, duration, 0};
         }
@@ -109,7 +109,7 @@ struct Gen {
         const std::size_t a = rng.below(bars.size());
         const std::size_t b = std::min(bars.size() - 1, a + rng.below(3));
         e.start.position = Anchor{bars[a], Rational(), 0};
-        const Rational duration = std::get<BarData>(s.find(bars[b])->data).actual_duration;
+        const Rational duration = s.find(bars[b])->get<BarData>().actual_duration;
         e.end.position = rng.chance(50) || b + 1 >= bars.size()
                              ? Anchor{bars[b], duration, 0}
                              : Anchor{bars[b + 1], Rational(), 0};
@@ -199,7 +199,7 @@ struct Gen {
                              rng.chance(30) ? std::optional<std::int64_t>(rng.range(0, 4)) : std::nullopt};
         default: {
             PlaybackPassage p;
-            const auto players = std::get<FlowData>(s.find(flow_id)->data).players;
+            const auto players = s.find(flow_id)->get<FlowData>().players;
             if (!players.empty()) {
                 const auto inst = s.children(rng.pick(players), Slot::player_instruments);
                 if (!inst.empty()) {
@@ -239,7 +239,7 @@ struct Gen {
         const auto markers = s.children(flow_id, Slot::flow_markers);
         auto marker = [&](MarkerKind want) {
             for (Id m : markers) {
-                if (std::get<MarkerData>(s.find(m)->data).kind == want && rng.chance(80)) {
+                if (s.find(m)->get<MarkerData>().kind == want && rng.chance(80)) {
                     return m;
                 }
             }
@@ -303,9 +303,9 @@ struct Gen {
         case Property::swing_marking_position:
         case Property::key_position:
         case Property::local_key_position: {
-            const Object* o = s.find(id);
+            ObjectRef o = s.find(id);
             Id owner_flow = flow_id;
-            for (const Object* up = o; up != nullptr; up = s.find(up->parent)) {
+            for (ObjectRef up = o; up != nullptr; up = s.find(up->parent)) {
                 if (up->kind() == ObjectKind::flow) {
                     owner_flow = up->id;
                     break;
@@ -486,7 +486,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         case 0: {
             std::vector<Id> players;
             if (rng.chance(30)) {
-                players = std::get<FlowData>(s.find(flow)->data).players;
+                players = s.find(flow)->get<FlowData>().players;
                 if (!players.empty()) {
                     players.resize(1);
                 }
@@ -572,7 +572,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
     case 8:
     case 9: { // set a property of a T-M01-06e object or a bar's repeat flag
         std::vector<Id> targets;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() >= ObjectKind::marker) {
                 targets.push_back(o.id);
             }
@@ -599,7 +599,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
     case 10:
     case 11: { // planned delete (policies), mostly of T-M01-06e objects
         std::vector<Id> targets;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() >= ObjectKind::marker || (rng.chance(3) && o.kind() != ObjectKind::flow)) {
                 targets.push_back(o.id);
             }
@@ -612,7 +612,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
     }
     case 12: { // a raw delete (no policies)
         std::vector<Id> targets;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() >= ObjectKind::marker) {
                 targets.push_back(o.id);
             }
@@ -648,7 +648,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
             s.find(bar)->parent != flow || big) {
             return {AllocateIdsPrimitive{1}};
         }
-        if (std::get<BarData>(s.find(bar)->data).actual_duration != rat(1)) {
+        if (s.find(bar)->get<BarData>().actual_duration != rat(1)) {
             return {AllocateIdsPrimitive{1}};
         }
         std::vector<Item> items;
@@ -714,7 +714,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         if (!x.is_valid()) {
             return {AllocateIdsPrimitive{1}};
         }
-        const Object* o = s.find(x);
+        ObjectRef o = s.find(x);
         Id parent = o->parent;
         if (o->kind() == ObjectKind::tempo_point && rng.chance(50)) {
             const Id other = g.pick_of(ObjectKind::tempo_take);
@@ -807,12 +807,12 @@ std::string run(std::uint64_t seed, std::uint64_t cases, std::uint64_t length, S
                 }
             }
         }
-        cur.for_each_object([&](const Object& o) {
+        cur.for_each_object([&](const ObjectRef& o) {
             if (o.kind() >= ObjectKind::marker) {
                 stats.kinds |= std::uint64_t{1} << (static_cast<unsigned>(o.kind()) -
                                                     static_cast<unsigned>(ObjectKind::marker));
             }
-            if (const auto* sd = std::get_if<SpannerData>(&o.data)) {
+            if (const auto* sd = o.get_if<SpannerData>()) {
                 if (kind_of(sd->content) >= SpannerKind::volta) {
                     stats.spanner_kinds |= std::uint64_t{1} << (static_cast<unsigned>(kind_of(sd->content)) -
                                                                 static_cast<unsigned>(SpannerKind::volta));

@@ -45,15 +45,15 @@ struct Checker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     // INV-040: one feel; a custom one is a feel of the score library.
     void feel(const FeelRef& f, Id at) {
         bool ok = f.builtin.has_value() != f.custom.is_valid();
         if (ok && f.custom.is_valid()) {
-            const Object* o = s.find(f.custom);
+            ObjectRef o = s.find(f.custom);
             ok = o != nullptr && o->kind() == ObjectKind::swing_feel && !o->parent.is_valid() &&
                  o->slot == Slot::score_swing_feels;
         }
@@ -186,7 +186,7 @@ struct Checker {
                 continue;
             }
             feel(d->feel, o);
-            const Object* inst = s.find(d->instrument);
+            ObjectRef inst = s.find(d->instrument);
             // [confirm] An override names an instrument of a player taking
             // part in the flow.
             if (inst == nullptr || inst->kind() != ObjectKind::instrument ||
@@ -213,7 +213,7 @@ struct Checker {
             }
             check_point_anchor(s, m, index, flow, Id(), d->position, false, k, out);
             if (d->change.is_valid()) {
-                const Object* c = s.find(d->change);
+                ObjectRef c = s.find(d->change);
                 if (c == nullptr || c->parent != flow || c->slot != Slot::flow_swing_changes) {
                     report(INV041, k, "swing marking linked to a change of another flow");
                     continue;
@@ -276,20 +276,20 @@ Result<void> check_tempo(const Score& s, const std::map<Id, BarMap>& maps,
 
 Result<void> check_tempo_presence(const Score& s, std::vector<Violation>& out) {
     std::vector<Id> flows;
-    s.for_each_object([&](const Object& o) {
+    s.for_each_object([&](const ObjectRef& o) {
         if (o.kind() == ObjectKind::flow) {
             flows.push_back(o.id);
         }
     });
     std::sort(flows.begin(), flows.end());
     for (Id flow : flows) {
-        const auto& fd = std::get<FlowData>(s.find(flow)->data);
+        const auto& fd = s.find(flow)->get<FlowData>();
         if (fd.bars.empty()) {
             continue; // SPEC-001-R-012 (the time checks)
         }
         const bool found = std::any_of(fd.tempo_marks.begin(), fd.tempo_marks.end(), [&](Id t) {
-            const Object* o = s.find(t);
-            const auto* d = o ? std::get_if<TempoMarkData>(&o->data) : nullptr;
+            ObjectRef o = s.find(t);
+            const auto* d = o ? o->get_if<TempoMarkData>() : nullptr;
             return d != nullptr && d->position.bar == fd.bars.front() &&
                    d->position.offset.is_zero() && d->position.grace_slot == 0;
         });

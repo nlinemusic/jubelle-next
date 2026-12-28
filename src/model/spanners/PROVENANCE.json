@@ -115,6 +115,23 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-13",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-28",
+        "last": "2026-12-28"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-13 (OD-917/OD-919); task file by the coordinator.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-002@0.4",
+        "SPEC-900@0.6"
+      ]
     }
   ],
   "notes": "T-M01-06d. Not implemented (out of scope, sections 5.10 to 5.15): the tempo-change, volta, bar-repeat and playback-passage spanner kinds (R-085 rows), R-090 (repeat structure, listed in the task's range but section 5.10's). The ossia's cells are checked by the registered checker of U-mod-model-events (ossia_cells), with its bar maps and content index."

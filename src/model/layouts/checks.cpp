@@ -64,14 +64,14 @@ struct Checker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     // The flow of a bar and its index there, or nullopt (INV-003 reports a
     // missing bar).
     std::optional<std::pair<Id, std::size_t>> place(Id bar) const {
-        const Object* b = s.find(bar);
+        ObjectRef b = s.find(bar);
         if (b == nullptr || b->kind() != ObjectKind::bar) {
             return std::nullopt;
         }
@@ -104,8 +104,8 @@ struct Checker {
 
     // Whether `staff` belongs to a player taking part in `flow`.
     bool staff_in_flow(Id staff, Id flow) const {
-        const Object* st = s.find(staff);
-        const Object* inst = st ? s.find(st->parent) : nullptr;
+        ObjectRef st = s.find(staff);
+        ObjectRef inst = st ? s.find(st->parent) : nullptr;
         const auto* fd = data_of<FlowData>(flow);
         if (inst == nullptr || fd == nullptr) {
             return false;
@@ -130,7 +130,7 @@ struct Checker {
             report(INV042, lid, "layout shows a player twice");
         }
         for (Id p : d.players) {
-            const Object* po = s.find(p);
+            ObjectRef po = s.find(p);
             if (po != nullptr && po->kind() == ObjectKind::player && po->parent.is_valid()) {
                 report(INV042, lid, "layout shows a player that is not a score player");
             }
@@ -179,7 +179,7 @@ struct Checker {
             if (md == nullptr) {
                 continue; // INV-002
             }
-            std::visit(
+            visit_data(
                 [&](const auto& c) {
                     using C = std::remove_cvref_t<decltype(c)>;
                     if constexpr (std::is_same_v<C, LayoutBreak>) {
@@ -323,7 +323,7 @@ struct Checker {
                 report(INV009, c, "rational not normalised");
             }
             if (cd->group.is_valid()) {
-                const Object* g = s.find(cd->group);
+                ObjectRef g = s.find(cd->group);
                 if (g != nullptr && g->parent != lid) {
                     report(R128, c, "condensing change names another layout's group");
                 }
@@ -387,8 +387,8 @@ Result<void> check_layout_presence(const Score& s, std::vector<Violation>& out) 
     const LayoutData* full = nullptr;
     std::map<Id, std::size_t> parts;
     for (Id l : s.children(Id(), Slot::score_layouts)) {
-        const Object* o = s.find(l);
-        const auto* d = o ? std::get_if<LayoutData>(&o->data) : nullptr;
+        ObjectRef o = s.find(l);
+        const auto* d = o ? o->get_if<LayoutData>() : nullptr;
         if (d == nullptr) {
             continue;
         }

@@ -15,8 +15,8 @@ namespace {
 std::vector<StaffKind> staff_kinds(const Score& s, const InstrumentData& inst) {
     std::vector<StaffKind> kinds;
     for (Id st : inst.staves) {
-        const Object* o = s.find(st);
-        if (const auto* sd = o ? std::get_if<StaffData>(&o->data) : nullptr) {
+        ObjectRef o = s.find(st);
+        if (const auto* sd = o ? o->get_if<StaffData>() : nullptr) {
             kinds.push_back(sd->type.kind);
         }
     }
@@ -33,15 +33,15 @@ bool condensing_group_compatible(const Score& score, Id layout,
         if (players.size() < 2 || players.size() > 4) {
             return false;
         }
-        const Object* lo = score.find(layout);
-        const auto* ld = lo ? std::get_if<LayoutData>(&lo->data) : nullptr;
+        ObjectRef lo = score.find(layout);
+        const auto* ld = lo ? lo->get_if<LayoutData>() : nullptr;
         if (ld == nullptr) {
             return false;
         }
         CondensingOptions options;
         if (ld->condensing_settings.size() == 1) {
-            const Object* so = score.find(ld->condensing_settings.front());
-            if (const auto* sd = so ? std::get_if<CondensingSettingsData>(&so->data) : nullptr) {
+            ObjectRef so = score.find(ld->condensing_settings.front());
+            if (const auto* sd = so ? so->get_if<CondensingSettingsData>() : nullptr) {
                 options = sd->options;
             }
         }
@@ -54,13 +54,13 @@ bool condensing_group_compatible(const Score& score, Id layout,
                 return false;
             }
             seen.push_back(p);
-            const Object* po = score.find(p);
-            const auto* pd = po ? std::get_if<PlayerData>(&po->data) : nullptr;
+            ObjectRef po = score.find(p);
+            const auto* pd = po ? po->get_if<PlayerData>() : nullptr;
             if (pd == nullptr || pd->instruments.empty()) {
                 return false;
             }
-            const Object* io = score.find(pd->instruments.front());
-            const auto* inst = io ? std::get_if<InstrumentData>(&io->data) : nullptr;
+            ObjectRef io = score.find(pd->instruments.front());
+            const auto* inst = io ? io->get_if<InstrumentData>() : nullptr;
             if (inst == nullptr) {
                 return false;
             }

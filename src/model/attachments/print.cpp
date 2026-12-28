@@ -372,12 +372,12 @@ struct P {
 
 void print_marking_value(std::string& out, const AttachmentContent& v) {
     P p{out};
-    std::visit([&](const auto& c) { p.content(c); }, v);
+    visit_unboxed([&](const auto& c) { p.content(c); }, v);
 }
 
 void print_marking_value(std::string& out, const SpannerContent& v) {
     P p{out};
-    std::visit([&](const auto& c) { p.content(c); }, v);
+    visit_data([&](const auto& c) { p.content(c); }, v);
 }
 
 void print_marking_value(std::string& out, const LayoutScope& v) {

@@ -76,7 +76,7 @@ public:
 
     // Adds an attachment to a note or an event.
     Id attach(Id host, AttachmentData d) {
-        const Object* h = score.find(host);
+        ObjectRef h = score.find(host);
         REQUIRE(h != nullptr);
         const Slot slot =
             h->kind() == ObjectKind::note ? Slot::note_attachments : Slot::event_attachments;
@@ -133,9 +133,9 @@ public:
 
     template <class T>
     const T& content_of(Id attachment) const {
-        return std::get<T>(std::get<AttachmentData>(score.find(attachment)->data).content);
+        return alt_get<T>(score.find(attachment)->get<AttachmentData>().content);
     }
-    const SpannerData& spanner_of(Id id) const { return std::get<SpannerData>(score.find(id)->data); }
+    const SpannerData& spanner_of(Id id) const { return score.find(id)->get<SpannerData>(); }
 };
 
 // A score with two players: "Flute" (one standard staff) and "Piano" (two

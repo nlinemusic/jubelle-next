@@ -73,8 +73,8 @@ struct Builder {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     // The tempo of a mark (quarters per minute), relative marks resolved.
@@ -134,8 +134,8 @@ double TempoMap::tempo_in(const Piece& p, double t) const noexcept {
 }
 
 Result<TempoMap> TempoMap::build(const Score& score, Id flow) noexcept {
-    const Object* fo = score.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+    ObjectRef fo = score.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
     if (fd == nullptr) {
         return core::fail(detail::precondition_at("TempoMap::build", flow));
     }

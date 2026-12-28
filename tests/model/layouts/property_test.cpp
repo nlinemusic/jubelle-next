@@ -67,7 +67,7 @@ struct Gen {
 
     std::vector<Id> of(ObjectKind k) const {
         std::vector<Id> v;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() == k) {
                 v.push_back(o.id);
             }
@@ -80,7 +80,7 @@ struct Gen {
     }
     Id any_object() {
         std::vector<Id> all;
-        s.for_each_object([&](const Object& o) { all.push_back(o.id); });
+        s.for_each_object([&](const ObjectRef& o) { all.push_back(o.id); });
         return all.empty() ? Id() : rng.pick(all);
     }
     Id bar() { return pick_of(ObjectKind::bar); }
@@ -89,7 +89,7 @@ struct Gen {
     Id layout() { return pick_of(ObjectKind::layout); }
     // A bar after `first` in its flow (or `first`), sometimes before it.
     Id bar_from(Id first) {
-        const Object* b = s.find(first);
+        ObjectRef b = s.find(first);
         if (b == nullptr) {
             return bar();
         }
@@ -281,7 +281,7 @@ struct Gen {
             if (rng.chance(70)) e.bar = bar_from(c.position.bar);
             c.end = e;
         }
-        const LayoutData* ld = std::get_if<LayoutData>(&s.find(layout)->data);
+        const LayoutData* ld = s.find(layout)->get_if<LayoutData>();
         if (rng.chance(40) && ld != nullptr && !ld->condensing_groups.empty()) {
             c.group = rng.pick(ld->condensing_groups);
         } else if (ld != nullptr) {
@@ -297,14 +297,14 @@ struct Gen {
     }
     std::vector<Id> group_players(Id layout) {
         std::vector<Id> v;
-        const LayoutData* ld = std::get_if<LayoutData>(&s.find(layout)->data);
+        const LayoutData* ld = s.find(layout)->get_if<LayoutData>();
         if (ld != nullptr && rng.chance(60)) {
             // Players of one instrument type (compatible, R-127).
             std::map<std::string, std::vector<Id>> by_type;
             for (Id p : ld->players) {
-                const auto& pd = std::get<PlayerData>(s.find(p)->data);
+                const auto& pd = s.find(p)->get<PlayerData>();
                 if (!pd.instruments.empty()) {
-                    by_type[std::get<InstrumentData>(s.find(pd.instruments.front())->data).type_id]
+                    by_type[s.find(pd.instruments.front())->get<InstrumentData>().type_id]
                         .push_back(p);
                 }
             }
@@ -329,7 +329,7 @@ struct Gen {
     // A value for property p of object id: usually of the right type and
     // often valid.
     PropertyValue value(Property p, Id id) {
-        const Object* o = s.find(id);
+        ObjectRef o = s.find(id);
         switch (p) {
         case Property::layout_name:
             return std::string(rng.chance(95) ? "Layout" : "");
@@ -353,7 +353,7 @@ struct Gen {
                                           rng.enumeration(InstrumentNameKind::none)};
         case Property::layout_system_item_players: {
             std::vector<Id> v;
-            for (Id x : std::get<LayoutData>(o->data).players) {
+            for (Id x : o->get<LayoutData>().players) {
                 if (rng.chance(30)) v.push_back(x);
             }
             std::sort(v.begin(), v.end());
@@ -456,7 +456,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
     case 8:
     case 9: { // set a property of a T-M01-06f object
         std::vector<Id> objects;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (static_cast<std::size_t>(o.kind()) >= structure_object_kind_count) {
                 objects.push_back(o.id);
             }
@@ -533,12 +533,12 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         const Id staff = g.staff();
         const Id bar = g.bar();
         if (!flow.is_valid() || !staff.is_valid() || !bar.is_valid() || s.find(bar)->parent != flow ||
-            big || std::get<BarData>(s.find(bar)->data).actual_duration != rat(1)) {
+            big || s.find(bar)->get<BarData>().actual_duration != rat(1)) {
             return {AllocateIdsPrimitive{1}};
         }
         // Only staves of players taking part in the flow.
         const Id player = s.find(s.find(staff)->parent)->parent;
-        const auto& fd = std::get<FlowData>(s.find(flow)->data);
+        const auto& fd = s.find(flow)->get<FlowData>();
         if (!std::binary_search(fd.players.begin(), fd.players.end(), player)) {
             return {AllocateIdsPrimitive{1}};
         }
@@ -571,7 +571,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         if (!x.is_valid()) {
             return {AllocateIdsPrimitive{1}};
         }
-        const Object* o = s.find(x);
+        ObjectRef o = s.find(x);
         Id parent = o->parent;
         if (parent.is_valid() && rng.chance(40)) {
             const Id other = g.pick_of(s.find(parent)->kind());
@@ -592,7 +592,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
             b.layout(LayoutKind::part, {p}, "Part");
         }
         for (Id l : s.children(Id(), Slot::score_layouts)) {
-            const auto& ld = std::get<LayoutData>(s.find(l)->data);
+            const auto& ld = s.find(l)->get<LayoutData>();
             if (ld.kind == LayoutKind::full_score && rng.chance(95)) {
                 std::vector<Id> shown = ld.players;
                 shown.push_back(p);
@@ -696,7 +696,7 @@ std::string run(std::uint64_t seed, std::uint64_t cases, std::uint64_t length, S
                     for (Id l : cur.children(Id(), Slot::score_layouts)) {
                         for (Id f : cur.children(Id(), Slot::score_flows)) {
                             const auto bars = cur.children(f, Slot::flow_bars);
-                            cur.for_each_object([&](const Object& o) {
+                            cur.for_each_object([&](const ObjectRef& o) {
                                 if (o.kind() != ObjectKind::staff) {
                                     return;
                                 }
@@ -710,12 +710,12 @@ std::string run(std::uint64_t seed, std::uint64_t cases, std::uint64_t length, S
                 }
             }
         }
-        cur.for_each_object([&](const Object& o) {
+        cur.for_each_object([&](const ObjectRef& o) {
             if (static_cast<std::size_t>(o.kind()) >= structure_object_kind_count) {
                 stats.kinds |= std::uint64_t{1} << (static_cast<unsigned>(o.kind()) -
                                                     static_cast<unsigned>(structure_object_kind_count));
             }
-            if (const auto* m = std::get_if<LayoutMarkData>(&o.data)) {
+            if (const auto* m = o.get_if<LayoutMarkData>()) {
                 stats.mark_kinds |= std::uint64_t{1} << static_cast<unsigned>(kind_of(m->content));
             }
         });

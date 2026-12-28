@@ -344,7 +344,7 @@ TEST_CASE("SPEC-021-R-232 a pitch change resets the accidental display override"
     auto r = s.run->editor->commit(std::move(req));
     REQUIRE(r);
     CHECK(s.script("s+") == 0);
-    const auto& nd = std::get<NoteData>(s.score().find(note)->data);
+    const auto& nd = s.score().find(note)->get<NoteData>();
     CHECK(nd.accidental == AccidentalDisplay::automatic);
     CHECK(pitch_name(nd.pitch) == "C#5");
 }
@@ -370,7 +370,7 @@ TEST_CASE("SPEC-021-R-047 laissez vibrer") {
     Session s(d.score);
     CHECK(s.script("start d1 C") == 0);
     CHECK(s.cmd("note.laissezVibrer"));
-    CHECK(std::get<NoteData>(s.score().find(s.data().last_note)->data).laissez_vibrer);
+    CHECK(s.score().find(s.data().last_note)->get<NoteData>().laissez_vibrer);
 }
 
 TEST_CASE("SPEC-021-R-049 the repair stage removes ties whose ends no longer meet") {
@@ -431,9 +431,9 @@ TEST_CASE("SPEC-021-R-065 turn into rest keeps the event's ID; rest position") {
     CHECK(music(d, s.score()) == "2C5 2r");
     CHECK(s.score().find(ev) != nullptr);
     CHECK(s.cmd("rest.move", {{"steps", "2"}}));
-    CHECK(std::get<EventData>(s.score().find(ev)->data).rest_position == std::optional<std::int64_t>(2));
+    CHECK(s.score().find(ev)->get<EventData>().rest_position == std::optional<std::int64_t>(2));
     CHECK(s.cmd("rest.resetPosition"));
-    CHECK_FALSE(std::get<EventData>(s.score().find(ev)->data).rest_position);
+    CHECK_FALSE(s.score().find(ev)->get<EventData>().rest_position);
     // Both rests: the bar becomes a bar rest (R-065).
     const Score sc = s.score();
     const auto items = sc.children(sc.children(cell_of(d, sc, 0, 0), Slot::cell_voices).front(), Slot::voice_items);
@@ -449,13 +449,13 @@ TEST_CASE("SPEC-021-R-064 percussion up and down by staff position; cycle at one
     CHECK(s.script("start d1 pS") == 0);
     const Id note = s.data().last_note;
     CHECK(s.script("s+") == 0);
-    CHECK(std::get<NoteData>(s.score().find(note)->data).component == k.hat);
+    CHECK(s.score().find(note)->get<NoteData>().component == k.hat);
     CHECK(s.script("a-") == 0);
-    CHECK(std::get<NoteData>(s.score().find(note)->data).component == k.snare);
+    CHECK(s.score().find(note)->get<NoteData>().component == k.snare);
     CHECK(s.cmd("percussion.cycle"));
-    CHECK(std::get<NoteData>(s.score().find(note)->data).component == k.tom);
+    CHECK(s.score().find(note)->get<NoteData>().component == k.tom);
     CHECK(s.script("s-") == 0);
-    CHECK(std::get<NoteData>(s.score().find(note)->data).component == k.kick);
+    CHECK(s.score().find(note)->get<NoteData>().component == k.kick);
 }
 
 TEST_CASE("SPEC-021-R-011 R-229 failure messages: location, no IDs, no technical terms") {
@@ -555,7 +555,7 @@ TEST_CASE("SPEC-021-R-048 tie into a later ending") {
     // The note at the start of the 2nd ending.
     const Id third = s.data().last_note;
     CHECK(s.cmd("note.tieIntoEnding"));
-    CHECK(std::get<NoteData>(s.score().find(third)->data).tie_from_elsewhere);
+    CHECK(s.score().find(third)->get<NoteData>().tie_from_elsewhere);
     must_be_valid(s.score());
     // In the 1st ending: refused.
     CHECK(s.script("< <") == 0);

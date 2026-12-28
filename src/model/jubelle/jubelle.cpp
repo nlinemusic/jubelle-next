@@ -56,9 +56,9 @@ struct Work {
 };
 
 // The value of property p in data, if the data holds it.
-std::optional<PropertyValue> read(const ObjectData& data, Property p) {
+std::optional<PropertyValue> read(const DataRef& data, Property p) {
     std::optional<PropertyValue> out;
-    std::visit(
+    visit_data(
         [&](const auto& d) {
             with_extended_field(d, p, [&](const auto& field) { out = to_property_value(field); });
         },
@@ -69,11 +69,11 @@ std::optional<PropertyValue> read(const ObjectData& data, Property p) {
 // The score order of a staff: (player index, instrument index, staff index).
 std::tuple<std::size_t, std::size_t, std::size_t> score_order(const Score& s, Id staff) {
     constexpr std::size_t far = static_cast<std::size_t>(-1);
-    const Object* st = s.find(staff);
+    ObjectRef st = s.find(staff);
     if (st == nullptr) {
         return {far, far, far};
     }
-    const Object* inst = s.find(st->parent);
+    ObjectRef inst = s.find(st->parent);
     if (inst == nullptr) {
         return {far, far, far};
     }
@@ -95,7 +95,7 @@ Id passage_of_follower(const Score& s, Id follower) {
 
 Result<JubelleNullifyPlan> jubelle_nullify(const Score& s, Id referrer, const std::set<Id>& gone) {
     JubelleNullifyPlan plan;
-    const Object* o = s.find(referrer);
+    ObjectRef o = s.find(referrer);
     if (o == nullptr || !has_jubelle_refs(o->data)) {
         return plan;
     }
@@ -111,7 +111,7 @@ Result<JubelleNullifyPlan> jubelle_nullify(const Score& s, Id referrer, const st
     if (!touched || plan.delete_referrer) {
         return plan;
     }
-    ObjectData updated = o->data;
+    ObjectData updated = o->data.to_data();
     rewrite_jubelle_refs(updated, [&](RefField field, Id t) -> std::optional<Id> {
         if (ref_field_info(field).on_delete == DeletePolicy::nullify && gone.count(t) != 0) {
             return std::nullopt;
@@ -119,7 +119,7 @@ Result<JubelleNullifyPlan> jubelle_nullify(const Score& s, Id referrer, const st
         return t;
     });
     if (const auto* a = std::get_if<AttachmentData>(&updated)) {
-        const auto& was = std::get<AttachmentData>(o->data);
+        const auto& was = o->get<AttachmentData>();
         if (!(was.layout_scope == a->layout_scope)) {
             plan.sets.push_back(SetPrimitive{referrer, Property::attachment_layout_scope,
                                              was.layout_scope, a->layout_scope});
@@ -127,7 +127,7 @@ Result<JubelleNullifyPlan> jubelle_nullify(const Score& s, Id referrer, const st
         return plan;
     }
     if (const auto* sp = std::get_if<SpannerData>(&updated)) {
-        const auto& was = std::get<SpannerData>(o->data);
+        const auto& was = o->get<SpannerData>();
         if (!(was.layout_scope == sp->layout_scope)) {
             plan.sets.push_back(SetPrimitive{referrer, Property::spanner_layout_scope,
                                              was.layout_scope, sp->layout_scope});
@@ -152,12 +152,12 @@ Result<JubelleNullifyPlan> jubelle_nullify(const Score& s, Id referrer, const st
 // --- Group repair ----------------------------------------------------------------------------
 
 bool is_link_passage(const Score& s, Id id) noexcept {
-    const Object* o = s.find(id);
+    ObjectRef o = s.find(id);
     return o != nullptr && o->kind() == ObjectKind::link_passage;
 }
 
 Id link_group_of(const Score& s, Id id) noexcept {
-    const Object* o = s.find(id);
+    ObjectRef o = s.find(id);
     while (o != nullptr && o->kind() != ObjectKind::link_group) {
         if (!o->parent.is_valid()) {
             return Id();
@@ -169,7 +169,7 @@ Id link_group_of(const Score& s, Id id) noexcept {
 
 Result<std::vector<Primitive>> plan_passage_removal(const Score& s, Id passage) {
     Work work{s, {}};
-    const Object* p = s.find(passage);
+    ObjectRef p = s.find(passage);
     if (p == nullptr || p->kind() != ObjectKind::link_passage) {
         return core::fail(precondition_at("plan_passage_removal", passage));
     }
@@ -196,7 +196,7 @@ Result<std::vector<Primitive>> plan_passage_removal(const Score& s, Id passage) 
     auto best = std::make_tuple(static_cast<std::size_t>(-1), static_cast<std::size_t>(-1),
                                 static_cast<std::size_t>(-1));
     for (Id f : followers) {
-        const Object* fp = s.find(passage_of_follower(s, f));
+        ObjectRef fp = s.find(passage_of_follower(s, f));
         if (fp == nullptr) {
             continue;
         }
@@ -237,7 +237,7 @@ Result<std::vector<Primitive>> plan_passage_removal(const Score& s, Id passage) 
 Result<std::vector<Primitive>> plan_empty_link_groups(const Score& s, const std::set<Id>& groups) {
     Work work{s, {}};
     for (Id g : groups) {
-        const Object* o = work.w.find(g);
+        ObjectRef o = work.w.find(g);
         if (o != nullptr && o->kind() == ObjectKind::link_group &&
             work.w.children(g, Slot::link_group_followers).empty()) {
             JM_TRY(work.remove(g));
@@ -307,11 +307,11 @@ plan_jubelle_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
         }
         return std::make_pair(start, end);
     };
-    const Object* f = s.find(flow);
+    ObjectRef f = s.find(flow);
     if (f == nullptr) {
         return std::move(work.out);
     }
-    const FlowData fd = std::get<FlowData>(f->data);
+    const FlowData fd = f->get<FlowData>();
 
     // Linked passages (SPEC-141-R-08 `clip`).
     for (Id g : fd.link_groups) {
@@ -325,7 +325,7 @@ plan_jubelle_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
             }
         }
         for (Id p : passages) {
-            const Object* po = work.w.find(p);
+            ObjectRef po = work.w.find(p);
             if (po == nullptr) {
                 continue;
             }
@@ -349,7 +349,7 @@ plan_jubelle_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
 
     // Timeline markers (R-162 item 3) [confirm] (Q-10).
     for (Id m : fd.timeline_markers) {
-        const Object* mo = work.w.find(m);
+        ObjectRef mo = work.w.find(m);
         if (mo == nullptr) {
             continue;
         }
@@ -369,7 +369,7 @@ plan_jubelle_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
         }
         bool taken = false;
         for (Id other : work.w.children(flow, Slot::flow_timeline_markers)) {
-            const Object* oo = work.w.find(other);
+            ObjectRef oo = work.w.find(other);
             if (other != m && oo != nullptr &&
                 jubelle_get<TimelineMarkerData>(oo->data).position == target) {
                 taken = true;
@@ -384,7 +384,7 @@ plan_jubelle_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
 
     // Generation records: ranges clipped [confirm].
     for (Id r : fd.generation_records) {
-        const Object* ro = work.w.find(r);
+        ObjectRef ro = work.w.find(r);
         if (ro == nullptr) {
             continue;
         }
@@ -414,7 +414,7 @@ plan_jubelle_in_deleted_bars(const Score& s, Id flow, const BarMap& map,
     std::vector<Id> dismissals(s.children(Id(), Slot::score_dismissals).begin(),
                                s.children(Id(), Slot::score_dismissals).end());
     for (Id d : dismissals) {
-        const Object* o = work.w.find(d);
+        ObjectRef o = work.w.find(d);
         if (o == nullptr) {
             continue;
         }
@@ -436,19 +436,19 @@ namespace {
 
 template <class T>
 const T* data_of(const Score& s, Id id) {
-    const Object* o = s.find(id);
+    ObjectRef o = s.find(id);
     if (o == nullptr) {
             return nullptr;
         }
         if constexpr (is_jubelle_kind_data<T>) {
             return jubelle_if<T>(o->data);
         } else {
-            return std::get_if<T>(&o->data);
+            return o->get_if<T>();
         }
 }
 
 Id flow_of(const Score& s, Id id) {
-    const Object* o = s.find(id);
+    ObjectRef o = s.find(id);
     while (o != nullptr && o->kind() != ObjectKind::flow) {
         o = o->parent.is_valid() ? s.find(o->parent) : nullptr;
     }
@@ -497,7 +497,7 @@ std::optional<Place> place_of(const Score& s, const ContentIndex& index, Id elem
         }
         return Place{ep->flow, ep->staff, ep->voice_number, ep->flow_start};
     };
-    const Object* o = s.find(element);
+    ObjectRef o = s.find(element);
     if (o == nullptr) {
         return std::nullopt;
     }
@@ -515,7 +515,7 @@ std::optional<Place> place_of(const Score& s, const ContentIndex& index, Id elem
     case ObjectKind::note:
         return event_place(index.event_of_note(element));
     case ObjectKind::attachment: {
-        const Object* host = s.find(o->parent);
+        ObjectRef host = s.find(o->parent);
         if (host == nullptr) {
             return std::nullopt;
         }
@@ -525,8 +525,8 @@ std::optional<Place> place_of(const Score& s, const ContentIndex& index, Id elem
         if (host->kind() == ObjectKind::note) {
             return event_place(index.event_of_note(host->id));
         }
-        const auto& a = std::get<AttachmentData>(o->data);
-        if (const auto* tl = std::get_if<StaffTimelineData>(&host->data)) {
+        const auto& a = o->get<AttachmentData>();
+        if (const auto* tl = host->get_if<StaffTimelineData>()) {
             auto t = time_at(host->parent, a.position);
             if (!t) {
                 return std::nullopt;
@@ -536,7 +536,7 @@ std::optional<Place> place_of(const Score& s, const ContentIndex& index, Id elem
         return std::nullopt;
     }
     case ObjectKind::spanner: {
-        const auto& sp = std::get<SpannerData>(o->data);
+        const auto& sp = o->get<SpannerData>();
         if (sp.ends.kind == AnchorKind::note) {
             return event_place(index.event_of_note(sp.ends.start.element));
         }
@@ -664,7 +664,7 @@ Result<Rational> passage_duration(const Score& score, Id passage) noexcept {
 
 Result<bool> rhythm_paused(const Score& score, Id group) noexcept {
     return detail::guarded<Result<bool>>("rhythm_paused", [&]() -> Result<bool> {
-        const Object* g = score.find(group);
+        ObjectRef g = score.find(group);
         if (g == nullptr || g->kind() != ObjectKind::link_group) {
             return core::fail(detail::precondition_at("rhythm_paused", group));
         }
@@ -749,7 +749,7 @@ Result<LinkRole> link_role(const Score& score, Id element) noexcept {
                         pd->voices.end()) {
                     continue;
                 }
-                const Object* po = score.find(p);
+                ObjectRef po = score.find(p);
                 role.group = g;
                 if (po->slot == Slot::link_group_leader) {
                     role.kind = LinkRoleKind::leader;
@@ -779,12 +779,12 @@ Result<ResolvedPlayback> resolve_articulation_playback(const Score& score, Id el
                                                        std::string_view parameter) noexcept {
     return detail::guarded<Result<ResolvedPlayback>>(
         "resolve_articulation_playback", [&]() -> Result<ResolvedPlayback> {
-            const Object* o = score.find(element);
+            ObjectRef o = score.find(element);
             const PlaybackOverrides* own = nullptr;
             if (o != nullptr) {
-                if (const auto* a = std::get_if<AttachmentData>(&o->data)) {
+                if (const auto* a = o->get_if<AttachmentData>()) {
                     own = &a->playback;
-                } else if (const auto* sp = std::get_if<SpannerData>(&o->data)) {
+                } else if (const auto* sp = o->get_if<SpannerData>()) {
                     own = &sp->playback;
                 }
             }
@@ -798,7 +798,7 @@ Result<ResolvedPlayback> resolve_articulation_playback(const Score& score, Id el
             ContentIndex index;
             JM_ASSIGN(index, ContentIndex::build(score));
             auto place = place_of(score, index, element);
-            const Object* staff = place ? score.find(place->staff) : nullptr;
+            ObjectRef staff = place ? score.find(place->staff) : nullptr;
             if (staff == nullptr) {
                 return core::fail(detail::precondition_at("resolve_articulation_playback", element));
             }
@@ -955,12 +955,12 @@ Result<std::vector<Primitive>> plan_set_repeat_switches(const Score& score, Id f
                 if (r.play == play) {
                     continue;
                 }
-                const Object* o = work.w.find(r.object);
-                if (const auto* b = std::get_if<BarData>(&o->data)) {
+                ObjectRef o = work.w.find(r.object);
+                if (const auto* b = o->get_if<BarData>()) {
                     EndRepeat e = *b->end_repeat;
                     e.play = play;
                     JM_TRY(work.set(r.object, Property::bar_end_repeat, std::optional<EndRepeat>(e)));
-                } else if (const auto* sd = std::get_if<SpannerData>(&o->data)) {
+                } else if (const auto* sd = o->get_if<SpannerData>()) {
                     Volta v = std::get<Volta>(sd->content);
                     v.play = play;
                     JM_TRY(work.set(r.object, Property::spanner_content, SpannerContent(v)));
@@ -1021,7 +1021,7 @@ Result<std::optional<Id>> winning_engraving_rule(const Score& score, Id layout, 
                 return core::fail(detail::precondition_at("winning_engraving_rule", layout));
             }
             const auto* inst = data_of<InstrumentData>(score, instrument);
-            const Object* io = score.find(instrument);
+            ObjectRef io = score.find(instrument);
             std::optional<Id> best;
             int best_rank = -1;
             for (Id r : score.children(Id(), Slot::score_engraving_rules)) {
@@ -1169,7 +1169,7 @@ Result<std::vector<Primitive>> plan_apply_part_layout(const Score& score, Id sou
             }
             Work work{score, {}};
             for (Id dest : destinations) {
-                const LayoutData dd = std::get<LayoutData>(work.w.find(dest)->data);
+                const LayoutData dd = work.w.find(dest)->get<LayoutData>();
                 const std::vector<Id> staves = layout_staves(work.w, dd);
                 const bool spacers = staves.size() == src_staves.size();
                 // Remove the destination's records of the copied kinds.

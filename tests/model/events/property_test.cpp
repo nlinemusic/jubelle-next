@@ -215,7 +215,7 @@ struct Gen {
 
 std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
     Gen g{rng, s, {}};
-    s.for_each_object([&](const Object& o) { g.ids.push_back(o.id); });
+    s.for_each_object([&](const ObjectRef& o) { g.ids.push_back(o.id); });
     std::sort(g.ids.begin(), g.ids.end());
     Doc b(s); // scratch builder: its log is the sequence
     const bool big = s.object_count() > 500;
@@ -230,7 +230,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         const auto bars = b.score.children(flow, Slot::flow_bars);
         const Id bar = bars[rng.below(bars.size())];
         const Id voice = b.voice(flow, staff, bar, rng.chance(80) ? 1 : rng.range(1, 3));
-        const Rational length = std::get<BarData>(b.score.find(bar)->data).actual_duration;
+        const Rational length = b.score.find(bar)->get<BarData>().actual_duration;
         std::vector<Item> items = rng.chance(10) ? std::vector<Item>{bar_rest()} : g.rhythm(length);
         std::vector<Subtree> subs;
         for (const Item& i : items) {
@@ -256,8 +256,8 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         }
         std::vector<Subtree> subs;
         const Id cell = s.find(voice)->parent;
-        const Id bar = std::get<CellData>(s.find(cell)->data).bar;
-        const BarData* bd = s.find(bar) ? std::get_if<BarData>(&s.find(bar)->data) : nullptr;
+        const Id bar = s.find(cell)->get<CellData>().bar;
+        const BarData* bd = s.find(bar) ? s.find(bar)->get_if<BarData>() : nullptr;
         for (const Item& i : g.rhythm(bd ? bd->actual_duration : rat(1))) {
             subs.push_back(b.make(voice, Slot::voice_items, i));
         }
@@ -310,7 +310,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
             return {AllocateIdsPrimitive{1}};
         }
         const Id id = rng.pick(g.ids);
-        const Object* o = s.find(id);
+        ObjectRef o = s.find(id);
         Id parent = o->parent;
         if (!slot_is_root(o->slot) && rng.chance(50)) {
             const Id other = g.pick_of(slot_owner_kind(o->slot));
@@ -444,7 +444,7 @@ std::string run(std::uint64_t seed, std::uint64_t cases, std::uint64_t length, S
                 ++stats.committed;
             }
         }
-        cur.for_each_object([&](const Object& o) {
+        cur.for_each_object([&](const ObjectRef& o) {
             stats.content += o.kind() == ObjectKind::event || o.kind() == ObjectKind::note;
         });
         auto v = find_all_violations(cur);

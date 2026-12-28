@@ -190,7 +190,7 @@ struct ValuePrinter {
             }
             put_string(out, v[i].option_id);
             out += '=';
-            std::visit(
+            visit_data(
                 [this](const auto& x) {
                     using T = std::remove_cvref_t<decltype(x)>;
                     if constexpr (std::is_same_v<T, bool>) {
@@ -350,11 +350,11 @@ struct Dumper {
         indent(depth);
         out += property_info(p).name;
         out += ' ';
-        std::visit(ValuePrinter{out}, *v);
+        visit_data(ValuePrinter{out}, *v);
         out += '\n';
     }
 
-    void object(int depth, const Object& o) {
+    void object(int depth, const ObjectRef& o) {
         printed.insert(o.id);
         indent(depth);
         out += object_kind_name(o.kind());
@@ -383,7 +383,7 @@ struct Dumper {
         out += slot_name(slot);
         out += "]\n";
         for (Id id : ids) {
-            const Object* c = s.find(id);
+            ObjectRef c = s.find(id);
             if (c == nullptr || printed.count(id) != 0) {
                 indent(depth + 1);
                 out += c == nullptr ? "missing " : "again ";
@@ -444,7 +444,7 @@ Result<std::string> canonical_dump(const Score& score, CompareAllocator allocato
         }
         // Objects not reachable from the Score (only in a damaged document).
         std::vector<Id> rest;
-        score.for_each_object([&](const Object& o) {
+        score.for_each_object([&](const ObjectRef& o) {
             if (d.printed.count(o.id) == 0) {
                 rest.push_back(o.id);
             }

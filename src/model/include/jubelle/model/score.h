@@ -45,6 +45,12 @@ struct ScoreAccess;
 // the persistent containers' nodes (persistent_common.h) and counted in
 // their statistics (SPEC-002-R-32). Copying, moving and destroying never
 // fail; making a node may (std::bad_alloc, caught by the callers' guards).
+//
+// T-M01-13 (SPEC-001-R-190, SPEC-900 PB-113): per-kind storage. A node is a
+// 24-byte header (count, ObjectData alternative index, slot, ID, parent)
+// followed by the data of the object's own kind only, so each object takes
+// the size of its kind rather than that of the largest kind. ObjectRef
+// (organisation.h) reads it.
 class StoredObject {
 public:
     static StoredObject make(const Object& object);
@@ -68,21 +74,35 @@ public:
         }
     }
 
-    const Object& get() const noexcept { return node_->object; }
+    ObjectRef get() const noexcept {
+        return ObjectRef(node_->id, node_->parent, node_->slot,
+                         DataRef(node_->index, reinterpret_cast<const unsigned char*>(node_) + header_size));
+    }
     // True when both hold the same node (then the objects are equal).
     bool same_node(const StoredObject& other) const noexcept { return node_ == other.node_; }
-    friend bool operator==(const StoredObject& a, const StoredObject& b) noexcept {
+    friend bool operator==(const StoredObject& a, const StoredObject& b) {
         return a.node_ == b.node_ || a.get() == b.get();
     }
 
+    // The bytes of the node holding an object of this data (statistics and
+    // tests).
+    static std::size_t node_bytes(const DataRef& data) noexcept;
+
 private:
-    struct Node {
+    struct Header {
         core::persistent_detail::RefCount refs;
-        Object object;
+        std::uint8_t index = 0; // the ObjectData alternative
+        Slot slot = Slot::score_players;
+        Id id;
+        Id parent;
     };
-    explicit StoredObject(Node* node) noexcept : node_(node) {}
+    static constexpr std::size_t header_size = 24;
+    static_assert(sizeof(Header) == header_size);
+    explicit StoredObject(Header* node) noexcept : node_(node) {}
+    template <class O>
+    static StoredObject make_impl(O&& object);
     void release() noexcept;
-    Node* node_;
+    Header* node_;
 };
 } // namespace detail
 
@@ -155,10 +175,12 @@ public:
     // by apply_save_stamps. T-M01-06g.
     const std::vector<FontRecord>& font_records() const noexcept { return root_->font_records; }
 
-    // The object with this ID, or nullptr.
-    const Object* find(Id id) const noexcept {
+    // The object with this ID, or an empty ObjectRef (== nullptr). T-M01-13:
+    // a reference to the stored object (organisation.h), valid while this
+    // Score value, or any copy sharing that object, lives.
+    ObjectRef find(Id id) const noexcept {
         const detail::StoredObject* stored = objects_.find(id);
-        return stored == nullptr ? nullptr : &stored->get();
+        return stored == nullptr ? ObjectRef() : stored->get();
     }
     std::size_t object_count() const noexcept { return objects_.size(); }
 
@@ -166,7 +188,7 @@ public:
     // Empty if the owner does not exist or does not own that slot.
     std::span<const Id> children(Id owner, Slot slot) const noexcept;
 
-    // Calls f(const Object&) for every object, in the deterministic order of
+    // Calls f(const ObjectRef&) for every object, in the deterministic order of
     // the object table (a function of the IDs alone, SPEC-002-R-116).
     template <class F>
     void for_each_object(F&& f) const {

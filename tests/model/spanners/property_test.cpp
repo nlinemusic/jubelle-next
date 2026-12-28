@@ -238,9 +238,9 @@ struct Gen {
             c.staff = pick_of(ObjectKind::staff);
             if (rng.chance(40)) {
                 // A consistent source.
-                if (const Object* st = s.find(c.staff)) {
+                if (ObjectRef st = s.find(c.staff)) {
                     c.instrument = st->parent;
-                    if (const Object* in = s.find(c.instrument)) {
+                    if (ObjectRef in = s.find(c.instrument)) {
                         c.player = in->parent;
                     }
                 }
@@ -410,7 +410,7 @@ struct Gen {
 
 std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
     Gen g{rng, s, {}};
-    s.for_each_object([&](const Object& o) { g.ids.push_back(o.id); });
+    s.for_each_object([&](const ObjectRef& o) { g.ids.push_back(o.id); });
     std::sort(g.ids.begin(), g.ids.end());
     MarkDoc b(s); // scratch builder: its log is the sequence
     const bool big = s.object_count() > 600;
@@ -425,7 +425,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         const auto bars = b.score.children(flow, Slot::flow_bars);
         const Id bar = bars[rng.below(bars.size())];
         const Id voice = b.voice(flow, staff, bar, rng.chance(80) ? 1 : 2);
-        const Rational length = std::get<BarData>(b.score.find(bar)->data).actual_duration;
+        const Rational length = b.score.find(bar)->get<BarData>().actual_duration;
         std::vector<Subtree> subs;
         for (const Item& i : g.rhythm(length)) {
             subs.push_back(b.make(voice, Slot::voice_items, i));
@@ -488,7 +488,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
         if (rng.chance(50)) {
             return {make_delete(s, id).value()};
         }
-        const Object* o = s.find(id);
+        ObjectRef o = s.find(id);
         Id parent = o->parent;
         if (!slot_is_root(o->slot) && rng.chance(50)) {
             const Id other = g.pick_of(slot_owner_kind(o->slot));
@@ -675,13 +675,13 @@ std::string run(std::uint64_t seed, std::uint64_t cases, std::uint64_t length, S
                 ++stats.committed;
             }
         }
-        cur.for_each_object([&](const Object& o) {
+        cur.for_each_object([&](const ObjectRef& o) {
             stats.attachments += o.kind() == ObjectKind::attachment;
             stats.spanners += o.kind() == ObjectKind::spanner;
-            if (const auto* sd = std::get_if<SpannerData>(&o.data)) {
+            if (const auto* sd = o.get_if<SpannerData>()) {
                 stats.element_spanners += sd->ends.kind != AnchorKind::time;
             }
-            if (const auto* ad = std::get_if<AttachmentData>(&o.data)) {
+            if (const auto* ad = o.get_if<AttachmentData>()) {
                 stats.attachment_kinds |= std::uint64_t{1} << ad->content.index();
             }
         });

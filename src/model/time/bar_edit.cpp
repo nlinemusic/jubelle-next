@@ -59,8 +59,8 @@ Property position_property(ObjectKind kind) {
 // The notes whose tie is valid (SPEC-001-INV-027) in a document.
 std::set<Id> adjacent_ties(const Score& s, const ContentIndex& index) {
     std::set<Id> out;
-    s.for_each_object([&](const Object& o) {
-        const auto* n = std::get_if<NoteData>(&o.data);
+    s.for_each_object([&](const ObjectRef& o) {
+        const auto* n = data_if<NoteData>(o.data);
         if (n == nullptr || !n->tie_target.is_valid()) {
             return;
         }
@@ -79,8 +79,8 @@ std::set<Id> adjacent_ties(const Score& s, const ContentIndex& index) {
 
 Result<std::vector<Primitive>> insert_impl(const Score& score, Id flow, std::size_t index,
                                            std::size_t count, Rational duration) {
-    const Object* fo = score.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+    ObjectRef fo = score.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
     if (fd == nullptr || index > fd->bars.size() || count == 0 || duration.sign() <= 0) {
         return core::fail(detail::precondition_at("plan_insert_bars", flow));
     }
@@ -114,7 +114,7 @@ Result<std::vector<Primitive>> insert_impl(const Score& score, Id flow, std::siz
             return a.bar == old_first && a.offset.is_zero();
         };
         for (Id c : fd->meter_changes) {
-            const auto* cd = std::get_if<MeterChangeData>(&score.find(c)->data);
+            const auto* cd = score.find(c)->get_if<MeterChangeData>();
             if (cd != nullptr && at_old_start(cd->position)) {
                 SetPrimitive set{};
                 JM_ASSIGN(set, make_set(plan.w, c, Property::meter_position,
@@ -125,7 +125,7 @@ Result<std::vector<Primitive>> insert_impl(const Score& score, Id flow, std::siz
         // T-M01-06e: the first global key and the first tempo mark
         // (SPEC-001-R-210).
         for (Id c : detail::structure_flow_start_objects(score, flow, old_first)) {
-            const Object* co = plan.w.find(c);
+            ObjectRef co = plan.w.find(c);
             const Anchor* a = co ? detail::anchor_of(co->data) : nullptr;
             const auto prop = co ? detail::structure_position_property(co->kind()) : std::nullopt;
             if (a != nullptr && prop) {
@@ -136,7 +136,7 @@ Result<std::vector<Primitive>> insert_impl(const Score& score, Id flow, std::siz
         }
         std::set<Id> players_done;
         for (Id c : fd->instrument_changes) {
-            const auto* cd = std::get_if<InstrumentChangeData>(&score.find(c)->data);
+            const auto* cd = score.find(c)->get_if<InstrumentChangeData>();
             if (cd == nullptr || !players_done.insert(cd->player).second) {
                 continue; // only each player's first entry
             }
@@ -152,8 +152,8 @@ Result<std::vector<Primitive>> insert_impl(const Score& score, Id flow, std::siz
 }
 
 Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::span<const Id> bars) {
-    const Object* fo = score.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+    ObjectRef fo = score.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
     if (fd == nullptr || bars.empty()) {
         return core::fail(detail::precondition_at("plan_delete_bars", flow));
     }
@@ -199,7 +199,7 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
         scopes.push_back(meters);
         std::map<Id, Scoped> per_player;
         for (Id c : fd->instrument_changes) {
-            if (const auto* cd = std::get_if<InstrumentChangeData>(&score.find(c)->data)) {
+            if (const auto* cd = score.find(c)->get_if<InstrumentChangeData>()) {
                 per_player[cd->player].objects.push_back(c);
             }
         }
@@ -207,7 +207,7 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
             scopes.push_back(sc);
         }
         for (Id tl : fd->staff_timelines) {
-            const auto* td = std::get_if<StaffTimelineData>(&score.find(tl)->data);
+            const auto* td = score.find(tl)->get_if<StaffTimelineData>();
             if (td != nullptr) {
                 scopes.push_back(Scoped{td->local_meters});
                 scopes.push_back(Scoped{td->clef_changes});
@@ -252,7 +252,7 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
                 const Id o = objects[k].second;
                 const bool last = k + 1 == objects.size();
                 if (last && after && at_start.count(*after) == 0) {
-                    const Object* obj = plan.w.find(o);
+                    ObjectRef obj = plan.w.find(o);
                     SetPrimitive set{};
                     JM_ASSIGN(set, make_set(plan.w, o, position_property(obj->kind()),
                                             Anchor{*after, Rational(), 0}));
@@ -300,12 +300,12 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
     // Item 1: the cells of the deleted bars (ties to their notes are removed
     // by the note_tie policy), then the bars.
     for (Id tl : fd->staff_timelines) {
-        const auto* td = std::get_if<StaffTimelineData>(&score.find(tl)->data);
+        const auto* td = score.find(tl)->get_if<StaffTimelineData>();
         if (td == nullptr) {
             continue;
         }
         for (Id c : td->cells) {
-            const auto* cd = std::get_if<CellData>(&score.find(c)->data);
+            const auto* cd = score.find(c)->get_if<CellData>();
             auto at = cd ? map.index_of(cd->bar) : std::nullopt;
             if (at && deleted.count(*at) != 0 && plan.w.find(c) != nullptr) {
                 std::vector<Primitive> del;
@@ -326,7 +326,7 @@ Result<std::vector<Primitive>> delete_impl(const Score& score, Id flow, std::spa
     const std::set<Id> tied_now = adjacent_ties(plan.w, now);
     for (Id n : tied_before) {
         if (plan.w.find(n) != nullptr && tied_now.count(n) == 0) {
-            const auto& nd = std::get<NoteData>(plan.w.find(n)->data);
+            const auto& nd = plan.w.find(n)->get<NoteData>();
             if (nd.tie_target.is_valid()) {
                 SetPrimitive set{};
                 JM_ASSIGN(set, make_set(plan.w, n, Property::note_tie_target, Id()));

@@ -61,7 +61,7 @@ core::Result<void, CommandFailure> tidy(const model::Score& before, std::vector<
         }
         std::set<Id> cells;
         for (Id v : voices)
-            if (const Object* vo = after.find(v)) cells.insert(vo->parent);
+            if (model::ObjectRef vo = after.find(v)) cells.insert(vo->parent);
         if (cells.empty()) return {};
 
         IdSource ids{after.allocator().next_value(), 0};
@@ -69,9 +69,9 @@ core::Result<void, CommandFailure> tidy(const model::Score& before, std::vector<
         std::vector<CellContent> targets;
         bool changed = false;
         for (Id cell : cells) {
-            const Object* co = after.find(cell);
-            const auto* cd = co ? std::get_if<model::CellData>(&co->data) : nullptr;
-            const Object* tl = co ? after.find(co->parent) : nullptr;
+            model::ObjectRef co = after.find(cell);
+            const auto* cd = co ? co->get_if<model::CellData>() : nullptr;
+            model::ObjectRef tl = co ? after.find(co->parent) : nullptr;
             if (!cd || !tl) broken();
             const Id flow = tl->parent;
             auto mit = maps.find(flow);

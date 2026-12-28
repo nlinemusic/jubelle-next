@@ -85,11 +85,11 @@ void visit_jubelle_refs(Data& data, One&& one, List&& list) {
                 one(RefField::articulation_playback_instrument, d.instrument);
             }
     };
-    std::visit(
+    visit_data(
         [&](auto& d) {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, JubelleData>) {
-                std::visit(inner, content_of(d));
+                visit_data(inner, content_of(d));
             } else if constexpr (std::is_same_v<T, AttachmentData>) {
                 list(RefField::attachment_layouts, d.layout_scope.layouts);
             } else if constexpr (std::is_same_v<T, SpannerData>) {
@@ -102,7 +102,7 @@ void visit_jubelle_refs(Data& data, One&& one, List&& list) {
 // Calls f(field, target) for every non-null reference of the data (see
 // visit_jubelle_refs), in field order.
 template <class F>
-void for_each_jubelle_ref(const ObjectData& data, F&& f) {
+void for_each_jubelle_ref(const DataRef& data, F&& f) {
     visit_jubelle_refs(
         data,
         [&](RefField field, const Id& id) {
@@ -160,7 +160,9 @@ void rewrite_jubelle_refs(ObjectData& data, F&& f) {
 // value types).
 template <class F>
 PropertyValue to_property_value(const F& field) {
-    if constexpr (is_property_value_type<F>) {
+    if constexpr (is_optional_box<F>::value) { // T-M01-13: held out of line
+        return PropertyValue(std::in_place_type<typename field_value<F>::type>, field.to_optional());
+    } else if constexpr (is_property_value_type<F>) {
         return PropertyValue(std::in_place_type<F>, field);
     } else {
         return PropertyValue(std::in_place_type<JubelleValue>, field);
@@ -172,10 +174,10 @@ PropertyValue to_property_value(const F& field) {
 bool jubelle_ref_accepts(RefField field, ObjectKind kind) noexcept;
 
 // True for the data of the object kinds of T-M01-06g.
-bool is_jubelle(const ObjectData& data) noexcept;
+bool is_jubelle(const DataRef& data) noexcept;
 // True for data holding references visited by visit_jubelle_refs (the
 // T-M01-06g kinds, attachments and spanners).
-bool has_jubelle_refs(const ObjectData& data) noexcept;
+bool has_jubelle_refs(const DataRef& data) noexcept;
 
 // The nullify policies of the referrer `referrer` for the objects in
 // `gone` (T-M01-06g kinds, and the explicit layout sets of attachments and
@@ -245,7 +247,7 @@ void for_each_jubelle_anchor(ObjectData& data, F&& f) {
 // engraving rule that lost the instrument or group its scope needs, and an
 // instrument-level articulation-playback record without its instrument.
 // True for other data.
-bool jubelle_pastable(const ObjectData& original, const ObjectData& rewritten) noexcept;
+bool jubelle_pastable(const DataRef& original, const DataRef& rewritten) noexcept;
 
 // --- Bar deletion (SPEC-001-R-162) -------------------------------------------------------------
 

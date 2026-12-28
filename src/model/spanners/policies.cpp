@@ -17,8 +17,8 @@ using core::Result;
 
 // --- Copy ---------------------------------------------------------------------------------
 
-bool marking_pastable(const ObjectData& data) noexcept {
-    const auto* d = std::get_if<SpannerData>(&data);
+bool marking_pastable(const DataRef& data) noexcept {
+    const auto* d = data_if<SpannerData>(data);
     if (d == nullptr) {
         return true;
     }
@@ -58,8 +58,8 @@ bool clear_refs(AttachmentData& d, const std::set<Id>& gone) {
 Result<std::vector<SetPrimitive>> marking_nullify(const Score& s, Id referrer,
                                                   const std::set<Id>& gone) {
     std::vector<SetPrimitive> out;
-    const Object* o = s.find(referrer);
-    const auto* d = o ? std::get_if<AttachmentData>(&o->data) : nullptr;
+    ObjectRef o = s.find(referrer);
+    const auto* d = o ? o->get_if<AttachmentData>() : nullptr;
     if (d == nullptr) {
         return out;
     }
@@ -103,8 +103,8 @@ struct Retargeter {
     // (pitched, for hammer-ons and pull-offs) [confirm].
     Id note_of(Id event, Id deleted_note) const {
         std::optional<Rational> want;
-        if (const Object* dn = before.find(deleted_note)) {
-            if (const auto* nd = std::get_if<NoteData>(&dn->data);
+        if (ObjectRef dn = before.find(deleted_note)) {
+            if (const auto* nd = dn->get_if<NoteData>();
                 nd != nullptr && nd->kind == PitchKind::pitched) {
                 if (auto st = nd->pitch.semitone()) {
                     want = *st;
@@ -116,7 +116,7 @@ struct Retargeter {
             if (gone.count(n) != 0) {
                 continue;
             }
-            const auto* nd = std::get_if<NoteData>(&after.find(n)->data);
+            const auto* nd = after.find(n)->get_if<NoteData>();
             if (rules.pitched && nd->kind != PitchKind::pitched) {
                 continue;
             }
@@ -162,7 +162,7 @@ struct Retargeter {
             }
             Id element = c.event;
             if (sp.ends.kind == AnchorKind::note) {
-                const auto* ed = std::get_if<EventData>(&after.find(c.event)->data);
+                const auto* ed = after.find(c.event)->get_if<EventData>();
                 if (ed == nullptr || ed->variant != EventVariant::chord) {
                     continue;
                 }
@@ -190,8 +190,8 @@ struct Retargeter {
 
 Result<std::optional<SetPrimitive>> spanner_retarget(const Score& before, const Score& after,
                                                      Id spanner, const std::set<Id>& gone) {
-    const Object* o = after.find(spanner);
-    const auto* sp = o ? std::get_if<SpannerData>(&o->data) : nullptr;
+    ObjectRef o = after.find(spanner);
+    const auto* sp = o ? o->get_if<SpannerData>() : nullptr;
     if (sp == nullptr || sp->ends.kind == AnchorKind::time) {
         return std::optional<SetPrimitive>();
     }
@@ -240,8 +240,8 @@ Result<std::optional<SetPrimitive>> spanner_retarget(const Score& before, const 
 std::vector<Id> capo_changes(const Score& s, std::span<const Id> attachments) {
     std::vector<Id> out;
     for (Id a : attachments) {
-        const Object* o = s.find(a);
-        const auto* d = o ? std::get_if<AttachmentData>(&o->data) : nullptr;
+        ObjectRef o = s.find(a);
+        const auto* d = o ? o->get_if<AttachmentData>() : nullptr;
         if (d != nullptr && std::holds_alternative<CapoChange>(d->content)) {
             out.push_back(a);
         }
@@ -277,8 +277,8 @@ struct BarPlan {
 Result<std::vector<Primitive>> plan_markings_in_deleted_bars(const Score& s, Id flow,
                                                              const BarMap& map,
                                                              const std::set<std::size_t>& deleted) {
-    const Object* fo = s.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+    ObjectRef fo = s.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
     if (fd == nullptr) {
         return core::fail(precondition_at("plan_markings_in_deleted_bars", flow));
     }
@@ -291,15 +291,15 @@ Result<std::vector<Primitive>> plan_markings_in_deleted_bars(const Score& s, Id 
     // moved or deleted by R-211 before this).
     std::vector<Id> attachments(fd->system_attachments.begin(), fd->system_attachments.end());
     for (Id tl : fd->staff_timelines) {
-        if (const auto* td = std::get_if<StaffTimelineData>(&s.find(tl)->data)) {
+        if (const auto* td = s.find(tl)->get_if<StaffTimelineData>()) {
             for (Id a : td->attachments) {
                 attachments.push_back(a);
             }
         }
     }
     for (Id a : attachments) {
-        const Object* o = plan.w.find(a);
-        const auto* d = o ? std::get_if<AttachmentData>(&o->data) : nullptr;
+        ObjectRef o = plan.w.find(a);
+        const auto* d = o ? o->get_if<AttachmentData>() : nullptr;
         if (d != nullptr && !std::holds_alternative<CapoChange>(d->content) &&
             deleted_bar(d->position)) {
             JM_TRY(plan.remove(a));
@@ -308,12 +308,12 @@ Result<std::vector<Primitive>> plan_markings_in_deleted_bars(const Score& s, Id 
     // Item 2: time-anchored spanners are clipped to the surviving bars, or
     // deleted when nothing of them survives.
     for (Id id : fd->spanners) {
-        const Object* o = plan.w.find(id);
-        if (o == nullptr || !std::holds_alternative<SpannerData>(o->data)) {
+        ObjectRef o = plan.w.find(id);
+        if (o == nullptr || !o->holds<SpannerData>()) {
             continue;
         }
         // A copy: emitting a primitive replaces plan.w and its objects.
-        const SpannerData original = std::get<SpannerData>(o->data);
+        const SpannerData original = o->get<SpannerData>();
         const SpannerData* d = &original;
         if (d->ends.kind != AnchorKind::time) {
             continue;

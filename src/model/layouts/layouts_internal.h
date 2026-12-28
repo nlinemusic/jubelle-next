@@ -46,7 +46,7 @@ void visit_layout_refs(Data& data, One&& one, List&& list) {
         runs(RefField::layout_template_style, t.footer_centre);
         runs(RefField::layout_template_style, t.footer_right);
     };
-    std::visit(
+    visit_data(
         [&](auto& d) {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, LayoutData>) {
@@ -60,7 +60,7 @@ void visit_layout_refs(Data& data, One&& one, List&& list) {
                 tmpl(d.page_templates.odd);
                 tmpl(d.page_templates.even);
             } else if constexpr (std::is_same_v<T, LayoutMarkData>) {
-                std::visit(
+                visit_data(
                     [&](auto& c) {
                         using C = std::remove_cvref_t<decltype(c)>;
                         if constexpr (std::is_same_v<C, LayoutBreak> ||
@@ -98,13 +98,13 @@ void visit_layout_refs(Data& data, One&& one, List&& list) {
                 one(RefField::condensing_change_group, d.group);
                 list(RefField::condensing_change_players, d.players);
             } else if constexpr (std::is_same_v<T, AttachmentData>) {
-                if (auto* text = std::get_if<Text>(&d.content)) {
+                if (auto* text = alt_if<Text>(d.content)) {
                     runs(RefField::run_style, text->runs);
-                } else if (auto* technique = std::get_if<PlayingTechnique>(&d.content)) {
+                } else if (auto* technique = alt_if<PlayingTechnique>(d.content)) {
                     runs(RefField::run_style, technique->display);
-                } else if (auto* lyric = std::get_if<LyricSyllable>(&d.content)) {
+                } else if (auto* lyric = alt_if<LyricSyllable>(d.content)) {
                     runs(RefField::run_style, lyric->text);
-                } else if (auto* chord = std::get_if<ChordSymbol>(&d.content)) {
+                } else if (auto* chord = alt_if<ChordSymbol>(d.content)) {
                     one(RefField::chord_convention, chord->convention);
                 }
             }
@@ -115,7 +115,7 @@ void visit_layout_refs(Data& data, One&& one, List&& list) {
 // Calls f(field, target) for every non-null reference of the data (see
 // visit_layout_refs), in field order.
 template <class F>
-void for_each_layout_ref(const ObjectData& data, F&& f) {
+void for_each_layout_ref(const DataRef& data, F&& f) {
     visit_layout_refs(
         data,
         [&](RefField field, const Id& id) {
@@ -169,7 +169,7 @@ void rewrite_layout_refs(ObjectData& data, F&& f) {
 }
 
 // True for the data of the object kinds of T-M01-06f.
-bool is_layout(const ObjectData& data) noexcept;
+bool is_layout(const DataRef& data) noexcept;
 
 // The nullify policies of the T-M01-06f referrer `referrer` for objects in
 // `gone`: the Set primitives that remove the gone entries from its lists,
@@ -201,7 +201,7 @@ void for_each_layout_anchor(ObjectData& data, F&& f) {
 // reference it needs, a condensing group left with fewer than 2 players and
 // a change left with neither group nor player [confirm]. True for other
 // data.
-bool layout_pastable(const ObjectData& rewritten) noexcept;
+bool layout_pastable(const DataRef& rewritten) noexcept;
 
 // --- Bar deletion (SPEC-001-R-119, R-162) ----------------------------------------------------
 

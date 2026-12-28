@@ -24,7 +24,7 @@ struct TrumpetFixture : StructFixture {
         trumpet = d.add_player("Trumpet", PlayerKind::individual, interval(-1, -2));
         trumpet_inst = d.first_instrument(trumpet);
         trumpet_staff = d.first_staff(trumpet_inst);
-        std::vector<Id> players = std::get<FlowData>(d.score.find(flow)->data).players;
+        std::vector<Id> players = d.score.find(flow)->get<FlowData>().players;
         players.push_back(trumpet);
         std::sort(players.begin(), players.end());
         d.set(flow, Property::flow_players, players);
@@ -156,7 +156,7 @@ TEST_CASE("SPEC-001-R-110 local key changes replace the global key on one staff 
     // A local key in a deleted bar moves to the next bar (SPEC-001-R-211).
     const std::vector<Id> cut{fx.bar(1)};
     const Score after = applied(d.score, plan_delete_bars(d.score, fx.flow, cut).value());
-    CHECK(std::get<LocalKeyChangeData>(after.find(local)->data).position.bar == fx.bar(2));
+    CHECK(after.find(local)->get<LocalKeyChangeData>().position.bar == fx.bar(2));
     CHECK(valid_complete(after));
 }
 

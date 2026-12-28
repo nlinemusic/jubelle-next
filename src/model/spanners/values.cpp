@@ -217,7 +217,7 @@ Result<void> check_extended_values(const SpannerData& d) {
     if (!enum_le(d.ends.kind, AnchorKind::time) || !enum_le(d.scope, SpannerScope::system)) {
         return bad("spanner: anchor kind or scope");
     }
-    JM_TRY(std::visit([](const auto& c) { return content(c); }, d.content));
+    JM_TRY(visit_data([](const auto& c) { return content(c); }, d.content));
     const SpannerKind kind = kind_of(d.content);
     const SpannerRules rules = spanner_rules(kind);
     if (!rules_allow(rules, d.ends.kind) || !rules_allow(rules, d.scope)) {
@@ -256,8 +256,8 @@ Result<void> check_extended_values(const SpannerData& d) {
 
 core::Result<SpannerExtent> spanner_extent(const Score& score, Id spanner, const BarMap& map,
                                            const ContentIndex& index) noexcept {
-    const Object* o = score.find(spanner);
-    const auto* d = o ? std::get_if<SpannerData>(&o->data) : nullptr;
+    ObjectRef o = score.find(spanner);
+    const auto* d = o ? o->get_if<SpannerData>() : nullptr;
     if (d == nullptr) {
         return core::fail(detail::precondition_at("spanner_extent: not a spanner", spanner));
     }

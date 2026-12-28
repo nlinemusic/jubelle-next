@@ -84,8 +84,8 @@ Result<std::vector<Rational>> meter_beats(const Meter& meter) noexcept {
 
 Result<BarMap> BarMap::build(const Score& score, Id flow) noexcept {
     return detail::guarded<Result<BarMap>>("bar_map.build", [&]() -> Result<BarMap> {
-        const Object* fo = score.find(flow);
-        const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+        ObjectRef fo = score.find(flow);
+        const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
         if (fd == nullptr) {
             return core::fail(detail::precondition_at("bar_map: not a flow", flow));
         }
@@ -94,8 +94,8 @@ Result<BarMap> BarMap::build(const Score& score, Id flow) noexcept {
         m.starts_.push_back(Rational());
         std::vector<const BarData*> data;
         for (Id b : fd->bars) {
-            const Object* bo = score.find(b);
-            const auto* bd = bo ? std::get_if<BarData>(&bo->data) : nullptr;
+            ObjectRef bo = score.find(b);
+            const auto* bd = bo ? bo->get_if<BarData>() : nullptr;
             if (bd == nullptr) {
                 return core::fail(detail::precondition_at("bar_map: missing bar", b));
             }
@@ -108,8 +108,8 @@ Result<BarMap> BarMap::build(const Score& score, Id flow) noexcept {
         }
         std::sort(m.ids_.begin(), m.ids_.end());
         for (Id c : fd->meter_changes) {
-            const Object* co = score.find(c);
-            const auto* cd = co ? std::get_if<MeterChangeData>(&co->data) : nullptr;
+            ObjectRef co = score.find(c);
+            const auto* cd = co ? co->get_if<MeterChangeData>() : nullptr;
             if (cd == nullptr) {
                 continue;
             }

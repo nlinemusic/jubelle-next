@@ -16,6 +16,7 @@ add_library(jubelle_model STATIC
     include/jubelle/model/placeholder.h
     include/jubelle/model/pitch.h
     include/jubelle/model/organisation.h
+    include/jubelle/model/boxed.h
     include/jubelle/model/references.h
     include/jubelle/model/score.h
     include/jubelle/model/property.h

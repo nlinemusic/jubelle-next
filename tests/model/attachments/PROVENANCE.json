@@ -119,6 +119,21 @@
         "SPEC-001@0.5",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-13",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-28",
+        "last": "2026-12-28"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-13 (OD-917/OD-919); task file by the coordinator.",
+      "spec_pins_used": [
+        "SPEC-001@0.5"
+      ]
     }
   ],
   "notes": "marking_support.h is the shared test support of attachments and spanners. In the session that wrote them the tests were run against a local stand-in for the Catch2 macros because the pinned Catch2 archive could not be downloaded there (HTTP 403); CI builds them with the pinned Catch2 (D-03)."

@@ -160,13 +160,13 @@ TEST_CASE("SPEC-001-R-009 SPEC-001-R-010 SPEC-001-R-011 flows: header, players t
     const Id f2 = b.add_flow({p2}, "II. Adagio");
     b.set(f1, Property::flow_subtitle, std::optional<std::string>("Fast"));
     b.set(f1, Property::flow_number, std::optional<std::int64_t>(1));
-    const auto* fd = std::get_if<FlowData>(&b.score.find(f1)->data);
+    const auto* fd = b.score.find(f1)->get_if<FlowData>();
     REQUIRE(fd != nullptr);
     CHECK(fd->title == std::optional<std::string>("I. Allegro"));
     CHECK(fd->subtitle == std::optional<std::string>("Fast"));
     CHECK(fd->number == std::optional<std::int64_t>(1));
     // p1 is tacet in flow 2.
-    CHECK(std::get<FlowData>(b.score.find(f2)->data).players == std::vector<Id>{p2});
+    CHECK(b.score.find(f2)->get<FlowData>().players == std::vector<Id>{p2});
     // Flows are ordered; Move reorders them and keeps their IDs.
     auto mv = make_move(b.score, f2, Id(), Slot::score_flows, 0);
     REQUIRE(mv.has_value());
@@ -188,12 +188,12 @@ TEST_CASE("SPEC-001-R-013 players: names, number, kind, instruments, family hint
     b.set(a, Property::player_number, std::optional<std::int64_t>(1));
     b.set(a, Property::player_family_hint,
           std::optional<InstrumentFamily>(InstrumentFamily::brass));
-    const auto& pd = std::get<PlayerData>(b.score.find(a)->data);
+    const auto& pd = b.score.find(a)->get<PlayerData>();
     CHECK(pd.name_full == "Trumpet 1");
     CHECK(pd.name_short == "Tru.");
     CHECK(pd.number == std::optional<std::int64_t>(1));
     CHECK(pd.family_hint == std::optional<InstrumentFamily>(InstrumentFamily::brass));
-    CHECK(std::get<PlayerData>(b.score.find(c)->data).kind == PlayerKind::section);
+    CHECK(b.score.find(c)->get<PlayerData>().kind == PlayerKind::section);
     CHECK(b.score.children(Id(), Slot::score_players)[0] == a);
     auto zero = make_set(b.score, a, Property::player_number, std::optional<std::int64_t>(0));
     REQUIRE(zero.has_value());
@@ -228,7 +228,7 @@ TEST_CASE("SPEC-001-R-015 instruments: type, names, transposition, ranges, polic
               InstrumentRanges{pitch(Letter::E, 0, 3), pitch(Letter::B, -1, 5),
                                pitch(Letter::G, 0, 3), pitch(Letter::C, 0, 5)}));
     b.set(i, Property::instrument_key_signature_policy, KeySignaturePolicy::normal);
-    const auto& d = std::get<InstrumentData>(b.score.find(i)->data);
+    const auto& d = b.score.find(i)->get<InstrumentData>();
     CHECK(d.transposition == interval(-1, -2)); // concert = written - M2
     CHECK(transpose(pitch(Letter::D, 0, 5), d.transposition).value() == pitch(Letter::C, 0, 5));
     CHECK(d.family == InstrumentFamily::brass);
@@ -261,7 +261,7 @@ TEST_CASE("SPEC-001-R-016 SPEC-001-R-017 instrument changes per player; percussi
     b.add_change(f, sax, flute, rat(4));
     CHECK(validate(b.score).has_value());
     CHECK(b.score.children(f, Slot::flow_instrument_changes).size() == 2);
-    CHECK(std::get<PlayerData>(b.score.find(perc)->data).kind == PlayerKind::percussion_multi);
+    CHECK(b.score.find(perc)->get<PlayerData>().kind == PlayerKind::percussion_multi);
 }
 
 TEST_CASE("SPEC-001-R-019 SPEC-001-R-021 staves: staff types, line counts, clef, size factor",
@@ -273,10 +273,10 @@ TEST_CASE("SPEC-001-R-019 SPEC-001-R-021 staves: staff types, line counts, clef,
     lower.initial_clef = Clef{ClefKind::f, 4, 0};
     const Id lh = b.add_staff(i, lower);
     CHECK(b.score.children(i, Slot::instrument_staves).size() == 2);
-    CHECK(std::get<StaffData>(b.score.find(lh)->data).initial_clef.kind == ClefKind::f);
+    CHECK(b.score.find(lh)->get<StaffData>().initial_clef.kind == ClefKind::f);
     const Id rh = b.first_staff(i);
     b.set(rh, Property::staff_size_factor, rat(4, 5));
-    CHECK(std::get<StaffData>(b.score.find(rh)->data).size_factor == rat(4, 5));
+    CHECK(b.score.find(rh)->get<StaffData>().size_factor == rat(4, 5));
     // A 1-line percussion staff.
     StaffTypeSpec percussion;
     percussion.kind = StaffKind::percussion;
@@ -309,7 +309,7 @@ TEST_CASE("SPEC-001-R-020 SPEC-001-R-021 mirror staff: tablature presenting a no
     tab.mirror_source = notation;
     const Id t = b.add_staff(i, tab);
     CHECK(validate(b.score).has_value());
-    CHECK(std::get<StaffData>(b.score.find(t)->data).mirror_source == notation);
+    CHECK(b.score.find(t)->get<StaffData>().mirror_source == notation);
 }
 
 TEST_CASE("SPEC-001-R-025 SPEC-001-R-026 drum kits: components with categories and variants",
@@ -318,10 +318,10 @@ TEST_CASE("SPEC-001-R-025 SPEC-001-R-026 drum kits: components with categories a
     const Id kit = b.add_kit();
     const Id comp = b.score.children(kit, Slot::kit_components)[0];
     const Id var = b.score.children(comp, Slot::component_variants)[0];
-    const auto& cd = std::get<DrumComponentData>(b.score.find(comp)->data);
+    const auto& cd = b.score.find(comp)->get<DrumComponentData>();
     CHECK(cd.category.kind == StemExportCategoryKind::snare);
     CHECK(cd.midi_note == 38);
-    CHECK(std::get<DrumVariantData>(b.score.find(var)->data).midi_note == 37);
+    CHECK(b.score.find(var)->get<DrumVariantData>().midi_note == 37);
     b.set(comp, Property::component_shortcut, std::optional<std::string>("S"));
     b.set(comp, Property::component_category,
           StemExportCategory{StemExportCategoryKind::user_defined, "Cowbell"});
@@ -358,7 +358,7 @@ TEST_CASE("SPEC-001-R-027 tablature tunings: strings, frets, capo, per-string fi
                                     {pitch(Letter::G, 0, 3), 0},
                                     {pitch(Letter::D, 0, 3), 0},
                                     {pitch(Letter::G, 0, 4), 5}});
-    CHECK(std::get<TuningData>(b.score.find(t)->data).strings[4].first_fret == 5);
+    CHECK(b.score.find(t)->get<TuningData>().strings[4].first_fret == 5);
     CHECK(validate(b.score).has_value());
     const std::pair<Property, PropertyValue> bad[] = {
         {Property::tuning_capo, std::optional<std::int64_t>(30)},

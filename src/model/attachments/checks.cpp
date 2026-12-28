@@ -39,8 +39,8 @@ struct AttachmentChecker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     // --- INV-009 ----------------------------------------------------------------------
@@ -72,7 +72,7 @@ struct AttachmentChecker {
         for (const PlaybackParam& p : d.playback) {
             ok = ok && normalised(p.value);
         }
-        std::visit(
+        visit_data(
             [&](const auto& c) {
                 using T = std::remove_cvref_t<decltype(c)>;
                 if constexpr (std::is_same_v<T, JazzArticulation>) {
@@ -115,7 +115,7 @@ struct AttachmentChecker {
     }
 
     // --- INV-029, INV-019 ---------------------------------------------------------------
-    void host(const Object& o, const AttachmentData& d, AttachmentHost h) {
+    void host(const ObjectRef& o, const AttachmentData& d, AttachmentHost h) {
         if (!host_allowed(d.content, h)) {
             report(INV029, o.id, "attachment kind not allowed on this kind of host");
             return;
@@ -144,7 +144,7 @@ struct AttachmentChecker {
         }
         if (kind == AttachmentKind::capo_change) {
             const auto* tl = data_of<StaffTimelineData>(o.parent);
-            const Object* staff = tl ? s.find(tl->staff) : nullptr;
+            ObjectRef staff = tl ? s.find(tl->staff) : nullptr;
             const auto* inst = staff ? data_of<InstrumentData>(staff->parent) : nullptr;
             const auto* tuning = inst ? data_of<TuningData>(inst->tuning) : nullptr;
             const auto& capo = std::get<CapoChange>(d.content);
@@ -155,12 +155,12 @@ struct AttachmentChecker {
     }
 
     // --- INV-013 ------------------------------------------------------------------------
-    void position(const Object& o, const AttachmentData& d, AttachmentHost h) {
+    void position(const ObjectRef& o, const AttachmentData& d, AttachmentHost h) {
         Id flow;
         Id staff;
         if (h == AttachmentHost::staff_position) {
-            const Object* tl = s.find(o.parent);
-            const auto* td = tl ? std::get_if<StaffTimelineData>(&tl->data) : nullptr;
+            ObjectRef tl = s.find(o.parent);
+            const auto* td = tl ? tl->get_if<StaffTimelineData>() : nullptr;
             if (td == nullptr) {
                 return; // INV-002
             }
@@ -207,7 +207,7 @@ struct AttachmentChecker {
     }
 
     // --- INV-032 ------------------------------------------------------------------------
-    void lyric(const Object& o, const LyricSyllable& l) {
+    void lyric(const ObjectRef& o, const LyricSyllable& l) {
         if (!l.extender.is_valid()) {
             return;
         }
@@ -233,7 +233,7 @@ struct AttachmentChecker {
         return (!h.root || step_ok(*h.root)) && (!h.bass || step_ok(*h.bass)) &&
                !(h.quality == ChordQuality::no_chord && h.bass);
     }
-    void chord(const Object& o, const ChordSymbol& c) {
+    void chord(const ObjectRef& o, const ChordSymbol& c) {
         // [confirm] SPEC-001-INV-033: an N.C. symbol has no bass and no
         // upper structure; an upper structure is never N.C.
         if (!harmony_ok(c.harmony) ||
@@ -244,7 +244,7 @@ struct AttachmentChecker {
     }
 
     // --- INV-034, R-081 -----------------------------------------------------------------
-    void fretboard(const Object& o, const AttachmentData& d, const FretboardDiagram& f) {
+    void fretboard(const ObjectRef& o, const AttachmentData& d, const FretboardDiagram& f) {
         bool ok = static_cast<std::int64_t>(f.strings.size()) == f.string_count;
         for (const Barre& b : f.barres) {
             ok = ok && b.from_string >= 1 && b.from_string <= b.to_string &&
@@ -257,9 +257,9 @@ struct AttachmentChecker {
             report(INV034, o.id, "fretboard string data or barres outside the string count");
         }
         if (f.chord_symbol.is_valid()) {
-            const Object* c = s.find(f.chord_symbol);
-            const auto* cd = c ? std::get_if<AttachmentData>(&c->data) : nullptr;
-            if (cd == nullptr || !std::holds_alternative<ChordSymbol>(cd->content) ||
+            ObjectRef c = s.find(f.chord_symbol);
+            const auto* cd = c ? c->get_if<AttachmentData>() : nullptr;
+            if (cd == nullptr || !alt_holds<ChordSymbol>(cd->content) ||
                 c->parent != o.parent || c->slot != o.slot || !(cd->position == d.position)) {
                 report(R081, o.id, "fretboard link not to a chord symbol at the same position");
             }
@@ -267,14 +267,14 @@ struct AttachmentChecker {
     }
 
     void run() {
-        s.for_each_object([&](const Object& o) { one(o); });
+        s.for_each_object([&](const ObjectRef& o) { one(o); });
     }
 
     // Every check of one attachment (T-M02-04: the body of run, shared with
     // the scoped checks of the incremental validator).
-    void one(const Object& o) {
+    void one(const ObjectRef& o) {
         {
-            const auto* d = std::get_if<AttachmentData>(&o.data);
+            const auto* d = data_if<AttachmentData>(o.data);
             if (d == nullptr) {
                 return;
             }
@@ -287,11 +287,11 @@ struct AttachmentChecker {
             if (*h == AttachmentHost::staff_position || *h == AttachmentHost::system_position) {
                 position(o, *d, *h);
             }
-            if (const auto* l = std::get_if<LyricSyllable>(&d->content)) {
+            if (const auto* l = alt_if<LyricSyllable>(d->content)) {
                 lyric(o, *l);
-            } else if (const auto* c = std::get_if<ChordSymbol>(&d->content)) {
+            } else if (const auto* c = alt_if<ChordSymbol>(d->content)) {
                 chord(o, *c);
-            } else if (const auto* f = std::get_if<FretboardDiagram>(&d->content)) {
+            } else if (const auto* f = alt_if<FretboardDiagram>(d->content)) {
                 fretboard(o, *d, *f);
             }
         }
@@ -306,7 +306,7 @@ Result<void> check_attachments_scope(const Score& s, const std::map<Id, BarMap>&
     return guarded<Result<void>>("check_attachments_scope", [&]() -> Result<void> {
         AttachmentChecker c{s, maps, index, out};
         for (Id id : attachments) {
-            if (const Object* o = s.find(id)) {
+            if (ObjectRef o = s.find(id)) {
                 c.one(*o);
             }
         }

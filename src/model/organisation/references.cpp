@@ -184,9 +184,9 @@ bool ref_target_accepts(RefField field, ObjectKind kind) noexcept {
     return field == RefField::override_element || ref_field_info(field).target == kind;
 }
 
-std::vector<OutgoingRef> references_of(const ObjectData& data) {
+std::vector<OutgoingRef> references_of(const DataRef& data) {
     std::vector<OutgoingRef> out;
-    std::visit(
+    visit_data(
         [&out](const auto& d) {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, PlayerGroupData>) {
@@ -216,9 +216,9 @@ std::vector<OutgoingRef> references_of(const ObjectData& data) {
                 push(out, RefField::note_component, d.component);
                 push(out, RefField::note_variant, d.variant);
             } else if constexpr (std::is_same_v<T, AttachmentData>) { // T-M01-06d
-                if (const auto* lyric = std::get_if<LyricSyllable>(&d.content)) {
+                if (const auto* lyric = alt_if<LyricSyllable>(d.content)) {
                     push(out, RefField::lyric_extender, lyric->extender);
-                } else if (const auto* diagram = std::get_if<FretboardDiagram>(&d.content)) {
+                } else if (const auto* diagram = alt_if<FretboardDiagram>(d.content)) {
                     push(out, RefField::fretboard_chord, diagram->chord_symbol);
                 }
             } else if constexpr (std::is_same_v<T, SpannerData>) { // T-M01-06d

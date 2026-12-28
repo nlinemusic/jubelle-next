@@ -564,10 +564,16 @@ struct CapoChange {
 // as staff-position attachments but SPEC-001 gives them no fields; they are
 // not stored by this version. Tempo marks, swing markings and structure
 // items are sections 5.10 and 5.11's (later tasks).
+// T-M01-13 (SPEC-001-R-190, SPEC-900 PB-113): the alternatives larger than
+// 32 bytes are held out of line (Boxed, jubelle/model/boxed.h), so that an
+// attachment takes the size of its common kinds (articulations) rather than
+// that of a chord symbol. Read and write them with alt_if, alt_get,
+// alt_holds and visit_unboxed, which accept both forms.
 using AttachmentContent =
-    std::variant<Articulation, JazzArticulation, Ornament, Arpeggio, BreathMark, Dynamic, Text,
-                 PlayingTechnique, RehearsalMark, LyricSyllable, ChordSymbol, FretboardDiagram,
-                 Fingering, StringNumber, GuitarBend, Tapping, CapoChange>;
+    std::variant<Articulation, Boxed<JazzArticulation>, Boxed<Ornament>, Arpeggio, BreathMark,
+                 Boxed<Dynamic>, Boxed<Text>, Boxed<PlayingTechnique>, Boxed<RehearsalMark>,
+                 Boxed<LyricSyllable>, Boxed<ChordSymbol>, Boxed<FretboardDiagram>,
+                 Boxed<Fingering>, StringNumber, GuitarBend, Tapping, CapoChange>;
 
 // The kinds, in the order of AttachmentContent's alternatives.
 enum class AttachmentKind : std::uint8_t {

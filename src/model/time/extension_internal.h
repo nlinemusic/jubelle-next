@@ -64,7 +64,7 @@ core::Result<void> check_extended_values(const JubelleData& d);
 // position of a marker, jump, tempo mark, tempo point, swing change, swing
 // marking, global or local key change. Anchors are not reference fields (their bars are resolved through
 // the bar map, SPEC-001-INV-013), so a paste remaps them separately.
-const Anchor* anchor_of(const ObjectData& data) noexcept;
+const Anchor* anchor_of(const DataRef& data) noexcept;
 Anchor* anchor_of(ObjectData& data) noexcept;
 
 } // namespace jubelle::model::detail

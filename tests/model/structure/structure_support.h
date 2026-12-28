@@ -159,7 +159,7 @@ public:
 
     template <class T>
     const T& get(Id id) const {
-        return std::get<T>(score.find(id)->data);
+        return score.find(id)->get<T>();
     }
 };
 

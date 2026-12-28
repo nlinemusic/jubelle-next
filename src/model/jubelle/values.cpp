@@ -113,14 +113,14 @@ Result<void> check_range(const GenerationRange& r) {
 
 // --- Kinds ---------------------------------------------------------------------------------
 
-bool is_jubelle(const ObjectData& data) noexcept {
+bool is_jubelle(const DataRef& data) noexcept {
     const auto k = static_cast<std::size_t>(kind_of(data));
     return k >= static_cast<std::size_t>(ObjectKind::link_group) && k < jubelle_object_kind_count;
 }
 
-bool has_jubelle_refs(const ObjectData& data) noexcept {
-    return is_jubelle(data) || std::holds_alternative<AttachmentData>(data) ||
-           std::holds_alternative<SpannerData>(data);
+bool has_jubelle_refs(const DataRef& data) noexcept {
+    return is_jubelle(data) || data.holds<AttachmentData>() ||
+           data.holds<SpannerData>();
 }
 
 bool jubelle_ref_accepts(RefField field, ObjectKind kind) noexcept {
@@ -168,7 +168,7 @@ void tidy_jubelle_refs(ObjectData& data) {
     }
 }
 
-bool jubelle_pastable(const ObjectData& original, const ObjectData& rewritten) noexcept {
+bool jubelle_pastable(const DataRef& original, const DataRef& rewritten) noexcept {
     if (const auto* p = jubelle_if<LinkPassageData>(rewritten)) {
         return p->staff.is_valid();
     }
@@ -206,7 +206,7 @@ bool jubelle_pastable(const ObjectData& original, const ObjectData& rewritten) n
 }
 
 Result<void> check_extended_values(const JubelleData& d) {
-    return std::visit([](const auto& x) { return check_jubelle_values(x); }, d.content());
+    return visit_data([](const auto& x) { return check_jubelle_values(x); }, d.content());
 }
 
 // --- Font records (SPEC-001-R-219) ---------------------------------------------------------------

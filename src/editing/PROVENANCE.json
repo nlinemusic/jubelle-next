@@ -225,6 +225,21 @@
         "SPEC-001@0.5",
         "SPEC-021@0.8"
       ]
+    },
+    {
+      "session": "T-M01-13",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-28",
+        "last": "2026-12-28"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-13 (OD-917/OD-919); task file by the coordinator.",
+      "spec_pins_used": [
+        "SPEC-001@0.5"
+      ]
     }
   ],
   "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note (interface), R-116 plug-in state (SPEC-07x). SPEC-020-R-36: the panel's data (panel_entries) only; the panel itself is interface work. T-M02-02: the rhythm notation engine (SPEC-021 section 8): voice streams, metrical hierarchy, notate, options, rhythm tidy stage, identity, Regroup rhythms (command rhythm.regroup); plan_write covers the overwrite core that SPEC-021-R-029 items 2-4 and 6 describe for the note-input task (section 7, not claimed here). DN-30 is not in specs/approved: allowDottedAcrossHalfBar keeps the SPEC-021-R-073 proposed default (off), [confirm]."

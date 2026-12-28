@@ -215,7 +215,7 @@ TEST_CASE("SPEC-001-R-164 copying a flow remaps bars, anchors, cells and ties in
     // The tie inside the fragment is remapped to the copy's note.
     const Id tl = d.score.children(copy, Slot::flow_staff_timelines)[0];
     std::vector<Id> notes;
-    d.score.for_each_object([&](const Object& o) {
+    d.score.for_each_object([&](const ObjectRef& o) {
         if (o.kind() == ObjectKind::note && o.id.value() >= copy.value()) {
             notes.push_back(o.id);
         }
@@ -284,7 +284,7 @@ TEST_CASE("SPEC-001-R-208 canonical equality and the dump cover the time and con
     // A changed note pitch is visible to both.
     Doc c(a.d.score);
     Id note;
-    c.score.for_each_object([&](const Object& o) {
+    c.score.for_each_object([&](const ObjectRef& o) {
         if (o.kind() == ObjectKind::note && !note.is_valid()) {
             note = o.id;
         }
@@ -307,7 +307,7 @@ TEST_CASE("SPEC-001-R-168 SPEC-001-R-200 Set on every time and content property 
     const Id clef = d.clef(fx.flow, fx.flute_staff, Anchor{fx.bar(2), rat(0), 0}, Clef{ClefKind::f, 4, 0});
     const Id local = d.local_meter(fx.flow, fx.flute_staff, fx.bar(2), meter(2, 2));
     std::map<ObjectKind, Id> one;
-    d.score.for_each_object([&](const Object& o) { one.emplace(o.kind(), o.id); });
+    d.score.for_each_object([&](const ObjectRef& o) { one.emplace(o.kind(), o.id); });
     one[ObjectKind::clef_change] = clef;
     one[ObjectKind::local_meter_change] = local;
     std::size_t covered = 0;

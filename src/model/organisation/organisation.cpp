@@ -360,7 +360,7 @@ const char* object_kind_name(ObjectKind kind) noexcept {
 namespace {
 template <class Data, class Vec>
 Vec* children_impl(Data& data, Slot slot) noexcept {
-    return std::visit(
+    return visit_data(
         [slot](auto& d) -> Vec* {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, PlayerData>) {
@@ -479,7 +479,7 @@ Vec* children_impl(Data& data, Slot slot) noexcept {
             } else if constexpr (std::is_same_v<T, FrameData>) { // T-M01-06f
                 return slot == Slot::frame_items ? &d.items : nullptr;
             } else if constexpr (std::is_same_v<T, JubelleData>) { // T-M01-06g
-                return std::visit(
+                return visit_data(
                     [&](auto& inner) -> Vec* {
                         using I = std::remove_cvref_t<decltype(inner)>;
                         if constexpr (std::is_same_v<I, LinkGroupData>) {
@@ -506,6 +506,34 @@ const std::vector<Id>* children_of(const ObjectData& data, Slot slot) noexcept {
 }
 std::vector<Id>* children_of(ObjectData& data, Slot slot) noexcept {
     return children_impl<ObjectData, std::vector<Id>>(data, slot);
+}
+const std::vector<Id>* children_of(const DataRef& data, Slot slot) noexcept {
+    return children_impl<const DataRef, const std::vector<Id>>(data, slot);
+}
+
+// --- DataRef (T-M01-13) -------------------------------------------------------------
+
+namespace detail {
+void bad_data_access() { throw std::bad_variant_access(); }
+} // namespace detail
+
+ObjectData DataRef::to_data() const {
+    return visit([](const auto& x) {
+        return ObjectData(std::in_place_type<std::remove_cvref_t<decltype(x)>>, x);
+    });
+}
+
+bool operator==(const DataRef& a, const DataRef& b) {
+    if (a.index_ != b.index_) {
+        return false;
+    }
+    if (a.ptr_ == b.ptr_) {
+        return true;
+    }
+    return a.visit([&](const auto& x) {
+        using T = std::remove_cvref_t<decltype(x)>;
+        return x == *static_cast<const T*>(b.ptr_);
+    });
 }
 
 std::span<const Slot> slots_of(ObjectKind kind) noexcept {
@@ -734,7 +762,7 @@ core::Result<void> check(const T& d) {
 
 core::Result<void> check_object_values(const ObjectData& data) noexcept {
     return detail::guarded<core::Result<void>>("check_object_values", [&] {
-        return std::visit([](const auto& d) { return check(d); }, data);
+        return visit_data([](const auto& d) { return check(d); }, data);
     });
 }
 

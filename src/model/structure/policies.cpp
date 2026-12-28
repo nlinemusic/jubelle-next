@@ -18,16 +18,16 @@ using core::Result;
 
 Result<NullifyPlan> structure_nullify(const Score& s, Id referrer, const std::set<Id>& gone) {
     NullifyPlan plan;
-    const Object* o = s.find(referrer);
+    ObjectRef o = s.find(referrer);
     if (o == nullptr) {
         return plan;
     }
-    if (const auto* t = std::get_if<TempoMarkData>(&o->data)) {
+    if (const auto* t = o->get_if<TempoMarkData>()) {
         if (t->relative && gone.count(t->relative->mark) != 0) {
             // SPEC-001-R-211: the mark becomes absolute at the tempo of the
             // mark it named [confirm] (that mark's stored BPM and unit).
-            const Object* ref = s.find(t->relative->mark);
-            const auto* rd = ref ? std::get_if<TempoMarkData>(&ref->data) : nullptr;
+            ObjectRef ref = s.find(t->relative->mark);
+            const auto* rd = ref ? ref->get_if<TempoMarkData>() : nullptr;
             plan.sets.push_back(SetPrimitive{referrer, Property::tempo_relative, t->relative,
                                              std::optional<RelativeTempo>()});
             if (rd != nullptr && rd->bpm != t->bpm) {
@@ -38,7 +38,7 @@ Result<NullifyPlan> structure_nullify(const Score& s, Id referrer, const std::se
                                                  rd->beat_unit});
             }
         }
-    } else if (const auto* c = std::get_if<SwingChangeData>(&o->data)) {
+    } else if (const auto* c = o->get_if<SwingChangeData>()) {
         std::vector<Id> kept;
         for (Id p : c->players) {
             if (gone.count(p) == 0) {
@@ -53,7 +53,7 @@ Result<NullifyPlan> structure_nullify(const Score& s, Id referrer, const std::se
                     SetPrimitive{referrer, Property::swing_change_players, c->players, kept});
             }
         }
-    } else if (const auto* k = std::get_if<KeyChangeData>(&o->data)) {
+    } else if (const auto* k = o->get_if<KeyChangeData>()) {
         std::vector<WrittenKeyOverride> kept;
         for (const WrittenKeyOverride& w : k->written) {
             if (gone.count(w.instrument) == 0) {
@@ -94,14 +94,14 @@ std::optional<Property> structure_position_property(ObjectKind kind) noexcept {
 
 std::vector<Id> structure_flow_start_objects(const Score& s, Id flow, Id first_bar) {
     std::vector<Id> out;
-    const Object* fo = s.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+    ObjectRef fo = s.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
     if (fd == nullptr) {
         return out;
     }
     for (const auto* list : {&fd->key_changes, &fd->tempo_marks}) {
         for (Id id : *list) {
-            const Object* o = s.find(id);
+            ObjectRef o = s.find(id);
             const Anchor* a = o ? anchor_of(o->data) : nullptr;
             if (a != nullptr && a->bar == first_bar && a->offset.is_zero()) {
                 out.push_back(id);
@@ -113,8 +113,8 @@ std::vector<Id> structure_flow_start_objects(const Score& s, Id flow, Id first_b
 
 std::vector<std::vector<Id>> structure_state_scopes(const Score& s, Id flow) {
     std::vector<std::vector<Id>> out;
-    const Object* fo = s.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+    ObjectRef fo = s.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
     if (fd == nullptr) {
         return out;
     }
@@ -122,8 +122,8 @@ std::vector<std::vector<Id>> structure_state_scopes(const Score& s, Id flow) {
     out.push_back(fd->tempo_marks);
     out.push_back(fd->swing_changes);
     for (Id tl : fd->staff_timelines) {
-        const Object* t = s.find(tl);
-        if (const auto* td = t ? std::get_if<StaffTimelineData>(&t->data) : nullptr) {
+        ObjectRef t = s.find(tl);
+        if (const auto* td = t ? t->get_if<StaffTimelineData>() : nullptr) {
             out.push_back(td->local_keys);
         }
     }
@@ -161,8 +161,8 @@ struct Plan {
     }
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = w.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = w.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 };
 
@@ -171,8 +171,8 @@ struct Plan {
 Result<std::vector<Primitive>> plan_structure_in_deleted_bars(const Score& s, Id flow,
                                                               const BarMap& map,
                                                               const std::set<std::size_t>& deleted) {
-    const Object* fo = s.find(flow);
-    const auto* fdp = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
+    ObjectRef fo = s.find(flow);
+    const auto* fdp = fo ? fo->get_if<FlowData>() : nullptr;
     if (fdp == nullptr) {
         return core::fail(precondition_at("plan_structure_in_deleted_bars", flow));
     }

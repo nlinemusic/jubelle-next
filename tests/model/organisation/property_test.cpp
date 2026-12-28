@@ -185,7 +185,7 @@ struct Gen {
 // return the primitives they applied.
 std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
     Gen g{rng, s, {}};
-    s.for_each_object([&](const Object& o) { g.ids.push_back(o.id); });
+    s.for_each_object([&](const ObjectRef& o) { g.ids.push_back(o.id); });
     std::sort(g.ids.begin(), g.ids.end());
     Builder b(s); // to build creations; its score is a scratch copy
     std::vector<Primitive> out;
@@ -290,7 +290,7 @@ std::vector<Primitive> random_sequence(Rng& rng, const Score& s) {
             return {AllocateIdsPrimitive{1}};
         }
         const Id id = rng.pick(g.ids);
-        const Object* o = s.find(id);
+        ObjectRef o = s.find(id);
         Id parent = o->parent;
         Slot slot = o->slot;
         if (!slot_is_root(o->slot) && rng.chance(50)) {

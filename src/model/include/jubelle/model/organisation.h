@@ -16,11 +16,16 @@
 
 #include "jubelle/core/id.h"
 #include "jubelle/core/rational.h"
+#include "jubelle/model/boxed.h" // T-M01-13
 #include "jubelle/model/pitch.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
+#include <type_traits>
+#include <utility>
 #include <span>
 #include <string>
 #include <string_view>
@@ -755,13 +760,275 @@ struct Object {
     ObjectData data;
 
     ObjectKind kind() const noexcept { return kind_of(data); }
+    // T-M01-13: the same typed access as ObjectRef's (below), so that code
+    // reads an Object value and a stored object alike.
+    template <class T>
+    const T* get_if() const noexcept;
+    template <class T>
+    T* get_if() noexcept;
+    template <class T>
+    const T& get() const;
+    template <class T>
+    T& get();
+    template <class T>
+    bool holds() const noexcept {
+        return get_if<T>() != nullptr;
+    }
+    template <class F>
+    decltype(auto) visit(F&& f) const {
+        return std::visit(std::forward<F>(f), data);
+    }
+    Object to_object() const { return *this; }
     friend bool operator==(const Object&, const Object&) = default;
 };
+
+// ---------------------------------------------------------------------------
+// Typed read access to object data (T-M01-13; SPEC-001-R-190, SPEC-900 PB-113)
+// ---------------------------------------------------------------------------
+//
+// The object table (jubelle/model/score.h) stores each object at the size of
+// its own kind's data, not as an ObjectData value (whose size is that of the
+// largest kind). DataRef and ObjectRef read that storage, and equally an
+// ObjectData or Object value held elsewhere, without copying it.
+
+namespace detail {
+template <class T, class V>
+struct variant_index;
+template <class T, class... U>
+struct variant_index<T, std::variant<U...>> {
+    static constexpr std::size_t value = [] {
+        constexpr bool same[] = {std::is_same_v<T, U>...};
+        for (std::size_t i = 0; i < sizeof...(U); ++i) {
+            if (same[i]) {
+                return i;
+            }
+        }
+        return sizeof...(U);
+    }();
+};
+// The ObjectData alternative index of a data type (variant_size for none).
+template <class T>
+inline constexpr std::size_t data_index = variant_index<T, ObjectData>::value;
+inline constexpr std::size_t jubelle_data_index = data_index<JubelleData>;
+[[noreturn]] void bad_data_access();
+} // namespace detail
+
+// A read-only reference to one object's data: which ObjectData alternative it
+// is, and where that alternative lives. Valid while the storage it refers to
+// lives (a Score value or an ObjectData value). Converts implicitly from
+// const ObjectData&.
+class DataRef {
+public:
+    DataRef() noexcept = default;
+    DataRef(const ObjectData& data) noexcept // NOLINT: implicit by design
+        : ptr_(std::visit([](const auto& x) -> const void* { return &x; }, data)),
+          index_(static_cast<std::uint8_t>(data.index())) {}
+    DataRef(std::size_t index, const void* ptr) noexcept
+        : ptr_(ptr), index_(static_cast<std::uint8_t>(index)) {}
+
+    bool valid() const noexcept { return ptr_ != nullptr; }
+    // The ObjectData alternative index.
+    std::size_t index() const noexcept { return index_; }
+    ObjectKind kind() const noexcept {
+        if (index_ == detail::jubelle_data_index) {
+            return static_cast<ObjectKind>(
+                index_ + static_cast<const JubelleData*>(ptr_)->content().index());
+        }
+        return static_cast<ObjectKind>(index_);
+    }
+    // The data as T (an ObjectData alternative, or the data type of a
+    // T-M01-06g kind held by JubelleData), or nullptr.
+    template <class T>
+    const T* get_if() const noexcept {
+        if constexpr (detail::data_index<T> < std::variant_size_v<ObjectData>) {
+            return index_ == detail::data_index<T> ? static_cast<const T*>(ptr_) : nullptr;
+        } else {
+            static_assert(is_jubelle_kind_data<T>, "not an object data type");
+            return index_ == detail::jubelle_data_index
+                       ? std::get_if<T>(&static_cast<const JubelleData*>(ptr_)->content())
+                       : nullptr;
+        }
+    }
+    // The data as T; std::bad_variant_access if it is not.
+    template <class T>
+    const T& get() const {
+        const T* p = get_if<T>();
+        if (p == nullptr) {
+            detail::bad_data_access();
+        }
+        return *p;
+    }
+    template <class T>
+    bool holds() const noexcept {
+        return get_if<T>() != nullptr;
+    }
+    // Calls f(const A&) with the ObjectData alternative A it holds (as
+    // std::visit on an ObjectData would).
+    template <class F>
+    decltype(auto) visit(F&& f) const {
+        return visit_impl(f, std::make_index_sequence<std::variant_size_v<ObjectData>>{});
+    }
+    // A copy as an ObjectData value.
+    ObjectData to_data() const;
+    // Where the data is stored (identity, not value).
+    const void* address() const noexcept { return ptr_; }
+
+    // Equality of the data (not of the storage).
+    friend bool operator==(const DataRef& a, const DataRef& b);
+
+private:
+    template <class F, std::size_t... I>
+    decltype(auto) visit_impl(F& f, std::index_sequence<I...>) const {
+        using R = std::invoke_result_t<F&, const std::variant_alternative_t<0, ObjectData>&>;
+        using Fn = R (*)(F&, const void*);
+        static constexpr Fn table[] = {[](F& g, const void* p) -> R {
+            return std::invoke(g, *static_cast<const std::variant_alternative_t<I, ObjectData>*>(p));
+        }...};
+        return table[index_](f, ptr_);
+    }
+
+    const void* ptr_ = nullptr;
+    std::uint8_t index_ = 0;
+};
+
+// Calls f with the alternative a DataRef or an ObjectData holds: one
+// spelling for code that reads either (std::visit for ObjectData and any
+// other std::variant).
+template <class F>
+decltype(auto) visit_data(F&& f, const DataRef& data) {
+    return data.visit(std::forward<F>(f));
+}
+namespace detail {
+template <class V>
+struct is_std_variant : std::false_type {};
+template <class... T>
+struct is_std_variant<std::variant<T...>> : std::true_type {};
+} // namespace detail
+// T-M01-13: an alternative held out of line (Boxed, boxed.h) is passed
+// unboxed, so callers see the data types themselves.
+template <class F, class V>
+    requires detail::is_std_variant<std::remove_cvref_t<V>>::value
+decltype(auto) visit_data(F&& f, V&& data) {
+    return std::visit(
+        [&f](auto&& x) -> decltype(auto) {
+            return std::invoke(f, unbox_forward(std::forward<decltype(x)>(x)));
+        },
+        std::forward<V>(data));
+}
+// get_if on a DataRef or an ObjectData (std::get_if for ObjectData).
+template <class T>
+const T* data_if(const DataRef& data) noexcept {
+    return data.get_if<T>();
+}
+template <class T>
+const T* data_if(const ObjectData& data) noexcept {
+    return std::get_if<T>(&data);
+}
+template <class T>
+T* data_if(ObjectData& data) noexcept {
+    return std::get_if<T>(&data);
+}
+
+// The kind of the data (as kind_of on an ObjectData).
+inline ObjectKind kind_of(const DataRef& data) noexcept { return data.kind(); }
+// T-M01-06g data through a DataRef (as jubelle_if / jubelle_get).
+template <class T>
+const T* jubelle_if(const DataRef& data) noexcept {
+    return data.get_if<T>();
+}
+template <class T>
+const T& jubelle_get(const DataRef& data) {
+    return data.get<T>();
+}
+
+// A read-only reference to an object: its ID, owner and slot, and a DataRef
+// to its data. What Score::find returns (empty when there is no such object)
+// and what Score::for_each_object passes; also made from an Object value
+// (then valid while that value lives). Behaves like a pointer to a const
+// object: `ref->id`, `ref->get<NoteData>()`, `if (ref)`, `ref == nullptr`.
+class ObjectRef {
+public:
+    Id id;
+    Id parent; // Id() = the Score
+    Slot slot = Slot::score_players;
+    DataRef data;
+
+    ObjectRef() noexcept = default;
+    ObjectRef(std::nullptr_t) noexcept {} // NOLINT: implicit by design
+    ObjectRef(const Object& object) noexcept // NOLINT: implicit by design
+        : id(object.id), parent(object.parent), slot(object.slot), data(object.data) {}
+    ObjectRef(Id id_, Id parent_, Slot slot_, DataRef data_) noexcept
+        : id(id_), parent(parent_), slot(slot_), data(data_) {}
+
+    explicit operator bool() const noexcept { return data.valid(); }
+    const ObjectRef* operator->() const noexcept { return this; }
+    const ObjectRef& operator*() const noexcept { return *this; }
+
+    ObjectKind kind() const noexcept { return data.kind(); }
+    template <class T>
+    const T* get_if() const noexcept {
+        return data.get_if<T>();
+    }
+    template <class T>
+    const T& get() const {
+        return data.get<T>();
+    }
+    template <class T>
+    bool holds() const noexcept {
+        return data.holds<T>();
+    }
+    template <class F>
+    decltype(auto) visit(F&& f) const {
+        return data.visit(std::forward<F>(f));
+    }
+    // A copy as an Object value.
+    Object to_object() const { return Object{id, parent, slot, data.to_data()}; }
+    // True when both refer to the same stored data (the same node of the
+    // object table, or the same Object value), not merely equal data.
+    bool same_storage(const ObjectRef& other) const noexcept {
+        return data.address() == other.data.address();
+    }
+
+    // Value equality (as Object's), and emptiness.
+    friend bool operator==(const ObjectRef& a, const ObjectRef& b) {
+        if (!a || !b) {
+            return !a && !b;
+        }
+        return a.id == b.id && a.parent == b.parent && a.slot == b.slot && a.data == b.data;
+    }
+    friend bool operator==(const ObjectRef& a, std::nullptr_t) noexcept { return !a; }
+};
+
+template <class T>
+const T* Object::get_if() const noexcept {
+    return DataRef(data).get_if<T>();
+}
+template <class T>
+T* Object::get_if() noexcept {
+    if constexpr (detail::data_index<T> < std::variant_size_v<ObjectData>) {
+        return std::get_if<T>(&data);
+    } else {
+        return jubelle_if<T>(data);
+    }
+}
+template <class T>
+const T& Object::get() const {
+    return DataRef(data).get<T>();
+}
+template <class T>
+T& Object::get() {
+    T* p = get_if<T>();
+    if (p == nullptr) {
+        detail::bad_data_access();
+    }
+    return *p;
+}
 
 // The child list of `data` for `slot`, or nullptr if the slot is not one of
 // the data's kind.
 const std::vector<Id>* children_of(const ObjectData& data, Slot slot) noexcept;
 std::vector<Id>* children_of(ObjectData& data, Slot slot) noexcept;
+const std::vector<Id>* children_of(const DataRef& data, Slot slot) noexcept; // T-M01-13
 
 // The slots an object kind owns (empty span for kinds without children).
 std::span<const Slot> slots_of(ObjectKind kind) noexcept;

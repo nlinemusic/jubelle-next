@@ -118,9 +118,9 @@ struct Found {
 };
 
 Result<KeyInForce> key_at_impl(const Score& score, Id flow, Id staff, const Anchor& at) {
-    const Object* fo = score.find(flow);
-    const auto* fd = fo ? std::get_if<FlowData>(&fo->data) : nullptr;
-    const Object* so = score.find(staff);
+    ObjectRef fo = score.find(flow);
+    const auto* fd = fo ? fo->get_if<FlowData>() : nullptr;
+    ObjectRef so = score.find(staff);
     if (fd == nullptr || so == nullptr || so->kind() != ObjectKind::staff) {
         return core::fail(detail::precondition_at("key_at", flow));
     }
@@ -131,7 +131,7 @@ Result<KeyInForce> key_at_impl(const Score& score, Id flow, Id staff, const Anch
     auto latest = [&](std::span<const Id> list, auto get) -> std::optional<Found> {
         std::optional<Found> best;
         for (Id id : list) {
-            const Object* o = score.find(id);
+            ObjectRef o = score.find(id);
             if (o == nullptr) {
                 continue;
             }
@@ -149,26 +149,26 @@ Result<KeyInForce> key_at_impl(const Score& score, Id flow, Id staff, const Anch
         }
         return best;
     };
-    const auto global = latest(fd->key_changes, [](const ObjectData& d) {
-        const auto* k = std::get_if<KeyChangeData>(&d);
+    const auto global = latest(fd->key_changes, [](const DataRef& d) {
+        const auto* k = data_if<KeyChangeData>(d);
         return std::pair<const Anchor*, const KeySignature*>(k ? &k->position : nullptr,
                                                              k ? &k->key : nullptr);
     });
     std::optional<Found> local;
     bool yields = true;
     for (Id tl : fd->staff_timelines) {
-        const Object* t = score.find(tl);
-        const auto* td = t ? std::get_if<StaffTimelineData>(&t->data) : nullptr;
+        ObjectRef t = score.find(tl);
+        const auto* td = t ? t->get_if<StaffTimelineData>() : nullptr;
         if (td == nullptr || td->staff != staff) {
             continue;
         }
-        local = latest(td->local_keys, [](const ObjectData& d) {
-            const auto* k = std::get_if<LocalKeyChangeData>(&d);
+        local = latest(td->local_keys, [](const DataRef& d) {
+            const auto* k = data_if<LocalKeyChangeData>(d);
             return std::pair<const Anchor*, const KeySignature*>(k ? &k->position : nullptr,
                                                                  k ? &k->key : nullptr);
         });
         if (local) {
-            yields = std::get<LocalKeyChangeData>(score.find(local->id)->data).yields_to_global;
+            yields = score.find(local->id)->get<LocalKeyChangeData>().yields_to_global;
         }
     }
     KeyInForce out;
@@ -197,9 +197,9 @@ Result<KeySignature> written_key_at(const Score& score, Id flow, Id staff, const
     return detail::guarded<Result<KeySignature>>("written_key_at", [&]() -> Result<KeySignature> {
         KeyInForce k;
         JM_ASSIGN(k, key_at_impl(score, flow, staff, at));
-        const Object* so = score.find(staff);
-        const Object* io = so ? score.find(so->parent) : nullptr;
-        const auto* inst = io ? std::get_if<InstrumentData>(&io->data) : nullptr;
+        ObjectRef so = score.find(staff);
+        ObjectRef io = so ? score.find(so->parent) : nullptr;
+        const auto* inst = io ? io->get_if<InstrumentData>() : nullptr;
         if (inst == nullptr) {
             return pre("written_key_at: instrument", staff);
         }
@@ -209,14 +209,14 @@ Result<KeySignature> written_key_at(const Score& score, Id flow, Id staff, const
             return open;
         }
         if (k.source.is_valid()) {
-            const ObjectData& d = score.find(k.source)->data;
-            if (const auto* g = std::get_if<KeyChangeData>(&d)) {
+            const DataRef& d = score.find(k.source)->data;
+            if (const auto* g = data_if<KeyChangeData>(d)) {
                 for (const WrittenKeyOverride& w : g->written) {
                     if (w.instrument == io->id) {
                         return KeySignature(w.key);
                     }
                 }
-            } else if (const auto* l = std::get_if<LocalKeyChangeData>(&d); l && l->written) {
+            } else if (const auto* l = data_if<LocalKeyChangeData>(d); l && l->written) {
                 return KeySignature(*l->written);
             }
         }

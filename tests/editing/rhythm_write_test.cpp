@@ -19,7 +19,7 @@ std::vector<rh::SoundingItem> sounding(const Doc& d, const Score& s, std::size_t
 Id first_event(const Doc& d, const Score& s, std::size_t bar, std::int64_t voice = 1) {
     const Id cell = cell_of(d, s, 0, bar);
     for (Id v : s.children(cell, Slot::cell_voices))
-        if (std::get<VoiceData>(s.find(v)->data).number == voice) return s.children(v, Slot::voice_items).front();
+        if (s.find(v)->get<VoiceData>().number == voice) return s.children(v, Slot::voice_items).front();
     return Id();
 }
 
@@ -59,8 +59,8 @@ TEST_CASE("SPEC-021-R-067 voice streams join tie chains and rest runs") {
     {
         const Id voice = p.score.find(first_event(p, p.score, 0))->parent;
         const auto items = p.score.children(voice, Slot::voice_items);
-        const Id from = std::get<EventData>(p.score.find(items[0])->data).notes[0];
-        const Id to = std::get<EventData>(p.score.find(items[1])->data).notes[0];
+        const Id from = p.score.find(items[0])->get<EventData>().notes[0];
+        const Id to = p.score.find(items[1])->get<EventData>().notes[0];
         rtest::detail::set_tie(p.score, from, to);
     }
     must_be_valid(p.score);
@@ -96,12 +96,12 @@ TEST_CASE("SPEC-021-R-076 a shortened note keeps its ID and its notes' IDs") {
     Doc d = doc("4/4", 2);
     fill(d, 0, 0, 1, "1E4");
     const Id whole = first_event(d, d.score, 0);
-    const Id note_id = std::get<EventData>(d.score.find(whole)->data).notes.front();
+    const Id note_id = d.score.find(whole)->get<EventData>().notes.front();
     Score s = write(d, d.score, sound(d, R(1, 4), R(1, 2)));
     CHECK(show(d, s) == "4 2 r4 | R");
     CHECK(first_event(d, s, 0) == whole);
-    CHECK(std::get<EventData>(s.find(whole)->data).notes.front() == note_id);
-    CHECK(std::get<NoteData>(s.find(note_id)->data).pitch == pitch("E4"));
+    CHECK(s.find(whole)->get<EventData>().notes.front() == note_id);
+    CHECK(s.find(note_id)->get<NoteData>().pitch == pitch("E4"));
 }
 
 TEST_CASE("SPEC-021-R-069 ties across beats and bars; R-007 fragments tied on every note") {
@@ -336,7 +336,7 @@ TEST_CASE("SPEC-021-R-077 chains whose later events carry their own data are lef
     // A different notehead on the second note: the chain is kept.
     Score s = d.score;
     const Id ev2 = s.children(s.find(first_event(d, s, 0))->parent, Slot::voice_items)[1];
-    const Id n2 = std::get<EventData>(s.find(ev2)->data).notes.front();
+    const Id n2 = s.find(ev2)->get<EventData>().notes.front();
     {
         std::vector<Subtree> items;
         const Id voice = s.find(ev2)->parent;
@@ -393,7 +393,7 @@ TEST_CASE("SPEC-021-R-077 Regroup rhythms through the pipeline: one step, undo r
     CHECK(h.editor->undo_name()->key == "regroup-rhythms");
     const Score after = h.score();
     must_be_valid(after);
-    CHECK(std::get<EventData>(after.find(h.ids.event)->data).value == NoteValue{BaseValue::whole, 0});
+    CHECK(after.find(h.ids.event)->get<EventData>().value == NoteValue{BaseValue::whole, 0});
     REQUIRE(h.editor->undo());
     CHECK(h.dump() == split);
     REQUIRE(h.editor->redo());

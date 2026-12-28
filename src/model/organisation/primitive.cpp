@@ -27,7 +27,7 @@ bool owner_has_slot(const Score& s, Id owner, Slot slot) {
     if (slot_is_root(slot)) {
         return false;
     }
-    const Object* o = s.find(owner);
+    ObjectRef o = s.find(owner);
     return o != nullptr && o->kind() == slot_owner_kind(slot);
 }
 
@@ -40,11 +40,11 @@ Result<void> modify_list(Score& s, Id owner, Slot slot, F&& f) {
         ScoreAccess::set_root(s, std::move(root));
         return {};
     }
-    const Object* o = s.find(owner);
+    ObjectRef o = s.find(owner);
     if (o == nullptr) {
         return pre("modify_list owner", owner);
     }
-    Object copy = *o;
+    Object copy = o->to_object();
     std::vector<Id>* list = children_of(copy.data, slot);
     if (list == nullptr) {
         return pre("modify_list slot", owner);
@@ -68,11 +68,11 @@ Result<Subtree> collect_subtree(const Score& s, Id id) {
     while (!stack.empty()) {
         const Id next = stack.back();
         stack.pop_back();
-        const Object* o = s.find(next);
+        ObjectRef o = s.find(next);
         if (o == nullptr) {
             return core::fail(detail::precondition_at("subtree_of", next));
         }
-        out.push_back(*o);
+        out.push_back(o->to_object());
         // Push children in reverse so that pre-order visits them in order.
         const auto slots = slots_of(o->kind());
         for (auto slot = slots.rbegin(); slot != slots.rend(); ++slot) {
@@ -161,7 +161,7 @@ Result<Score> apply_create(const Score& score, const CreatePrimitive& p) {
 }
 
 Result<Score> apply_delete(const Score& score, const DeletePrimitive& p) {
-    const Object* o = score.find(p.id);
+    ObjectRef o = score.find(p.id);
     if (o == nullptr) {
         return core::fail(detail::precondition_at("delete: not live", p.id));
     }
@@ -213,7 +213,7 @@ Result<Score> apply_set(const Score& score, const SetPrimitive& p) {
         ScoreAccess::set_root(s, std::move(root));
         return s;
     }
-    Object copy = *score.find(p.id);
+    Object copy = score.find(p.id)->to_object();
     if (!write_property(copy.data, p.property, p.new_value)) {
         return core::fail(detail::precondition_at("set: property not of this kind", p.id));
     }
@@ -223,7 +223,7 @@ Result<Score> apply_set(const Score& score, const SetPrimitive& p) {
 }
 
 Result<Score> apply_move(const Score& score, const MovePrimitive& p) {
-    const Object* o = score.find(p.id);
+    ObjectRef o = score.find(p.id);
     if (o == nullptr) {
         return core::fail(detail::precondition_at("move: not live", p.id));
     }
@@ -243,7 +243,7 @@ Result<Score> apply_move(const Score& score, const MovePrimitive& p) {
         if (up == p.id) {
             return core::fail(detail::precondition_at("move: into own subtree", p.id));
         }
-        const Object* u = score.find(up);
+        ObjectRef u = score.find(up);
         up = u ? u->parent : Id();
     }
     const bool same_list = p.old_parent == p.new_parent && p.old_slot == p.new_slot;
@@ -259,7 +259,7 @@ Result<Score> apply_move(const Score& score, const MovePrimitive& p) {
     JM_TRY(modify_list(s, p.new_parent, p.new_slot, [&](std::vector<Id>& list) {
         list.insert(list.begin() + static_cast<std::ptrdiff_t>(p.new_index), p.id);
     }));
-    Object moved = *s.find(p.id);
+    Object moved = s.find(p.id)->to_object();
     moved.parent = p.new_parent;
     moved.slot = p.new_slot;
     JM_TRY(ScoreAccess::put(s, moved));
@@ -279,7 +279,7 @@ Result<Score> apply_allocate(const Score& score, const AllocateIdsPrimitive& p) 
 
 Result<Score> apply_primitive(const Score& score, const Primitive& primitive) noexcept {
     return detail::guarded<Result<Score>>("apply", [&]() -> Result<Score> {
-        return std::visit(
+        return visit_data(
             [&](const auto& p) -> Result<Score> {
                 using T = std::remove_cvref_t<decltype(p)>;
                 if constexpr (std::is_same_v<T, CreatePrimitive>) {
@@ -311,7 +311,7 @@ Result<Score> apply_all(const Score& score, const std::vector<Primitive>& primit
 Result<std::optional<Primitive>> inverse(const Primitive& primitive) noexcept {
     return detail::guarded<Result<std::optional<Primitive>>>(
         "inverse", [&]() -> Result<std::optional<Primitive>> {
-            return std::visit(
+            return visit_data(
                 [](const auto& p) -> std::optional<Primitive> {
                     using T = std::remove_cvref_t<decltype(p)>;
                     if constexpr (std::is_same_v<T, CreatePrimitive>) {
@@ -338,7 +338,7 @@ Result<ReplaceItemsPrimitive> make_replace_items(const Score& score, Id voice,
                                                 std::vector<Subtree> new_items) noexcept {
     return detail::guarded<Result<ReplaceItemsPrimitive>>(
         "make_replace_items", [&]() -> Result<ReplaceItemsPrimitive> {
-            const Object* o = score.find(voice);
+            ObjectRef o = score.find(voice);
             if (o == nullptr || o->kind() != ObjectKind::voice) {
                 return core::fail(detail::precondition_at("make_replace_items", voice));
             }
@@ -360,7 +360,7 @@ Result<Subtree> subtree_of(const Score& score, Id id) noexcept {
 Result<DeletePrimitive> make_delete(const Score& score, Id id) noexcept {
     return detail::guarded<Result<DeletePrimitive>>(
         "make_delete", [&]() -> Result<DeletePrimitive> {
-            const Object* o = score.find(id);
+            ObjectRef o = score.find(id);
             if (o == nullptr) {
                 return core::fail(detail::precondition_at("make_delete", id));
             }
@@ -385,7 +385,7 @@ Result<SetPrimitive> make_set(const Score& score, Id id, Property property,
 
 Result<MovePrimitive> make_move(const Score& score, Id id, Id new_parent, Slot new_slot,
                                 std::size_t new_index) noexcept {
-    const Object* o = score.find(id);
+    ObjectRef o = score.find(id);
     if (o == nullptr) {
         return core::fail(detail::precondition_at("make_move", id));
     }

@@ -40,8 +40,8 @@ struct SpannerChecker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     static bool normalised(const Rational& r) {
@@ -167,7 +167,7 @@ struct SpannerChecker {
             }
             for (Id att : s.children(p.event, Slot::event_attachments)) {
                 const auto* ad = data_of<AttachmentData>(att);
-                const auto* orn = ad ? std::get_if<Ornament>(&ad->content) : nullptr;
+                const auto* orn = ad ? alt_if<Ornament>(ad->content) : nullptr;
                 if (orn != nullptr && orn->kind == OrnamentKind::trill) {
                     return;
                 }
@@ -201,8 +201,8 @@ struct SpannerChecker {
     // belongs to the source player; the cue is not on its own source staff
     // [confirm].
     void cue_source(Id id, const SpannerData& d, const Cue& cue) {
-        const Object* staff = s.find(cue.staff);
-        const Object* inst = s.find(cue.instrument);
+        ObjectRef staff = s.find(cue.staff);
+        ObjectRef inst = s.find(cue.instrument);
         if (staff == nullptr || inst == nullptr || staff->parent != cue.instrument ||
             inst->parent != cue.player || cue.staff == d.staff) {
             report(R089, id, "cue source staff, instrument and player do not belong together");
@@ -246,8 +246,8 @@ struct SpannerChecker {
             scope_ok = a->staff == b->staff;
             break;
         case SpannerScope::instrument: {
-            const Object* sa = s.find(a->staff);
-            const Object* sb = s.find(b->staff);
+            ObjectRef sa = s.find(a->staff);
+            ObjectRef sb = s.find(b->staff);
             scope_ok = sa != nullptr && sb != nullptr && sa->parent == sb->parent;
             // [confirm] SPEC-001-R-085: a cross-staff tremolo joins two
             // different staves (on one staff it is SPEC-001-R-062's
@@ -303,7 +303,7 @@ Result<void> check_spanners_scope(const Score& s, const std::map<Id, BarMap>& ma
     return guarded<Result<void>>("check_spanners_scope", [&]() -> Result<void> {
         SpannerChecker c{s, maps, index, out};
         for (Id id : spanners) {
-            const Object* o = s.find(id);
+            ObjectRef o = s.find(id);
             if (o == nullptr || o->slot != Slot::flow_spanners) {
                 continue;
             }
@@ -323,7 +323,7 @@ Result<void> check_markings(const Score& s, const std::map<Id, BarMap>& maps,
     JM_TRY(check_attachments(s, maps, index, out));
     return guarded<Result<void>>("check_spanners", [&]() -> Result<void> {
         std::vector<Id> flows;
-        s.for_each_object([&](const Object& o) {
+        s.for_each_object([&](const ObjectRef& o) {
             if (o.kind() == ObjectKind::flow) {
                 flows.push_back(o.id);
             }

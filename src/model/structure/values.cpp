@@ -131,7 +131,7 @@ Result<void> check_extended_values(const TechniqueData& d) {
 
 // --- Copy and paste ----------------------------------------------------------------------------
 
-bool is_structure(const ObjectData& data) noexcept {
+bool is_structure(const DataRef& data) noexcept {
     return data.index() >= static_cast<std::size_t>(ObjectKind::marker);
 }
 
@@ -164,14 +164,14 @@ bool feel_lost(const FeelRef& before, const FeelRef& after) {
 
 } // namespace
 
-bool structure_pastable(const ObjectData& original, const ObjectData& rewritten) noexcept {
+bool structure_pastable(const DataRef& original, const DataRef& rewritten) noexcept {
     if (original.index() != rewritten.index()) {
         return false;
     }
-    return std::visit(
+    return visit_data(
         [&](const auto& before) -> bool {
             using T = std::remove_cvref_t<decltype(before)>;
-            const T& after = std::get<T>(rewritten);
+            const T& after = rewritten.get<T>();
             if constexpr (std::is_same_v<T, JumpData>) {
                 return !lost(before.target, after.target) &&
                        !lost(before.play_until, after.play_until) &&

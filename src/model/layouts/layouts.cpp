@@ -18,8 +18,8 @@ using core::Result;
 namespace {
 
 const LayoutData* layout_of(const Score& s, Id layout) {
-    const Object* o = s.find(layout);
-    return o ? std::get_if<LayoutData>(&o->data) : nullptr;
+    ObjectRef o = s.find(layout);
+    return o ? o->get_if<LayoutData>() : nullptr;
 }
 
 // The flow of a bar, its bar map and the bar's index.
@@ -29,7 +29,7 @@ struct BarPlace {
     std::size_t index = 0;
 };
 Result<BarPlace> bar_place(const Score& s, Id bar, core::StaticText what) {
-    const Object* b = s.find(bar);
+    ObjectRef b = s.find(bar);
     if (b == nullptr || b->kind() != ObjectKind::bar) {
         return core::fail(detail::precondition_at(what, bar));
     }
@@ -104,7 +104,7 @@ Result<std::vector<Primitive>> bars_impl(const Score& score, Id layout, Id start
     };
     std::vector<Older> older;
     for (Id m : ld->marks) {
-        const auto* md = std::get_if<LayoutMarkData>(&score.find(m)->data);
+        const auto* md = score.find(m)->get_if<LayoutMarkData>();
         const auto* r = md ? std::get_if<BarsPerSystem>(&md->content) : nullptr;
         if (r == nullptr) {
             continue;
@@ -128,7 +128,7 @@ Result<std::vector<Primitive>> bars_impl(const Score& score, Id layout, Id start
     std::uint64_t next = first_id;
     auto create = [&](BarsPerSystem value) -> Result<void> {
         const Id id = Id::from_value(next++);
-        const std::size_t at = std::get<LayoutData>(work.w.find(layout)->data).marks.size();
+        const std::size_t at = work.w.find(layout)->get<LayoutData>().marks.size();
         return work.emit(CreatePrimitive{
             layout, Slot::layout_marks, at,
             {Object{id, layout, Slot::layout_marks, LayoutMarkData{value}}}});
@@ -181,7 +181,7 @@ Result<std::vector<Primitive>> width_impl(const Score& score, Id layout, Id bar,
     JM_ASSIGN(place, bar_place(score, bar, "plan_set_width_factor: bar"));
     Id existing;
     for (Id m : ld->marks) {
-        const auto* md = std::get_if<LayoutMarkData>(&score.find(m)->data);
+        const auto* md = score.find(m)->get_if<LayoutMarkData>();
         const auto* w = md ? std::get_if<WidthFactor>(&md->content) : nullptr;
         if (w != nullptr && w->bar == bar) {
             existing = m;
@@ -258,8 +258,8 @@ Id find_element_override(const Score& score, Id layout, const OverrideTarget& ta
         return Id();
     }
     for (Id o : ld->element_overrides) {
-        const Object* oo = score.find(o);
-        const auto* od = oo ? std::get_if<ElementOverrideData>(&oo->data) : nullptr;
+        ObjectRef oo = score.find(o);
+        const auto* od = oo ? oo->get_if<ElementOverrideData>() : nullptr;
         if (od != nullptr && od->target == target) {
             return o;
         }
@@ -271,13 +271,13 @@ Result<Resolved<OverridePlacement>> resolve_placement(const Score& score, Id lay
                                                       PresentationLevels<OverridePlacement> outer) noexcept {
     return detail::guarded<Result<Resolved<OverridePlacement>>>(
         "resolve_placement", [&]() -> Result<Resolved<OverridePlacement>> {
-            const Object* e = score.find(element);
+            ObjectRef e = score.find(element);
             if (layout_of(score, layout) == nullptr || e == nullptr) {
                 return core::fail(detail::precondition_at("resolve_placement", element));
             }
-            if (const auto* a = std::get_if<AttachmentData>(&e->data)) {
+            if (const auto* a = e->get_if<AttachmentData>()) {
                 outer.element_value = placement_value(a->placement);
-            } else if (const auto* sp = std::get_if<SpannerData>(&e->data)) {
+            } else if (const auto* sp = e->get_if<SpannerData>()) {
                 outer.element_value = placement_value(sp->placement);
             } else {
                 return core::fail(detail::precondition_at("resolve_placement: kind", element));
@@ -286,7 +286,7 @@ Result<Resolved<OverridePlacement>> resolve_placement(const Score& score, Id lay
             const Id o = find_element_override(score, layout, OverrideTarget{element, {}, 0});
             if (o.is_valid()) {
                 outer.element_override =
-                    std::get<ElementOverrideData>(score.find(o)->data).values.placement;
+                    score.find(o)->get<ElementOverrideData>().values.placement;
             }
             return resolve_presentation(outer);
         });
@@ -298,7 +298,7 @@ Result<StaffVisibility> effective_staff_visibility(const Score& score, Id layout
     return detail::guarded<Result<StaffVisibility>>(
         "effective_staff_visibility", [&]() -> Result<StaffVisibility> {
             const LayoutData* ld = layout_of(score, layout);
-            const Object* st = score.find(staff);
+            ObjectRef st = score.find(staff);
             if (ld == nullptr || st == nullptr || st->kind() != ObjectKind::staff) {
                 return core::fail(detail::precondition("effective_staff_visibility"));
             }
@@ -314,7 +314,7 @@ Result<StaffVisibility> effective_staff_visibility(const Score& score, Id layout
             std::optional<std::pair<std::size_t, SystemVisibility>> system;
             bool range_hides = false;
             for (Id m : ld->marks) {
-                const auto* md = std::get_if<LayoutMarkData>(&score.find(m)->data);
+                const auto* md = score.find(m)->get_if<LayoutMarkData>();
                 if (md == nullptr) {
                     continue;
                 }
@@ -342,7 +342,7 @@ Result<StaffVisibility> effective_staff_visibility(const Score& score, Id layout
             }
             // (3) The staff override's visibility.
             for (Id o : ld->staff_overrides) {
-                const auto* od = std::get_if<StaffOverrideData>(&score.find(o)->data);
+                const auto* od = score.find(o)->get_if<StaffOverrideData>();
                 if (od != nullptr && od->staff == staff && od->values.visibility) {
                     switch (*od->values.visibility) {
                     case StaffVisibilitySetting::hidden_always:

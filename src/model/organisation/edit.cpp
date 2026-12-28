@@ -39,7 +39,7 @@ void rewrite_refs(ObjectData& data, F&& f) {
         }
         refs = std::move(out);
     };
-    std::visit(
+    visit_data(
         [&](auto& d) {
             using T = std::remove_cvref_t<decltype(d)>;
             if constexpr (std::is_same_v<T, PlayerGroupData>) {
@@ -75,11 +75,11 @@ void rewrite_refs(ObjectData& data, F&& f) {
     detail::rewrite_jubelle_refs(data, f);   // T-M01-06g (nothing for other kinds)
 }
 
-PropertyValue list_value(const ObjectData& data) {
-    if (const auto* g = std::get_if<PlayerGroupData>(&data)) {
+PropertyValue list_value(const DataRef& data) {
+    if (const auto* g = data_if<PlayerGroupData>(data)) {
         return g->members;
     }
-    return std::get<FlowData>(data).players;
+    return data.get<FlowData>().players;
 }
 
 Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
@@ -130,7 +130,7 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
             });
         }
         for (Id r : referrers) {
-            const Object* ro = w.find(r);
+            ObjectRef ro = w.find(r);
             if (ro == nullptr) {
                 continue;
             }
@@ -234,7 +234,7 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
                 continue;
             }
             if (nullify) {
-                ObjectData updated = ro->data;
+                ObjectData updated = ro->data.to_data();
                 rewrite_refs(updated, [&](RefField, Id t) -> std::optional<Id> {
                     if (inside.count(t) != 0) {
                         return std::nullopt;
@@ -245,7 +245,7 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
                     // T-M01-06c: a tie to a deleted note is removed
                     // (SPEC-001-R-161, note_tie).
                     JM_TRY(emit(SetPrimitive{r, Property::note_tie_target,
-                                             std::get<NoteData>(ro->data).tie_target,
+                                             ro->get<NoteData>().tie_target,
                                              note->tie_target}));
                     continue;
                 }
@@ -280,7 +280,7 @@ Result<std::vector<Primitive>> plan_delete_impl(const Score& score, Id id) {
 }
 
 bool is_inside(const Score& s, Id id, Id ancestor) {
-    for (const Object* o = s.find(id); o != nullptr && o->parent.is_valid();
+    for (ObjectRef o = s.find(id); o != nullptr && o->parent.is_valid();
          o = s.find(o->parent)) {
         if (o->parent == ancestor) {
             return true;
@@ -297,7 +297,7 @@ Result<Fragment> copy_impl(const Score& score, std::span<const Id> roots) {
     std::set<Id> members;
     std::optional<ObjectKind> kind;
     for (Id r : roots) {
-        const Object* o = score.find(r);
+        ObjectRef o = score.find(r);
         if (o == nullptr || (kind && *kind != o->kind())) {
             return core::fail(detail::precondition_at("copy_fragment: root", r));
         }
@@ -363,7 +363,7 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
     std::set<Id> keep;
     std::vector<const Subtree*> copy_by_value;
     for (const auto& [lib_id, lib] : library) {
-        const Object* live = destination.find(lib_id);
+        ObjectRef live = destination.find(lib_id);
         bool same = false;
         if (live != nullptr && live->kind() == lib->front().kind()) {
             auto current = subtree_of(destination, lib_id);
@@ -419,7 +419,7 @@ Result<PasteResult> paste_impl(const Score& destination, const Fragment& fragmen
             // alone does not tell whether source and destination are the
             // same document (SPEC-001-R-217), so nothing is kept implicitly.
             if (auto it = rebound.find(t); it != rebound.end()) {
-                const Object* live = destination.find(it->second);
+                ObjectRef live = destination.find(it->second);
                 if (live != nullptr && ref_target_accepts(field, live->kind())) { // T-M01-06f
                     return it->second;
                 }

@@ -43,8 +43,8 @@ struct Checker {
 
     template <class T>
     const T* data_of(Id id) const {
-        const Object* o = s.find(id);
-        return o ? std::get_if<T>(&o->data) : nullptr;
+        ObjectRef o = s.find(id);
+        return o ? o->get_if<T>() : nullptr;
     }
 
     // R-109, R-110: a key change at a bar start, or mid-bar at the start of
@@ -73,7 +73,7 @@ struct Checker {
             bool ok = normalised(d->position.offset) && key_normalised(d->key);
             for (const WrittenKeyOverride& w : d->written) {
                 ok = ok && key_normalised(w.key);
-                const Object* inst = s.find(w.instrument);
+                ObjectRef inst = s.find(w.instrument);
                 // [confirm] An override names an instrument of a player
                 // taking part in the flow.
                 if (inst == nullptr || inst->kind() != ObjectKind::instrument ||
@@ -146,11 +146,11 @@ Result<void> check_key_positions_scope(const Score& s, const std::map<Id, BarMap
     return guarded<Result<void>>("check_key_positions_scope", [&]() -> Result<void> {
         Checker c{s, index, out};
         for (Id k : key_changes) {
-            const Object* o = s.find(k);
+            ObjectRef o = s.find(k);
             if (o == nullptr) {
                 continue;
             }
-            if (const auto* d = std::get_if<KeyChangeData>(&o->data)) {
+            if (const auto* d = o->get_if<KeyChangeData>()) {
                 auto mit = maps.find(o->parent);
                 if (mit == maps.end()) {
                     continue;
@@ -160,9 +160,9 @@ Result<void> check_key_positions_scope(const Score& s, const std::map<Id, BarMap
                 if (at && !c.at_event(o->parent, Id(), d->position, *at)) {
                     out.push_back({R109, k, "mid-bar key change not at an event position"});
                 }
-            } else if (const auto* d = std::get_if<LocalKeyChangeData>(&o->data)) {
-                const Object* tl = s.find(o->parent);
-                const auto* td = tl ? std::get_if<StaffTimelineData>(&tl->data) : nullptr;
+            } else if (const auto* d = o->get_if<LocalKeyChangeData>()) {
+                ObjectRef tl = s.find(o->parent);
+                const auto* td = tl ? tl->get_if<StaffTimelineData>() : nullptr;
                 auto mit = maps.find(tl ? tl->parent : Id());
                 if (td == nullptr || mit == maps.end()) {
                     continue;
@@ -180,20 +180,20 @@ Result<void> check_key_positions_scope(const Score& s, const std::map<Id, BarMap
 
 Result<void> check_key_presence(const Score& s, std::vector<Violation>& out) {
     std::vector<Id> flows;
-    s.for_each_object([&](const Object& o) {
+    s.for_each_object([&](const ObjectRef& o) {
         if (o.kind() == ObjectKind::flow) {
             flows.push_back(o.id);
         }
     });
     std::sort(flows.begin(), flows.end());
     for (Id flow : flows) {
-        const auto& fd = std::get<FlowData>(s.find(flow)->data);
+        const auto& fd = s.find(flow)->get<FlowData>();
         if (fd.bars.empty()) {
             continue; // SPEC-001-R-012 (the time checks)
         }
         const bool found = std::any_of(fd.key_changes.begin(), fd.key_changes.end(), [&](Id k) {
-            const Object* o = s.find(k);
-            const auto* d = o ? std::get_if<KeyChangeData>(&o->data) : nullptr;
+            ObjectRef o = s.find(k);
+            const auto* d = o ? o->get_if<KeyChangeData>() : nullptr;
             return d != nullptr && d->position.bar == fd.bars.front() &&
                    d->position.offset.is_zero() && d->position.grace_slot == 0;
         });

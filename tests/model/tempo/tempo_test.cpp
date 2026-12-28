@@ -375,13 +375,13 @@ TEST_CASE("SPEC-001-R-211 deleting bars keeps the key, tempo and swing in force 
     const Score after = applied(d.score, plan_delete_bars(d.score, fx.flow, cut).value());
     CHECK(valid_complete(after));
     const Id bar2 = fx.bar(2);
-    CHECK(std::get<KeyChangeData>(after.find(g_major)->data).position == Anchor{bar2, rat(0), 0});
-    CHECK(std::get<SwingChangeData>(after.find(swing)->data).position.bar == bar2);
-    CHECK(std::get<LocalKeyChangeData>(after.find(local)->data).position.bar == bar2);
+    CHECK(after.find(g_major)->get<KeyChangeData>().position == Anchor{bar2, rat(0), 0});
+    CHECK(after.find(swing)->get<SwingChangeData>().position.bar == bar2);
+    CHECK(after.find(local)->get<LocalKeyChangeData>().position.bar == bar2);
     // Bar 2 already had a tempo mark at its start: the moved one is deleted,
     // and the relative mark naming it becomes absolute at its tempo.
     CHECK(after.find(slow) == nullptr);
-    const auto& rd = std::get<TempoMarkData>(after.find(relative)->data);
+    const auto& rd = after.find(relative)->get<TempoMarkData>();
     CHECK_FALSE(rd.relative.has_value());
     CHECK(rd.bpm == rat(90));
     auto key = key_at(after, fx.flow, fx.upper, Anchor{bar2, rat(1, 2), 0});

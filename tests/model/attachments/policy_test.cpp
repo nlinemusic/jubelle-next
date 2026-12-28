@@ -59,7 +59,7 @@ TEST_CASE("SPEC-001-R-168 SPEC-001-R-200 Set, Delete and Create of attachments i
                                      .value());
     // Delete and Create of every attachment, and of an event with its
     // attachments and notes (whose attachments go with it).
-    d.score.for_each_object([&](const Object& o) {
+    d.score.for_each_object([&](const ObjectRef& o) {
         if (o.kind() == ObjectKind::attachment) {
             check_exact_inverse(d.score, make_delete(d.score, o.id).value());
         }
@@ -177,7 +177,7 @@ TEST_CASE("SPEC-001-R-162 SPEC-001-R-211 deleting bars deletes their staff and s
     // the cut; the earlier one is deleted (R-211).
     CHECK(d.score.find(capo1) == nullptr);
     REQUIRE(d.score.find(capo2) != nullptr);
-    CHECK(std::get<AttachmentData>(d.score.find(capo2)->data).position == (Anchor{after, Rational(), 0}));
+    CHECK(d.score.find(capo2)->get<AttachmentData>().position == (Anchor{after, Rational(), 0}));
     CHECK(valid_all(d.score));
 }
 
@@ -203,13 +203,13 @@ TEST_CASE("SPEC-001-R-164 copying a flow copies its attachments with fresh IDs; 
     // The pasted copies: new IDs, anchors on the pasted bars, the extender
     // remapped to the pasted event.
     std::size_t attachments = 0;
-    pasted->score.for_each_object([&](const Object& o) {
-        const auto* a = std::get_if<AttachmentData>(&o.data);
+    pasted->score.for_each_object([&](const ObjectRef& o) {
+        const auto* a = o.get_if<AttachmentData>();
         if (a == nullptr || d.score.find(o.id) != nullptr) {
             return;
         }
         ++attachments;
-        if (const auto* l = std::get_if<LyricSyllable>(&a->content)) {
+        if (const auto* l = alt_if<LyricSyllable>(a->content)) {
             CHECK(l->extender.is_valid());
             CHECK(d.score.find(l->extender) == nullptr);
         }
@@ -227,7 +227,7 @@ TEST_CASE("SPEC-001-R-164 copying a flow copies its attachments with fresh IDs; 
     REQUIRE(pasted2.has_value());
     const Id copy = pasted2->pasted_roots.front();
     const Id lyric = pasted2->score.children(copy, Slot::event_attachments)[0];
-    CHECK(std::get<LyricSyllable>(std::get<AttachmentData>(pasted2->score.find(lyric)->data).content)
+    CHECK(alt_get<LyricSyllable>(pasted2->score.find(lyric)->get<AttachmentData>().content)
               .extender == Id());
     (void)dyn;
 }
@@ -255,7 +255,7 @@ TEST_CASE("SPEC-001-R-208 canonical equality and the dump cover attachments",
     // A changed value shows in both.
     MarkDoc c(a.d.score);
     Id lyric;
-    c.score.for_each_object([&](const Object& o) {
+    c.score.for_each_object([&](const ObjectRef& o) {
         if (o.kind() == ObjectKind::attachment && o.slot == Slot::event_attachments) {
             lyric = o.id;
         }

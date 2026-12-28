@@ -31,7 +31,7 @@ Score apply_and_undo(const Score& start, const std::vector<Primitive>& plan) {
 
 std::set<Id> ids_of(const Score& s) {
     std::set<Id> out;
-    s.for_each_object([&](const Object& o) { out.insert(o.id); });
+    s.for_each_object([&](const ObjectRef& o) { out.insert(o.id); });
     return out;
 }
 
@@ -46,12 +46,12 @@ TEST_CASE("SPEC-001-R-161 deleting a player: flows and groups drop it, its chang
     CHECK(after.find(fx.sax) == nullptr);
     CHECK(after.find(fx.flute) == nullptr);  // owned: deleted with the player
     CHECK(after.find(fx.change) == nullptr); // change_player: cascade
-    const auto& flow = std::get<FlowData>(after.find(fx.flow)->data);
+    const auto& flow = after.find(fx.flow)->get<FlowData>();
     CHECK(flow.players == std::vector<Id>{fx.player, fx.perc}); // flow_players: nullify
     CHECK(flow.instrument_changes.empty());
-    CHECK(std::get<PlayerGroupData>(after.find(fx.group)->data).members ==
+    CHECK(after.find(fx.group)->get<PlayerGroupData>().members ==
           std::vector<Id>{fx.player, fx.perc}); // group_members: nullify
-    CHECK(std::get<PlayerGroupData>(after.find(fx.subgroup)->data).members ==
+    CHECK(after.find(fx.subgroup)->get<PlayerGroupData>().members ==
           std::vector<Id>{fx.player});
 }
 
@@ -149,9 +149,9 @@ TEST_CASE("SPEC-001-R-164 copying a player: fresh IDs, internal references remap
     // The mirror staff of the copy presents the copy's own staff.
     const Id inst = pasted->score.children(copy, Slot::player_instruments)[0];
     const auto staves = pasted->score.children(inst, Slot::instrument_staves);
-    CHECK(std::get<StaffData>(pasted->score.find(staves[2])->data).mirror_source == staves[0]);
+    CHECK(pasted->score.find(staves[2])->get<StaffData>().mirror_source == staves[0]);
     // Same document, same tuning value: the reference is kept (keep).
-    CHECK(std::get<InstrumentData>(pasted->score.find(inst)->data).tuning == fx.tuning);
+    CHECK(pasted->score.find(inst)->get<InstrumentData>().tuning == fx.tuning);
     CHECK(pasted->score.children(Id(), Slot::score_tunings).size() == 2);
 }
 
@@ -171,11 +171,11 @@ TEST_CASE("SPEC-001-R-165 SPEC-001-R-217 pasting into another document copies li
     REQUIRE(pasted.has_value());
     CHECK(validate(pasted->score).has_value());
     const Id inst = pasted->score.children(pasted->pasted_roots[0], Slot::player_instruments)[0];
-    const Id kit = std::get<InstrumentData>(pasted->score.find(inst)->data).drum_kit;
+    const Id kit = pasted->score.find(inst)->get<InstrumentData>().drum_kit;
     CHECK(kit != fx.kit); // not kept: the value differs
     CHECK(pasted->score.children(Id(), Slot::score_drum_kits).size() == 2);
     const Id comp = pasted->score.children(kit, Slot::kit_components)[0];
-    CHECK(std::get<DrumComponentData>(pasted->score.find(comp)->data).midi_note == 38);
+    CHECK(pasted->score.find(comp)->get<DrumComponentData>().midi_note == 38);
     // No foreign ID was reused for a new object.
     const std::set<Id> before = ids_of(other.b.score);
     for (const Primitive& p : pasted->primitives) {
@@ -190,7 +190,7 @@ TEST_CASE("SPEC-001-R-165 SPEC-001-R-217 pasting into another document copies li
     auto same = paste_fragment(fx.b.score, *frag, PasteTarget{Id(), Slot::score_players, 0}, {});
     REQUIRE(same.has_value());
     const Id inst2 = same->score.children(same->pasted_roots[0], Slot::player_instruments)[0];
-    CHECK(std::get<InstrumentData>(same->score.find(inst2)->data).drum_kit == fx.kit);
+    CHECK(same->score.find(inst2)->get<InstrumentData>().drum_kit == fx.kit);
 }
 
 TEST_CASE("SPEC-001-R-164 copying a flow: player references rebound or dropped",
@@ -211,7 +211,7 @@ TEST_CASE("SPEC-001-R-164 copying a flow: player references rebound or dropped",
     REQUIRE(same.has_value());
     CHECK(validate(same->score).has_value());
     const Id f = same->pasted_roots[0];
-    CHECK(std::get<FlowData>(same->score.find(f)->data).players.size() == 3);
+    CHECK(same->score.find(f)->get<FlowData>().players.size() == 3);
     CHECK(same->score.children(f, Slot::flow_instrument_changes).size() == 2);
     // Another document, no rebinding (even though ID 1 is a player there
     // too): dropped, and the changes that name them are not pasted.
@@ -221,7 +221,7 @@ TEST_CASE("SPEC-001-R-164 copying a flow: player references rebound or dropped",
     REQUIRE(other.has_value());
     CHECK(validate(other->score).has_value());
     const Id g = other->pasted_roots[0];
-    CHECK(std::get<FlowData>(other->score.find(g)->data).players.empty());
+    CHECK(other->score.find(g)->get<FlowData>().players.empty());
     CHECK(other->score.children(g, Slot::flow_instrument_changes).empty());
     // With a rebind map chosen by the paste command (sax -> trumpet).
     const RebindMap rebind{{fx.sax, trumpet},
@@ -232,7 +232,7 @@ TEST_CASE("SPEC-001-R-164 copying a flow: player references rebound or dropped",
     REQUIRE(bound.has_value());
     CHECK(validate(bound->score).has_value());
     const Id h = bound->pasted_roots[0];
-    CHECK(std::get<FlowData>(bound->score.find(h)->data).players == std::vector<Id>{trumpet});
+    CHECK(bound->score.find(h)->get<FlowData>().players == std::vector<Id>{trumpet});
     CHECK(bound->score.children(h, Slot::flow_instrument_changes).size() == 2);
 }
 
@@ -248,7 +248,7 @@ TEST_CASE("SPEC-001-R-164 copying a mirror staff alone drops its source referenc
         empty.score, *frag, PasteTarget{empty.first_instrument(p), Slot::instrument_staves, 1}, {});
     REQUIRE(pasted.has_value());
     const Id st = pasted->pasted_roots[0];
-    CHECK_FALSE(std::get<StaffData>(pasted->score.find(st)->data).mirror_source.is_valid());
+    CHECK_FALSE(pasted->score.find(st)->get<StaffData>().mirror_source.is_valid());
 }
 
 TEST_CASE("SPEC-001-R-164 copy_fragment refuses nested or mixed roots", "[model][policy]") {

@@ -274,6 +274,6 @@ struct OutgoingRef {
 };
 
 // The non-null outgoing references of an object's data, in field order.
-std::vector<OutgoingRef> references_of(const ObjectData& data);
+std::vector<OutgoingRef> references_of(const DataRef& data);
 
 } // namespace jubelle::model

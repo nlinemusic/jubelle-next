@@ -136,7 +136,7 @@ Result<void> check_extended_values(const LayoutMarkData& d) {
     // Bar ranges, the bars-per-system values and width factors are
     // SPEC-001-INV-052's (checks.cpp), so that a document breaking them is
     // reported by the validator.
-    return std::visit(
+    return visit_data(
         [](const auto& c) -> Result<void> {
             using C = std::remove_cvref_t<decltype(c)>;
             if constexpr (std::is_same_v<C, LayoutBreak>) {
@@ -226,13 +226,13 @@ Result<void> check_extended_values(const FrameItemData& d) {
     return {};
 }
 
-bool is_layout(const ObjectData& data) noexcept {
+bool is_layout(const DataRef& data) noexcept {
     const auto k = static_cast<std::size_t>(kind_of(data));
     return k >= static_cast<std::size_t>(ObjectKind::layout) && k < layout_object_kind_count;
 }
 
-bool layout_pastable(const ObjectData& d) noexcept {
-    return std::visit(
+bool layout_pastable(const DataRef& d) noexcept {
+    return visit_data(
         [](const auto& x) -> bool {
             using T = std::remove_cvref_t<decltype(x)>;
             if constexpr (std::is_same_v<T, LayoutData>) {

@@ -86,19 +86,17 @@ struct SingleTremolo {
 // generation tag (R-149, generation records) are later tasks' and have no
 // field yet.
 struct EventData {
-    EventVariant variant = EventVariant::rest;
+    // T-M01-13 (SPEC-001-R-190, SPEC-900 PB-113): the fields are ordered by
+    // size (8-byte fields first, then the one-byte ones) so that the struct
+    // has no padding between them, and the rarely set explicit duration is
+    // held out of line (OptionalBox, jubelle/model/boxed.h). The fields and
+    // their meaning are unchanged.
     NoteValue value;
-    bool bar_rest = false; // a whole-bar rest: logical duration = the bar's
-    std::optional<Rational> explicit_duration; // irregularNotation (SPEC-001-R-037)
-    bool visible = true;
-    bool cue = false;
-    StemChoice stem = StemChoice::automatic;
+    OptionalBox<Rational> explicit_duration; // irregularNotation (SPEC-001-R-037)
     BeamMode beam;
-    Feather feather = Feather::none;
     std::int64_t staff_shift = 0; // cross-staff: -1, +1, ... staves of the same instrument
     std::optional<std::int64_t> rest_position; // staff step (SPEC-001-R-049); rests only
     SingleTremolo tremolo;
-    std::optional<Colour> colour;
     std::vector<Id> notes;        // children
     std::vector<Id> grace_groups; // children: at most one before and one after
     // T-M01-06d (SPEC-001-R-048): the event-level attachments, and the
@@ -108,6 +106,13 @@ struct EventData {
     // until they exist (model.E-UNSUPPORTED otherwise).
     std::vector<Id> attachments; // children
     Id generation_tag;
+    std::optional<Colour> colour;
+    EventVariant variant = EventVariant::rest;
+    bool bar_rest = false; // a whole-bar rest: logical duration = the bar's
+    bool visible = true;
+    bool cue = false;
+    StemChoice stem = StemChoice::automatic;
+    Feather feather = Feather::none;
     friend bool operator==(const EventData&, const EventData&) = default;
 };
 
@@ -193,27 +198,32 @@ enum class AccidentalDisplay : std::uint8_t {
 // [confirm] SPEC-001-R-054: the note-level attachments are section 5.8's
 // (a later task) and have no field yet.
 struct NoteData {
-    PitchKind kind = PitchKind::pitched;
+    // T-M01-13 (SPEC-001-R-190, SPEC-900 PB-113): the fields are ordered by
+    // size (8-byte fields first, then the one-byte ones) so that the struct
+    // has no padding between them, and the rarely set written spelling,
+    // tuning offset and glyph names are held out of line (OptionalBox,
+    // jubelle/model/boxed.h). The fields and their meaning are unchanged.
     SpelledPitch pitch;
-    std::optional<SpelledPitch> written_override;
-    std::optional<Rational> tuning_cents;
-    AccidentalDisplay accidental = AccidentalDisplay::automatic;
-    std::optional<std::string> accidental_glyph; // SMuFL name
-    std::optional<std::string> notehead;         // SMuFL name; none = auto
-    bool parenthesised = false;
+    OptionalBox<SpelledPitch> written_override;
+    OptionalBox<Rational> tuning_cents;
+    OptionalBox<std::string> accidental_glyph; // SMuFL name
+    OptionalBox<std::string> notehead;         // SMuFL name; none = auto
     Id tie_target; // reference to a note, or none
-    bool laissez_vibrer = false;
-    bool tie_from_elsewhere = false;
     std::optional<std::int64_t> string_index; // 0 = the tuning's first (highest) string
-    bool visible = true;
-    bool cue = false;
-    std::optional<Colour> colour;
     std::optional<std::int64_t> velocity;
-    bool playback_skip = false;
     Id component; // reference to a drum component (unpitched notes)
     Id variant;   // reference to a drum variant of that component, or none
     // T-M01-06d (SPEC-001-R-054): the note-level attachments.
     std::vector<Id> attachments; // children
+    std::optional<Colour> colour;
+    PitchKind kind = PitchKind::pitched;
+    AccidentalDisplay accidental = AccidentalDisplay::automatic;
+    bool parenthesised = false;
+    bool laissez_vibrer = false;
+    bool tie_from_elsewhere = false;
+    bool visible = true;
+    bool cue = false;
+    bool playback_skip = false;
     friend bool operator==(const NoteData&, const NoteData&) = default;
 };
 

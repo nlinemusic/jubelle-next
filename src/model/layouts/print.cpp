@@ -199,7 +199,7 @@ void print_layout_value(std::string& out, const PageTemplates& v) {
 
 void print_layout_value(std::string& out, const LayoutMarkContent& c) {
     W w{out};
-    std::visit(
+    visit_data(
         [&](const auto& m) {
             using C = std::remove_cvref_t<decltype(m)>;
             if constexpr (std::is_same_v<C, LayoutBreak>) {
