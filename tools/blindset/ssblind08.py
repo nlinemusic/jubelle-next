@@ -19,8 +19,8 @@ builds, reproducibly:
   IDs, same code), mixed with negative-control items;
 * two operator packages with the same blind items in different seeded
   orders, a regression package, each with an instruction sheet, an answer
-  template and reference/: SPEC-906 v0.8 and the whole of REF-001 (R-140
-  item 3); and the answer key, written only outside the repository; its
+  template and reference/: the whole of REF-001, to which assemble() adds
+  SPEC-906 v0.8 at hand-over (R-140 item 3); and the answer key, written only outside the repository; its
   SHA-256 and the seed are written to SEALED.md.
 
 The builder reads the calibration corpus, the calibration record, the
@@ -29,6 +29,7 @@ plant of an earlier record, control, target or reference set, and
 classifies nothing.
 
 Run: python3 tools/blindset/ssblind08.py --out DIR --key FILE [--seed N]
+Hand-over of one package: python3 tools/blindset/ssblind08.py --assemble operator-A --out EMPTY_DIR
 """
 import argparse
 import hashlib
@@ -57,6 +58,8 @@ SPEC = "SPEC-906 v0.8"
 PREVIOUS_RULES = "SPEC-906 v0.7"
 REFERENCE_SET = "REF-001"
 SPEC_FILE = os.path.join("specs", "approved", "SPEC-906-provenance-and-similarity-scan.md")
+SPEC_SHA256 = "ca9739d87c867b8b8a6d160799bf548de17b9dda23f883cb96ae44d4e527707b"
+SPEC_IN_PACKAGE = "reference/specs/SPEC-906-provenance-and-similarity-scan.md"
 REF_DIR = os.path.join("reference-set", REFERENCE_SET)
 # The earlier blind set whose planted copies BS-002 may not reuse (R-144)
 # and whose planted copies and pair items form the regression set.
@@ -335,7 +338,8 @@ show the same corpus-side function; that says nothing about either.
 
 - items/NNN.md: the items, in the order you should take them.
 - ANSWERS-TEMPLATE.json: one entry per item, in the same order; fill it in.
-- reference/: SPEC-906 v0.8 and reference set REF-001 (unchanged copies).
+- reference/: SPEC-906 v0.8 (reference/specs/) and reference set REF-001
+  (reference/REF-001/), unchanged copies.
 """
 
 REGRESSION_NOTE = """
@@ -384,16 +388,42 @@ def answers_template(order, label, rules):
 
 
 def reference_files(root):
-    """reference/ of every package: SPEC-906 v0.8 and the whole of REF-001,
-    copied unchanged."""
+    """reference/REF-001/ of every package: the whole of REF-001, copied
+    unchanged. SPEC-906 v0.8 is added at hand-over by assemble(), not
+    committed in the packages: PV-11 accepts the specification's quoted
+    licence wording and sample notice only under specs/approved/."""
     out = {}
-    with open(os.path.join(root, SPEC_FILE), encoding="utf-8", newline="") as f:
-        out["reference/specs/" + os.path.basename(SPEC_FILE)] = f.read()
     ref = os.path.join(root, REF_DIR)
     for name in sorted(os.listdir(ref)):
         with open(os.path.join(ref, name), encoding="utf-8", newline="") as f:
             out[f"reference/{REFERENCE_SET}/{name}"] = f.read()
     return out
+
+
+def assemble(label, set_dir, dest, root=ROOT):
+    """Copies package 'label' (operator-A, operator-B or regression) of the
+    committed set into dest and adds reference/specs/ with the approved
+    copy of SPEC-906 v0.8, checked against its pinned SHA-256 (R-140 item
+    3: every operator is given SPEC-906 v0.8 and the whole of REF-001).
+    Returns the number of files written."""
+    if label not in ("operator-A", "operator-B", "regression"):
+        raise ValueError(f"no package {label}")
+    files = {}
+    base = os.path.join(set_dir, label)
+    for dp, _, fs in os.walk(base):
+        for f in fs:
+            full = os.path.join(dp, f)
+            with open(full, encoding="utf-8", newline="") as fh:
+                files[os.path.relpath(full, base).replace(os.sep, "/")] = fh.read()
+    with open(os.path.join(root, SPEC_FILE), "rb") as f:
+        data = f.read()
+    if hashlib.sha256(data).hexdigest() != SPEC_SHA256:
+        raise ValueError("the approved SPEC-906 copy is not v0.8 as pinned")
+    files[SPEC_IN_PACKAGE] = data.decode("utf-8")
+    if os.path.exists(dest) and os.listdir(dest):
+        raise ValueError(f"{dest} is not empty")
+    B.write(files, dest)
+    return len(files)
 
 
 def _package(rendered, order, label, spec, rules, refs, note=""):
@@ -419,7 +449,7 @@ recorded by every operator (SPEC-906 v0.8 R-139 items 1, 4, 5 and 6).
 - Builder: tools/blindset/ssblind08.py, version {version}
 - Builder seed: {seed}
 - Calibration in force: {cal}
-- Rules: SPEC-906 v0.8; reference set in force: {ref} (copied into every package)
+- Rules: SPEC-906 v0.8; reference set in force: {ref} (in every package)
 - Blind set: {n} items, the same in operator-A/ and operator-B/ (different orders)
 - Regression set: {nreg} items, in regression/ (v0.7 against v0.8)
 
@@ -433,7 +463,12 @@ SHA-256:
 
 Each operator receives only the copy of one package folder (operator-A/,
 operator-B/ or regression/), never this file, the seed, the builder or the
-key.
+key. Hand a package over as assembled by
+
+    python3 tools/blindset/ssblind08.py --assemble operator-A --out EMPTY_DIR
+
+which adds the approved copy of SPEC-906 v0.8 under reference/specs/
+(checked against its pinned SHA-256); REF-001 is already in reference/.
 """
 
 
@@ -582,9 +617,20 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cal", default=os.path.join(ROOT, "tests", "tools", "simscan", "calibration"))
     ap.add_argument("--seed", type=int, default=DEFAULT_SEED)
-    ap.add_argument("--out", required=True, help="folder receiving the packages and SEALED.md")
-    ap.add_argument("--key", required=True, help="file receiving the answer key (outside the repository)")
+    ap.add_argument("--out", required=True, help="folder receiving the packages and SEALED.md (with --assemble: "
+                                                 "the empty folder receiving one ready package)")
+    ap.add_argument("--key", help="file receiving the answer key (outside the repository)")
+    ap.add_argument("--assemble", metavar="PACKAGE",
+                    help="hand-over: copy one package (operator-A, operator-B or regression) of the committed set, "
+                         "adding SPEC-906 v0.8 under reference/specs/")
+    ap.add_argument("--set-dir", default=os.path.join(ROOT, "tests", "tools", "simscan", "blind", SET_ID))
     a = ap.parse_args(argv)
+    if a.assemble:
+        n = assemble(a.assemble, a.set_dir, a.out)
+        print(f"{n} files written to {a.out}")
+        return 0
+    if not a.key:
+        ap.error("--key is required to build")
     files, _, key_text, key_sha = build(a.cal, a.seed)
     B.write(files, a.out)
     os.makedirs(os.path.dirname(os.path.abspath(a.key)), exist_ok=True)
