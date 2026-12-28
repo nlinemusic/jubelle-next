@@ -95,7 +95,9 @@
       "displayName": "linux-clang Debug, single-threaded mode",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "JUBELLE_SINGLE_THREAD": "ON"
+        "JUBELLE_SINGLE_THREAD": "ON",
+        "CMAKE_JOB_POOLS": "link=1",
+        "CMAKE_JOB_POOL_LINK": "link"
       }
     },
     {
@@ -245,6 +247,9 @@
     {
       "name": "linux-clang-tsan",
       "configurePreset": "linux-clang-tsan",
+      "environment": {
+        "JUBELLE_PROPERTY_CASES": "10000"
+      },
       "output": {
         "outputOnFailure": true
       },
