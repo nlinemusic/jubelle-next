@@ -34,7 +34,7 @@ Source: `ROADMAP.md` v0.3 M01 scope and exit criteria. Status: **done** = review
 | 10⁶ random primitive-operation sequences preserve invariants | **done** (T-M01-11, 0 failures) | each task runs 10⁵; a 10⁶ run is part of T-M01-08 |
 | snapshot cost ≤ 50 µs for a single-note edit on ORCH-40×300 | **done** for the snapshot itself (6 µs median, p99 21–34 µs); whole-document validation on commit is 3 s (T-M02-04) | needs 06h + generator |
 | generator produces ORCH-40×300 and BB-18×200 deterministically | **done** (T-M01-11) | T-M01-08 |
-| model memory within budget (ARCH §8.7) | **miss**: 508 MiB vs 120 MB; fix T-M01-12 (object storage) | T-M01-08 |
+| model memory within budget (ARCH §8.7) | **miss**: 414 MiB vs 120 MB after T-M01-12 (snapshots and acquire now within budget); T-M01-13 in progress | T-M01-08 |
 | both platforms green | **done**: `cand/m01` ef076ae green on Linux, Windows and macOS in every flavour incl. ASan (runs 51477539258, 51477543219) | run 50147596578 (06f branch): **macOS debug and release green**; Windows failed at configure (no Visual Studio 2022 on the windows-2025 image); fix in T-M01-09 |
 | owner check: plain-language model summary | todo | after 06g |
 | similarity scan validated before engine code is merged | **blocked** | spec approved (OD-920); D2 and D3 met; first R-110 record CAL-001 (T-M01-04g) **reaches the R-136 hard cap** and misses the split canary on 2 of 4 seeds: gates blocked until investigation and owner decision; then blind classification (operator) and dry run D4; owner's isolated scan project (OD-903) |
