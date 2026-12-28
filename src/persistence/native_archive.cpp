@@ -81,6 +81,13 @@ core::Result<std::size_t, ArchiveError> preflight_native_archive(NativeDirectory
             e.local.compressed_size > boundary - e.local_offset - header) {
             return fail(Error::invalid_extent);
         }
+        // [confirm] R-07/R-08: native writers have no padding. For raw
+        // native archives refuse unindexed bytes so hidden local records
+        // cannot escape the complete-directory checks.
+        if (d.require_contiguous &&
+            e.local.compressed_size != boundary - e.local_offset - header) {
+            return fail(Error::invalid_extent);
+        }
         boundary = e.local_offset;
     }
 

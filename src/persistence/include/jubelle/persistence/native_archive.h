@@ -35,6 +35,7 @@ struct NativeDirectory {
     std::uint64_t declared_count;
     bool multi_disk; // includes any nonzero entry disk
     std::string_view mime_bytes; // actual stored bytes at offset 38
+    bool require_contiguous = false; // raw native reader: reject unindexed bytes
 };
 
 enum class ArchiveError {
@@ -48,5 +49,18 @@ enum class ArchiveError {
 // Success yields the manifest index. Still enforce output limits during
 // inflation and verify CRC and part integrity before using decoded data.
 core::Result<std::size_t, ArchiveError> preflight_native_archive(NativeDirectory directory);
+
+// Structural index of the native archive; entry names borrow the immutable
+// input bytes. Keep that input alive until the index is no longer needed.
+// No decompression, CRC or manifest verification has happened yet.
+struct NativeZipIndex {
+    std::vector<ArchiveEntry> entries;
+    std::size_t manifest_index = 0;
+};
+
+// Parse raw local/central records, EOCD, ZIP64 and extra-field bounds before
+// invoking the native ASCII preflight. No filesystem access, no allocation
+// proportional to declared inflated sizes, no foreign-profile support.
+core::Result<NativeZipIndex, ArchiveError> index_native_zip(std::string_view bytes);
 
 } // namespace jubelle::persistence
