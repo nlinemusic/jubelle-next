@@ -78,6 +78,19 @@
         "SPEC-906-R-139",
         "SPEC-906-R-144"
       ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.8",
+      "sha256": "ca9739d87c867b8b8a6d160799bf548de17b9dda23f883cb96ae44d4e527707b",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-137",
+        "SPEC-906-R-139",
+        "SPEC-906-R-140",
+        "SPEC-906-R-144"
+      ]
     }
   ],
   "uses_units": [
@@ -263,6 +276,23 @@
       "human_contribution": "Owner authorised task T-M01-04o (tasks/README.md; OD-926, OD-927). Adds test_ssblind.py: a rebuild from the seed reproduces blind/BS-001 byte for byte and the key hash in SEALED.md; no package file reveals an item's origin; neutral file names and identical fields; the same items in both operator packages in different orders; the composition of the blind set, its exclusion pairs and the regression set (R-139 items 1, 4 to 6; R-144). The output folder blind/BS-001 is its own unit.",
       "spec_pins_used": [
         "SPEC-906@0.7"
+      ]
+    },
+    {
+      "session": "T-M01-04p",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [
+        "fd40c0acfac05b5ee4cf7c3abdbf6d7ec13ae28e"
+      ],
+      "dates": {
+        "first": "2026-12-28",
+        "last": "2026-12-28"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04p (tasks/README.md; OD-926, OD-931). Adds test_ssblind08.py: a rebuild from the seed reproduces blind/BS-002 byte for byte and the key hash in SEALED.md; no package file outside reference/ reveals an item's origin; neutral file names and identical fields with both descriptions; every package holds all of REF-001 and --assemble adds SPEC-906 v0.8 as pinned; the instructions limit exclusions to REF-001 items without a [verify citation] mark and not paid-only; the same items in both operator packages in different orders; the composition of the blind set, its exclusion pairs (X2 and X3 on existing REF-001 items) and CT-5A groups, fresh plants and new pair material (R-144), and RS-002's reuse of BS-001's items unchanged (R-139 items 1, 4 to 6; R-140 item 3; R-137 CT-5A). test_ssblind.py unchanged. The output folder blind/BS-002 is its own unit.",
+      "spec_pins_used": [
+        "SPEC-906@0.8"
       ]
     }
   ],
