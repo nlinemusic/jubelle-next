@@ -94,7 +94,7 @@ bool only_rests(const Score& s, Id container) {
 // R-080: tuplets every sounding member of which this command deleted are
 // replaced by an implicit rest of their logical duration (the outermost
 // such tuplet).
-void collapse_tuplets(Score& cur, const std::set<Id>& touched, const rhythm::Options& o, std::vector<Primitive>& out) {
+void collapse_tuplets(Score& cur, Bars& bars, const std::set<Id>& touched, const rhythm::Options& o, std::vector<Primitive>& out) {
     std::vector<Id> todo;
     for (Id t : touched) {
         if (!rd::data_of<TupletData>(cur, t) || !only_rests(cur, t)) continue;
@@ -105,8 +105,6 @@ void collapse_tuplets(Score& cur, const std::set<Id>& touched, const rhythm::Opt
     for (Id t : todo) {
         if (!rd::data_of<TupletData>(cur, t)) continue;
         const Id container = cur.find(t)->parent;
-        Bars bars;
-        bars.reset(cur);
         auto segs = container_segments(cur, bars, container);
         for (Segment& g : segs)
             if (!g.events.empty() && g.events.front() == t) g = free_segment(SegmentKind::rest, g.onset, g.length);
@@ -240,7 +238,7 @@ Out delete_selection(const CommandContext& c) {
                 enclosing_tuplets(cur, ev, touched_tuplets);
             }
         }
-        collapse_tuplets(cur, touched_tuplets, o, prims);
+        collapse_tuplets(cur, bars, touched_tuplets, o, prims);
         Selection after = c.selection;
         if (!range) {
             std::vector<Id> live;
@@ -358,8 +356,15 @@ Out add_pitch(const CommandContext& c) {
             any = true;
             const model::BarMap& bm = bars.of(pl->flow);
             const input::InputData in = at_place(*pl, bm, concert);
-            auto hr = id::here(s, in);
-            if (!hr) return Fail(hr.error());
+            // The caret's context (as input::detail::here), from the cached bar map.
+            std::optional<id::Here> hr = id::Here{};
+            hr->bars = bm;
+            hr->t = pl->onset;
+            hr->staff = rd::data_of<model::StaffData>(s, pl->staff);
+            hr->instrument_id = s.find(pl->staff)->parent;
+            hr->instrument = rd::data_of<model::InstrumentData>(s, hr->instrument_id);
+            hr->timeline = pl->timeline;
+            if (!hr->staff) rd::broken();
             // R-088 with R-039..R-041: the octave nearest to the chord's top
             // note (displayed). [confirm] R-088 says "octave chosen per chord";
             // the reference is the top note here.

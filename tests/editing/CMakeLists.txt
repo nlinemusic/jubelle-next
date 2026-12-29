@@ -40,4 +40,6 @@ target_sources(jubelle_editing_tests PRIVATE
 target_sources(jubelle_editing_tests PRIVATE
     edit_support.h
     edit_values_test.cpp
-    edit_property_test.cpp)
+    edit_property_test.cpp
+    edit_session_test.cpp
+    edit_bench_test.cpp)

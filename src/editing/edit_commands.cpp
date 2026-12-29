@@ -184,6 +184,70 @@ core::Result<void> register_commands(CommandRegistry& registry) {
     return {};
 }
 
-PipelineStages stages() { return input::stages(); }
+// R-049 (R-005 step 3) as note input's tie repair stage decides it (a tie
+// whose notes no longer have the same sound, or whose events are no longer
+// adjacent in one flow on staves of one instrument, is removed), with each
+// event located through its own voice instead of an index of the whole
+// score, so that the stage's cost follows the edited region (R-219).
+Stage local_tie_repair() {
+    return [](const StageContext& sc, std::vector<Primitive>& primitives) -> core::Result<void, CommandFailure> {
+        return rd::guarded<void>([&]() -> core::Result<void, CommandFailure> {
+            const Score& after = sc.after;
+            std::set<Id> touched;
+            for (const Primitive& p : primitives) {
+                if (const auto* r = std::get_if<model::ReplaceItemsPrimitive>(&p)) {
+                    for (const Subtree& sub : r->new_items)
+                        for (const Object& o : sub) touched.insert(o.id);
+                } else if (const auto* st = std::get_if<model::SetPrimitive>(&p)) {
+                    touched.insert(st->id);
+                } else if (const auto* m = std::get_if<model::MovePrimitive>(&p)) {
+                    if (auto sub = model::subtree_of(after, m->id))
+                        for (const Object& o : *sub) touched.insert(o.id);
+                } else if (const auto* cr = std::get_if<model::CreatePrimitive>(&p)) {
+                    for (const Object& o : cr->subtree) touched.insert(o.id);
+                }
+            }
+            std::set<Id> notes;
+            for (Id x : touched) {
+                if (rd::data_of<NoteData>(after, x)) notes.insert(x);
+                else if (const auto* e = rd::data_of<EventData>(after, x))
+                    for (Id n : e->notes) notes.insert(n);
+            }
+            std::set<Id> check;
+            for (Id n : notes) {
+                const auto* nd = rd::data_of<NoteData>(after, n);
+                if (!nd) continue;
+                if (nd->tie_target.is_valid()) check.insert(n);
+                after.for_each_referrer(n, [&](Id referrer, std::uint32_t) {
+                    const auto* r = rd::data_of<NoteData>(after, referrer);
+                    if (r && r->tie_target == n) check.insert(referrer);
+                });
+            }
+            if (check.empty()) return {};
+            Score cur = after;
+            for (Id n : check) {
+                const auto* nd = rd::data_of<NoteData>(cur, n);
+                const auto* td = nd ? rd::data_of<NoteData>(cur, nd->tie_target) : nullptr;
+                if (!nd || !td) continue;
+                bool ok = id::same_sound(*nd, *td);
+                if (ok) {
+                    const Id from_event = after.find(n)->parent, to_event = after.find(nd->tie_target)->parent;
+                    auto from = bar_place(after, from_event);
+                    auto to = bar_place(after, to_event);
+                    ok = from && to && from_event != to_event && adjacent(after, *from, *to) &&
+                         after.find(from->staff)->parent == after.find(to->staff)->parent;
+                }
+                if (!ok) push_set(cur, primitives, n, model::Property::note_tie_target, Id());
+            }
+            return {};
+        });
+    };
+}
+
+PipelineStages stages() {
+    PipelineStages st = input::stages();
+    st.reference_repair = local_tie_repair();
+    return st;
+}
 
 } // namespace jubelle::editing::edit

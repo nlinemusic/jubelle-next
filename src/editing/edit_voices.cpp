@@ -53,12 +53,10 @@ CommandFailure occupied(const Score& s, const Place& p) {
 // Moves a whole voice item (an event, or a tuplet with everything in it)
 // to voice v of its cell (R-086 items 1 to 4), or merges a chord into the
 // destination's chord of the same onset and length.
-core::Result<std::vector<Id>, CommandFailure> move_whole(Score& cur, const Place& p, Id unit, std::int64_t v,
+core::Result<std::vector<Id>, CommandFailure> move_whole(Score& cur, Bars& bars, const Place& p, Id unit, std::int64_t v,
                                                          const Preferences& prefs, const rhythm::Options& o,
                                                          std::vector<Primitive>& out, std::vector<StepName>& messages) {
     using F = core::Unexpected<CommandFailure>;
-    Bars bars;
-    bars.reset(cur);
     const model::BarMap& bm = bars.of(p.flow);
     const Rational bar_start = bm.start_of(p.bar_index);
     const Rational u0 = unit == p.event ? p.onset : [&]() {
@@ -118,8 +116,6 @@ core::Result<std::vector<Id>, CommandFailure> move_whole(Score& cur, const Place
         }
         // The source chord is left empty: a rest (voice 1) or removed by the
         // tidy (secondary voices), R-086 item 2.
-        Bars b2;
-        b2.reset(cur);
         if (rd::data_of<EventData>(cur, p.event) && !rd::data_of<EventData>(cur, p.event)->notes.empty()) {
             std::set<Id> gone(rd::data_of<EventData>(cur, p.event)->notes.begin(), rd::data_of<EventData>(cur, p.event)->notes.end());
             auto sub_e = model::subtree_of(cur, p.event);
@@ -173,12 +169,10 @@ core::Result<std::vector<Id>, CommandFailure> move_whole(Score& cur, const Place
 // Moves some notes of a chord to voice v (a new event of the same value at
 // the same onset): one note keeps its ID (Move into the new event), several
 // are copied with fresh IDs (R-007).
-core::Result<std::vector<Id>, CommandFailure> move_notes(Score& cur, const Place& p, const std::vector<Id>& notes, std::int64_t v,
+core::Result<std::vector<Id>, CommandFailure> move_notes(Score& cur, Bars& bars, const Place& p, const std::vector<Id>& notes, std::int64_t v,
                                                          const Preferences& prefs, const rhythm::Options& o,
                                                          std::vector<Primitive>& out) {
     using F = core::Unexpected<CommandFailure>;
-    Bars bars;
-    bars.reset(cur);
     const model::BarMap& bm = bars.of(p.flow);
     const auto* ed = rd::data_of<EventData>(cur, p.event);
     auto typed = core::NotatedValue::make(ed->value.base, static_cast<int>(ed->value.dots));
@@ -294,7 +288,7 @@ struct MoveRequest {
     std::int64_t voice;
 };
 
-core::Result<std::vector<Id>, CommandFailure> run_moves(Score& cur, std::vector<MoveRequest> requests, const std::set<Id>& whole_events,
+core::Result<std::vector<Id>, CommandFailure> run_moves(Score& cur, Bars& bars, std::vector<MoveRequest> requests, const std::set<Id>& whole_events,
                                                         const Preferences& prefs, const rhythm::Options& o,
                                                         std::vector<Primitive>& out, std::vector<StepName>& messages) {
     using F = core::Unexpected<CommandFailure>;
@@ -302,8 +296,6 @@ core::Result<std::vector<Id>, CommandFailure> run_moves(Score& cur, std::vector<
     std::set<Id> moved_units;
     for (const MoveRequest& r : requests) {
         if (r.voice < 1 || r.voice > voice_limit) return F(precondition(Reason::voice_limit));
-        Bars bars;
-        bars.reset(cur);
         auto p = place_of(cur, bars, r.event);
         if (!p || p->grace) continue;
         if (p->voice_number == r.voice) continue;
@@ -311,7 +303,7 @@ core::Result<std::vector<Id>, CommandFailure> run_moves(Score& cur, std::vector<
         if (!ed) continue;
         if (!r.notes.empty() && r.notes.size() < ed->notes.size()) {
             if (!p->tuplets.empty() || p->container != p->voice) return F(located(precondition(Reason::splits_atomic), cur, p->flow, p->staff, p->onset));
-            auto m = move_notes(cur, *p, r.notes, r.voice, prefs, o, out);
+            auto m = move_notes(cur, bars, *p, r.notes, r.voice, prefs, o, out);
             if (!m) return F(m.error());
             result.insert(result.end(), m->begin(), m->end());
             continue;
@@ -340,7 +332,7 @@ core::Result<std::vector<Id>, CommandFailure> run_moves(Score& cur, std::vector<
             if (moved_units.count(unit)) continue;
         }
         moved_units.insert(unit);
-        auto m = move_whole(cur, *p, unit, r.voice, prefs, o, out, messages);
+        auto m = move_whole(cur, bars, *p, unit, r.voice, prefs, o, out, messages);
         if (!m) return F(m.error());
         result.insert(result.end(), m->begin(), m->end());
     }
@@ -398,7 +390,7 @@ Out move_to_voice(const CommandContext& c) {
         Score cur = s;
         std::vector<Primitive> prims;
         std::vector<StepName> messages;
-        auto r = run_moves(cur, requests, whole, prefs, o, prims, messages);
+        auto r = run_moves(cur, bars, requests, whole, prefs, o, prims, messages);
         if (!r) return Fail(r.error());
         Proposal p = proposal(c, std::move(prims), c.selection.kind == SelectionKind::range ? c.selection : list_of(*r), "move-to-voice");
         p.messages = std::move(messages);
@@ -440,7 +432,7 @@ Out reset_default_voice(const CommandContext& c) {
         Score cur = s;
         std::vector<Primitive> prims;
         std::vector<StepName> messages;
-        auto r = run_moves(cur, requests, whole, prefs, o, prims, messages);
+        auto r = run_moves(cur, bars, requests, whole, prefs, o, prims, messages);
         if (!r) return Fail(r.error());
         Proposal p = proposal(c, std::move(prims), c.selection, "reset-to-default-voice");
         p.messages = std::move(messages);

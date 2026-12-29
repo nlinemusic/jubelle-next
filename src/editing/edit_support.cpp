@@ -163,6 +163,80 @@ std::optional<Place> place_of(const Score& s, Bars& bars, Id event) {
     return pl;
 }
 
+namespace {
+
+// Finds `target` among a container's items (content time from `start`,
+// scaled by `scale` into the bar's time), recursing into containers.
+bool find_offset(const Score& s, Id container, Rational start, Rational scale, Rational bar_duration, Id target,
+                 Rational& offset, Rational& length) {
+    const Slot slot = rd::data_of<model::VoiceData>(s, container) ? Slot::voice_items
+                      : rd::data_of<TupletData>(s, container)     ? Slot::tuplet_items
+                                                                  : Slot::tremolo_items;
+    const bool tremolo = slot == Slot::tremolo_items;
+    Rational t = start;
+    for (Id item : s.children(container, slot)) {
+        const Rational len = mul(rd::item_length(s, item, bar_duration), scale);
+        if (item == target) {
+            offset = t;
+            length = len;
+            return true;
+        }
+        if (const auto* td = rd::data_of<TupletData>(s, item)) {
+            if (find_offset(s, item, t, mul(scale, rat(td->normal, td->actual)), bar_duration, target, offset, length)) return true;
+        } else if (rd::data_of<model::TremoloData>(s, item)) {
+            if (find_offset(s, item, t, scale, bar_duration, target, offset, length)) return true;
+        }
+        if (!tremolo) t = add(t, len);
+    }
+    return false;
+}
+
+} // namespace
+
+std::optional<BarPlace> bar_place(const Score& s, Id event) {
+    model::ObjectRef o = s.find(event);
+    if (!o || !o->get_if<EventData>()) return std::nullopt;
+    if (const auto* gd = rd::data_of<model::GraceGroupData>(s, o->parent)) {
+        auto p = bar_place(s, s.find(o->parent)->parent);
+        if (!p) return std::nullopt;
+        if (gd->position == model::GracePosition::after) p->offset = add(p->offset, p->length);
+        p->length = Rational();
+        return p;
+    }
+    Id voice = o->parent;
+    while (voice.is_valid() && !rd::data_of<model::VoiceData>(s, voice)) {
+        model::ObjectRef x = s.find(voice);
+        if (!x) return std::nullopt;
+        voice = x->parent;
+    }
+    if (!voice.is_valid()) return std::nullopt;
+    const Id cell = s.find(voice)->parent;
+    const auto* cd = rd::data_of<model::CellData>(s, cell);
+    const auto* bd = cd ? rd::data_of<model::BarData>(s, cd->bar) : nullptr;
+    if (!bd) return std::nullopt;
+    const Id timeline = s.find(cell)->parent;
+    const auto* tl = rd::data_of<model::StaffTimelineData>(s, timeline);
+    if (!tl) return std::nullopt;
+    BarPlace out;
+    out.flow = s.find(timeline)->parent;
+    out.staff = tl->staff;
+    out.bar = cd->bar;
+    if (!find_offset(s, voice, Rational(), rat(1), bd->actual_duration, event, out.offset, out.length)) return std::nullopt;
+    return out;
+}
+
+bool adjacent(const Score& s, const BarPlace& a, const BarPlace& b) {
+    if (a.flow != b.flow) return false;
+    const Rational end = add(a.offset, a.length);
+    if (a.bar == b.bar) return end == b.offset;
+    const auto* bd = rd::data_of<model::BarData>(s, a.bar);
+    if (!bd || end != bd->actual_duration || b.offset.sign() != 0) return false;
+    const auto list = s.children(a.flow, Slot::flow_bars);
+    for (std::size_t i = 0; i + 1 < list.size(); ++i)
+        if (list[i] == a.bar) return list[i + 1] == b.bar;
+    return false;
+}
+
 std::optional<Span> span_of(const Score& s, Bars& bars, const Selection& sel) {
     if (sel.kind != SelectionKind::range) return std::nullopt;
     if (!rd::data_of<model::FlowData>(s, sel.flow)) return std::nullopt;
@@ -508,10 +582,7 @@ void rewrite_container(Score& cur, Bars& bars, Id container, std::vector<Segment
     const Id flow = cur.find(timeline)->parent;
     const auto* tl = rd::data_of<model::StaffTimelineData>(cur, timeline);
     if (!tl) rd::broken();
-    (void)bars;
-    auto built = model::BarMap::build(cur, flow);
-    if (!built) throw rd::ArithmeticError{built.error().code()};
-    const model::BarMap bm = std::move(built).value();
+    const model::BarMap& bm = bars.of(flow); // bar structure is unchanged within a command
     auto bi = bm.index_of(cd->bar);
     if (!bi) rd::broken();
     std::vector<VoicePlan> plans{VoicePlan{flow, tl->staff, vo->get<model::VoiceData>().number, *bi, *bi, std::move(segments)}};

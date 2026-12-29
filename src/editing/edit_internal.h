@@ -82,6 +82,19 @@ struct Place {
 };
 std::optional<Place> place_of(const Score& s, Bars& bars, Id event);
 
+// Where an event lies in its bar without building the flow's bar map (for
+// stages that check many events): its flow, staff, bar, offset in the bar
+// and length (principal events; a grace event: its principal's onset and
+// length 0).
+struct BarPlace {
+    Id flow, staff, bar;
+    Rational offset, length;
+};
+std::optional<BarPlace> bar_place(const Score& s, Id event);
+// Whether event b starts where event a ends, in one flow (bars counted from
+// the flow's bar list).
+bool adjacent(const Score& s, const BarPlace& a, const BarPlace& b);
+
 // The flow time span [start, end) of a range selection and its staves.
 struct Span {
     Id flow;

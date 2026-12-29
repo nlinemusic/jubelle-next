@@ -34,12 +34,10 @@ Rational chain_length(const Score& s, const std::vector<Id>& chain, Rational bar
 
 // --- Set duration (R-078, R-079 dots) ------------------------------------------------------
 
-core::Result<std::size_t, CommandFailure> set_duration_of(Score& cur, Id event, NoteValue value,
+core::Result<std::size_t, CommandFailure> set_duration_of(Score& cur, Bars& bars, Id event, NoteValue value,
                                                          const Preferences& prefs, const rhythm::Options& o,
                                                          std::vector<Primitive>& out, std::vector<StepName>& messages,
                                                          Id* first_out) {
-    Bars bars;
-    bars.reset(cur);
     auto pe = place_of(cur, bars, event);
     if (!pe || pe->grace) return core::Unexpected<CommandFailure>(precondition(Reason::no_target));
     const auto* ed = rd::data_of<EventData>(cur, event);
@@ -147,7 +145,7 @@ Out set_durations(const CommandContext& c, const std::function<std::optional<Not
         for (const Target& t : targets) {
             if (!rd::data_of<EventData>(cur, t.event)) continue; // overwritten by a later step
             Id first;
-            auto r = set_duration_of(cur, t.event, t.value, prefs, o, prims, messages, &first);
+            auto r = set_duration_of(cur, bars, t.event, t.value, prefs, o, prims, messages, &first);
             if (!r) return Fail(r.error());
             overwritten += *r;
             if (rd::data_of<EventData>(cur, first)) firsts.push_back(first);
@@ -365,9 +363,7 @@ Out tie_selection(const CommandContext& c) {
             for (Id n : id::event_notes(s, ev)) {
                 const auto* nd = rd::data_of<NoteData>(cur, n);
                 if (!nd || nd->tie_target.is_valid() || nd->laissez_vibrer) continue;
-                Bars b2;
-                b2.reset(cur);
-                auto target = tie_target(cur, b2, n);
+                auto target = tie_target(cur, bars, n);
                 if (!target || !inside.count(cur.find(*target)->parent)) continue;
                 push_set(cur, prims, n, model::Property::note_tie_target, *target);
             }
@@ -395,10 +391,8 @@ Out join_tied(const CommandContext& c) {
             for (Id x : chain) done.insert(x);
             if (chain.size() < 2 || !std::all_of(chain.begin(), chain.end(), [&](Id x) { return inside.count(x) > 0; }))
                 continue;
-            Bars b2;
-            b2.reset(cur);
-            auto pf = place_of(cur, b2, chain.front());
-            auto pl = place_of(cur, b2, chain.back());
+            auto pf = place_of(cur, bars, chain.front());
+            auto pl = place_of(cur, bars, chain.back());
             if (!pf || !pl) continue;
             if (pf->container != pf->voice || pl->container != pl->voice) {
                 // A chain inside one tuplet: regrouped in the tuplet's content.
@@ -415,11 +409,11 @@ Out join_tied(const CommandContext& c) {
                     g.keep = !(target && !g.keep);
                 }
                 if (!found) continue;
-                rewrite_container(cur, b2, pf->container, std::move(stream), o, prims);
+                rewrite_container(cur, bars, pf->container, std::move(stream), o, prims);
                 joined.push_back(chain.front());
                 continue;
             }
-            const model::BarMap& bm = b2.of(pf->flow);
+            const model::BarMap& bm = bars.of(pf->flow);
             auto stream = rhythm::read_stream(cur, bm, rhythm::VoiceRef{pf->flow, pf->staff, pf->voice_number}, pf->bar_index, pl->bar_index);
             if (!stream) return Fail(stream.error());
             bool found = false;
@@ -768,9 +762,7 @@ Out remove_tuplets(const CommandContext& c) {
         for (Id t : tuplets) {
             if (!rd::data_of<TupletData>(cur, t)) continue; // inside one removed before
             const Id container = cur.find(t)->parent;
-            Bars b2;
-            b2.reset(cur);
-            auto segs = container_segments(cur, b2, container);
+            auto segs = container_segments(cur, bars, container);
             const Id chord = first_chord(cur, t);
             for (Segment& g : segs) {
                 if (g.events.empty() || g.events.front() != t) continue;
@@ -785,7 +777,7 @@ Out remove_tuplets(const CommandContext& c) {
                 }
                 g = std::move(w);
             }
-            rewrite_container(cur, b2, container, std::move(segs), o, prims);
+            rewrite_container(cur, bars, container, std::move(segs), o, prims);
         }
         Selection after;
         if (!kept_ids.empty()) after = kept_ids.size() == 1 ? input::select_single(kept_ids.front()) : Selection{SelectionKind::list, kept_ids, {}, {}, {}, {}};
@@ -821,11 +813,9 @@ Out change_tuplet(const CommandContext& c) {
             if (actual < 1 || normal < 1 || actual > 64 || normal > 64) return Fail(precondition());
             auto pl_place = [&]() {
                 std::vector<Id> evs;
-                Bars b3;
-                b3.reset(cur);
                 Id ev = first_chord(cur, t);
                 if (!ev.is_valid() && !td->items.empty()) ev = td->items.front();
-                auto p = place_of(cur, b3, ev);
+                auto p = place_of(cur, bars, ev);
                 return p;
             };
             auto where = pl_place();
@@ -858,9 +848,7 @@ Out change_tuplet(const CommandContext& c) {
             push_set(cur, prims, t, model::Property::tuplet_actual, actual);
             push_set(cur, prims, t, model::Property::tuplet_normal, normal);
             push_set(cur, prims, t, model::Property::tuplet_unit, unit);
-            Bars b2;
-            b2.reset(cur);
-            rewrite_container(cur, b2, t, std::move(segs), o, prims);
+            rewrite_container(cur, bars, t, std::move(segs), o, prims);
         }
         return proposal(c, std::move(prims), c.selection, "change-tuplet");
     });

@@ -7,7 +7,7 @@
 namespace jubelle::editing::edit::detail {
 
 // 9.1 durations
-core::Result<std::size_t, CommandFailure> set_duration_of(Score& cur, Id event, model::NoteValue value,
+core::Result<std::size_t, CommandFailure> set_duration_of(Score& cur, Bars& bars, Id event, model::NoteValue value,
                                                          const Preferences& prefs, const rhythm::Options& o,
                                                          std::vector<Primitive>& out, std::vector<StepName>& messages,
                                                          Id* first_out);

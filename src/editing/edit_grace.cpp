@@ -171,15 +171,13 @@ Out grace_side(const CommandContext& c) {
             const auto* gd = rd::data_of<GraceGroupData>(cur, g);
             if (!gd) continue;
             const Id principal = cur.find(g)->parent;
-            Bars b2;
-            b2.reset(cur);
-            auto p = place_of(cur, b2, principal);
+            auto p = place_of(cur, bars, principal);
             if (!p) continue;
             // A before group goes after the previous event; an after group
             // before the next one, when that event is a chord of the same
             // voice without a group on that side (R-091).
             const bool before = gd->position == GracePosition::before;
-            auto other = neighbour(cur, b2, *p, before);
+            auto other = neighbour(cur, bars, *p, before);
             const auto* od = other && other->id.is_valid() && !other->tremolo ? rd::data_of<EventData>(cur, other->id) : nullptr;
             const GracePosition to = before ? GracePosition::after : GracePosition::before;
             if (!od || od->variant != EventVariant::chord || group_at(cur, other->id, to).is_valid())
@@ -254,9 +252,7 @@ Out grace_make_real(const CommandContext& c) {
             segs = std::move(out);
         };
         if (pp->container == pp->voice) {
-            Bars b2;
-            b2.reset(cur);
-            const model::BarMap& bm2 = b2.of(pp->flow);
+            const model::BarMap& bm2 = bars.of(pp->flow);
             auto stream = stream_for(cur, bm2, rhythm::VoiceRef{pp->flow, pp->staff, pp->voice_number}, pp->bar_index, on, add(on, len));
             if (!stream) return Fail(stream.error());
             replace(stream->segments);
@@ -269,9 +265,7 @@ Out grace_make_real(const CommandContext& c) {
             rd::append_items(cur, td->items, Rational(), content, stream);
             rd::mark_fixed(cur, stream);
             replace(stream);
-            Bars b2;
-            b2.reset(cur);
-            rewrite_container(cur, b2, pp->container, std::move(stream), o, prims);
+            rewrite_container(cur, bars, pp->container, std::move(stream), o, prims);
         }
         return proposal(c, std::move(prims), input::select_single(principal), "make-grace-note-real");
     });
