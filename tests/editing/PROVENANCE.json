@@ -170,7 +170,27 @@
         "SPEC-021-INV-10",
         "SPEC-021-INV-11",
         "SPEC-021-INV-12",
-        "SPEC-021-R-048"
+        "SPEC-021-R-048",
+        "SPEC-021-R-078",
+        "SPEC-021-R-079",
+        "SPEC-021-R-080",
+        "SPEC-021-R-081",
+        "SPEC-021-R-082",
+        "SPEC-021-R-083",
+        "SPEC-021-R-084",
+        "SPEC-021-R-085",
+        "SPEC-021-R-086",
+        "SPEC-021-R-087",
+        "SPEC-021-R-088",
+        "SPEC-021-R-089",
+        "SPEC-021-R-090",
+        "SPEC-021-R-091",
+        "SPEC-021-R-092",
+        "SPEC-021-R-093",
+        "SPEC-021-R-094",
+        "SPEC-021-R-052",
+        "SPEC-021-R-053",
+        "SPEC-021-R-207"
       ]
     }
   ],
@@ -253,7 +273,23 @@
       "spec_pins_used": [
         "SPEC-001@0.5"
       ]
+    },
+    {
+      "session": "T-M02-05",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-29",
+        "last": "2026-12-29"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Task scope per tasks/M02/T-M02-05-edit-existing.md, authorised by the owner (OD-922, OD-919).",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-021@0.8"
+      ]
     }
   ],
-  "notes": "Catch2 (D-03). Run sizes of the property tests depend on the build flavour; environment variables JUBELLE_HISTORY_* override them. T-M02-02: rhythm golden set (part of SPEC-021-R-226: 170 hand-derived cases, the 500-case sheet and owner review are open), write and Regroup tests, seeded property test (SPEC-021-R-222: 10 shards; JUBELLE_RHYTHM_CASES overrides the per-shard count), latency measurements (rhythm_bench_test.cpp)."
+  "notes": "Catch2 (D-03). Run sizes of the property tests depend on the build flavour; environment variables JUBELLE_HISTORY_* override them. T-M02-02: rhythm golden set (part of SPEC-021-R-226: 170 hand-derived cases, the 500-case sheet and owner review are open), write and Regroup tests, seeded property test (SPEC-021-R-222: 10 shards; JUBELLE_RHYTHM_CASES overrides the per-shard count), latency measurements (rhythm_bench_test.cpp). T-M02-05: unit tests by requirement for SPEC-021 section 9, scripted editing sessions, seeded editing-action properties (10^5 in Release; JUBELLE_PROPERTY_CASES overrides) checking validity, incremental against full validation, R-231 moves and exact undo/redo, and latency on an ORCH-40x300 equivalent."
 }

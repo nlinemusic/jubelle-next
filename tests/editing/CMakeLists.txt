@@ -33,3 +33,10 @@ target_sources(jubelle_editing_tests PRIVATE
     input_session_test.cpp
     input_property_test.cpp
     input_bench_test.cpp)
+
+# T-M02-05: editing existing music (SPEC-021 section 9): unit tests by
+# requirement, scripted editing sessions, seeded editing-action properties
+# and latency measurements.
+target_sources(jubelle_editing_tests PRIVATE
+    edit_support.h
+    edit_values_test.cpp)

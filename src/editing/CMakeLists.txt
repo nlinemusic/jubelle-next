@@ -40,3 +40,19 @@ target_sources(jubelle_editing PRIVATE
     input_write.cpp
     input_selection.cpp
     input_commands.cpp)
+
+# T-M02-05: editing existing music (SPEC-021 section 9): durations, delete,
+# time shifting, voices, chords, ties, tuplets, grace notes, beams and
+# markings.
+target_sources(jubelle_editing PRIVATE
+    include/jubelle/editing/edit_existing.h
+    edit_internal.h
+    edit_cores.h
+    edit_support.cpp
+    edit_rhythm.cpp
+    edit_delete.cpp
+    edit_time.cpp
+    edit_voices.cpp
+    edit_grace.cpp
+    edit_marks.cpp
+    edit_commands.cpp)

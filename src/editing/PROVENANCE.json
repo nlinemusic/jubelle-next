@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-mod-editing",
   "kind": "module",
-  "title": "jubelle_editing library: undo/redo history (SPEC-020 section 5), command pipeline (SPEC-021 section 5), the rhythm notation engine (SPEC-021 section 8) and note input (SPEC-021 sections 6 and 7)",
+  "title": "jubelle_editing library: undo/redo history (SPEC-020 section 5), command pipeline (SPEC-021 section 5), the rhythm notation engine (SPEC-021 section 8) note input (SPEC-021 sections 6 and 7) and editing existing music (SPEC-021 section 9)",
   "scope": {
     "dir": "src/editing",
     "include": [
@@ -160,7 +160,27 @@
         "SPEC-021-INV-10",
         "SPEC-021-INV-11",
         "SPEC-021-INV-12",
-        "SPEC-021-R-048"
+        "SPEC-021-R-048",
+        "SPEC-021-R-078",
+        "SPEC-021-R-079",
+        "SPEC-021-R-080",
+        "SPEC-021-R-081",
+        "SPEC-021-R-082",
+        "SPEC-021-R-083",
+        "SPEC-021-R-084",
+        "SPEC-021-R-085",
+        "SPEC-021-R-086",
+        "SPEC-021-R-087",
+        "SPEC-021-R-088",
+        "SPEC-021-R-089",
+        "SPEC-021-R-090",
+        "SPEC-021-R-091",
+        "SPEC-021-R-092",
+        "SPEC-021-R-093",
+        "SPEC-021-R-094",
+        "SPEC-021-R-052",
+        "SPEC-021-R-053",
+        "SPEC-021-R-207"
       ]
     }
   ],
@@ -240,7 +260,23 @@
       "spec_pins_used": [
         "SPEC-001@0.5"
       ]
+    },
+    {
+      "session": "T-M02-05",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-29",
+        "last": "2026-12-29"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Task scope per tasks/M02/T-M02-05-edit-existing.md, authorised by the owner (OD-922, OD-919).",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-021@0.8"
+      ]
     }
   ],
-  "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note (interface), R-116 plug-in state (SPEC-07x). SPEC-020-R-36: the panel's data (panel_entries) only; the panel itself is interface work. T-M02-02: the rhythm notation engine (SPEC-021 section 8): voice streams, metrical hierarchy, notate, options, rhythm tidy stage, identity, Regroup rhythms (command rhythm.regroup); plan_write covers the overwrite core that SPEC-021-R-029 items 2-4 and 6 describe for the note-input task (section 7, not claimed here). DN-30 is not in specs/approved: allowDottedAcrossHalfBar keeps the SPEC-021-R-073 proposed default (off), [confirm]."
+  "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note (interface), R-116 plug-in state (SPEC-07x). SPEC-020-R-36: the panel's data (panel_entries) only; the panel itself is interface work. T-M02-02: the rhythm notation engine (SPEC-021 section 8): voice streams, metrical hierarchy, notate, options, rhythm tidy stage, identity, Regroup rhythms (command rhythm.regroup); plan_write covers the overwrite core that SPEC-021-R-029 items 2-4 and 6 describe for the note-input task (section 7, not claimed here). DN-30 is not in specs/approved: allowDottedAcrossHalfBar keeps the SPEC-021-R-073 proposed default (off), [confirm]. T-M02-05: editing existing music (SPEC-021 section 9): durations, delete, insert and delete time with the ripple boundary, voices, chords and notes, ties, tuplets, grace notes, beams and markings, written through the rhythm engine with Move before ReplaceItems for kept objects that change cell (R-231). Not done: the large-edit path for markings (R-095), linked passages, the selection filter (the selection value has none yet)."
 }
