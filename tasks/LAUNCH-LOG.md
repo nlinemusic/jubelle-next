@@ -43,3 +43,4 @@ Each implementation agent received `tasks/LAUNCH-PREAMBLE.md` verbatim, then the
 | T-M01-13 | 28 Dec 2026 | `/home/claude/jn-t13` (single-branch clone), `impl/m01-t13-model-memory` | reviewed T-M01-12 `3c29579` + coordinator commit | Fresh Claude agent; storage and typed-access migration (no behaviour change) plus TSan CI fix. |
 | T-M01-04p | 28 Dec 2026 | `/home/claude/jn-t04p` (single-branch clone), `impl/m01-t04p-blind-set-v08` | reviewed T-M01-04o `efc83a6` + coordinator commit | Fresh Claude agent; answer key only under /home/claude/scan-ve/keys. |
 | BS-002 operator A | 29 Dec 2026 | reads only `/home/claude/bs-002-A` (assembled package A), writes only `/home/claude/bs-002-A-out` | BS-002 at `38cfef6` | Fresh Claude operator, provisional (OD-928 pattern); key never in reach. |
+| T-M02-05 | 29 Dec 2026 | `/home/claude/jn-m02-05` (single-branch clone), `impl/m02-t05-edit-existing` | reviewed T-M01-13 `2ed5cfb` + coordinator commit | Fresh Claude agent. |
