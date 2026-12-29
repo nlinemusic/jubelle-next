@@ -105,16 +105,21 @@ inline Selection range(const Doc& d, const Score& s, std::size_t b0, Rational o0
     return r;
 }
 
-// The IDs a change set creates and deletes (SPEC-021-R-231: an ID is never
-// deleted and re-created in one transaction).
+// The IDs a change set creates and deletes, and those deleted before being
+// created again (SPEC-021-R-231: an ID is never deleted and re-created in
+// one transaction).
 struct Churn {
-    std::set<Id> created, deleted, moved;
+    std::set<Id> created, deleted, moved, recreated;
 };
 inline Churn churn(const ChangeSet& c) {
     Churn out;
+    auto created = [&](Id x) {
+        if (out.deleted.count(x)) out.recreated.insert(x);
+        out.created.insert(x);
+    };
     for (const Primitive& p : c.primitives) {
         if (const auto* cr = std::get_if<CreatePrimitive>(&p)) {
-            for (const Object& o : cr->subtree) out.created.insert(o.id);
+            for (const Object& o : cr->subtree) created(o.id);
         } else if (const auto* dl = std::get_if<DeletePrimitive>(&p)) {
             for (const Object& o : dl->subtree) out.deleted.insert(o.id);
         } else if (const auto* ri = std::get_if<ReplaceItemsPrimitive>(&p)) {
@@ -126,7 +131,7 @@ inline Churn churn(const ChangeSet& c) {
             for (Id x : before)
                 if (!after.count(x)) out.deleted.insert(x);
             for (Id x : after)
-                if (!before.count(x)) out.created.insert(x);
+                if (!before.count(x)) created(x);
         } else if (const auto* mv = std::get_if<MovePrimitive>(&p)) {
             out.moved.insert(mv->id);
         }
@@ -150,8 +155,7 @@ inline Id voice_holding(const Score& s, Id id) {
 // relocated by a Move (of itself or of an ancestor that is a voice item).
 inline std::string check_moves(const Score& before, const Score& after, const ChangeSet& c) {
     const Churn ch = churn(c);
-    for (Id x : ch.deleted)
-        if (ch.created.count(x)) return "re-created " + std::to_string(x.value());
+    for (Id x : ch.recreated) return "re-created " + std::to_string(x.value());
     for (const Primitive& p : c.primitives) {
         const auto* ri = std::get_if<ReplaceItemsPrimitive>(&p);
         if (!ri) continue;
@@ -188,6 +192,36 @@ inline std::string check_incremental(const Score& before, const Score& after, co
     if (!scoped) return "scoped validator failed";
     if (*scoped && (*scoped)->empty() && !full->empty()) return "scoped checks and full validator disagree";
     return {};
+}
+
+// Runs a command's core and the section 9 stages by hand (as the pipeline
+// does) and returns the first violation of the result, if any: a diagnosis
+// for a command whose commit the validator refused.
+inline std::string diagnose(const Score& before, const Selection& sel, const std::string& id,
+                            std::map<std::string, std::string> params, const std::map<std::string, std::string>& prefs) {
+    CommandRegistry registry;
+    require(static_cast<bool>(in::register_commands(registry)), "register input");
+    require(static_cast<bool>(ed::register_commands(registry)), "register edit");
+    const CommandInfo* info = registry.find(id);
+    if (!info) return "no such command";
+    for (const auto& [k, v] : info->parameter_defaults) params.emplace(k, v);
+    const InputState input;
+    CommandContext ctx{before, sel, input, params, prefs};
+    auto p = info->core(ctx);
+    if (!p) return std::string("core refused: ") + std::string(reason_id(p.error().reason));
+    std::vector<Primitive> prims = p->primitives;
+    const PipelineStages st = ed::stages();
+    for (const Stage* stage : {&st.rhythm_tidy, &st.reference_repair}) {
+        auto after = apply_all(before, prims);
+        if (!after) return "primitives do not apply";
+        StageContext sc{before, *after, ctx};
+        if (!(*stage)(sc, prims)) return "stage refused";
+    }
+    auto after = apply_all(before, prims);
+    if (!after) return "primitives do not apply";
+    auto v = find_document_violations(*after);
+    if (!v || v->empty()) return "valid";
+    return std::string(v->front().invariant.view()) + " " + std::string(v->front().what.view());
 }
 
 } // namespace etest

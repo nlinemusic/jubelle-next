@@ -635,6 +635,20 @@ void replace_event(Score& cur, Id event, Subtree replacement, std::vector<Primit
     for (Primitive& p : *plan) push(cur, std::move(p), out);
 }
 
+void append_notes(Subtree& tree, const std::vector<Object>& notes) {
+    auto& ed = std::get<EventData>(tree.front().data);
+    std::set<Id> inside(ed.notes.begin(), ed.notes.end());
+    std::size_t at = 1;
+    for (std::size_t i = 1; i < tree.size(); ++i) {
+        if (inside.count(tree[i].id) || inside.count(tree[i].parent)) {
+            inside.insert(tree[i].id);
+            at = i + 1;
+        }
+    }
+    for (const Object& n : notes) ed.notes.push_back(n.id);
+    tree.insert(tree.begin() + static_cast<std::ptrdiff_t>(at), notes.begin(), notes.end());
+}
+
 bool rest_may_carry(const model::AttachmentContent& content) {
     if (const auto* a = std::get_if<model::Articulation>(&content)) {
         switch (a->kind) {

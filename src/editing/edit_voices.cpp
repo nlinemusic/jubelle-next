@@ -110,11 +110,10 @@ core::Result<std::vector<Id>, CommandFailure> move_whole(Score& cur, const Place
                 nd.laissez_vibrer = false;
                 nd.tie_from_elsewhere = false;
                 const Id fresh = ids.take();
-                std::get<EventData>(tree.front().data).notes.push_back(fresh);
                 extra.push_back(Object{fresh, merge_into, Slot::event_notes, nd});
             }
             push(cur, model::AllocateIdsPrimitive{ids.used}, out);
-            tree.insert(tree.end(), extra.begin(), extra.end());
+            append_notes(tree, extra);
             replace_event(cur, merge_into, std::move(tree), out);
         }
         // The source chord is left empty: a rest (voice 1) or removed by the
@@ -219,11 +218,10 @@ core::Result<std::vector<Id>, CommandFailure> move_notes(Score& cur, const Place
                 nd.laissez_vibrer = false;
                 nd.tie_from_elsewhere = false;
                 const Id fresh = ids.take();
-                std::get<EventData>(tree.front().data).notes.push_back(fresh);
                 extra.push_back(Object{fresh, into, Slot::event_notes, nd});
             }
             push(cur, model::AllocateIdsPrimitive{ids.used}, out);
-            tree.insert(tree.end(), extra.begin(), extra.end());
+            append_notes(tree, extra);
             replace_event(cur, into, std::move(tree), out);
         }
         std::set<Id> gone;

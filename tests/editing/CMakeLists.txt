@@ -39,4 +39,5 @@ target_sources(jubelle_editing_tests PRIVATE
 # and latency measurements.
 target_sources(jubelle_editing_tests PRIVATE
     edit_support.h
-    edit_values_test.cpp)
+    edit_values_test.cpp
+    edit_property_test.cpp)

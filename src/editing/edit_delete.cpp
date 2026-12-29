@@ -190,8 +190,9 @@ Out delete_selection(const CommandContext& c) {
                 const auto* ed = rd::data_of<EventData>(cur, ev);
                 for (Id g : std::vector<Id>(ed->grace_groups)) push_delete(cur, prims, g);
                 ed = rd::data_of<EventData>(cur, ev);
-                for (Id a : std::vector<Id>(ed->attachments)) push_delete(cur, prims, a);
-                for (Id note : std::vector<Id>(ed->notes)) {
+                const std::vector<Id> attachments = ed->attachments, notes = ed->notes;
+                for (Id a : attachments) push_delete(cur, prims, a);
+                for (Id note : notes) {
                     const auto* nd = rd::data_of<NoteData>(cur, note);
                     for (Id a : std::vector<Id>(nd->attachments)) push_delete(cur, prims, a);
                 }
@@ -394,10 +395,7 @@ Out add_pitch(const CommandContext& c) {
             auto sub_e = model::subtree_of(cur, adds[i].first);
             if (!sub_e) rd::broken();
             Subtree tree = std::move(sub_e).value();
-            std::get<EventData>(tree.front().data).notes.push_back(fresh[i].second);
-            // The note after the event's existing notes (pre-order: after the
-            // last object of the event's subtree that is a note or its child).
-            tree.push_back(Object{fresh[i].second, adds[i].first, Slot::event_notes, adds[i].second});
+            append_notes(tree, {Object{fresh[i].second, adds[i].first, Slot::event_notes, adds[i].second}});
             replace_event(cur, adds[i].first, std::move(tree), prims);
         }
         Proposal p = proposal(c, std::move(prims), c.selection, "add-pitch");

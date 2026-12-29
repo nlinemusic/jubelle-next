@@ -218,6 +218,9 @@ Out grace_make_real(const CommandContext& c) {
         if (!typed) return Fail(precondition(Reason::not_notatable));
         const Rational g = typed->plain_duration();
         auto chain = chain_of(s, principal);
+        // [confirm] R-091: a principal tied from the note before has no
+        // attack of its own to take the time from; refused.
+        if (chain.front() != principal) return Fail(located(precondition(Reason::no_target), s, pp->flow, pp->staff, pp->onset));
         if (std::any_of(chain.begin(), chain.end(), [&](Id x) { return s.find(x)->parent != s.find(principal)->parent; })) chain = {principal};
         Rational len;
         const model::BarMap& bm = bars.of(pp->flow);

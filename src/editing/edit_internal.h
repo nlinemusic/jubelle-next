@@ -185,6 +185,11 @@ void push_delete(Score& cur, std::vector<Primitive>& out, Id id);
 // replaced by `replacement`.
 void replace_event(Score& cur, Id event, Subtree replacement, std::vector<Primitive>& out);
 
+// Appends note subtrees to an event's subtree in canonical pre-order (after
+// the subtrees of its existing notes, before its grace groups and
+// attachments), and lists them in the event's notes.
+void append_notes(Subtree& tree, const std::vector<Object>& notes);
+
 // Turns a chord into a rest keeping its ID (R-065): attachments a rest
 // cannot carry are deleted (all of them with `all_attachments`), grace
 // groups follow R-055 (moved before the next chord of the voice, or deleted

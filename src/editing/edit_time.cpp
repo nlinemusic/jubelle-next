@@ -15,10 +15,9 @@ namespace {
 bool silent_bar(const Score& s, const model::BarMap& bm, Id timeline, std::size_t bar, std::int64_t voice) {
     const Id v = rd::find_voice(s, rd::find_cell(s, timeline, bm.bar_at(bar)), voice);
     if (!v.is_valid()) return true;
-    for (Id item : s.children(v, Slot::voice_items)) {
-        const auto* e = rd::data_of<EventData>(s, item);
-        if (!e || e->variant == EventVariant::chord) return false;
-    }
+    // Rests that carry something (a fermata, an anchor) are not absorbed.
+    for (Id item : s.children(v, Slot::voice_items))
+        if (!rd::plain_rest(s, item)) return false;
     return true;
 }
 
@@ -133,6 +132,10 @@ bool silent_segment(const Segment& g) {
 
 // The segments of an unchanged part as their items.
 void keep_items(const Score& s, const Segment& g, const std::function<Rational(Rational)>& dur_at, std::vector<Segment>& out) {
+    if (g.events.empty()) { // a free run (divided above): written by notate
+        out.push_back(g);
+        return;
+    }
     if (g.absent || g.events.size() <= 1 || g.kind == SegmentKind::atomic) {
         Segment k = g;
         if (!g.absent) k.keep = true;
@@ -167,6 +170,34 @@ Segment shifted(const Score& s, const Segment& g, Rational delta, SegmentKind fi
         (void)s;
     }
     return w;
+}
+
+// Silent runs (merged rests that may cross barlines) divided at the given
+// times, so that every region of a shift starts and ends on a segment
+// boundary.
+std::vector<Segment> split_silent(const std::vector<Segment>& segs, std::vector<Rational> points) {
+    std::vector<Segment> out;
+    for (const Segment& g : segs) {
+        const bool silent = !g.absent && (g.kind == SegmentKind::rest || g.kind == SegmentKind::space) && !g.keep;
+        Rational at = g.onset;
+        const Rational end = add(g.onset, g.length);
+        bool split = false;
+        if (silent) {
+            std::sort(points.begin(), points.end());
+            for (Rational p : points) {
+                if (p <= at || p >= end) continue;
+                out.push_back(free_segment(g.kind, at, sub(p, at)));
+                at = p;
+                split = true;
+            }
+        }
+        if (!split) {
+            out.push_back(g);
+            continue;
+        }
+        out.push_back(free_segment(g.kind, at, sub(end, at)));
+    }
+    return out;
 }
 
 // The time-anchored items of the shifted region of a staff: staff-position
@@ -317,7 +348,7 @@ Out insert_time(const CommandContext& c) {
             if (!stream) return Fail(stream.error());
             Built b{sv, {}, Rational()};
             bool present = false;
-            for (const Segment& g : stream->segments) {
+            for (const Segment& g : split_silent(stream->segments, {w->t, boundary, add(boundary, d)})) {
                 const Rational s0 = g.onset, s1 = add(g.onset, g.length);
                 if (!g.absent) present = true;
                 if (s1 <= w->t) {
@@ -440,7 +471,7 @@ Out delete_time(const CommandContext& c) {
             if (!stream) return Fail(stream.error());
             std::vector<Segment> segs;
             bool present = false;
-            for (const Segment& g : stream->segments) {
+            for (const Segment& g : split_silent(stream->segments, {s0, e0, boundary})) {
                 const Rational g0 = g.onset, g1 = add(g.onset, g.length);
                 if (!g.absent) present = true;
                 // R-085: never part of an atomic block.
