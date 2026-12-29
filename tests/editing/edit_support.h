@@ -11,7 +11,13 @@
 #include "jubelle/editing/edit_existing.h"
 #include "jubelle/model/validate.h"
 
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <memory>
 #include <set>
+#include <string>
+#include <vector>
 
 namespace etest {
 
