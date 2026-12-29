@@ -223,8 +223,9 @@ Out grace_make_real(const CommandContext& c) {
         Rational len;
         const model::BarMap& bm = bars.of(pp->flow);
         for (Id x : chain) len = add(len, rd::item_length(s, x, bm.duration_of(pp->bar_index)));
-        const Rational local_len = pp->container == pp->voice ? len : len; // container time either way
-        if (local_len <= g) return Fail(located(precondition(Reason::not_notatable), s, pp->flow, pp->staff, pp->onset));
+        // (item lengths are in the container's time: flow time in a voice,
+        // content time in a tuplet)
+        if (len <= g) return Fail(located(precondition(Reason::not_notatable), s, pp->flow, pp->staff, pp->onset));
         std::vector<NoteData> notes;
         for (Id n : ge->notes) notes.push_back(plain_copy(s.find(n)->get<NoteData>()));
         const rhythm::Options o = rhythm::Options::from_preferences(c.preferences);
