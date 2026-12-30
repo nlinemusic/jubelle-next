@@ -1,5 +1,6 @@
 // SPEC-010-R-06..09, R-58. Read raw native ASCII ZIP directory metadata.
 #include "jubelle/persistence/native_archive.h"
+#include "deflate_internal.h"
 
 #include <algorithm>
 #include <array>
@@ -248,6 +249,30 @@ NativeZipReader::stored(std::size_t entry) const noexcept {
     const auto data = bytes_.substr(start, static_cast<std::size_t>(h.size));
     if (zip_crc(data) != h.crc32) return core::Unexpected<Error>(Error::crc_mismatch);
     return data;
+}
+
+core::Result<std::string, ArchiveError>
+NativeZipReader::inflated(std::size_t entry, std::size_t output_budget) const try {
+    if (entry >= index_.entries.size())
+        return core::Unexpected<Error>(Error::invalid_index);
+    const auto& record = index_.entries[entry];
+    const auto& h = record.local;
+    if (h.method != 8) return core::Unexpected<Error>(Error::unsupported_entry);
+    if (h.size > output_budget) return core::Unexpected<Error>(Error::limit_exceeded);
+
+    const auto start = static_cast<std::size_t>(record.local_offset) +
+                       30U + h.name.size() + record.local_extra_bytes;
+    const auto data = bytes_.substr(start, static_cast<std::size_t>(h.compressed_size));
+    const auto size = static_cast<std::size_t>(h.size);
+    std::string output;
+    if (size > output.max_size()) return core::Unexpected<Error>(Error::limit_exceeded);
+    output.reserve(size);
+    if (!detail::deflate::decode(data, output, size))
+        return core::Unexpected<Error>(Error::invalid_deflate);
+    if (zip_crc(output) != h.crc32) return core::Unexpected<Error>(Error::crc_mismatch);
+    return output;
+} catch (const std::bad_alloc&) {
+    return core::Unexpected<Error>(Error::out_of_memory);
 }
 
 } // namespace jubelle::persistence

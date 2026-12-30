@@ -92,6 +92,64 @@ void invalid(Fixture f, std::size_t pos, std::uint64_t value, unsigned width) {
     CHECK(!index_native_zip(f.bytes));
 }
 
+// SPEC-010-R-07, SPEC-010-R-08, SPEC-010-R-58. Hand-packed RFC 1951
+// blocks embedded as a method-8 foreign part in an otherwise indexed ZIP.
+void deflate_cases() {
+    using namespace std::string_view_literals;
+    const auto read = [](std::string_view stream, unsigned size, unsigned crc,
+                         unsigned budget = 4) {
+        auto f = fixture(1, true, {}, "\x34\x12\0\0"sv, stream);
+        set(f.bytes, f.local[1] + 8, 8, 2);
+        set(f.bytes, f.central[1] + 10, 8, 2);
+        set(f.bytes, f.local[1] + 14, crc, 4);
+        set(f.bytes, f.central[1] + 16, crc, 4);
+        set(f.bytes, f.local[1] + 22, size, 4);
+        set(f.bytes, f.central[1] + 24, size, 4);
+        auto reader = NativeZipReader::open(f.bytes);
+        CHECK(reader);
+        CHECK(reader.value().inflated(3, budget).error() == ArchiveError::invalid_index);
+        CHECK(reader.value().inflated(2, budget).error() == ArchiveError::unsupported_entry);
+        return reader.value().inflated(1, budget);
+    };
+    constexpr auto a = 0xd3d99e8bU;
+    constexpr auto four = 0x9b0d08f1U;
+    constexpr auto fixed = "\x73\x04\x02\x00"sv; // A, match length 3 distance 1
+    constexpr auto stored_block = "\x01\x01\x00\xfe\xff" "A"sv;
+    // Length alphabet {18:1, 0:2, 1:2}; literals A and EOB; no distance.
+    constexpr auto dynamic = "\x05\xc0\x81\x08\0\0\0\0\x20\xb6\xfd\xa5\x4e"sv;
+    CHECK(read("\x03\x00"sv, 0, 0, 0).value().empty());
+    CHECK(read(fixed, 4, four).value() == "AAAA");
+    CHECK(read(stored_block, 1, a).value() == "A");
+    CHECK(read(dynamic, 1, a).value() == "A");
+    CHECK(read("\x00\x01\x00\xfe\xff" "A\x03\x02\x00"sv, 4, four).value() == "AAAA");
+    // Stored 32 KiB followed by a fixed block with maximum distance and length.
+    std::string far("\x00\x00\x80\xff\x7f"sv);
+    far.append(32768, 'A');
+    far += "\x1b\xbd\xff\x1f\x00"sv;
+    CHECK(read(far, 33026, 0x492be464, 33026).value() == std::string(33026, 'A'));
+    CHECK(read(far, 33025, 0, 33025).error() == ArchiveError::invalid_deflate);
+    CHECK(read(fixed, 4, four, 3).error() == ArchiveError::limit_exceeded);
+    CHECK(read(fixed, 4, 0).error() == ArchiveError::crc_mismatch);
+    CHECK(read(fixed, 3, four).error() == ArchiveError::invalid_deflate);
+    CHECK(read(fixed, 5, four, 5).error() == ArchiveError::invalid_deflate);
+    CHECK(read(stored_block, 0, 0).error() == ArchiveError::invalid_deflate);
+    CHECK(read(dynamic, 0, 0).error() == ArchiveError::invalid_deflate);
+    for (auto stream : {fixed, dynamic, stored_block}) {
+        const bool match = stream == fixed;
+        for (std::size_t n = 1; n < stream.size(); ++n)
+            CHECK(read(stream.substr(0, n), match ? 4U : 1U, match ? four : a).error()
+                  == ArchiveError::invalid_deflate);
+        CHECK(read(std::string(stream) + '\0', match ? 4U : 1U, match ? four : a).error()
+              == ArchiveError::invalid_deflate);
+    }
+    for (auto bad : {"\x07"sv, "\x01\x01\x00\xff\xff" "A"sv, // type, LEN
+                     "\x03\x02\x00"sv, "\x1b\x03"sv, "\x73\x04\x3e"sv, // distance, reserved symbols
+                     "\x05\0\x04\x00"sv, // incomplete length alphabet
+                     "\x05\0\0\0"sv, "\x05\0\x92\x04"sv, // empty/oversubscribed alphabet
+                     "\x05\xc0\x81\x08\0\0\0\0\x20\x7f\x7f"sv}) // repeat overflow
+        CHECK(read(bad, 4, four).error() == ArchiveError::invalid_deflate);
+}
+
 void basic() {
     // SPEC-010-R-06/07/09/58: physical order and central order differ;
     // other valid extra fields and an archive comment are ignored.
@@ -229,6 +287,7 @@ int main(int argc, char** argv) {
     CHECK(argc == 2);
     const std::string_view selected = argv[1];
     if (selected == "basic") basic();
+    else if (selected == "deflate") deflate_cases();
     else if (selected == "extent") extent();
     else if (selected == "stored") stored();
     else if (selected == "zip64") zip64_count();

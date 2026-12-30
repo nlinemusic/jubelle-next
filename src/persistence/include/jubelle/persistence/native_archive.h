@@ -41,7 +41,7 @@ struct NativeDirectory {
 enum class ArchiveError {
     invalid_directory, unsupported_entry, inconsistent_headers, invalid_name,
     duplicate_name, invalid_extent, limit_exceeded, invalid_mimetype,
-    invalid_manifest_entry, out_of_memory, invalid_index, crc_mismatch
+    invalid_manifest_entry, out_of_memory, invalid_index, crc_mismatch, invalid_deflate
 };
 
 // For the native ASCII profile only. Caller parses and bounds the directory,
@@ -76,6 +76,11 @@ public:
 
     // Zero-copy access to method 0 only. No bytes returned on checksum failure.
     core::Result<std::string_view, ArchiveError> stored(std::size_t entry) const noexcept;
+
+    // Method 8 only. The output byte budget is checked before allocation.
+    // Returns owned bytes after exact size, stream and CRC checks.
+    core::Result<std::string, ArchiveError> inflated(std::size_t entry,
+                                                    std::size_t output_budget) const;
 
 private:
     NativeZipReader(std::string_view bytes, NativeZipIndex&& index) noexcept;
