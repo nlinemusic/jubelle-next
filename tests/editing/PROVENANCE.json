@@ -303,7 +303,7 @@
         "last": "2026-12-29"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. Regression test for grace.add on an event with attachments (edit_values_test.cpp, failing first); the T-M02-05 property test adds its grace notes with the real grace.add command and tries grace.add as one of its actions.",
+      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. Regression test for grace.add on an event with attachments (edit_values_test.cpp, failing first); the T-M02-05 property test adds its grace notes with the real grace.add command. (grace.add as a random action was tried and withdrawn: it changes the random stream so that the 300-case sanitizer and Debug shards miss a command in the coverage check.)",
       "spec_pins_used": [
         "SPEC-020@0.7",
         "SPEC-021@0.8"

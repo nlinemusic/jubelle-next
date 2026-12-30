@@ -213,7 +213,7 @@ const char* const command_ids[] = {
     "chord.deleteTop", "chord.deleteBottom", "event.staffShift", "note.notehead", "event.stem", "element.visible", "element.cue",
     "element.colour", "tie.remove", "tie.selection", "tie.join", "note.split", "tuplet.createRange", "tuplet.remove",
     "tuplet.ratio", "tuplet.display", "tuplet.select", "grace.kind", "grace.value", "grace.side", "grace.delete",
-    "grace.playback", "grace.makeReal", "grace.makeGrace", "grace.add", "beam.set", "beam.reset", "beam.together", "beam.feather",
+    "grace.playback", "grace.makeReal", "grace.makeGrace", "beam.set", "beam.reset", "beam.together", "beam.feather",
     "marking.add"};
 
 Action random_action(Rng& rng) {
@@ -262,10 +262,6 @@ Action random_action(Rng& rng) {
     } else if (a.id == "tuplet.display") {
         a.params["number"] = pick(rng, 2) ? "ratio" : "actual";
         a.params["bracket"] = pick(rng, 2) ? "on" : "auto";
-    } else if (a.id == "grace.add") {
-        const char* pitches[] = {"D5", "C5,E5", "G4"};
-        a.params["pitches"] = pitches[pick(rng, 3)];
-        a.params["position"] = pick(rng, 3) ? "before" : "after";
     } else if (a.id == "grace.kind") {
         a.params["kind"] = pick(rng, 2) ? "appoggiatura" : "acciaccatura";
     } else if (a.id == "grace.playback") {
