@@ -143,7 +143,7 @@
         "last": "2026-12-29"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. Linux Debug CI job (item 3): the linux-clang-debug test preset runs ctest with jobs 4 (the hosted runner's cores) and the Debug job's timeout is 60 minutes (other Linux jobs keep 30); no test skipped or reduced. Then (run 52667752931: single-threaded and ASan cancelled at 30 minutes, Debug 30.5 minutes, on slower hosted runners) every Linux build-and-test job is given 60 minutes and the linux-clang-asan and linux-clang-single-thread test presets also run ctest with jobs 4; Release and TSan tests stay serial.",
+      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. Linux Debug CI job (item 3): the linux-clang-debug test preset runs ctest with jobs 4 (the hosted runner's cores) and the Debug job's timeout is 60 minutes (other Linux jobs keep 30); no test skipped or reduced. Then (run 52667752931: single-threaded and ASan cancelled at 30 minutes, Debug 30.5 minutes, on slower hosted runners) every Linux build-and-test job is given 60 minutes and the linux-clang-asan and linux-clang-single-thread test presets also run ctest with jobs 4; Release and TSan tests stay serial. Windows (manual run 52685630887): the windows-msvc-debug test preset runs ctest with jobs 4 (the hosted runner's cores); the Windows release build alone was still compiling at the manual workflow's 45-minute limit, which is in ci-manual.yml (not changed here).",
       "spec_pins_used": [
         "SPEC-901@0.5"
       ]
