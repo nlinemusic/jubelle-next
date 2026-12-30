@@ -704,8 +704,14 @@ Out add_grace(const CommandContext& c, InputData in, Id principal, const GraceMo
             auto& ed = std::get<EventData>(ev.front().data);
             ed.grace_groups.push_back(group);
             grace_tree.front().parent = group;
-            ev.push_back(Object{group, principal, Slot::event_grace_groups, gd});
-            ev.insert(ev.end(), grace_tree.begin(), grace_tree.end());
+            // T-M01-14: in the event's pre-order (notes, grace groups,
+            // attachments), so before the event's first attachment; appended
+            // after the attachments, undo of this step failed.
+            auto at = std::find_if(ev.begin(), ev.end(), [&](const Object& o) {
+                return o.parent == principal && o.slot == Slot::event_attachments;
+            });
+            grace_tree.insert(grace_tree.begin(), Object{group, principal, Slot::event_grace_groups, gd});
+            ev.insert(at, grace_tree.begin(), grace_tree.end());
         }
         Id root;
         const Id voice = voice_of(cur, principal, &root);

@@ -292,6 +292,22 @@
         "SPEC-001@0.5",
         "SPEC-021@0.8"
       ]
+    },
+    {
+      "session": "T-M01-14",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-29",
+        "last": "2026-12-29"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. Regression test for grace.add on an event with attachments (edit_values_test.cpp, failing first); the T-M02-05 property test adds its grace notes with the real grace.add command and tries grace.add as one of its actions.",
+      "spec_pins_used": [
+        "SPEC-020@0.7",
+        "SPEC-021@0.8"
+      ]
     }
   ],
   "notes": "Catch2 (D-03). Run sizes of the property tests depend on the build flavour; environment variables JUBELLE_HISTORY_* override them. T-M02-02: rhythm golden set (part of SPEC-021-R-226: 170 hand-derived cases, the 500-case sheet and owner review are open), write and Regroup tests, seeded property test (SPEC-021-R-222: 10 shards; JUBELLE_RHYTHM_CASES overrides the per-shard count), latency measurements (rhythm_bench_test.cpp). T-M02-05: unit tests by requirement for SPEC-021 section 9, scripted editing sessions, seeded editing-action properties (10^5 in Release; JUBELLE_PROPERTY_CASES overrides) checking validity, incremental against full validation, R-231 moves and exact undo/redo, and latency on an ORCH-40x300 equivalent."

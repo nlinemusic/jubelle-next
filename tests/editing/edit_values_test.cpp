@@ -232,6 +232,35 @@ TEST_CASE("SPEC-021-R-055 deleting a principal moves its grace notes to the next
     CHECK(music(d, s.score()) == "4C5 4r g(8C5)2E5");
 }
 
+// T-M01-14: grace.add on an event that already has an attachment must
+// insert the new grace group before the attachments (the event's pre-order:
+// notes, grace groups, attachments), or undo cannot restore the document.
+TEST_CASE("SPEC-021-R-054 grace.add on an event with attachments; undo and redo restore exactly") {
+    Doc d = doc("4/4", 1);
+    fill(d, 0, 0, 1, "4C5 4D5 2E5");
+    auto r0 = run(d, single(item(d, d.score, 0, 0, 1)), "marking.add", {{"kind", "staccato"}});
+    REQUIRE(r0.ok);
+    Doc d2 = d;
+    d2.score = r0.after;
+    REQUIRE(!d2.score.find(item(d2, d2.score, 0, 0, 1))->get<EventData>().attachments.empty());
+    // A new group (before), then a second grace chord into the same group,
+    // then a group on the other side; run() checks undo and redo each time.
+    auto r1 = run(d2, single(item(d2, d2.score, 0, 0, 1)), "grace.add", {{"pitches", "C5"}});
+    REQUIRE(r1.ok);
+    CHECK(music(d2, r1.after) == "4C5 g(8C5)4D5 2E5");
+    Doc d3 = d2;
+    d3.score = r1.after;
+    auto r2 = run(d3, single(item(d3, d3.score, 0, 0, 1)), "grace.add", {{"pitches", "E5"}});
+    REQUIRE(r2.ok);
+    Doc d4 = d3;
+    d4.score = r2.after;
+    auto r3 = run(d4, single(item(d4, d4.score, 0, 0, 1)), "grace.add", {{"pitches", "F5"}, {"position", "after"}});
+    REQUIRE(r3.ok);
+    const auto& ed = r3.after.find(item(d4, r3.after, 0, 0, 1))->get<EventData>();
+    CHECK(ed.grace_groups.size() == 2);
+    CHECK(ed.attachments.size() == 1);
+}
+
 TEST_CASE("SPEC-021-R-081 clear bar contents leaves the cells absent") {
     Doc d = doc("4/4", 2);
     fill(d, 0, 0, 1, "4C4 4D4 4E4 4F4");

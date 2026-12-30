@@ -105,29 +105,24 @@ Doc random_doc(Rng& rng, const std::string& meter_text) {
             }
         }
     // Grace notes on some chords (before or after), so that the grace
-    // commands have work.
-    for (Id tl : d.timelines)
-        for (Id c : std::vector<Id>(d.score.children(tl, Slot::timeline_cells).begin(), d.score.children(tl, Slot::timeline_cells).end()))
-            for (Id v : d.score.children(c, Slot::cell_voices))
-                for (Id ev : std::vector<Id>(d.score.children(v, Slot::voice_items).begin(), d.score.children(v, Slot::voice_items).end())) {
-                    const auto* ed = d.score.find(ev)->get_if<EventData>();
-                    if (!ed || ed->variant != EventVariant::chord || pick(rng, 6) != 0) continue;
-                    Score trial = d.score;
-                    const Id g = Id::from_value(trial.allocator().next_value());
-                    apply_all_to(trial, {AllocateIdsPrimitive{3}});
-                    const Id ge = Id::from_value(g.value() + 1), gn = Id::from_value(g.value() + 2);
-                    GraceGroupData gd;
-                    gd.position = pick(rng, 4) ? GracePosition::before : GracePosition::after;
-                    gd.events = {ge};
-                    EventData chord;
-                    chord.variant = EventVariant::chord;
-                    chord.value = NoteValue{BaseValue::eighth, 0};
-                    chord.notes = {gn};
-                    Subtree tree{{g, ev, Slot::event_grace_groups, gd}, {ge, g, Slot::grace_events, chord}, {gn, ge, Slot::event_notes, note("D5")}};
-                    apply_all_to(trial, {CreatePrimitive{ev, Slot::event_grace_groups, 0, tree}});
-                    auto viol = find_document_violations(trial);
-                    if (viol && viol->empty()) d.score = std::move(trial);
-                }
+    // commands have work; added with the real grace.add command (T-M01-14:
+    // it now keeps the event's pre-order, so undo works with attachments).
+    {
+        std::vector<Id> chords;
+        for (Id tl : d.timelines)
+            for (Id c : d.score.children(tl, Slot::timeline_cells))
+                for (Id v : d.score.children(c, Slot::cell_voices))
+                    for (Id ev : d.score.children(v, Slot::voice_items)) chords.push_back(ev);
+        auto s = std::make_unique<EditSession>(d.score);
+        for (Id ev : chords) {
+            const auto* ed = s->score().find(ev)->get_if<EventData>();
+            if (!ed || ed->variant != EventVariant::chord || pick(rng, 6) != 0) continue;
+            const bool before = pick(rng, 4) != 0;
+            s->selection = single(ev);
+            s->cmd("grace.add", {{"pitches", "D5"}, {"position", before ? "before" : "after"}, {"value", "8"}});
+        }
+        d.score = s->score();
+    }
     must_be_valid(d.score);
     return d;
 }
@@ -218,7 +213,7 @@ const char* const command_ids[] = {
     "chord.deleteTop", "chord.deleteBottom", "event.staffShift", "note.notehead", "event.stem", "element.visible", "element.cue",
     "element.colour", "tie.remove", "tie.selection", "tie.join", "note.split", "tuplet.createRange", "tuplet.remove",
     "tuplet.ratio", "tuplet.display", "tuplet.select", "grace.kind", "grace.value", "grace.side", "grace.delete",
-    "grace.playback", "grace.makeReal", "grace.makeGrace", "beam.set", "beam.reset", "beam.together", "beam.feather",
+    "grace.playback", "grace.makeReal", "grace.makeGrace", "grace.add", "beam.set", "beam.reset", "beam.together", "beam.feather",
     "marking.add"};
 
 Action random_action(Rng& rng) {
@@ -267,6 +262,10 @@ Action random_action(Rng& rng) {
     } else if (a.id == "tuplet.display") {
         a.params["number"] = pick(rng, 2) ? "ratio" : "actual";
         a.params["bracket"] = pick(rng, 2) ? "on" : "auto";
+    } else if (a.id == "grace.add") {
+        const char* pitches[] = {"D5", "C5,E5", "G4"};
+        a.params["pitches"] = pitches[pick(rng, 3)];
+        a.params["position"] = pick(rng, 3) ? "before" : "after";
     } else if (a.id == "grace.kind") {
         a.params["kind"] = pick(rng, 2) ? "appoggiatura" : "acciaccatura";
     } else if (a.id == "grace.playback") {
