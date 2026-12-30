@@ -47,6 +47,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-12 | Model performance: compact storage (memory budget), allocation-free snapshot acquire, ReplaceItems skips unchanged objects, scoped validation for cell-creating edits | c4cfcbd | `impl/m01-t12-model-perf` | **reviewed and accepted 28 Dec** (3c29579) |
 | T-M01-13 | Model memory to budget (typed object access, per-kind storage, slimmer data); TSan/single-thread CI fix | 3c29579 | `impl/m01-t13-model-memory` | **accepted 29 Dec (Linux); Win/mac pending** |
 | T-M01-14 | Integration into the M01 candidate; Windows, Debug-CI, grace-undo and voice.move fixes | bef4a39 + cand/m01 ef076ae | `impl/m01-t14-integrate` | **accepted 30 Dec, all platforms** (f9084a2; now cand/m01) |
+| T-M01-15 | Model commit cost: scoped validation for deletions, bar map per snapshot, cache bug hunt | 3363895 | `impl/m01-t15-commit-cost` | **authorised 30 Dec** (OD-919, OD-922) |
 | T-M01-04i | Filter standards, R-143, span/type-1; CAL-003 | a9c3c99 | `impl/m01-t04i-tooling` | **reviewed and accepted 23 Dec** (845c6b1) |
 | T-M01-04j | Split-file edited recall (seed 4, 75 % vs 90 %) | 845c6b1 | `impl/m01-t04j-split-recall` | **reviewed and accepted 23 Dec** (0ec7911) |
 | T-M01-04k | Report validator leak (T-VAL) and seed-7 localisation; CAL-005 | 0ec7911 | `impl/m01-t04k-validator` | **reviewed and accepted 23 Dec** (10cb6fd) |
@@ -57,13 +58,14 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04p | v0.8 blind set BS-002 with REF-001 | efc83a6 | `impl/m01-t04p-blind-set-v08` | **accepted 29 Dec** |
 | T-M01-04q | v0.9 blind set BS-003 with REF-002 | 38cfef6 | `impl/m01-t04q-blind-set-v09` | **accepted 30 Dec** (f4e4ea1) |
 | T-M01-04r | Calibration record CAL-008, D2/D3 check, ceiling facts, D4 dry-run kit | f4e4ea1 | `impl/m01-t04r-cal008` | **accepted 30 Dec** (50d2bb4) |
-| T-M01-04s | New GPT controls into the calibration; CAL-009; dry-run kit moved | 50d2bb4 + gpt2 controls | `impl/m01-t04s-d2-dryrun` | **authorised 30 Dec** (OD-940) |
+| T-M01-04s | New GPT controls into the calibration; CAL-009; dry-run kit moved | 50d2bb4 + gpt2 controls | `impl/m01-t04s-d2-dryrun` | **accepted 30 Dec** (608b706) |
+| T-M01-04t | Fix D4 rehearsal findings P1–P17; mini blind set BS-004m for the 7 new candidates | 608b706 + rehearsal records | `impl/m01-t04t-d4-fixes` | **authorised 30 Dec** (OD-940, OD-944) |
 | T-M02-01 | Editing engine A1: undo/redo history, command pipeline | cand/m01 3ca6395 | `impl/m02-t01-history` | **reviewed and accepted 23 Dec** (cf0a9b4) |
 | T-M02-02 | Editing engine A2: the rhythm notation engine (SPEC-021 §8) | cf0a9b4 | `impl/m02-t02-rhythm` | **reviewed and accepted 24 Dec** (4c8bd3c) |
 | T-M02-03 | Editing engine A3: note input (SPEC-021 §7) | 4c8bd3c | `impl/m02-t03-note-input` | **reviewed and accepted 24 Dec** (82c1b27) |
 | T-M02-04 | Incremental model validation (edit latency ≤ 2 ms) | 82c1b27 | `impl/m02-t04-incremental-validation` | **reviewed and accepted 27 Dec** (c4cfcbd) |
 | T-M02-05 | Editing engine A4: editing existing music (SPEC-021 §9) | 2ed5cfb | `impl/m02-t05-edit-existing` | **accepted 29 Dec (Linux)** (bef4a39) |
-| T-M02-06 | Editing engine A5: copy, cut and paste (SPEC-021 §10) | cand/m01 f9084a2 | `impl/m02-t06-copy-paste` | **authorised 30 Dec** (OD-922, OD-919) |
+| T-M02-06 | Editing engine A5: copy, cut and paste (SPEC-021 §10) | cand/m01 f9084a2 | `impl/m02-t06-copy-paste` | **accepted 30 Dec (Linux)** (3363895) |
 | T-M02-03-selection | Selection and Find & Select (SPEC-023), **by Astra** | cf0a9b4 | `impl/m02-t03-selection` | **reviewed and accepted 27 Dec** (9e8496e; OD-929) |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
 | T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
