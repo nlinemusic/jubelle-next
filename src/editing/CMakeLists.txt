@@ -56,3 +56,17 @@ target_sources(jubelle_editing PRIVATE
     edit_grace.cpp
     edit_marks.cpp
     edit_commands.cpp)
+
+# T-M02-06: copy, cut and paste (SPEC-021 section 10): fragments, their
+# serialisation, and the paste commands.
+target_sources(jubelle_editing PRIVATE
+    include/jubelle/editing/clipboard.h
+    clip_codec.h
+    clip_internal.h
+    clip_paste.h
+    clip_codec.cpp
+    clip_copy.cpp
+    clip_serial.cpp
+    clip_paste.cpp
+    clip_paste_run.cpp
+    clip_commands.cpp)

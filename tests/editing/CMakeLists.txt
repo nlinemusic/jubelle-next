@@ -43,3 +43,10 @@ target_sources(jubelle_editing_tests PRIVATE
     edit_property_test.cpp
     edit_session_test.cpp
     edit_bench_test.cpp)
+
+# T-M02-06: copy, cut and paste (SPEC-021 section 10): unit tests by
+# requirement, serialisation, scripted sessions, seeded copy/cut/paste
+# properties and latency measurements.
+target_sources(jubelle_editing_tests PRIVATE
+    clip_support.h
+    clip_values_test.cpp)
