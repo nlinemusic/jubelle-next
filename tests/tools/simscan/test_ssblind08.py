@@ -186,18 +186,25 @@ class BlindSet08Packages(unittest.TestCase):
         """SPEC-906-R-140 item 3: every operator is given the reference set
         in force (all of REF-001, unchanged, committed in each package) and
         SPEC-906 v0.8 (added unchanged at hand-over by --assemble, checked
-        against its pinned SHA-256)."""
+        against its pinned SHA-256). Once v0.8 is superseded and
+        specs/approved/ holds a later version (T-M01-04q), --assemble must
+        refuse to hand a BS-002 package over with that later version."""
         import tempfile
         com = committed_files()
         with open(os.path.join(ROOT, ssblind08.SPEC_FILE), encoding="utf-8", newline="") as f:
             spec = f.read()
-        self.assertIn("| Version | 0.8 |", spec)
-        self.assertEqual(hashlib.sha256(spec.encode("utf-8")).hexdigest(), ssblind08.SPEC_SHA256)
         with open(os.path.join(ROOT, "provenance", "specs.json"), encoding="utf-8") as f:
             pins = json.load(f)
         pins = pins["pins"]
         self.assertIn(("SPEC-906", "0.8", ssblind08.SPEC_SHA256),
                       {(e.get("id"), e.get("version"), e.get("sha256")) for e in pins})
+        current = hashlib.sha256(spec.encode("utf-8")).hexdigest() == ssblind08.SPEC_SHA256
+        if current:
+            self.assertIn("| Version | 0.8 |", spec)
+        else:
+            v08 = [e for e in pins if e.get("id") == "SPEC-906" and e.get("version") == "0.8"]
+            self.assertEqual([e.get("status") for e in v08], ["Superseded"])
+            self.assertNotIn("| Version | 0.8 |", spec)
         ref = tree(os.path.join(ROOT, ssblind08.REF_DIR))
         self.assertIn("INDEX.md", ref)
         self.assertIn("VERSION", ref)
@@ -207,6 +214,11 @@ class BlindSet08Packages(unittest.TestCase):
             self.assertEqual(refs, {"REF-001/" + k: v for k, v in ref.items()}, label)
             with tempfile.TemporaryDirectory() as d:
                 dest = os.path.join(d, label)
+                if not current:
+                    with self.assertRaises(ValueError):
+                        ssblind08.assemble(label, BS, dest)
+                    self.assertFalse(os.path.exists(dest) and os.listdir(dest), label)
+                    continue
                 n = ssblind08.assemble(label, BS, dest)
                 got = tree(dest)
                 self.assertEqual(n, len(got))

@@ -1,0 +1,6 @@
+REF-002
+2026-12-29 to 2026-12-30 (both passes done; complete; frozen from first use)
+Made under SPEC-906 v0.9 R-140 item 3 ("REF-002, produced by a citation-verification pass"), from a copy of REF-001 (REF-001 unchanged and frozen).
+Pass 1 of 2: citation check by session A-REFSET-002 (fresh specification agent, ENV-A; prompt sessions/2026-12-29-A-REFSET-002.prompt.md); record in VERIFY-1.md.
+Pass 2 of 2: independent re-check of every [verified-1] citation by session R-REFSET-002-check2 (fresh specification agent, ENV-A; prompt sessions/2026-12-30-R-REFSET-002-check2.prompt.md), 30 Dec 2026; record in VERIFY-2.md. Only citations marked [verified] count as verified; only items marked `citable` may support an X1-X3 exclusion.
+This version is not edited after its first use in a calibration or gate; any correction goes in REF-003.

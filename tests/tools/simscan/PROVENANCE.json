@@ -91,6 +91,19 @@
         "SPEC-906-R-140",
         "SPEC-906-R-144"
       ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.9",
+      "sha256": "0a61787b981351b408c7b19c83120e52f75124c90e5a2efee27fde8a88b17f6e",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-137",
+        "SPEC-906-R-139",
+        "SPEC-906-R-140",
+        "SPEC-906-R-144"
+      ]
     }
   ],
   "uses_units": [
@@ -293,6 +306,21 @@
       "human_contribution": "Owner authorised task T-M01-04p (tasks/README.md; OD-926, OD-931). Adds test_ssblind08.py: a rebuild from the seed reproduces blind/BS-002 byte for byte and the key hash in SEALED.md; no package file outside reference/ reveals an item's origin; neutral file names and identical fields with both descriptions; every package holds all of REF-001 and --assemble adds SPEC-906 v0.8 as pinned; the instructions limit exclusions to REF-001 items without a [verify citation] mark and not paid-only; the same items in both operator packages in different orders; the composition of the blind set, its exclusion pairs (X2 and X3 on existing REF-001 items) and CT-5A groups, fresh plants and new pair material (R-144), and RS-002's reuse of BS-001's items unchanged (R-139 items 1, 4 to 6; R-140 item 3; R-137 CT-5A). test_ssblind.py unchanged. The output folder blind/BS-002 is its own unit.",
       "spec_pins_used": [
         "SPEC-906@0.8"
+      ]
+    },
+    {
+      "session": "T-M01-04q",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04q (tasks/README.md; OD-926, OD-932). Adds test_ssblind09.py: a rebuild from the seed reproduces blind/BS-003 byte for byte and the key hash in SEALED.md; no package file outside reference/ reveals an item's origin or an earlier set; neutral file names and identical fields; every package holds all of REF-002 (regression also REF-001) and --assemble adds SPEC-906 v0.9 as pinned; the instructions state v0.9's rule that only citable REF-002 items, through a [verified] citation, support an exclusion; the same items in both operator packages in different orders, with the v0.9 template fields; the composition of the blind set (all controls, fresh plants against every earlier fragment), the v0.8 pair kinds on new material with X2 and X3 on citable REF-002 items, the OC-1 to OC-3 groups (1) to (3) at all span bands, the type-1 guard at t - 1 and t, the description-words items, the R-140 item 1 (l) review items, and RS-003's reuse of every BS-002 item and BS-001's planted copies and pair items with their earlier text (R-137 counting rule 10; R-139 items 1, 4 to 6; R-140 items 1 (l) and 3; R-144). test_ssblind.py unchanged. In test_ssblind08.py one test is adapted to SPEC-906 v0.8 being superseded in specs/approved/ (coordinator commit 9aa4926): while v0.8 is the approved copy it checks the hand-over as before; once a later version is there it checks that v0.8 is pinned as superseded and that --assemble refuses to hand a BS-002 package over with the later version; the REF-001 check is unchanged. The output folder blind/BS-003 is its own unit.",
+      "spec_pins_used": [
+        "SPEC-906@0.9"
       ]
     }
   ],
