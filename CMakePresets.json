@@ -296,6 +296,9 @@
     {
       "name": "windows-msvc-debug",
       "configurePreset": "windows-msvc-debug",
+      "environment": {
+        "JUBELLE_PROPERTY_CASES": "10000"
+      },
       "output": {
         "outputOnFailure": true
       },

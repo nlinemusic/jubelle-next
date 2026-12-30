@@ -146,9 +146,10 @@
         "last": "2026-12-29"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. MSVC fixes (manual run 52681415362): incremental_support.h mutate() visitor returns once at its end (C4702 unreachable code in one instantiation); same results.",
+      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. MSVC fixes (manual run 52681415362): incremental_support.h mutate() visitor returns once at its end (C4702 unreachable code in one instantiation); same results. perf_test.cpp (OD-919): the three sizeof budget checks run only when the standard library adds no debug data to its containers (MSVC _ITERATOR_DEBUG_LEVEL 0, no _GLIBCXX_DEBUG, no libc++ bounded-iterator ABI), after the read-back checks; otherwise Catch2 SKIP with the reason. Limits and Release behaviour unchanged.",
       "spec_pins_used": [
-        "SPEC-001@0.5"
+        "SPEC-001@0.5",
+        "SPEC-900@0.6"
       ]
     }
   ],

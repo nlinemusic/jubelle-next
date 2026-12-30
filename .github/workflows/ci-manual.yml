@@ -41,8 +41,9 @@ jobs:
     needs: guard
     if: inputs.platform == 'windows' || inputs.platform == 'both'
     runs-on: windows-2025
-    # asan builds and tests take longer than 45 minutes (OD-919).
-    timeout-minutes: ${{ matrix.flavour == 'asan' && 240 || 45 }}
+    # asan builds and tests take longer than 45 minutes (OD-919); debug and
+    # release take 40 to 50 minutes (T-M01-14, OD-919: 90).
+    timeout-minutes: ${{ matrix.flavour == 'asan' && 240 || 90 }}
     strategy:
       fail-fast: false
       matrix:
@@ -79,5 +80,26 @@ jobs:
         with:
           path: build/_deps-cache
           key: deps-${{ hashFiles('cmake/JubelleDependencies.cmake') }}
+      # T-M01-14 (OD-919): the universal debug build filled the runner's
+      # disk (run 52694715257). Debug frees space first and builds for the
+      # runner's own architecture only; release and asan stay universal.
+      - name: Free disk space (debug)
+        if: matrix.flavour == 'debug'
+        shell: bash
+        run: |
+          df -h /
+          xcrun simctl delete all || true
+          xcrun simctl runtime delete all || true
+          sudo rm -rf ~/Library/Developer/CoreSimulator/Caches ~/Library/Caches/* || true
+          if [ -n "${ANDROID_HOME:-}" ]; then sudo rm -rf "$ANDROID_HOME"; fi
+          sudo rm -rf ~/Library/Android ~/.android || true
+          df -h /
+      - name: Configure, build and test (debug, native architecture)
+        if: matrix.flavour == 'debug'
+        run: |
+          cmake --preset macos-clang-debug -DCMAKE_OSX_ARCHITECTURES="$(uname -m)"
+          cmake --build --preset macos-clang-debug
+          ctest --preset macos-clang-debug
       - name: Configure, build and test
+        if: matrix.flavour != 'debug'
         run: cmake --workflow --preset macos-clang-${{ matrix.flavour }}

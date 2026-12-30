@@ -514,6 +514,17 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 seeded cell creations mixed with every p
     CHECK(broken * 10 > transactions);
 }
 
+// Standard-library modes that add data to the containers, so that object
+// sizes are not the Release ones (T-M01-14).
+#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL != 0
+#define JM_STD_DEBUG_CONTAINERS "MSVC iterator debugging (_ITERATOR_DEBUG_LEVEL != 0) enlarges the standard containers; the size budget is a Release measurement"
+#elif defined(_GLIBCXX_DEBUG)
+#define JM_STD_DEBUG_CONTAINERS "libstdc++ debug mode (_GLIBCXX_DEBUG) enlarges the standard containers; the size budget is a Release measurement"
+#elif defined(_LIBCPP_ABI_BOUNDED_ITERATORS) || defined(_LIBCPP_ABI_BOUNDED_ITERATORS_IN_STRING) || \
+    defined(_LIBCPP_ABI_BOUNDED_ITERATORS_IN_VECTOR) || defined(_LIBCPP_ABI_BOUNDED_UNIQUE_PTR)
+#define JM_STD_DEBUG_CONTAINERS "libc++ bounded-iterator ABI enlarges the standard containers; the size budget is a Release measurement"
+#endif
+
 // T-M01-13 (SPEC-001-R-190, SPEC-900 PB-113): per-kind storage. Each object
 // is stored at the size of its own kind's data, read through ObjectRef as
 // it was written; values held out of line keep value semantics.
@@ -524,9 +535,6 @@ TEST_CASE("SPEC-001-R-190 SPEC-900-PB-113 objects are stored at the size of thei
     CHECK(StoredObject::node_bytes(ObjectData(EventData{})) == 24 + sizeof(EventData));
     CHECK(StoredObject::node_bytes(ObjectData(AttachmentData{})) == 24 + sizeof(AttachmentData));
     CHECK(StoredObject::node_bytes(ObjectData(LayoutData{})) == 24 + sizeof(LayoutData));
-    CHECK(sizeof(NoteData) <= 160);
-    CHECK(sizeof(EventData) <= 176);
-    CHECK(sizeof(AttachmentData) <= 160);
     CHECK(StoredObject::node_bytes(ObjectData(NoteData{})) < sizeof(Object) / 4);
 
     // Every object of a generated document reads back equal to its parts.
@@ -560,4 +568,16 @@ TEST_CASE("SPEC-001-R-190 SPEC-900-PB-113 objects are stored at the size of thei
     m.notehead.reset();
     CHECK(n.notehead == std::optional<std::string>("noteheadXBlack"));
     CHECK_FALSE(m.notehead.has_value());
+
+    // The size budget is a Release measurement (SPEC-900 PB-113): checked
+    // only when the standard library adds no debug data to its containers
+    // (T-M01-14, OD-919); otherwise the case is reported skipped, after
+    // every check above has run.
+#if defined(JM_STD_DEBUG_CONTAINERS)
+    SKIP(JM_STD_DEBUG_CONTAINERS);
+#else
+    CHECK(sizeof(NoteData) <= 160);
+    CHECK(sizeof(EventData) <= 176);
+    CHECK(sizeof(AttachmentData) <= 160);
+#endif
 }
