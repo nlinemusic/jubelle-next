@@ -268,6 +268,8 @@ void put_part(std::string& out, const PartRecord& part) {
 }
 
 } // namespace
+bool detail::valid_backup_identity(std::string_view id) noexcept { return canonical_uuid(id); }
+bool detail::valid_writer_stamp(std::string_view stamp) noexcept { return utc_stamp(stamp); }
 
 // RFC 3629: reject overlong forms, lone continuation bytes, surrogate code
 // points, code points above U+10FFFF and incomplete sequences.
