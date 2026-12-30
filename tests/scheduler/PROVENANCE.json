@@ -67,6 +67,21 @@
       "spec_pins_used": [
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M01-10",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Coordinator decision (OD-919), test-only: cancellation() empties its local moved-from Job's step before checking that the capture was released, so the check measures only what the scheduler holds (libc++ moved-from std::function keeps its target). Assertion unchanged.",
+      "spec_pins_used": [
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "GPT Astra (GPT-6 Codex), AI-authored. R-186 explores checkpoint and continuation order on one thread, cannot detect data races or ordering faults. Synthetic jobs only."

@@ -99,7 +99,14 @@ class Scheduler final : public Executor {
         h->running = false;
         h->result.error = error;
         if (error != Error::none) h->stop = true;
-        retired.push_back(std::move(h->job));
+        // Swap the captures out rather than moving the Job: a moved-from
+        // std::function is unspecified, and libc++ copies a small target and
+        // leaves the source holding it, so the Node would keep the captures.
+        Job& out = retired.emplace_back();
+        out.step.swap(h->job.step);
+        out.on_worker.swap(h->job.on_worker);
+        out.on_editor.swap(h->job.on_editor);
+        out.dependencies.swap(h->job.dependencies);
         if (!detached) active.remove(h);
         changed.notify_all();
     }

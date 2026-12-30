@@ -9,6 +9,12 @@ add_subdirectory("${JUBELLE_CATCH2_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/_deps/catch
 list(APPEND CMAKE_MODULE_PATH "${JUBELLE_CATCH2_SOURCE_DIR}/extras")
 include(Catch)
 
+# MSVC flags std::getenv as deprecated (C4996); the tests read only optional
+# settings with it (property-test seeds and case counts, verbose output).
+if(MSVC)
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+endif()
+
 add_subdirectory(main)
 add_subdirectory(core/values)
 add_subdirectory(core/persistent)
