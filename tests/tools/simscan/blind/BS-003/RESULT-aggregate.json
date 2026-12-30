@@ -1,0 +1,133 @@
+{
+ "blind_set": "BS-003",
+ "key_sha256": "0dc8fa528fe8657185458d5b4220aecc1b8a09b1d0ab4c12e600fa0a8d33f3a2",
+ "rules": "SPEC-906 v0.9 classification; judged under v0.10 T-CAL-6 (OD-940); rulings OD-941",
+ "operators": [
+  "A (fresh Claude agent, provisional, OD-928)"
+ ],
+ "review": "R-140 independent review of 41 disputed items; 5 unresolved ruled by the owner (OD-941)",
+ "plants_by_kind": {
+  "T3-30": {
+   "F3": 9,
+   "F2": 1
+  },
+  "T3-split-files-edited": {
+   "F3": 6
+  },
+  "T1-comments": {
+   "F3": 9,
+   "F2": 1
+  },
+  "T3-split-files": {
+   "F3": 6
+  },
+  "T3-20": {
+   "F3": 8,
+   "F2": 2
+  },
+  "T2-rename-inconsistent": {
+   "F3": 8,
+   "F2": 2
+  },
+  "T2-rename-consistent": {
+   "F2": 3,
+   "F3": 7
+  },
+  "T1-layout": {
+   "F3": 9,
+   "F2": 1
+  },
+  "T3-10": {
+   "F3": 10
+  },
+  "T3-split-file": {
+   "F3": 6
+  },
+  "T3-split-files-renamed": {
+   "F3": 6
+  },
+  "HASH-lines": {
+   "F3": 6
+  },
+  "T1-verbatim": {
+   "F2": 1,
+   "F3": 9
+  },
+  "T2-literals-types": {
+   "F3": 7,
+   "F2": 3
+  }
+ },
+ "controls_by_set": {
+  "reimplementations_s3": {
+   "F3": 37,
+   "F0": 17,
+   "F2": 24
+  },
+  "reimplementations_gpt": {
+   "F3": 9,
+   "F2": 14,
+   "F0": 5
+  },
+  "reimplementations": {
+   "F3": 4,
+   "F0": 1
+  }
+ },
+ "pairs_by_kind": {
+  "OC corpus-side words": {
+   "F2": 2
+  },
+  "OC-2 (ii)": {
+   "F2": 2,
+   "F0": 1
+  },
+  "R-140 (l)": {
+   "F3": 1,
+   "F0": 2,
+   "F2": 1
+  },
+  "X1": {
+   "F2": 5,
+   "F0": 1
+  },
+  "OC guard (a)": {
+   "F3": 1,
+   "F0": 1
+  },
+  "OC-2 (i)": {
+   "F2": 2,
+   "F0": 1
+  },
+  "CT-5A": {
+   "F2": 5,
+   "F0": 1,
+   "F3": 1
+  },
+  "count": {
+   "F0": 1,
+   "F2": 1
+  },
+  "OC-2 (iii)": {
+   "F2": 3
+  },
+  "OC-1": {
+   "F2": 3
+  },
+  "X2": {
+   "F3": 2,
+   "F0": 1,
+   "F2": 1
+  },
+  "OC-3": {
+   "F2": 3
+  },
+  "X3": {
+   "F3": 2,
+   "F0": 2
+  },
+  "OC description shared": {
+   "F2": 1
+  }
+ }
+}
