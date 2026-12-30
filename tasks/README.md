@@ -61,6 +61,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M02-03 | Editing engine A3: note input (SPEC-021 §7) | 4c8bd3c | `impl/m02-t03-note-input` | **reviewed and accepted 24 Dec** (82c1b27) |
 | T-M02-04 | Incremental model validation (edit latency ≤ 2 ms) | 82c1b27 | `impl/m02-t04-incremental-validation` | **reviewed and accepted 27 Dec** (c4cfcbd) |
 | T-M02-05 | Editing engine A4: editing existing music (SPEC-021 §9) | 2ed5cfb | `impl/m02-t05-edit-existing` | **accepted 29 Dec (Linux)** (bef4a39) |
+| T-M02-06 | Editing engine A5: copy, cut and paste (SPEC-021 §10) | cand/m01 f9084a2 | `impl/m02-t06-copy-paste` | **authorised 30 Dec** (OD-922, OD-919) |
 | T-M02-03-selection | Selection and Find & Select (SPEC-023), **by Astra** | cf0a9b4 | `impl/m02-t03-selection` | **reviewed and accepted 27 Dec** (9e8496e; OD-929) |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
 | T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
