@@ -46,6 +46,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-11 | Score generator (ORCH-40×300, BB-18×200), 10⁶ sequences, M01 benchmarks | ef076ae | `impl/m01-t11-generator-bench` | **reviewed and accepted 24 Dec** (8989b04) |
 | T-M01-12 | Model performance: compact storage (memory budget), allocation-free snapshot acquire, ReplaceItems skips unchanged objects, scoped validation for cell-creating edits | c4cfcbd | `impl/m01-t12-model-perf` | **reviewed and accepted 28 Dec** (3c29579) |
 | T-M01-13 | Model memory to budget (typed object access, per-kind storage, slimmer data); TSan/single-thread CI fix | 3c29579 | `impl/m01-t13-model-memory` | **accepted 29 Dec (Linux); Win/mac pending** |
+| T-M01-14 | Integration into the M01 candidate; Windows, Debug-CI, grace-undo and voice.move fixes | bef4a39 + cand/m01 ef076ae | `impl/m01-t14-integrate` | **authorised 29 Dec** (OD-919, OD-922) |
 | T-M01-04i | Filter standards, R-143, span/type-1; CAL-003 | a9c3c99 | `impl/m01-t04i-tooling` | **reviewed and accepted 23 Dec** (845c6b1) |
 | T-M01-04j | Split-file edited recall (seed 4, 75 % vs 90 %) | 845c6b1 | `impl/m01-t04j-split-recall` | **reviewed and accepted 23 Dec** (0ec7911) |
 | T-M01-04k | Report validator leak (T-VAL) and seed-7 localisation; CAL-005 | 0ec7911 | `impl/m01-t04k-validator` | **reviewed and accepted 23 Dec** (10cb6fd) |
