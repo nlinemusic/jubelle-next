@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-tool-simscan-dryrun",
   "kind": "tool",
-  "title": "Dry-run kit of the gate procedure on calibration material (SPEC-906 v0.10 R-145 D4) and the builders of calibration records CAL-008 and CAL-009 with the facts for the L-TOK ceiling (R-104, R-110, R-136 item 2, R-145 D1 to D3, R-147)",
+  "title": "Dry-run kit of the gate procedure on calibration material (SPEC-906 v0.10 R-145 D4) with its independent recount of the tooling's measurements and the reviewer's sheet, and the builders of calibration records CAL-008 and CAL-009 with the facts for the L-TOK ceiling (R-104, R-110, R-136 item 2, R-145 D1 to D3, R-147)",
   "scope": {
     "dir": "tools/simscan-dryrun",
     "include": [
@@ -78,7 +78,22 @@
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]
+    },
+    {
+      "session": "T-M01-04t",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04t (tasks/README.md; OD-940, OD-944). Fixes the D4 rehearsal's procedure problems P1 to P17 (tests/tools/simscan/dryrun-records/2026-12-30/FIXES.md). P5: the scanner's measurements were right; the packets showed whole lines without the region's token boundaries and hid preprocessor and namespace lines, and the old recount used the scanner's own lexer and token region; the kit now states the region to the token, shows our side's and the corpus side's enclosing function or block with marks, and recounts with the new recount.py (own lexer and longest-run routine, no scanner code). The rehearsal subject plants whole described corpus functions so that every item has both descriptions with description IDs; open writes one review per item with every trigger listed (R-147 item 4), fixtures in their own fields chosen so each case can occur, case 12 over the run's open flags with a deletion covering the flagged lines, and gate counters of work done only; new subcommands review (the reviewer's package, REVIEWER.md) and tally (checks the record forms and recomputes the gate state); rehearsal ledger IDs issued by the kit. No detection, parameter, filter, plant, control, target, earlier record, blind set or reference set changed; nothing classified; nothing run against a real corpus.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
     }
   ],
-  "notes": "Run 'python3 tools/simscan-dryrun/cal009.py --out tests/tools/simscan/calibration/records/CAL-009.json --facts provenance/scan/calibration/CAL-009-ceiling-facts.md' (about 4 minutes) and 'python3 tools/simscan-dryrun/dryrun.py --help'; cal008.py is kept as the builder of CAL-008. Since T-M01-04s the kit is outside tools/simscan, so ssengine.tool_sha256 is the scanner's own hash again (equal to CAL-007's). [confirm] cal009.py: sscalib reads only the control sets of its CONTROL_KEYS table, so a set the manifest lists beyond it is read only through cal009.control_sets_of_the_manifest (sscalib.py unchanged, so the tool hash is unchanged); a later scanner task may move the set into the table. [confirm] T-CLS: copied line runs (R-103 item 4) held to the type-1/2 target. [confirm] R-139 item 2: a mixed-in negative-control item has no 'wrong' class under v0.10, so only a mixed-in planted copy classed F0 or F1 is scored a discrepancy. [confirm] R-144: the rehearsal plants exclude the calibration records' draws but not the blind sets' own plants (their seeds are sealed)."
+  "notes": "Run 'python3 tools/simscan-dryrun/cal009.py --out tests/tools/simscan/calibration/records/CAL-009.json --facts provenance/scan/calibration/CAL-009-ceiling-facts.md' (about 4 minutes) and 'python3 tools/simscan-dryrun/dryrun.py --help' (build, recheck, open, review, tally); cal008.py is kept as the builder of CAL-008. Since T-M01-04s the kit is outside tools/simscan, so ssengine.tool_sha256 is the scanner's own hash again (equal to CAL-007's). [confirm] cal009.py: sscalib reads only the control sets of its CONTROL_KEYS table, so a set the manifest lists beyond it is read only through cal009.control_sets_of_the_manifest (sscalib.py unchanged, so the tool hash is unchanged); a later scanner task may move the set into the table. [confirm] T-CLS: copied line runs (R-103 item 4) held to the type-1/2 target. [confirm] R-139 item 2: a mixed-in negative-control item has no 'wrong' class under v0.10, so only a mixed-in planted copy classed F0 or F1 is scored a discrepancy. [confirm] R-144: the rehearsal plants exclude the calibration records' draws but not the blind sets' own plants (their seeds are sealed). [confirm] T-M01-04t: referral codes of the kit (dryrun.REFERRALS) stand in the dispute record's ground field for reviews not raised under R-140 item 1 (b) or (c), and the reviewer's packet shows no trigger for them; rehearsal records go to tests/tools/simscan/dryrun-records/<date>/, not provenance/scan/ (FIXES.md, Q-P15 and Q-LOC)."
 }

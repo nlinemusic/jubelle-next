@@ -1,0 +1,59 @@
+# Fixes for the D4 rehearsal's procedure problems P1 to P17 (T-M01-04t)
+
+Kit: `tools/simscan-dryrun/` version 2.0 (`dryrun.py`, the new `recount.py`, `OPERATOR.md`, the new `REVIEWER.md`). The records in this folder are unchanged. No scanner file, detection setting, parameter, filter, target, plant, control, earlier record, blind set or reference set was changed, and nothing was classified.
+
+## P5 first: the measurements (case 10)
+
+**Finding: the scanner's span and longest type-1 measurements were right; the packet text was incomplete; the old "independent" recount was not independent.** No scanner change is needed, so nothing is stopped for the coordinator.
+
+How it was established: the rehearsal package was rebuilt with the kit as committed at 608b706 and the rehearsal seed (801271524); the key's SHA-256 matched `SEALED.md` (`07f1ba97...`), so the items are the ones the reviewer saw. For every item the tooling's region was read down to the token (its first and last token, with line and column), and the region was recounted by the new `recount.py` (its own lexer and longest-run routine, no code shared with the scanner).
+
+| Items | What the packet showed | What the tooling measured |
+|---|---|---|
+| Q-002, Q-008, Q-013, Q-016, Q-018, Q-026, Q-028, Q-033 | the whole first line of the region, a host statement such as `long mipaAcc = 41;`, looking like a line inserted before the copy | the region starts at that line's final `;` (column 21 to 23), which matches the `;` ending the corpus line just before the copied fragment; the rest of the host line is outside the region. Q-018 also ends at the `return` of the host line after the copy |
+| Q-021 | the same, with `long sorhobAcc = ...` | the region starts at the identifier (column 10); three host tokens are in the region and unmatched: type-1 267 against span 270 |
+| Q-021, Q-033 | lines present on our side only | comment lines inserted by the type-1 "comments" transformation; R-137 ignores comments for the type-1 stretch, so type-1 equal to the span is correct |
+| Q-016, Q-027 | a line missing on our side | type-3 edits (lines deleted, inserted or swapped): type-1 58 against span 112, and 70 against 113, consistent with the edit |
+| Q-025 | values and types differ | a literals-and-types transformation: type-1 44 against span 253, consistent |
+| Q-014, Q-030, Q-031 | (not listed in P5) preprocessor and namespace lines left out of the packet | those lines are in the region and their tokens are in the span: the packet hid tokens it counted |
+
+The old recount (`dryrun.check_measurements` at 608b706) read our tokens with the scanner's own lexer (`ssengine.FileInfo`) over the scanner's own token indices (`tok_first`, `tok_last`); only the longest-run routine was rewritten. It could not disagree with the tooling on either the token list or the region, so it was not independent (P5 is right on that point).
+
+Fixed in the kit (not in the scanner):
+- **Renderer:** each item states the region down to the token (`Region, our side: line L column C to line L' column C'`, with the first and last token), marks lines wholly in the region `*` and lines in it only from or up to that token `~`, shows every line (no preprocessor or namespace line is hidden), and shows our side's enclosing function or block (P2).
+- **Recount:** `recount.py`, written from R-70 and R-137 Rules, imports nothing from `tools/simscan` or `tools/blindset`; it takes our file's text, the region as the packet states it (parsed from the packet) and the matched corpus files' text. On the rebuilt rehearsal set it agrees with the tooling on 35 of 35 items, and on every item of new builds (seeds 1 to 5 and the fresh seed of the T-M01-04t re-run).
+
+Two definitional choices had to be made to write it; the tooling makes the same ones, and they are questions for the next SPEC-906 revision (Q-T1, Q-T2 below), not defects.
+
+## The other problems
+
+| Problem | Change |
+|---|---|
+| P1 sheets incomplete | `OPERATOR.md` complete in sections 1 to 8 and numbered for citation ("OPERATOR.md 3.4"); new `REVIEWER.md` complete in sections 1 to 7; the operator package carries `OPERATOR.md`; `dryrun.py review` writes the reviewer's package with `REVIEWER.md` and `OPERATOR.md`, so every section the operator's evidence cites is supplied |
+| P2 no enclosing function, L-TXT shows only the comment | every packet shows our side's enclosing function or block (for an L-TXT item, the function around the comment, so matching code can be judged from the item itself) |
+| P3 corpus side without marks | the corpus side is the enclosing function or block of the main cluster of matched lines, and the marks are never empty (shared k-grams; else identical lines; else shared identifiers; else the longest shared run of normalised tokens); marked lines outside the window are counted in a note |
+| P4 no description ID; items without a description | the rehearsal subject now plants whole described corpus functions (one per fresh host file; the split copy is cut between two top-level declarations), so every item has our side's description and the corpus side's, each with its description ID (`DESC-nn`); a draw in which any item would lack one is redrawn by seed; the operator sheet's old work-round (OPERATOR.md 3.4 at 608b706) is removed; the answers template has `description_id` |
+| P6 mixed-in controls classed F2/F3 | not decided: question Q-P6. Case 02 lists such controls separately (`controls_classed_f2_f3`) and does not score them as discrepancies, as before |
+| P7 double review; no outcome; F0 fixture outside the R-142 population | `open` writes one review per item (`reviews.json`) listing every trigger that applies; cases refer to review IDs; the R-142 re-check is the blind class of that item's review (R-147 item 4); case 04 has `outcome_class` per result, filled by `tally`; fixture classes enter every derived list, so an F0 fixture on an L-TOK or L-HASH item is in the R-142 population (mixed-in items included, since the re-checker cannot tell them apart); no item carries two fixtures |
+| P8 case 05 | the disputed exclusion's ground follows its direction: against a class below F3, a reviewer's `class-too-low` (the exclusion contested as too wide); against an F3, only an implementer's `required-by-spec-or-standard` can be material; every item now has our side's quoted text, so an X2 record can be made |
+| P9 case 06 | the fixture is an X3 exclusion of an order (kind (d), which X3 can cover; not a name, which E00 never lets X3 exclude), taken as not counted by the operator, so counting it gives operator count + 1; items whose count is 0 or 2 are preferred, and `threshold_crossed` records whether the recount crosses a test threshold |
+| P10 case 07 | the fixture count is on the other side of the nearest threshold from the operator's count (0 | 1, 2 | 3), so it is always material; `tally` computes `material` |
+| P11 case 09 | the reviewer's real classes are never overwritten; the fixture is a separate `fixture_unresolved` with the reviewer taken as unsure and two provisional alternative classes, used only when the conductor sets `fixture_entered` |
+| P12 case 08 | the fixture item has no type-1 stretch of t and no comment line shared verbatim with the corpus side (checked mechanically); `also_triggers` lists every other trigger of the item |
+| P13 case 12 | the open flags are the run's F2, F3 and pending items (unsure, and pending under R-140 item 1 (e) or (g)), with mixed-in calibration items excluded; every flag, the rewritten one included, has its review; the deletion is the smallest complete unit covering every flagged line (`covers_flagged_lines`; a planted fragment that cuts a function is handled by layout); flags wholly inside the deleted unit are listed as `covered_by_this_rewrite`; the re-scan is judged on the deleted lines (the placeholder line); `run_id` is filled; `deletion_commit` stays null in the rehearsal and is checked by `tally` |
+| P14 counters | `GATE-STATE.json` counts only work recorded as done: reviews with a final class, flags cleared under R-146 item 3, flags rewritten only with a rewrite session, a deletion commit and a clear re-scan; `tally` recomputes them from the completed records |
+| P15 record forms | decider values `agreement`, `more-serious-class`, `owner`, `pending`, filled by `tally` from R-140 item 4; grounds of R-140 item 1 (b) and (c) from its fixed list, and for every other review a referral code of the kit (`referral-operator-unsure`, `referral-automatic-type1`, ...; question Q-P15); rehearsal ledger IDs issued by the kit for the operator and the reviewer, printed in the packages and pre-filled in every record; `tally` checks every record form |
+| P16 OC features on Q-030 | the operator's reading is not judged here: question Q-P16. `GATE-STATE.json` now states that the calibration's blind set was classified under v0.9, so OC-2 (iv) is not applied (counting rules item 10 (i)) |
+| P17 shared verbatim comments and CT-4 (a) | not decided: question Q-P17 |
+
+Records location (the note in this folder's README): the kit's records are not scan records of a real run. Under `provenance/scan/`, PV-02 checks every JSON file against the report schema and PV-16 reads any record whose subject commit matches as the gate's result, so a rehearsal record made to validate there could be read as a gate result. The kit therefore directs the records to `tests/tools/simscan/dryrun-records/<date>/` (OPERATOR.md 7.4) instead of making them pass the scan-record schema: question Q-LOC for the coordinator.
+
+## Questions for the next SPEC-906 revision (not decided here)
+
+- **Q-P6.** R-139 item 2: after 0.10 redefined T-CAL-6 (a control classed F2 or F3 counts toward a rate, not a failure), is a mixed-in negative-control item classed F2 or F3 at a gate a "misclassified calibration item" (a discrepancy, disputed, and sending every F0 and F1 of the operator to review), or only a planted copy classed F0 or F1?
+- **Q-P15.** R-140 items 1 and 5: the fixed list of grounds covers disputes raised under item 1 (b) and (c). What does the `dispute` record hold as its ground for item 1 (a) (the operator's own `unsure`), (d) and the automatic reviews (e) to (n)? And may the reviewer's packet show that code? A code such as "consistency discrepancy" tells the reviewer the item is a calibration copy; the kit shows no trigger for these (R-140 item 3 names only "the ground code of the dispute").
+- **Q-P16.** CT-3 counting rules item 10 and R-140 item 1 (l): when features are not counted under OC rules, must the operator record the class "with every such feature counted" for every candidate (so that item 1 (l) is visible), and does R-147 item 1's "this version's rules" read as 0.9 for OC-2 (iv) also in a rehearsal under a calibration whose blind set was classified under 0.9?
+- **Q-P17.** CT-4 (a) and CT-3 (a): does a shared verbatim comment inside the matched region always make CT-4 (a) `yes` when the candidate has matching code, or only when the comment is at or above the L-TXT threshold of R-73 on its own? Shorter shared comments: CT-3 (a) only?
+- **Q-T1.** R-70 and R-137 Rules: in `#include <name>`, is `<name>` one token (the C++ header-name) or three? The scanner and `recount.py` both read one; the span of a region that starts at an include line depends on it.
+- **Q-T2.** R-137 Rules: "for a comment ... the number of normalised tokens of the matched text": by which tokenizer? The scanner and `recount.py` read words, numbers as pp-numbers (`7.` is one token) and punctuation by longest match (`...` is one token), with quotes opening no literal.
+- **Q-LOC** (for the coordinator, not the specification). Should rehearsal records live outside `provenance/scan/` (as now), or should the scan-record schema gain a rehearsal kind that PV-16 ignores?
