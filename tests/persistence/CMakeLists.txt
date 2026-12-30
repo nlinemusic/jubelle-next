@@ -41,3 +41,8 @@ add_executable(jubelle_backup_write_tests backup_write_test.cpp)
 target_link_libraries(jubelle_backup_write_tests PRIVATE jubelle::persistence)
 jubelle_target_settings(jubelle_backup_write_tests)
 add_test(NAME "SPEC-010 verified backup publication" COMMAND jubelle_backup_write_tests)
+
+add_executable(jubelle_backup_organization_tests backup_organization_test.cpp)
+target_link_libraries(jubelle_backup_organization_tests PRIVATE jubelle::persistence)
+jubelle_target_settings(jubelle_backup_organization_tests)
+add_test(NAME "SPEC-010 R-63 R-67 backup organization" COMMAND jubelle_backup_organization_tests)

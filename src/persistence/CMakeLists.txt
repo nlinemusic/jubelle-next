@@ -1,5 +1,7 @@
 # SPEC-010 native archives, integrity checks and verified backup publication.
 add_library(jubelle_persistence STATIC
+    backup_organization.cpp
+    include/jubelle/persistence/backup_organization.h
     backup_write.cpp
     include/jubelle/persistence/backup_write.h
     backup_retention.cpp
