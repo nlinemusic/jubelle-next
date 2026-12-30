@@ -1,0 +1,63 @@
+{
+  "schema": "1.0",
+  "unit": "U-tool-simscan-dryrun",
+  "kind": "tool",
+  "title": "Dry-run kit of the gate procedure on calibration material (SPEC-906 v0.10 R-145 D4) and the builder of calibration record CAL-008 with the facts for the L-TOK ceiling (R-110, R-136 item 2, R-145 D1 to D3, R-147)",
+  "scope": {
+    "dir": "tools/simscan/dryrun",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.10",
+      "sha256": "d0f626d1640a67638782d858789fa863b98c03ef29e7fe54e2d70f6f061024f1",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-105",
+        "SPEC-906-R-110",
+        "SPEC-906-R-136",
+        "SPEC-906-R-137",
+        "SPEC-906-R-139",
+        "SPEC-906-R-140",
+        "SPEC-906-R-142",
+        "SPEC-906-R-143",
+        "SPEC-906-R-144",
+        "SPEC-906-R-145",
+        "SPEC-906-R-146",
+        "SPEC-906-R-147"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-tool-simscan",
+    "U-tool-blindset",
+    "U-data-simscan-calibration"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": "none beyond the pinned specifications",
+  "history": [
+    {
+      "session": "T-M01-04r",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04r (tasks/README.md; OD-922, OD-926, OD-940, OD-941). cal008.py reruns sscalib.calibration_record unchanged (as for CAL-007) and adds the v0.10 parts of the R-110 record: BS-003's blind result from the coordinator's aggregate file (counts only, no per-item answer inferred), the R-145 D2 and D3 checks with numbers, the R-147 status, and the facts for the owner's L-TOK ceiling decision (Poisson bounds); dryrun.py is the R-145 D4 rehearsal kit (seeded rehearsal subject from the calibration corpus, triage queue under neutral IDs with mixed-in items, sealed key, automated canary, split canary, report validation, span and type-1 re-measurement and R-143 checks, and the case folders and blank records of every D4 case, with rehearsal fixtures labelled as such); OPERATOR.md is the operator instruction sheet. No detection, parameter, filter, plant, control, target, earlier record, blind set or reference set changed; nothing classified; nothing run against a real corpus.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
+    }
+  ],
+  "notes": "Run 'python3 tools/simscan/dryrun/cal008.py --out tests/tools/simscan/calibration/records/CAL-008.json --facts provenance/scan/calibration/CAL-008-ceiling-facts.md' (about 4 minutes) and 'python3 tools/simscan/dryrun/dryrun.py --help'. [confirm] ssengine.tool_sha256 covers every .py file under tools/simscan, so this unit's location (named by the task) changes the scanner's tool hash; CAL-008 records it and the hash without dryrun/, equal to CAL-007's. [confirm] T-CLS: copied line runs (R-103 item 4) held to the type-1/2 target. [confirm] R-139 item 2: a mixed-in negative-control item has no 'wrong' class under v0.10, so only a mixed-in planted copy classed F0 or F1 is scored a discrepancy. [confirm] R-144: the rehearsal plants exclude the calibration records' draws but not the blind sets' own plants (their seeds are sealed)."
+}

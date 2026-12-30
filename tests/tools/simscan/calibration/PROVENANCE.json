@@ -10,6 +10,9 @@
     ],
     "exclude": []
   },
+  "files": [
+    "provenance/scan/calibration/CAL-008-ceiling-facts.md"
+  ],
   "implements": [
     {
       "spec": "SPEC-906",
@@ -37,6 +40,20 @@
         "SPEC-906-R-110",
         "SPEC-906-R-136",
         "SPEC-906-R-144"
+      ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.10",
+      "sha256": "d0f626d1640a67638782d858789fa863b98c03ef29e7fe54e2d70f6f061024f1",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-105",
+        "SPEC-906-R-110",
+        "SPEC-906-R-136",
+        "SPEC-906-R-145",
+        "SPEC-906-R-147"
       ]
     }
   ],
@@ -219,6 +236,21 @@
       "human_contribution": "Owner authorised task T-M01-04n (tasks/README.md; OD-926). Adds the R-110 record records/CAL-007.json (earlier plant draw seeds 1 to 8; new draw of R-144 seeds 1 to 16) only; no corpus or control file changed, negative/reimpl-gpt kept as received.",
       "spec_pins_used": [
         "SPEC-906@0.5"
+      ]
+    },
+    {
+      "session": "T-M01-04r",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04r (tasks/README.md; OD-940, OD-941). Adds the R-110 record records/CAL-008.json only (CAL-007's pipeline rerun unchanged, with BS-003's aggregate blind result, the R-145 D2 and D3 checks, the R-147 status and the L-TOK ceiling facts, written by tools/simscan/dryrun/cal008.py); no corpus or control file changed, negative/reimpl-gpt kept as received. Also covers provenance/scan/calibration/CAL-008-ceiling-facts.md (listed in 'files'; a PROVENANCE.json cannot sit under provenance/scan/, where every .json is read as a scan record): the facts for the owner's L-TOK ceiling decision, written by the same tool from CAL-008 (numbers only; decides nothing).",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
       ]
     }
   ],

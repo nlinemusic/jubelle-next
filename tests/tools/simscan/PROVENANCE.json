@@ -104,6 +104,23 @@
         "SPEC-906-R-140",
         "SPEC-906-R-144"
       ]
+    },
+    {
+      "spec": "SPEC-906",
+      "version": "0.10",
+      "sha256": "d0f626d1640a67638782d858789fa863b98c03ef29e7fe54e2d70f6f061024f1",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-105",
+        "SPEC-906-R-110",
+        "SPEC-906-R-136",
+        "SPEC-906-R-142",
+        "SPEC-906-R-143",
+        "SPEC-906-R-145",
+        "SPEC-906-R-146",
+        "SPEC-906-R-147"
+      ]
     }
   ],
   "uses_units": [
@@ -323,6 +340,21 @@
       "human_contribution": "Owner authorised task T-M01-04q (tasks/README.md; OD-926, OD-932). Adds test_ssblind09.py: a rebuild from the seed reproduces blind/BS-003 byte for byte and the key hash in SEALED.md; no package file outside reference/ reveals an item's origin or an earlier set; neutral file names and identical fields; every package holds all of REF-002 (regression also REF-001) and --assemble adds SPEC-906 v0.9 as pinned; the instructions state v0.9's rule that only citable REF-002 items, through a [verified] citation, support an exclusion; the same items in both operator packages in different orders, with the v0.9 template fields; the composition of the blind set (all controls, fresh plants against every earlier fragment), the v0.8 pair kinds on new material with X2 and X3 on citable REF-002 items, the OC-1 to OC-3 groups (1) to (3) at all span bands, the type-1 guard at t - 1 and t, the description-words items, the R-140 item 1 (l) review items, and RS-003's reuse of every BS-002 item and BS-001's planted copies and pair items with their earlier text (R-137 counting rule 10; R-139 items 1, 4 to 6; R-140 items 1 (l) and 3; R-144). test_ssblind.py unchanged. In test_ssblind08.py one test is adapted to SPEC-906 v0.8 being superseded in specs/approved/ (coordinator commit 9aa4926): while v0.8 is the approved copy it checks the hand-over as before; once a later version is there it checks that v0.8 is pinned as superseded and that --assemble refuses to hand a BS-002 package over with the later version; the REF-001 check is unchanged. The output folder blind/BS-003 is its own unit.",
       "spec_pins_used": [
         "SPEC-906@0.9"
+      ]
+    },
+    {
+      "session": "T-M01-04r",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04r (tasks/README.md; OD-940). Adds test_dryrun.py: the dry-run kit's build is seeded and its key sealed; its automated checks (canary, split canary, report validation, independent span and type-1 re-measurement, R-143 enforcement); the mixed-in items and fresh plants; no operator file reveals an item's origin; 'open' writes every R-145 D4 case and labels every fixture; the R-142 sample rule; REF-002's citable items; and that CAL-008's v0.10 parts (blind result, D2, D3, ceiling facts, R-147 status, rerun identity with CAL-007) are what cal008.py computes from the committed record. In test_simscan.py the record tests read CAL-008 (in force after this task, its earlier records now ending with CAL-007, recorded under SPEC-906@0.10); its R-135 comparison check of the new draw now expects all 16 seeds, which CAL-007 also ran. In test_ssblind09.py two tests are adapted to the coordinator commit f73512b (as test_ssblind08 was for v0.8 in T-M01-04q): the hand-over check, once SPEC-906 v0.9 is superseded in specs/approved/, checks that v0.9 is pinned as superseded and that --assemble refuses to hand a BS-003 package over with the later version; the rebuild check leaves out RESULT-aggregate.json, the coordinator's aggregate result added after the build. No assertion was removed or weakened otherwise.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
       ]
     }
   ],

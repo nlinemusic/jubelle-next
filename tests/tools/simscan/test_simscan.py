@@ -638,7 +638,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
     counts (R-145 D3), split-across-files plants and the split canary
     (R-141), the false-alarm counts of R-136 and the R-110 record."""
 
-    RECORD = os.path.join(CAL, "records", "CAL-007.json")
+    RECORD = os.path.join(CAL, "records", "CAL-008.json")
 
     @classmethod
     def setUpClass(cls):
@@ -866,9 +866,10 @@ class PlantsControlsAndRecord(unittest.TestCase):
             rec = json.load(f)
         self.assertEqual(rec["tool_sha256"], E.tool_sha256())
         self.assertEqual(rec["filter_digest"], shared()["commons"].digest())
-        # CAL-007 (T-M01-04n): seeds 1 to 8 (the new draw: seeds 1 to 16)
+        # CAL-008 (T-M01-04r): rerun as CAL-007, seeds 1 to 8 (the new draw:
+        # seeds 1 to 16), recorded under SPEC-906 v0.10
         self.assertEqual(rec["seeds"], list(range(1, 9)))
-        self.assertEqual(rec["specification"], "SPEC-906@0.5")
+        self.assertEqual(rec["specification"], "SPEC-906@0.10")
         sc = shared()["record"]["scores"]
         one = rec["per_seed"]["1"]
         self.assertEqual(one["per_transformation"], json.loads(json.dumps(sc["per_transformation"])))
@@ -876,11 +877,11 @@ class PlantsControlsAndRecord(unittest.TestCase):
         # R-110: the earlier record is listed beside this one; R-135: the split
         # canary, missed on seeds 1 and 4 in CAL-001, is detected on every seed
         self.assertEqual([e["version"] for e in rec["earlier_calibrations"]],
-                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004", "CAL-005", "CAL-006"])
+                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004", "CAL-005", "CAL-006", "CAL-007"])
         # R-135 (T-M01-04k): no recall, localisation, canary, split-canary or
         # self-recall figure is lower than in the calibration in force, on any
-        # seed of the earlier plant draw (T-M01-04n: CAL-006)
-        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-006")
+        # seed of the earlier plant draw (T-M01-04r: CAL-007)
+        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-007")
         self.assertTrue(rec["summary"]["detection_targets_met_on_every_seed"])
         for s in rec["seeds"]:
             # T-VAL and T-CAL-5 (T-M01-04k) on every seed, every leak shape planted and rejected
@@ -994,13 +995,15 @@ class PlantsControlsAndRecord(unittest.TestCase):
             self.assertEqual(v["plant_seed"], sscalib.PLANT_SPACE_2_BASE + int(s))
             self.assertEqual(v["per_transformation"].keys(), rec["per_seed"]["1"]["per_transformation"].keys())
         # R-141, R-135 (T-M01-04n): the split canary is detected on every seed of
-        # both draws; no figure of the new draw is lower than CAL-006's
+        # both draws; no figure of the new draw is lower than CAL-007's (T-M01-04r)
         self.assertEqual(set(newp["summary"]["split_canary"].values()), {"detected"})
         self.assertEqual(len(newp["summary"]["split_canary"]), 16)
         self.assertTrue(newp["summary"]["detection_targets_met_on_every_seed"])
-        self.assertEqual(newp["r135_comparison"]["in_force"], "CAL-006")
+        self.assertEqual(newp["r135_comparison"]["in_force"], "CAL-007")
         self.assertEqual(newp["r135_comparison"]["lower"], [])
-        self.assertEqual({r["seed"] for r in newp["r135_comparison"]["figures"]}, {str(s) for s in range(1, 9)})
+        # CAL-008 (T-M01-04r): CAL-007 ran the new draw on seeds 1 to 16 as well,
+        # so the comparison covers all 16 seeds (CAL-007 against CAL-006: 1 to 8)
+        self.assertEqual({r["seed"] for r in newp["r135_comparison"]["figures"]}, {str(s) for s in range(1, 17)})
         # the R-135 comparison covers the earlier draw; the new draw's figures stand apart
         self.assertEqual(newp["summary"]["detection_failures"],
                          {s: v["detection_failures"] for s, v in newp["per_seed"].items() if v["detection_failures"]})
