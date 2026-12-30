@@ -72,3 +72,11 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **reviewed and accepted 17 Dec** (2b4b3ea) |
 | T-M01-06g | Model A6: Jubelle-specific data; R-064 layout sets | 2b4b3ea | `impl/m01-t06g-model-jubelle` | **authorised 17 Dec** (OD-917) |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
+
+
+## Reserved for Dot (OD-946, owner 30 Dec 17:47 CT)
+| Requirement | Agent | Branch | Base | Status |
+|---|---|---|---|---|
+| SPEC-010-R-63, SPEC-010-R-67 (backup naming/location; storage warning) | Dot (GPT/Codex, owner-run) | `impl/m03-dot-backup-organization` | `ed705ba` (Dot's T-M03-13) | allocated; provisional vs SPEC-010 v0.6 |
+
+Claude keeps review, integration and scan responsibility. Dot's earlier chain `impl/m03-t01` to `impl/m03-t13` (from `55ad6fa`) is awaiting coordinator review. No other M03 task is reassigned until coordinated.
