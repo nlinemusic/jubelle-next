@@ -124,7 +124,9 @@ class BlindSet09Reproduction(unittest.TestCase):
         b = built()
         _, sha = sealed()
         com = committed_files()
-        self.assertEqual(set(com) - {"PROVENANCE.json"}, set(b["files"]))
+        # RESULT-aggregate.json is the coordinator's aggregate result of the
+        # classification (OD-940, OD-941), added after the build; not a builder file
+        self.assertEqual(set(com) - {"PROVENANCE.json", "RESULT-aggregate.json"}, set(b["files"]))
         for rel, text in sorted(b["files"].items()):
             self.assertEqual(com[rel], text, rel)
         self.assertEqual(b["key_sha"], sha)
@@ -191,16 +193,23 @@ class BlindSet09Packages(unittest.TestCase):
         in force (all of REF-002, unchanged, committed in each package; the
         regression package also REF-001 for the v0.8 run) and SPEC-906 v0.9
         (added unchanged at hand-over by --assemble, checked against its
-        pinned SHA-256)."""
+        pinned SHA-256). Once v0.9 is superseded and specs/approved/ holds a
+        later version (T-M01-04r: v0.10), --assemble must refuse to hand a
+        BS-003 package over with that later version."""
         com = committed_files()
         with open(os.path.join(ROOT, ssblind09.SPEC_FILE), encoding="utf-8", newline="") as f:
             spec = f.read()
-        self.assertIn("| Version | 0.9 |", spec)
-        self.assertEqual(hashlib.sha256(spec.encode("utf-8")).hexdigest(), ssblind09.SPEC_SHA256)
         with open(os.path.join(ROOT, "provenance", "specs.json"), encoding="utf-8") as f:
             pins = json.load(f)["pins"]
         self.assertIn(("SPEC-906", "0.9", ssblind09.SPEC_SHA256),
                       {(e.get("id"), e.get("version"), e.get("sha256")) for e in pins})
+        current = hashlib.sha256(spec.encode("utf-8")).hexdigest() == ssblind09.SPEC_SHA256
+        if current:
+            self.assertIn("| Version | 0.9 |", spec)
+        else:
+            v09 = [e for e in pins if e.get("id") == "SPEC-906" and e.get("version") == "0.9"]
+            self.assertEqual([e.get("status") for e in v09], ["Superseded"])
+            self.assertNotIn("| Version | 0.9 |", spec)
         ref2 = tree(os.path.join(ROOT, "reference-set", "REF-002"))
         ref1 = tree(os.path.join(ROOT, "reference-set", "REF-001"))
         for name in ("INDEX.md", "VERSION", "VERIFY-1.md", "VERIFY-2.md"):
@@ -215,6 +224,11 @@ class BlindSet09Packages(unittest.TestCase):
             self.assertEqual(refs, want, label)
             with tempfile.TemporaryDirectory() as d:
                 dest = os.path.join(d, label)
+                if not current:
+                    with self.assertRaises(ValueError):
+                        ssblind09.assemble(label, BS, dest)
+                    self.assertFalse(os.path.exists(dest) and os.listdir(dest), label)
+                    continue
                 n = ssblind09.assemble(label, BS, dest)
                 got = tree(dest)
                 self.assertEqual(n, len(got))
