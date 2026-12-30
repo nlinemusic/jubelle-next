@@ -52,10 +52,13 @@ jobs:
     name: Build and test (${{ matrix.preset }})
     needs: guard
     runs-on: ubuntu-24.04
-    # Debug runs every test unreduced (no sanitizer, no NDEBUG): about 17
-    # minutes of build and, with four test processes (CMakePresets.json),
-    # well under the 60 minutes it is given (T-M01-14).
-    timeout-minutes: ${{ matrix.preset == 'linux-clang-debug' && 60 || 30 }}
+    # T-M01-14: 60 minutes for every build-and-test job. On the hosted
+    # runners of late December 2026 the Debug-based jobs took 30 to 34
+    # minutes (build 15 to 22 minutes); Debug, ASan and single-threaded run
+    # their tests in four processes (CMakePresets.json; the runner's cores),
+    # Release (timing gates) and TSan run them one at a time. No test is
+    # skipped or reduced.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
