@@ -881,10 +881,10 @@ private:
     decltype(auto) visit_impl(F& f, std::index_sequence<I...>) const {
         using R = std::invoke_result_t<F&, const std::variant_alternative_t<0, ObjectData>&>;
         using Fn = R (*)(F&, const void*);
-        static constexpr Fn table[] = {[](F& g, const void* p) -> R {
+        static constexpr Fn visit_alternative_fns[] = {[](F& g, const void* p) -> R {
             return std::invoke(g, *static_cast<const std::variant_alternative_t<I, ObjectData>*>(p));
         }...};
-        return table[index_](f, ptr_);
+        return visit_alternative_fns[index_](f, ptr_);
     }
 
     const void* ptr_ = nullptr;
