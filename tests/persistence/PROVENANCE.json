@@ -52,7 +52,9 @@
         "SPEC-010-R-66",
         "SPEC-010-R-68",
         "SPEC-010-R-65",
-        "SPEC-010-R-117"
+        "SPEC-010-R-117",
+        "SPEC-010-R-41",
+        "SPEC-010-R-42"
       ]
     }
   ],
@@ -277,6 +279,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested coding first. GPT selected verified backup creation on provisional base ef31efa0a355e1551b9a6e7e1600c4314cda8e99.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-14",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorized continued coding. GPT selected late archive corruption and retry coverage from 80920ce.",
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]

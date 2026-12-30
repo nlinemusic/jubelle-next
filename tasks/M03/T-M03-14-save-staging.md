@@ -8,3 +8,7 @@ temporary file before replacing the target. Exercise real files, injected
 failures and existing crash tests. D-03 only for tests. Leave archive
 verification, journal, model and backup naming integration to other work.
 Run clean-room and provenance checks. No merge.
+
+Follow-up regression on impl/m03-t14-save-regression from 80920ce.
+Exercise late same-size damage across readback blocks with real archives.
+Check that the previous score remains readable and a retry succeeds.
