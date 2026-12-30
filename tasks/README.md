@@ -56,7 +56,8 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04o | v0.7 blind set BS-001 and sealed regression set | 3a143be | `impl/m01-t04o-blind-set` | **reviewed and accepted 24 Dec** (efc83a6) |
 | T-M01-04p | v0.8 blind set BS-002 with REF-001 | efc83a6 | `impl/m01-t04p-blind-set-v08` | **accepted 29 Dec** |
 | T-M01-04q | v0.9 blind set BS-003 with REF-002 | 38cfef6 | `impl/m01-t04q-blind-set-v09` | **accepted 30 Dec** (f4e4ea1) |
-| T-M01-04r | Calibration record CAL-008, D2/D3 check, ceiling facts, D4 dry-run kit | f4e4ea1 | `impl/m01-t04r-cal008` | **authorised 30 Dec** (OD-940, OD-941) |
+| T-M01-04r | Calibration record CAL-008, D2/D3 check, ceiling facts, D4 dry-run kit | f4e4ea1 | `impl/m01-t04r-cal008` | **accepted 30 Dec** (50d2bb4) |
+| T-M01-04s | New GPT controls into the calibration; CAL-009; dry-run kit moved | 50d2bb4 + gpt2 controls | `impl/m01-t04s-d2-dryrun` | **authorised 30 Dec** (OD-940) |
 | T-M02-01 | Editing engine A1: undo/redo history, command pipeline | cand/m01 3ca6395 | `impl/m02-t01-history` | **reviewed and accepted 23 Dec** (cf0a9b4) |
 | T-M02-02 | Editing engine A2: the rhythm notation engine (SPEC-021 §8) | cf0a9b4 | `impl/m02-t02-rhythm` | **reviewed and accepted 24 Dec** (4c8bd3c) |
 | T-M02-03 | Editing engine A3: note input (SPEC-021 §7) | 4c8bd3c | `impl/m02-t03-note-input` | **reviewed and accepted 24 Dec** (82c1b27) |

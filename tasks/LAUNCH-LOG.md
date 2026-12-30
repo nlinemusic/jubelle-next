@@ -49,3 +49,4 @@ Each implementation agent received `tasks/LAUNCH-PREAMBLE.md` verbatim, then the
 | BS-003 operator A | 30 Dec 2026 | reads only `/home/claude/bs-003-A`, writes only `/home/claude/bs-003-A-out` | BS-003 at `f4e4ea1` | Fresh Claude operator, provisional (OD-928 pattern). |
 | T-M02-06 | 30 Dec 2026 | `/home/claude/jn-m02-06` (single-branch clone), `impl/m02-t06-copy-paste` | cand/m01 `f9084a2` + coordinator commit | Fresh Claude agent. |
 | T-M01-04r | 30 Dec 2026 | `/home/claude/jn-t04r` (single-branch clone), `impl/m01-t04r-cal008` | reviewed T-M01-04q `f4e4ea1` + coordinator commits | Fresh Claude agent. |
+| T-M01-04s | 30 Dec 2026 | `/home/claude/jn-t04r` (reused clone, new branch), `impl/m01-t04s-d2-dryrun` | T-M01-04r `50d2bb4` + coordinator commits (gpt2 controls, tasks) | Fresh Claude agent. |
