@@ -88,4 +88,31 @@ private:
     NativeZipIndex index_;
 };
 
+using NativeVerificationError = std::variant<ArchiveError, ManifestError>;
+
+struct ArchivePartDamage {
+    std::size_t manifest_index;
+    NativeVerificationError reason;
+};
+
+struct ArchiveVerification {
+    NativeManifest manifest;
+    ManifestCompatibility compatibility;
+    std::vector<ArchivePartDamage> damage;
+};
+
+struct ArchiveVerifyLimits {
+    ManifestReadLimits manifest;
+    std::uint64_t total_bytes = max_content_bytes; // all entries, even foreign
+    std::size_t part_bytes = static_cast<std::size_t>(max_part_bytes);
+};
+
+// SPEC-010-R-58 through integrity checks only. Result owns all metadata.
+// Inspect damage before decoding: missing, CRC, size and SHA failures are
+// indexed by manifest part. Malformed DEFLATE (including output overrun)
+// rejects the archive. Foreign payloads are never opened (R-13).
+core::Result<ArchiveVerification, NativeVerificationError> verify_native_archive(
+    std::string_view bytes, FormatVersion supported = {},
+    std::span<const std::string_view> known_features = {}, ArchiveVerifyLimits limits = {});
+
 } // namespace jubelle::persistence

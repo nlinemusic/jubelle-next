@@ -31,14 +31,10 @@ struct Fixture {
     std::size_t end;
 };
 
-Fixture fixture(std::size_t foreign = 1, bool reverse = true, std::string_view comment = {},
-                std::string_view extra = {}, std::string_view payload = "A") {
-    struct Part { std::string name; std::string_view data; std::uint16_t method; };
-    std::vector<Part> parts;
-    parts.push_back({"mimetype", native_mime_type, 0});
-    for (std::size_t i = 0; i < foreign; ++i)
-        parts.push_back({"foreign/" + std::to_string(i), payload, 0});
-    parts.push_back({std::string(manifest_name), "Z", 8});
+struct Part { std::string name; std::string_view data; std::uint16_t method; };
+
+Fixture pack(const std::vector<Part>& parts, bool reverse, std::string_view comment = {},
+             std::string_view extra = {}) {
     Fixture f{};
     auto& b = f.bytes;
     const auto common = [&](const Part& p) {
@@ -85,6 +81,137 @@ Fixture fixture(std::size_t foreign = 1, bool reverse = true, std::string_view c
     append(b, directory_size, 4); append(b, f.directory, 4);
     append(b, comment.size(), 2); b += comment;
     return f;
+}
+
+Fixture fixture(std::size_t foreign = 1, bool reverse = true, std::string_view comment = {},
+                std::string_view extra = {}, std::string_view payload = "A") {
+    std::vector<Part> parts;
+    parts.push_back({"mimetype", native_mime_type, 0});
+    for (std::size_t i = 0; i < foreign; ++i)
+        parts.push_back({"foreign/" + std::to_string(i), payload, 0});
+    parts.push_back({std::string(manifest_name), "Z", 8});
+    return pack(parts, reverse, comment, extra);
+}
+
+// Bitwise CRC for synthetic data, independent of the reader's table.
+std::uint32_t checksum(std::string_view bytes) {
+    auto crc = 0xffffffffU;
+    for (char ch : bytes) {
+        crc ^= static_cast<unsigned char>(ch);
+        for (int i = 0; i < 8; ++i)
+            crc = (crc >> 1) ^ ((crc & 1U) ? 0xedb88320U : 0U);
+    }
+    return ~crc;
+}
+
+Fixture package(std::string_view json) {
+    using namespace std::string_view_literals;
+    CHECK(json.size() < 65536);
+    std::string block(1, '\x01');
+    append(block, json.size(), 2);
+    append(block, 65535 - json.size(), 2);
+    block += json;
+    auto f = pack({{"mimetype", native_mime_type, 0},
+                   {"score/score.json", "\x73\x04\x02\x00"sv, 8},
+                   {"META/thumbnail.png", "x", 0},
+                   {"extra", "ignored", 0},
+                   {std::string(manifest_name), block, 8}}, true);
+    const auto stamp = [&](std::size_t i, std::string_view data) {
+        set(f.bytes, f.local[i] + 14, checksum(data), 4);
+        set(f.bytes, f.central[i] + 16, checksum(data), 4);
+        set(f.bytes, f.local[i] + 22, data.size(), 4);
+        set(f.bytes, f.central[i] + 24, data.size(), 4);
+    };
+    stamp(0, native_mime_type);
+    stamp(1, "AAAA");
+    stamp(2, "x");
+    stamp(4, json); // R-13: foreign entry deliberately has a bad CRC
+    return f;
+}
+
+// SPEC-010-R-08, SPEC-010-R-13, SPEC-010-R-14, SPEC-010-R-37,
+// SPEC-010-R-58, SPEC-010-R-59: container to typed integrity report.
+void verification() {
+    NativeManifest m;
+    m.document_id = "abcdef12-3456-789a-bcde-f0123456789a";
+    m.writer = {"1.2.3", {1, 0}, "2028-02-29T01:02:03.125Z"};
+    const auto bytes = [](std::string_view s) { return std::as_bytes(std::span(s)); };
+    m.parts = {
+        make_part_record("score/score.json", "score", "json", true, bytes("AAAA")).value(),
+        make_part_record(std::string(thumbnail_name), "thumbnail", "png", false, bytes("x")).value()
+    };
+    const auto serialize = [&] {
+        m.content_digest = compute_content_digest(m.parts).value();
+        return serialize_manifest(m).value();
+    };
+    auto json = serialize();
+    auto good = verify_native_archive(package(json).bytes);
+    CHECK(good && good.value().damage.empty());
+    CHECK(good.value().manifest.document_id == m.document_id);
+    CHECK(good.value().compatibility.access == ManifestAccess::read_write);
+    m.features.incompatible.push_back({"new-effect", {1, 0}});
+    auto feature = package(serialize());
+    const NativeVerificationError refused = ManifestError::incompatible_manifest;
+    CHECK(verify_native_archive(feature.bytes).error() == refused);
+    constexpr std::string_view known[] = {"new-effect"};
+    CHECK(verify_native_archive(feature.bytes, {}, known));
+    m.features.incompatible.clear();
+    auto f = package(json);
+    ArchiveVerifyLimits limits;
+    limits.total_bytes = native_mime_type.size() + 4 + 1 + 7 + json.size();
+    limits.manifest.input_bytes = json.size();
+    CHECK(verify_native_archive(f.bytes, {}, {}, limits));
+    const NativeVerificationError limit = ArchiveError::limit_exceeded;
+    --limits.total_bytes;
+    CHECK(verify_native_archive(f.bytes, {}, {}, limits).error() == limit);
+    ++limits.total_bytes;
+    --limits.manifest.input_bytes;
+    CHECK(verify_native_archive(f.bytes, {}, {}, limits).error() == limit);
+    limits = {};
+    limits.part_bytes = json.size() - 1;
+    CHECK(verify_native_archive(f.bytes, {}, {}, limits).error() == limit);
+
+    f.bytes[f.local[2] + 30 + thumbnail_name.size()] ^= 1;
+    f.bytes[f.local[1] + 30 + std::string_view("score/score.json").size() + 1] ^= 4; // valid stream, different literal
+    auto damaged = verify_native_archive(f.bytes);
+    CHECK(damaged && damaged.value().damage.size() == 2);
+    for (std::size_t i = 0; i < 2; ++i) {
+        CHECK(damaged.value().damage[i].manifest_index == i);
+        CHECK(std::get<ArchiveError>(damaged.value().damage[i].reason) == ArchiveError::crc_mismatch);
+    }
+    CHECK(!damaged.value().manifest.parts[0].required);
+    CHECK(damaged.value().manifest.parts[1].required);
+
+    m.parts[0].digest = sha256(bytes("BBBB"));
+    m.parts[1].size = 2;
+    m.parts.push_back(make_part_record("ext/absent", "extension", "binary", true, bytes("")).value());
+    damaged = verify_native_archive(package(serialize()).bytes);
+    CHECK(damaged && damaged.value().damage.size() == 3);
+    const auto& issues = damaged.value().damage;
+    CHECK(std::get<ManifestError>(issues[0].reason) == ManifestError::size_mismatch);
+    CHECK(std::get<ManifestError>(issues[1].reason) == ManifestError::missing_listed_part);
+    CHECK(std::get<ManifestError>(issues[2].reason) == ManifestError::part_digest_mismatch);
+
+    auto& digit = json.at(json.find("sha256:") + 7);
+    digit = digit == '0' ? '1' : '0';
+    const NativeVerificationError digest = ManifestError::content_digest_mismatch;
+    CHECK(verify_native_archive(package(json).bytes).error() == digest);
+    f = package(json);
+    f.bytes[f.local[1] + 30 + std::string_view("score/score.json").size()] = 7;
+    CHECK(verify_native_archive(f.bytes, {0, 1}).error() == refused);
+
+    f = package(serialize_manifest(good.value().manifest).value());
+    set(f.bytes, f.local[1] + 22, 3, 4);
+    set(f.bytes, f.central[1] + 24, 3, 4);
+    const NativeVerificationError overrun = ArchiveError::invalid_deflate;
+    CHECK(verify_native_archive(f.bytes).error() == overrun);
+    f.bytes[f.local[4] + 30 + manifest_name.size() + 5] ^= 1;
+    const NativeVerificationError crc = ArchiveError::crc_mismatch;
+    CHECK(verify_native_archive(f.bytes).error() == crc);
+    f = package("{}");
+    set(f.bytes, f.local[0] + 14, 0, 4);
+    set(f.bytes, f.central[0] + 16, 0, 4);
+    CHECK(verify_native_archive(f.bytes).error() == crc);
 }
 
 void invalid(Fixture f, std::size_t pos, std::uint64_t value, unsigned width) {
@@ -286,7 +413,8 @@ void zip64_count() {
 int main(int argc, char** argv) {
     CHECK(argc == 2);
     const std::string_view selected = argv[1];
-    if (selected == "basic") basic();
+    if (selected == "verification") verification();
+    else if (selected == "basic") basic();
     else if (selected == "deflate") deflate_cases();
     else if (selected == "extent") extent();
     else if (selected == "stored") stored();
