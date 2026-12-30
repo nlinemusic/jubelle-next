@@ -346,7 +346,10 @@
       "session": "T-M01-04r",
       "env": "ENV-I",
       "role": "reviser",
-      "commits": [],
+      "commits": [
+        "ea0938a1a912071b540a2c75a4bc264b7d9ecc28",
+        "7a20764bacf3335d00a74f45868bf0a04fbcf17a"
+      ],
       "dates": {
         "first": "2026-12-30",
         "last": "2026-12-30"

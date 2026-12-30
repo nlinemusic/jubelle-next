@@ -47,7 +47,9 @@
       "session": "T-M01-04r",
       "env": "ENV-I",
       "role": "author",
-      "commits": [],
+      "commits": [
+        "7a20764bacf3335d00a74f45868bf0a04fbcf17a"
+      ],
       "dates": {
         "first": "2026-12-30",
         "last": "2026-12-30"
