@@ -29,6 +29,24 @@ Id find_timeline(const Score& s, Id flow, Id staff) {
 
 Id find_cell(const Score& s, Id timeline, Id bar) {
     if (!timeline.is_valid()) return Id();
+    // T-M01-14: through the reverse index of the bar (cells name their bar),
+    // which is proportional to the bar's referrers rather than to the
+    // timeline's length. A cell holding the bar is always among its
+    // referrers (SPEC-001-R-160), so none found means the scan finds none;
+    // the scan decides if more than one were found (its first one).
+    Id hit;
+    int hits = 0;
+    s.for_each_referrer(bar, [&](Id r, std::uint32_t) {
+        if (hits > 1) return;
+        model::ObjectRef o = s.find(r);
+        const auto* d = o ? o->get_if<model::CellData>() : nullptr;
+        if (d && d->bar == bar && o->parent == timeline && o->slot == Slot::timeline_cells) {
+            hit = r;
+            ++hits;
+        }
+    });
+    if (hits == 0) return Id();
+    if (hits == 1) return hit;
     for (Id c : s.children(timeline, Slot::timeline_cells)) {
         const auto* d = data_of<model::CellData>(s, c);
         if (d && d->bar == bar) return c;
