@@ -215,10 +215,10 @@ core::Result<void, CommandFailure> tidy(const model::Score& before, std::vector<
 }
 
 Stage tidy_stage(ExplicitRests explicit_rests) {
-    return [explicit_rests = std::move(explicit_rests)](const StageContext& sc,
+    return [rests_of = std::move(explicit_rests)](const StageContext& sc,
                                                        std::vector<Primitive>& primitives)
                -> core::Result<void, CommandFailure> {
-        const std::set<Id> rests = explicit_rests ? explicit_rests(sc) : std::set<Id>{};
+        const std::set<Id> rests = rests_of ? rests_of(sc) : std::set<Id>{};
         auto all = sc.command.parameters.find(rests_explicit_parameter);
         const bool every = all != sc.command.parameters.end() && all->second == "all";
         return tidy(sc.before, primitives, Options::from_preferences(sc.command.preferences), rests, every);

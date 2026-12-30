@@ -160,7 +160,7 @@ Result<void> check_key_positions_scope(const Score& s, const std::map<Id, BarMap
                 if (at && !c.at_event(o->parent, Id(), d->position, *at)) {
                     out.push_back({R109, k, "mid-bar key change not at an event position"});
                 }
-            } else if (const auto* d = o->get_if<LocalKeyChangeData>()) {
+            } else if (const auto* ld = o->get_if<LocalKeyChangeData>()) {
                 ObjectRef tl = s.find(o->parent);
                 const auto* td = tl ? tl->get_if<StaffTimelineData>() : nullptr;
                 auto mit = maps.find(tl ? tl->parent : Id());
@@ -168,8 +168,8 @@ Result<void> check_key_positions_scope(const Score& s, const std::map<Id, BarMap
                     continue;
                 }
                 const auto at = check_point_anchor(s, mit->second, index, tl->parent, td->staff,
-                                                   d->position, false, k, out);
-                if (at && !c.at_event(tl->parent, td->staff, d->position, *at)) {
+                                                   ld->position, false, k, out);
+                if (at && !c.at_event(tl->parent, td->staff, ld->position, *at)) {
                     out.push_back({R110, k, "mid-bar local key change not at an event position"});
                 }
             }

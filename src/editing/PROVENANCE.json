@@ -290,7 +290,7 @@
         "last": "2026-12-29"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. grace.add (input_commands.cpp, add_grace): a new grace group is inserted before the event's attachments, in the event's pre-order (notes, grace groups, attachments), so undo works on an event with attachments (SPEC-021-R-054, SPEC-020-R-102). voice.move latency (item 5): rhythm::detail::find_cell (rhythm_stream.cpp) looks a bar's cell up through the bar's referrers (the reverse-reference index, SPEC-001-R-160) instead of scanning the timeline's cells; same result.",
+      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. grace.add (input_commands.cpp, add_grace): a new grace group is inserted before the event's attachments, in the event's pre-order (notes, grace groups, attachments), so undo works on an event with attachments (SPEC-021-R-054, SPEC-020-R-102). voice.move latency (item 5): rhythm::detail::find_cell (rhythm_stream.cpp) looks a bar's cell up through the bar's referrers (the reverse-reference index, SPEC-001-R-160) instead of scanning the timeline's cells; same result. MSVC shadowing (manual run 52676839645, C4456) fixed by renaming only: rhythm_tidy.cpp init-capture renamed rests_of; a local alias Fail that repeated the namespace's removed (edit_support.cpp).",
       "spec_pins_used": [
         "SPEC-020@0.7",
         "SPEC-021@0.8",

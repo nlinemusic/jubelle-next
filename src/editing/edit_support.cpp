@@ -592,7 +592,6 @@ void rewrite_container(Score& cur, Bars& bars, Id container, std::vector<Segment
 core::Result<std::vector<Segment>, CommandFailure>
 overwrite(const Score& s, const std::vector<Segment>& stream, const std::function<Rational(Rational)>& bar_duration_at,
           Rational t, Rational e, std::vector<Segment> written, SegmentKind fill, std::size_t* overwritten) {
-    using Fail = core::Unexpected<CommandFailure>;
     std::set<Id> sources;
     for (const Segment& w : written)
         for (Id ev : w.events) sources.insert(ev);

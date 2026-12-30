@@ -103,7 +103,7 @@ TEST_CASE("SPEC-021-R-221 editing session in 4/4: voices move and exchange, chor
                 {ev(0, 0), "chord.keepTop", {}, "4E5 4D5,F5 2E5,G5 | 1C5"},
                 {ev(0, 2), "chord.deleteTop", {}, "4E5 4D5,F5 2E5 | 1C5"},
                 {ev(0, 1), "voice.move", {{"voice", "2"}}, "4E5 4r 2E5 | 1C5"},
-                {[](const Doc& d, const Score& s) { return range(d, s, 0, R(0), 0, R(1)); }, "voice.exchange", {}, "4r 4D5,F5 2r | 1C5"},
+                {[](const Doc& doc_at, const Score& score_at) { return range(doc_at, score_at, 0, R(0), 0, R(1)); }, "voice.exchange", {}, "4r 4D5,F5 2r | 1C5"},
                 {ev(0, 0, 2), "voice.move", {{"voice", "1"}}, "4E5 4D5,F5 2r | 1C5"},
                 {ev(0, 1), "chord.addPitch", {{"letter", "A"}}, "4E5 4D5,F5,A5 2r | 1C5"},
             });
@@ -134,9 +134,9 @@ TEST_CASE("SPEC-021-R-221 editing session in 5/4 and 2+2+3/8: tuplets and grace 
                      {ev(0, 1), "grace.kind", {{"kind", "appoggiatura"}}, "4C5 g(8C5)4D5 4.E5 | 4F5 4G5 4.A5"},
                      {ev(0, 1), "grace.side", {}, "4C5a(8C5) 4D5 4.E5 | 4F5 4G5 4.A5"},
                      {ev(0, 0), "grace.side", {}, "4C5 g(8C5)4D5 4.E5 | 4F5 4G5 4.A5"},
-                     {[](const Doc& d, const Score& s) {
-                          const Id d5 = item(d, s, 0, 0, 1);
-                          return single(s.children(s.children(d5, Slot::event_grace_groups)[0], Slot::grace_events)[0]);
+                     {[](const Doc& doc_at, const Score& score_at) {
+                          const Id d5 = item(doc_at, score_at, 0, 0, 1);
+                          return single(score_at.children(score_at.children(d5, Slot::event_grace_groups)[0], Slot::grace_events)[0]);
                       },
                       "grace.makeReal", {}, "4C5 8C5 8D5 4.E5 | 4F5 4G5 4.A5"},
                      {ev(1, 2), "duration.set", {{"value", "4"}}, "4C5 8C5 8D5 4.E5 | 4F5 4G5 4A5 8r"},

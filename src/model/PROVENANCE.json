@@ -355,7 +355,7 @@
         "last": "2026-12-29"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. MSVC C4459 (warnings are errors): the local dispatch array in ObjectRef/DataRef::visit_impl (include/jubelle/model/organisation.h) renamed from table to visit_alternative_fns, as it hid a global name; behaviour unchanged.",
+      "human_contribution": "Owner authorised T-M01-14 (OD-919/OD-922); task file by the coordinator. MSVC C4459 (warnings are errors): the local dispatch array in ObjectRef/DataRef::visit_impl (include/jubelle/model/organisation.h) renamed from table to visit_alternative_fns, as it hid a global name; behaviour unchanged. MSVC shadowing (manual run 52676839645, C4456) fixed by renaming only: keys/checks.cpp, the else-if local d renamed ld.",
       "spec_pins_used": [
         "SPEC-001@0.5"
       ]

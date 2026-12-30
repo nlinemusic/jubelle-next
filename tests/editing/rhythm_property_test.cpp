@@ -202,8 +202,8 @@ TEST_CASE("SPEC-021-R-222 seeded writes keep every invariant; undo and redo rest
             for (std::int64_t v = 1; v <= 3; ++v) {
                 if (!is_regroup && st == staff && v == voice) continue;
                 const rh::VoiceRef ref{d.flow, d.staves[st], v};
-                auto a = rh::sounding_form(before, ref, 0, 2).value();
-                auto b = rh::sounding_form(after, ref, 0, 2).value();
+                auto form_before = rh::sounding_form(before, ref, 0, 2).value();
+                auto form_after = rh::sounding_form(after, ref, 0, 2).value();
                 // An absent voice (a bar without a cell is a bar rest) and
                 // one that holds only rests or spaces sound alike.
                 auto silent = [](const std::vector<rh::SoundingItem>& x) {
@@ -211,12 +211,12 @@ TEST_CASE("SPEC-021-R-222 seeded writes keep every invariant; undo and redo rest
                         if (it.kind == rh::SegmentKind::sound) return false;
                     return true;
                 };
-                if (silent(a) && silent(b)) continue;
+                if (silent(form_before) && silent(form_after)) continue;
                 INFO("staff " << st << " voice " << v << ": " << show(d, before, st, v) << "  ->  " << show(d, after, st, v)
                               << "  (written staff " << staff << " voice " << voice << " at " << current.onset.num() << "/"
                               << current.onset.den() << " for " << current.length.num() << "/" << current.length.den() << ")");
-                INFO(text(a) << "  ->  " << text(b));
-                REQUIRE(a == b);
+                INFO(text(form_before) << "  ->  " << text(form_after));
+                REQUIRE(form_before == form_after);
             }
         if (is_regroup) {
             // R-223: regrouping twice equals regrouping once.
