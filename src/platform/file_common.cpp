@@ -63,14 +63,21 @@ IoResult<FlushStrength> save_file_atomically(const std::filesystem::path& target
                                              std::span<const std::byte> data, std::uint32_t random) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
     const auto temp = temp_name_for(target, random);
-    auto written = detail::write_temp_with_faults(temp, data);
+    bool created = false;
+    auto written = detail::write_temp_with_faults(temp, data, created);
     if (!written) {
-        (void)remove_file(temp);
+        if (created) (void)remove_file(temp);
         return written.error();
     }
     if (auto f = detail::fault(FaultPoint::before_replace); !f) {
         (void)remove_file(temp);
         return f.error();
+    }
+    // SPEC-010-R-41/42: reject a short, extended or changed staging
+    // file. Archive and model validation belong to the score layer.
+    if (!detail::staged_matches(temp, data)) {
+        (void)remove_file(temp);
+        return IoError{IoErrc::io_error, 0};
     }
     ReplaceOptions opt;
     opt.backup = backup_name_for(target, random);

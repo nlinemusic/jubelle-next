@@ -15,8 +15,10 @@ struct PendingFile {
     }
 };
 
+} // namespace
+
 // Compare every byte of the staged file without allocating a second score.
-bool matches(const std::filesystem::path& path, std::span<const std::byte> expected) {
+bool detail::staged_matches(const std::filesystem::path& path, std::span<const std::byte> expected) {
     std::ifstream input(path, std::ios::binary);
     if (!input) return false;
     std::array<std::byte, 16384> block;
@@ -30,7 +32,6 @@ bool matches(const std::filesystem::path& path, std::span<const std::byte> expec
     }
     return input.peek() == std::char_traits<char>::eof() && input.eof() && !input.bad();
 }
-} // namespace
 
 IoResult<FlushStrength> create_verified_file(const std::filesystem::path& target,
                                               std::span<const std::byte> data, std::uint32_t nonce) {
@@ -42,10 +43,10 @@ IoResult<FlushStrength> create_verified_file(const std::filesystem::path& target
     if (parent.empty()) parent = ".";
     PendingFile temp{temp_name_for(parent / "stage.backup", nonce)};
     if (temp.path == target) return IoError{IoErrc::invalid_name, 0};
-    auto written = detail::write_temp_with_faults(temp.path, data, &temp.owned);
+    auto written = detail::write_temp_with_faults(temp.path, data, temp.owned);
     if (!written) return written.error();
     if (auto f = detail::fault(FaultPoint::before_replace); !f) return f.error();
-    if (!matches(temp.path, data)) return IoError{IoErrc::io_error, 0};
+    if (!detail::staged_matches(temp.path, data)) return IoError{IoErrc::io_error, 0};
     if (auto status = detail::publish_new(temp.path, target); !status) return status.error();
     temp.owned = false;
     if (auto f = detail::fault(FaultPoint::after_replace); !f) return f.error();

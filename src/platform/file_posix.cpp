@@ -181,12 +181,11 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
 
 namespace detail {
 IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data,
-                                               bool* exclusive_created) {
+                                               bool& created) {
     if (auto n = detail::check_name_lengths(temp); !n) return n.error();
-    Fd fd(exclusive_created ? ::open(temp.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600)
-                            : open_for_write(temp));
+    Fd fd(::open(temp.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600));
     if (fd.get() < 0) return map_errno(errno);
-    if (exclusive_created) *exclusive_created = true;
+    created = true;
     if (auto f = fault(FaultPoint::temp_created); !f) return f.error();
     const std::size_t half = data.size() / 2;
     if (auto s = write_all(fd.get(), data.first(half)); !s) return s.error();

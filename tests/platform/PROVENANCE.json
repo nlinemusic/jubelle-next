@@ -37,6 +37,8 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
+        "SPEC-010-R-41",
+        "SPEC-010-R-42",
         "SPEC-010-R-43",
         "SPEC-010-R-45",
         "SPEC-010-R-117"
@@ -119,7 +121,22 @@
         "SPEC-010@0.6",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M03-14",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner directed continued coding. GPT selected temporary save collision and readback fixes on provisional ed705bab9a4f7c147c86833a7800dccff29864c7.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
     }
   ],
-  "notes": "The crash-simulation test kills a forked child at each step of the write path (Linux). Windows and macOS runs are manual. It shows old-or-new atomicity, not power-loss durability (SPEC-010 T-47)."
+  "notes": "The crash-simulation test kills a forked child at each step of the write path (Linux). Windows and macOS runs are manual. It shows old-or-new atomicity, not power-loss durability (SPEC-010 T-47). T-M03-14: R-41 exclusive temporary creation, R-42 byte comparison only. No model, journal or archive decoding in platform. Linux regression tests. Windows and macOS pending."
 }

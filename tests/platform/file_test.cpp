@@ -157,3 +157,45 @@ TEST_CASE("SPEC-020-R-133 the journal folder can be flushed after creating and r
     REQUIRE(f);
     CHECK(f.value() != FlushStrength::none);
 }
+
+TEST_CASE("SPEC-010-R-41 a save collision preserves the existing temporary file", "[platform][file]") {
+    TempDir d;
+    const auto score = d.path() / "Score.jnx";
+    const auto temp = temp_name_for(score, 42);
+    REQUIRE(write_file(score, bytes_of("old"), true));
+    REQUIRE(write_file(temp, bytes_of("previous recovery data"), true));
+    const auto result = save_file_atomically(score, bytes_of("new"), 42);
+    CHECK_FALSE(result);
+    if (!result) CHECK(result.error().code == IoErrc::already_exists);
+    CHECK(read_string(score) == "old");
+    CHECK(read_string(temp) == "previous recovery data");
+    REQUIRE(save_file_atomically(score, bytes_of("new"), 43));
+    CHECK(read_string(score) == "new");
+    CHECK(read_string(temp) == "previous recovery data");
+}
+
+TEST_CASE("SPEC-010-R-42 altered staged bytes never replace the score", "[platform][file]") {
+    TempDir d;
+    const auto score = d.path() / "Score.jnx";
+    static std::filesystem::path temp;
+    temp = temp_name_for(score, 27);
+    static std::string changed;
+    for (const auto* replacement : {"neX", "ne", "new!"}) {
+        changed = replacement;
+        CAPTURE(changed);
+        REQUIRE(write_file(score, bytes_of("old"), true));
+        set_fault_hook([](FaultPoint point) -> IoStatus {
+            if (point == FaultPoint::temp_flushed) {
+                auto write = write_file(temp, bytes_of(changed), true);
+                if (!write) return write.error();
+            }
+            return IoStatus::ok();
+        });
+        const auto result = save_file_atomically(score, bytes_of("new"), 27);
+        set_fault_hook(nullptr);
+        CHECK_FALSE(result);
+        if (!result) CHECK(result.error().code == IoErrc::io_error);
+        CHECK(read_string(score) == "old");
+        CHECK_FALSE(std::filesystem::exists(temp));
+    }
+}

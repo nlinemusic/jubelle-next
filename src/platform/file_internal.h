@@ -11,9 +11,10 @@ bool on_forbidden_context() noexcept;
 IoStatus check_name_lengths(const std::filesystem::path& p);
 // Creates `temp`, writes data in two halves with fault points, flushes it
 // (fault points temp_created, temp_half_written, temp_written, temp_flushed).
-// When supplied, exclusive_created starts false and becomes true only
-// after an exclusive open. The caller owns cleanup only in that case.
+// Caller initializes created to false. Only a successful exclusive open
+// transfers cleanup responsibility to the caller.
 IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data,
-                                               bool* exclusive_created = nullptr);
+                                               bool& created);
+bool staged_matches(const std::filesystem::path& path, std::span<const std::byte> expected);
 IoStatus publish_new(const std::filesystem::path& temp, const std::filesystem::path& target);
 } // namespace jubelle::platform::detail
