@@ -3,6 +3,8 @@
 
 #include "jubelle/persistence/native_manifest.h"
 
+#include <optional>
+
 namespace jubelle::persistence {
 
 // Common fields after ZIP64 resolution. Extra fields may differ.
@@ -112,6 +114,25 @@ struct ArchiveVerifyLimits {
 // indexed by manifest part. Malformed DEFLATE (including output overrun)
 // rejects the archive. Foreign payloads are never opened (R-13).
 core::Result<ArchiveVerification, NativeVerificationError> verify_native_archive(
+    std::string_view bytes, FormatVersion supported = {},
+    std::span<const std::string_view> known_features = {}, ArchiveVerifyLimits limits = {});
+
+// R-59 preliminary D0..D3 for listed parts only. Decoding and validation
+// can still reveal damage. Compatibility restrictions apply independently.
+enum class PartIntegrity { intact, optional_damage, required_damage, root_damage };
+
+struct NativePayloads {
+    ArchiveVerification report;
+    PartIntegrity integrity = PartIntegrity::intact;
+    // Manifest order, not ZIP order. Disengaged means damaged or missing.
+    // An engaged empty string is a valid zero-length payload.
+    std::vector<std::optional<std::string>> parts;
+};
+
+// R-58 score packages only. Own all verified bytes within the existing
+// all-entry and per-part budgets. No decoder runs during verification.
+// Use verify_native_archive instead when payloads need not be retained.
+core::Result<NativePayloads, NativeVerificationError> load_native_payloads(
     std::string_view bytes, FormatVersion supported = {},
     std::span<const std::string_view> known_features = {}, ArchiveVerifyLimits limits = {});
 

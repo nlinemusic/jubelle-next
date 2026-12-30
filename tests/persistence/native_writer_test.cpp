@@ -196,6 +196,15 @@ int main() {
             CHECK(h.method == 8 && h.flags == 2048 && h.name == f.parts[i - 1].name);
         }
         CHECK(reader->inflated(1, n).value() == payload);
+        const auto loaded = load_native_payloads(*result);
+        CHECK(loaded && loaded->integrity == PartIntegrity::intact);
+        CHECK(loaded->parts.size() == f.parts.size());
+        for (std::size_t i = 0; i < loaded->parts.size(); ++i) {
+            CHECK(loaded->parts[i].has_value());
+            const auto& name = loaded->report.manifest.parts[i].name;
+            if (name == "score/score.json") CHECK(*loaded->parts[i] == payload);
+            if (name == thumbnail_name) CHECK(*loaded->parts[i] == std::string_view("a\0b", 3));
+        }
         auto verified = verify_native_archive(*result);
         CHECK(verified && verified->damage.empty());
         CHECK(verified->manifest.content_digest == f.manifest.content_digest);

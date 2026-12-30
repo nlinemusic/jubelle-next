@@ -149,12 +149,27 @@ void verification() {
     CHECK(good && good.value().damage.empty());
     CHECK(good.value().manifest.document_id == m.document_id);
     CHECK(good.value().compatibility.access == ManifestAccess::read_write);
+    // SPEC-010-R-13, R-58, R-59. Temporary ZIP dies before either
+    // payload is read. Foreign bytes never appear in the result.
+    const auto loaded = load_native_payloads(package(json).bytes);
+    CHECK(loaded && loaded->integrity == PartIntegrity::intact);
+    CHECK(loaded->parts.size() == 2);
+    CHECK(loaded->parts[0] == "x");
+    CHECK(loaded->parts[1] == "AAAA");
+    m.parts.push_back(make_part_record("ext/missing", "extension", "binary", true, bytes("")).value());
+    const auto missing = load_native_payloads(package(serialize()).bytes);
+    CHECK(missing && missing->integrity == PartIntegrity::required_damage);
+    CHECK(missing->parts.size() == 3);
+    CHECK(!missing->parts[1] && missing->parts[2] == "AAAA");
+    m.parts.pop_back();
     m.features.incompatible.push_back({"new-effect", {1, 0}});
     auto feature = package(serialize());
     const NativeVerificationError refused = ManifestError::incompatible_manifest;
     CHECK(verify_native_archive(feature.bytes).error() == refused);
+    CHECK(load_native_payloads(feature.bytes).error() == refused);
     constexpr std::string_view known[] = {"new-effect"};
     CHECK(verify_native_archive(feature.bytes, {}, known));
+    CHECK(load_native_payloads(feature.bytes, {}, known));
     m.features.incompatible.clear();
     auto f = package(json);
     ArchiveVerifyLimits limits;
@@ -162,7 +177,9 @@ void verification() {
     limits.manifest.input_bytes = json.size();
     CHECK(verify_native_archive(f.bytes, {}, {}, limits));
     const NativeVerificationError limit = ArchiveError::limit_exceeded;
+    CHECK(load_native_payloads(f.bytes, {}, {}, limits));
     --limits.total_bytes;
+    CHECK(load_native_payloads(f.bytes, {}, {}, limits).error() == limit);
     CHECK(verify_native_archive(f.bytes, {}, {}, limits).error() == limit);
     ++limits.total_bytes;
     --limits.manifest.input_bytes;
@@ -172,7 +189,13 @@ void verification() {
     CHECK(verify_native_archive(f.bytes, {}, {}, limits).error() == limit);
 
     f.bytes[f.local[2] + 30 + thumbnail_name.size()] ^= 1;
+    const auto optional = load_native_payloads(f.bytes);
+    CHECK(optional && optional->integrity == PartIntegrity::optional_damage);
+    CHECK(!optional->parts[0] && optional->parts[1] == "AAAA");
     f.bytes[f.local[1] + 30 + std::string_view("score/score.json").size() + 1] ^= 4; // valid stream, different literal
+    const auto broken = load_native_payloads(f.bytes);
+    CHECK(broken && broken->integrity == PartIntegrity::root_damage);
+    CHECK(!broken->parts[0] && !broken->parts[1]);
     auto damaged = verify_native_archive(f.bytes);
     CHECK(damaged && damaged.value().damage.size() == 2);
     for (std::size_t i = 0; i < 2; ++i) {
@@ -187,6 +210,9 @@ void verification() {
     m.parts.push_back(make_part_record("ext/absent", "extension", "binary", true, bytes("")).value());
     damaged = verify_native_archive(package(serialize()).bytes);
     CHECK(damaged && damaged.value().damage.size() == 3);
+    const auto mismatch = load_native_payloads(package(serialize()).bytes);
+    CHECK(mismatch && mismatch->integrity == PartIntegrity::root_damage);
+    for (const auto& part : mismatch->parts) CHECK(!part);
     const auto& issues = damaged.value().damage;
     CHECK(std::get<ManifestError>(issues[0].reason) == ManifestError::size_mismatch);
     CHECK(std::get<ManifestError>(issues[1].reason) == ManifestError::missing_listed_part);
@@ -205,6 +231,7 @@ void verification() {
     set(f.bytes, f.central[1] + 24, 3, 4);
     const NativeVerificationError overrun = ArchiveError::invalid_deflate;
     CHECK(verify_native_archive(f.bytes).error() == overrun);
+    CHECK(load_native_payloads(f.bytes).error() == overrun);
     f.bytes[f.local[4] + 30 + manifest_name.size() + 5] ^= 1;
     const NativeVerificationError crc = ArchiveError::crc_mismatch;
     CHECK(verify_native_archive(f.bytes).error() == crc);

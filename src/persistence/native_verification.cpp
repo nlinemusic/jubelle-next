@@ -3,6 +3,7 @@
 
 #include <map>
 #include <new>
+#include <stdexcept>
 #include <utility>
 
 namespace jubelle::persistence {
@@ -18,10 +19,10 @@ read_manifest(const NativeZipReader& reader, ManifestReadLimits limits) {
     return std::move(parsed.value());
 }
 
-// The uncompressed buffer lives for this check only.
+// Capture only after both container and manifest checks succeed.
 core::Result<void, NativeVerificationError>
 check_entry(const NativeZipReader& reader, std::size_t index, const PartRecord& part,
-            std::size_t budget) {
+            std::size_t budget, std::optional<std::string>* capture) {
     const auto check = [&](std::string_view data) -> core::Result<void, NativeVerificationError> {
         auto result = verify_part_bytes(part, std::as_bytes(std::span(data)));
         if (!result) return Failure(result.error());
@@ -30,17 +31,21 @@ check_entry(const NativeZipReader& reader, std::size_t index, const PartRecord& 
     if (reader.index().entries[index].local.method == 0) {
         auto data = reader.stored(index);
         if (!data) return Failure(data.error());
-        return check(data.value());
+        auto status = check(data.value());
+        if (status && capture) capture->emplace(data.value());
+        return status;
     }
     auto data = reader.inflated(index, budget);
     if (!data) return Failure(data.error());
-    return check(data.value());
+    auto status = check(data.value());
+    if (status && capture) capture->emplace(std::move(data.value()));
+    return status;
 }
-} // namespace
 
-core::Result<ArchiveVerification, NativeVerificationError> verify_native_archive(
+core::Result<ArchiveVerification, NativeVerificationError> inspect_archive(
     std::string_view bytes, FormatVersion supported,
-    std::span<const std::string_view> known_features, ArchiveVerifyLimits limits) try {
+    std::span<const std::string_view> known_features, ArchiveVerifyLimits limits,
+    std::vector<std::optional<std::string>>* payloads) try {
     auto opened = NativeZipReader::open(bytes);
     if (!opened) return Failure(opened.error());
     const auto& reader = opened.value();
@@ -66,6 +71,10 @@ core::Result<ArchiveVerification, NativeVerificationError> verify_native_archive
         return Failure(status.error());
 
     ArchiveVerification report{std::move(parsed.value()), compatibility, {}};
+    if (payloads) {
+        if (report.manifest.role == NativeRole::fragment) return Failure(ManifestError::invalid_role);
+        payloads->resize(report.manifest.parts.size());
+    }
     for (std::size_t i = 0; i < report.manifest.parts.size(); ++i) {
         const auto& part = report.manifest.parts[i];
         const auto found = by_name.find(part.name);
@@ -73,7 +82,8 @@ core::Result<ArchiveVerification, NativeVerificationError> verify_native_archive
             report.damage.push_back({i, ManifestError::missing_listed_part});
             continue;
         }
-        auto status = check_entry(reader, found->second, part, limits.part_bytes);
+        auto status = check_entry(reader, found->second, part, limits.part_bytes,
+                                  payloads ? &(*payloads)[i] : nullptr);
         if (!status) {
             // R-08 output overrun cannot be downgraded to recoverable damage.
             const auto* error = std::get_if<ArchiveError>(&status.error());
@@ -82,8 +92,38 @@ core::Result<ArchiveVerification, NativeVerificationError> verify_native_archive
         }
     }
     return report;
+} catch (const std::length_error&) {
+    return Failure(ArchiveError::limit_exceeded);
 } catch (const std::bad_alloc&) {
     return Failure(ArchiveError::out_of_memory);
+}
+
+PartIntegrity classify_damage(const ArchiveVerification& report) noexcept {
+    auto result = PartIntegrity::intact;
+    for (const auto& issue : report.damage) {
+        const auto& part = report.manifest.parts[issue.manifest_index];
+        if (part.name == "score/score.json") return PartIntegrity::root_damage;
+        if (part.required) result = PartIntegrity::required_damage;
+        else if (result == PartIntegrity::intact) result = PartIntegrity::optional_damage;
+    }
+    return result;
+}
+} // namespace
+
+core::Result<ArchiveVerification, NativeVerificationError> verify_native_archive(
+    std::string_view bytes, FormatVersion supported,
+    std::span<const std::string_view> known_features, ArchiveVerifyLimits limits) {
+    return inspect_archive(bytes, supported, known_features, limits, nullptr);
+}
+
+core::Result<NativePayloads, NativeVerificationError> load_native_payloads(
+    std::string_view bytes, FormatVersion supported,
+    std::span<const std::string_view> known_features, ArchiveVerifyLimits limits) {
+    std::vector<std::optional<std::string>> parts;
+    auto report = inspect_archive(bytes, supported, known_features, limits, &parts);
+    if (!report) return Failure(report.error());
+    const auto integrity = classify_damage(*report);
+    return NativePayloads{std::move(*report), integrity, std::move(parts)};
 }
 
 } // namespace jubelle::persistence
