@@ -566,10 +566,29 @@ void Paster::compose(Id staff, std::int64_t voice, std::vector<Region> regions) 
         ph.onset = r.t;
         ph.length = sub(r.e, r.t);
         ph.absent = ph.keep = true;
+        // Only the segments that meet this span are overwritten: the others
+        // (among them what an earlier span's overwrite wrote, which no longer
+        // matches its source items' lengths) stay as they are.
+        std::vector<Segment> meeting, others;
+        for (Segment& g : segs) {
+            const Rational g1 = add(g.onset, g.length);
+            if (!(g.onset < r.e && g1 > r.t)) {
+                others.push_back(std::move(g));
+            } else if (!g.absent && g.events.empty()) {
+                // A free segment (no source items, which overwrite reads
+                // through): its parts outside the span are kept.
+                if (g.onset < r.t) others.push_back(free_segment(g.kind, g.onset, sub(r.t, g.onset)));
+                if (g1 > r.e) others.push_back(free_segment(g.kind, r.e, sub(g1, r.e)));
+            } else {
+                meeting.push_back(std::move(g));
+            }
+        }
         std::size_t lost = 0;
-        auto w = overwrite(s, segs, dur_at, r.t, r.e, {ph}, fill, &lost);
+        auto w = overwrite(s, meeting, dur_at, r.t, r.e, {ph}, fill, &lost);
         if (!w) throw at(w.error(), staff, r.t);
         segs = std::move(w).value();
+        for (Segment& g : others) segs.push_back(std::move(g));
+        std::stable_sort(segs.begin(), segs.end(), [](const Segment& a, const Segment& b) { return a.onset < b.onset; });
         overwritten += lost;
     }
     const std::size_t last = std::max(stream->last_bar, id::bar_index(bm, e1, true));

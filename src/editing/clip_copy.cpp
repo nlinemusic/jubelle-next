@@ -267,8 +267,10 @@ struct Copier {
                     const Rational x = std::max(a, t0), y = std::min(b, t1);
                     if (y <= x) continue;
                     const auto* ed = rd::data_of<EventData>(s, it.id);
-                    // [confirm] R-023: a range never cuts an event or an
-                    // atomic block; if one does, the copied part is silence.
+                    // R-023: a range never cuts an atomic block (a tuplet or
+                    // a two-note tremolo): refused. [confirm] An event it
+                    // cuts is copied as silence for the part inside.
+                    if (!ed && (a < t0 || b > t1)) throw located(precondition(Reason::splits_atomic), s, out.provenance.flow, staff, std::max(a, t0));
                     if (a < t0 || b > t1 || (ed && ed->bar_rest)) {
                         add_fill(si, v, sub(x, t0), sub(y, x));
                         continue;

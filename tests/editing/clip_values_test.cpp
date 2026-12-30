@@ -556,3 +556,80 @@ TEST_CASE("SPEC-021-R-103 Repeat selection pastes a range after itself and repea
     CHECK_STEP(s, before);
     CHECK(s.score().children(d.flow, Slot::flow_bars).size() == 5);
 }
+
+TEST_CASE("SPEC-021-R-201 a paste uses only Create, ReplaceItems per cell, Set and the deletions its overwrite needs") {
+    Doc d = doc("4/4", 4, 2);
+    fill(d, 0, 0, 1, "4C4 4D4 2E4~");
+    fill(d, 0, 1, 1, "2E4 2F4");
+    fill(d, 1, 0, 1, "1G3");
+    fill(d, 0, 2, 1, "1A4");
+    add_staff_item(d, 0, 0, Rational(), dynamic(DynamicKind::f));
+    ClipSession s(d.score);
+    s.selection = bars_range(d, s.score(), 0, 2, {0, 1});
+    REQUIRE(s.copy());
+    s.selection = at_bar(d, s.score(), 2);
+    const Score before = s.score();
+    REQUIRE(s.cmd("edit.paste"));
+    REQUIRE(s.last_change);
+    const auto kinds = primitive_kinds(*s.last_change);
+    CHECK_FALSE(kinds.count("Move"));
+    for (const std::string& k : kinds) CHECK((k == "Create" || k == "ReplaceItems" || k == "Set" || k == "AllocateIds" || k == "Delete"));
+    // One ReplaceItems per voice.
+    std::set<Id> voices;
+    for (const Primitive& p : s.last_change->primitives)
+        if (const auto* r = std::get_if<ReplaceItemsPrimitive>(&p)) CHECK(voices.insert(r->voice).second);
+    // One AllocateIds, first (R-200).
+    CHECK(std::holds_alternative<AllocateIdsPrimitive>(s.last_change->primitives.front()));
+    CHECK_STEP(s, before);
+}
+
+TEST_CASE("SPEC-021-R-229 SPEC-021-R-011 paste messages are plain language with a location and no technical terms") {
+    Doc d = doc("4/4", 2, 1);
+    fill(d, 0, 0, 1, "1C4");
+    ClipSession s(d.score);
+    s.selection = bars_range(d, s.score(), 0, 2);
+    REQUIRE(s.copy());
+    s.selection = at_bar(d, s.score(), 1);
+    REQUIRE_FALSE(s.cmd("edit.paste"));
+    const std::string texts[] = {cl::past_end_message(s.last_failure), message(s.last_failure), cl::refusal_message(cl::Refusal::newer_version),
+                                 cl::refusal_message(cl::Refusal::malformed)};
+    CHECK(texts[0].find("bar 2") != std::string::npos);
+    for (const std::string& t : texts) {
+        INFO(t);
+        for (const char* term : {"transaction", "primitive", " ID", "voice stream", "fragment", "segment", "JSON", "package"})
+            CHECK(t.find(term) == std::string::npos);
+    }
+}
+
+TEST_CASE("SPEC-021-R-020 the selection filter's names and defaults") {
+    const cl::Filter f = cl::Filter::defaults();
+    CHECK(f.voices.size() == 8);
+    CHECK(f.has(cl::Category::notes_rests));
+    CHECK_FALSE(f.has(cl::Category::breaks));
+    CHECK_FALSE(f.has(cl::Category::playback_passages));
+    CHECK_FALSE(f.has(cl::Category::link_markers));
+    auto g = cl::Filter::from_parameters({{"filterVoices", "1,3"}, {"filterCategories", "notes,ties,slurs"}});
+    REQUIRE(g);
+    CHECK(g->voices == std::set<std::int64_t>{1, 3});
+    CHECK(g->categories.size() == 3);
+    CHECK_FALSE(cl::Filter::from_parameters({{"filterVoices", "9"}}));
+    CHECK_FALSE(cl::Filter::from_parameters({{"filterCategories", "everything"}}));
+    for (int k = 0; k <= static_cast<int>(cl::Category::link_markers); ++k) {
+        const auto c = static_cast<cl::Category>(k);
+        CHECK(cl::category_of(cl::category_name(c)) == c);
+    }
+}
+
+TEST_CASE("SPEC-021-R-096 copy refuses a range that cuts a tuplet (R-023) and copies nothing from an empty selection") {
+    Doc d = doc("4/4", 2, 1);
+    fill(d, 0, 0, 1, "3:2/4[ 4C4 4D4 4E4 ] 2F4");
+    ClipSession s(d.score);
+    auto f = cl::copy(s.score(), range(d, s.score(), 0, R(1, 4), 0, R(3, 4)));
+    REQUIRE_FALSE(f);
+    CHECK(f.error().reason == Reason::splits_atomic);
+    CHECK_FALSE(cl::copy(s.score(), Selection{}));
+    // Copy changes nothing.
+    const std::string dump = Harness::dump_of(s.score());
+    REQUIRE(cl::copy(s.score(), bars_range(d, s.score(), 0, 1)));
+    CHECK(Harness::dump_of(s.score()) == dump);
+}

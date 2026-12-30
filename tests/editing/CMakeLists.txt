@@ -49,4 +49,8 @@ target_sources(jubelle_editing_tests PRIVATE
 # properties and latency measurements.
 target_sources(jubelle_editing_tests PRIVATE
     clip_support.h
-    clip_values_test.cpp)
+    clip_values_test.cpp
+    clip_serial_test.cpp
+    clip_property_test.cpp
+    clip_session_test.cpp
+    clip_bench_test.cpp)
