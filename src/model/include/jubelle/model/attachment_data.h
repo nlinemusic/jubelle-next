@@ -610,8 +610,11 @@ struct AttachmentData {
     std::optional<std::int64_t> voice; // 1-8; none = all voices
     Placement placement = Placement::automatic;
     bool visible = true;
-    LayoutScope layout_scope;
+    // T-M01-14: colour next to the one-byte fields, so that the three share
+    // one 8-byte slot (no padding; AttachmentData 160 bytes with libc++,
+    // whose std::variant is larger than libstdc++'s).
     std::optional<Colour> colour;
+    LayoutScope layout_scope;
     PlaybackOverrides playback;
     friend bool operator==(const AttachmentData&, const AttachmentData&) = default;
 };
