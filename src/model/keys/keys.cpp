@@ -209,7 +209,11 @@ Result<KeySignature> written_key_at(const Score& score, Id flow, Id staff, const
             return open;
         }
         if (k.source.is_valid()) {
-            const DataRef& d = score.find(k.source)->data;
+            // T-M01-14: the ObjectRef is kept, as d refers into it (a
+            // reference to the data of a temporary ObjectRef dangled; MSVC
+            // ASan stack-use-after-scope, manual run 52701935376).
+            const ObjectRef source = score.find(k.source);
+            const DataRef& d = source->data;
             if (const auto* g = data_if<KeyChangeData>(d)) {
                 for (const WrittenKeyOverride& w : g->written) {
                     if (w.instrument == io->id) {
