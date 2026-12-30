@@ -12,7 +12,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-DRYRUN = os.path.join(ROOT, "tools", "simscan", "dryrun")
+DRYRUN = os.path.join(ROOT, "tools", "simscan-dryrun")
 CAL = os.path.join(HERE, "calibration")
 sys.path.insert(0, DRYRUN)
 

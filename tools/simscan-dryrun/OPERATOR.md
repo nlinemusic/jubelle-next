@@ -17,7 +17,7 @@ The operator never sees the key (`KEYDIR`) until every item is classified and re
 ## 2. Before starting (section 7.3 steps 1 to 3)
 
 1. In the VE, with the repository at the commit to be rehearsed, run:
-   `python3 tools/simscan/dryrun/dryrun.py build --out PKG --key-dir KEYDIR --seed N`
+   `python3 tools/simscan-dryrun/dryrun.py build --out PKG --key-dir KEYDIR --seed N`
    (`N` is chosen by the tooling or the coordinator, never by the operator; record it in the VE log). `KEYDIR` holds the key, the VE-internal candidates record and the rehearsal subject; it stays with the tooling.
 2. Commit `PKG/SEALED.md` (the key's SHA-256) **before** classification begins (R-139 item 1).
 3. Check `PKG/checks/automated.json`: canary and split canary `detected`, index check `pass`, self-recall all found, `run_errors` empty, `report_validation_errors` empty, `measurements.all_agree` true, `r143.enforced` true. Any other value is a finding about the tooling: stop and report it; do not correct it by hand.
@@ -41,12 +41,12 @@ The operator never sees the key (`KEYDIR`) until every item is classified and re
 ## 4. Re-check of F0 decisions (R-142)
 
 When every item is classified, run
-`python3 tools/simscan/dryrun/dryrun.py recheck --pkg PKG --answers ANSWERS.json --out RECHECK`.
+`python3 tools/simscan-dryrun/dryrun.py recheck --pkg PKG --answers ANSWERS.json --out RECHECK`.
 The sample is every L-TOK and L-HASH F0 decision (first real gate: the whole population). `RECHECK/packets/` holds the items without the operator's class; they go to the re-checker by the route of R-140 item 2.
 
 ## 5. Opening the key and the cases (section 7.3 steps 4 to 7)
 
-Run `python3 tools/simscan/dryrun/dryrun.py open --pkg PKG --key-dir KEYDIR --answers ANSWERS.json --out CASES`. It checks the key against `SEALED.md`, scores the mixed-in items and writes one folder per case, each with `CASE.md` (steps) and `record.json` (the record to complete):
+Run `python3 tools/simscan-dryrun/dryrun.py open --pkg PKG --key-dir KEYDIR --answers ANSWERS.json --out CASES`. It checks the key against `SEALED.md`, scores the mixed-in items and writes one folder per case, each with `CASE.md` (steps) and `record.json` (the record to complete):
 
 | Case | Rehearses |
 |---|---|

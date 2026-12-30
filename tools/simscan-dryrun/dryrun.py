@@ -32,9 +32,9 @@ item), so that the record flow can be exercised. A fixture is not a
 classification and is never cited as one.
 
 Run:
-  python3 tools/simscan/dryrun/dryrun.py build --out PKG --key-dir KEYDIR [--seed N]
-  python3 tools/simscan/dryrun/dryrun.py recheck --pkg PKG --answers ANSWERS.json --out DIR [--seed N]
-  python3 tools/simscan/dryrun/dryrun.py open --pkg PKG --key-dir KEYDIR --answers ANSWERS.json --out DIR
+  python3 tools/simscan-dryrun/dryrun.py build --out PKG --key-dir KEYDIR [--seed N]
+  python3 tools/simscan-dryrun/dryrun.py recheck --pkg PKG --answers ANSWERS.json --out DIR [--seed N]
+  python3 tools/simscan-dryrun/dryrun.py open --pkg PKG --key-dir KEYDIR --answers ANSWERS.json --out DIR
 """
 import argparse
 import hashlib
@@ -45,8 +45,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SIMSCAN = os.path.dirname(HERE)
-ROOT = os.path.dirname(os.path.dirname(SIMSCAN))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+SIMSCAN = os.path.join(ROOT, "tools", "simscan")
 sys.path.insert(0, SIMSCAN)
 sys.path.insert(0, os.path.join(ROOT, "tools", "blindset"))
 
@@ -503,7 +503,7 @@ def build(seed=DEFAULT_SEED):
     pkg["operator/ANSWERS-TEMPLATE.json"] = dumps(answers_template(qids))
     pkg["operator/README.md"] = ("# Rehearsal triage queue\n\nClassify every item in `items/` by SPEC-906 "
                                  f"v0.10 R-137 with reference set {REF_ID}, recording the evidence of R-138, and "
-                                 "fill `ANSWERS-TEMPLATE.json`. Read OPERATOR.md (tools/simscan/dryrun/OPERATOR.md) "
+                                 "fill `ANSWERS-TEMPLATE.json`. Read OPERATOR.md (tools/simscan-dryrun/OPERATOR.md) "
                                  "sections 1 to 3 first. This is a rehearsal on invented calibration material.\n")
     pkg["SEALED.md"] = (f"# Rehearsal key (sealed)\n\n- Kit: {KIT} {KIT_VERSION}, seed {seed}\n"
                         f"- Key SHA-256: `{key_sha}`\n- Items: {len(qids)}\n"

@@ -22,7 +22,7 @@ version 0.10 asks of it:
   plain language to provenance/scan/calibration/CAL-008-ceiling-facts.md).
 Nothing here classifies a candidate or decides a ceiling.
 
-Run: python3 tools/simscan/dryrun/cal008.py --out RECORD.json --facts FACTS.md
+Run: python3 tools/simscan-dryrun/cal008.py --out RECORD.json --facts FACTS.md
 """
 import argparse
 import hashlib
@@ -33,8 +33,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SIMSCAN = os.path.dirname(HERE)
-ROOT = os.path.dirname(os.path.dirname(SIMSCAN))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+SIMSCAN = os.path.join(ROOT, "tools", "simscan")
 sys.path.insert(0, SIMSCAN)
 
 import ssengine as E  # noqa: E402
@@ -65,7 +65,7 @@ T_CLS_TYPE3_PCT = 95.0
 # generator and the commons filter are U-tool-simscan; the blind-set builder
 # is a generator of calibration material; this kit is U-tool-simscan-dryrun.
 TOOL_UNITS = ("tools/simscan/PROVENANCE.json", "tools/blindset/PROVENANCE.json",
-              "tools/simscan/dryrun/PROVENANCE.json")
+              "tools/simscan-dryrun/PROVENANCE.json")
 CONTROL_UNITS = {"reimplementations": "negative/reimpl-s2", "reimplementations_s3": "negative/reimpl-s3",
                  "reimplementations_gpt": "negative/reimpl-gpt"}
 # Earlier blind results, as SPEC-906 v0.10 section 5.20 (background) and

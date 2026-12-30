@@ -4,7 +4,7 @@
   "kind": "tool",
   "title": "Dry-run kit of the gate procedure on calibration material (SPEC-906 v0.10 R-145 D4) and the builder of calibration record CAL-008 with the facts for the L-TOK ceiling (R-110, R-136 item 2, R-145 D1 to D3, R-147)",
   "scope": {
-    "dir": "tools/simscan/dryrun",
+    "dir": "tools/simscan-dryrun",
     "include": [
       "**"
     ],
