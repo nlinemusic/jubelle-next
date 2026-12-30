@@ -3,6 +3,7 @@ add_library(jubelle_persistence STATIC
     native_archive.cpp
     native_verification.cpp
     native_zip.cpp
+    native_writer.cpp
     deflate_internal.h
     include/jubelle/persistence/native_archive.h
     native_manifest.cpp

@@ -226,7 +226,7 @@ void put_version(std::string& out, FormatVersion version) {
     out += ']';
 }
 
-void put_features(std::string& out, const std::vector<Feature>& entries) {
+bool put_features(std::string& out, const std::vector<Feature>& entries) {
     std::vector<const Feature*> sorted;
     sorted.reserve(entries.size());
     for (const auto& entry : entries) {
@@ -244,9 +244,11 @@ void put_features(std::string& out, const std::vector<Feature>& entries) {
         put_text(out, feature->name);
         out += ",\"since\":";
         put_version(out, feature->since);
+        if (out.size() > max_part_bytes) return false;
         out += '}';
     }
     out += ']';
+    return true;
 }
 
 void put_part(std::string& out, const PartRecord& part) {
@@ -545,13 +547,13 @@ ManifestResult<std::string> serialize_manifest(const NativeManifest& manifest) t
     out += ",\"documentId\":";
     put_text(out, manifest.document_id);
     out += ",\"features\":{\"compatible\":";
-    put_features(out, manifest.features.compatible);
+    if (!put_features(out, manifest.features.compatible)) return fail(ManifestError::manifest_limit_exceeded);
     out += ",\"incompatible\":";
-    put_features(out, manifest.features.incompatible);
+    if (!put_features(out, manifest.features.incompatible)) return fail(ManifestError::manifest_limit_exceeded);
     out += ",\"readOnly\":";
-    put_features(out, manifest.features.read_only);
+    if (!put_features(out, manifest.features.read_only)) return fail(ManifestError::manifest_limit_exceeded);
     out += ",\"unverified\":";
-    put_features(out, manifest.features.unverified);
+    if (!put_features(out, manifest.features.unverified)) return fail(ManifestError::manifest_limit_exceeded);
     out += "},\"format\":\"jubelle-score\",\"formatVersion\":";
     put_version(out, manifest.format_version);
     out += ",\"parts\":[";
@@ -566,6 +568,7 @@ ManifestResult<std::string> serialize_manifest(const NativeManifest& manifest) t
         }
         first = false;
         put_part(out, *part);
+        if (out.size() > max_part_bytes) return fail(ManifestError::manifest_limit_exceeded);
     }
     out += "],\"role\":";
     put_text(out, role_name(manifest.role));

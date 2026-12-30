@@ -115,4 +115,12 @@ core::Result<ArchiveVerification, NativeVerificationError> verify_native_archive
     std::string_view bytes, FormatVersion supported = {},
     std::span<const std::string_view> known_features = {}, ArchiveVerifyLimits limits = {});
 
+// Supply a complete manifest and matching bytes in physical R-10 order.
+// Caller owns model order, JSON canonicalization and thumbnail provenance.
+// Current native ASCII, classic ZIP only. No fragments or extension passthrough.
+// output_budget caps final archive bytes including directory and framing.
+core::Result<std::string, NativeVerificationError> write_native_archive(
+    const NativeManifest& manifest, std::span<const NativePartView> parts,
+    std::size_t output_budget);
+
 } // namespace jubelle::persistence

@@ -1,3 +1,4 @@
+#include "zip_crc_internal.h"
 // SPEC-010-R-06..09, R-58. Read raw native ASCII ZIP directory metadata.
 #include "jubelle/persistence/native_archive.h"
 #include "deflate_internal.h"
@@ -217,13 +218,13 @@ constexpr auto crc_table = [] {
     return table;
 }();
 
-std::uint32_t zip_crc(std::string_view data) noexcept {
+} // namespace
+std::uint32_t detail::zip_crc(std::string_view data) noexcept {
     std::uint32_t crc = 0xffffffffU;
     for (char byte : data)
         crc = (crc >> 8) ^ crc_table[(crc ^ static_cast<unsigned char>(byte)) & 255U];
     return ~crc;
 }
-} // namespace
 
 NativeZipReader::NativeZipReader(std::string_view bytes, NativeZipIndex&& index) noexcept
     : bytes_(bytes), index_(std::move(index)) {}
@@ -247,7 +248,7 @@ NativeZipReader::stored(std::size_t entry) const noexcept {
     const auto start = static_cast<std::size_t>(record.local_offset) +
                        30U + h.name.size() + record.local_extra_bytes;
     const auto data = bytes_.substr(start, static_cast<std::size_t>(h.size));
-    if (zip_crc(data) != h.crc32) return core::Unexpected<Error>(Error::crc_mismatch);
+    if (detail::zip_crc(data) != h.crc32) return core::Unexpected<Error>(Error::crc_mismatch);
     return data;
 }
 
@@ -269,7 +270,7 @@ NativeZipReader::inflated(std::size_t entry, std::size_t output_budget) const tr
     output.reserve(size);
     if (!detail::deflate::decode(data, output, size))
         return core::Unexpected<Error>(Error::invalid_deflate);
-    if (zip_crc(output) != h.crc32) return core::Unexpected<Error>(Error::crc_mismatch);
+    if (detail::zip_crc(output) != h.crc32) return core::Unexpected<Error>(Error::crc_mismatch);
     return output;
 } catch (const std::bad_alloc&) {
     return core::Unexpected<Error>(Error::out_of_memory);

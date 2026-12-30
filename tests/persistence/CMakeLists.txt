@@ -26,3 +26,8 @@ jubelle_target_settings(jubelle_native_zip_tests)
 foreach(case basic extent zip64 stored deflate verification)
     add_test(NAME "SPEC-010 native raw ZIP ${case}" COMMAND jubelle_native_zip_tests "${case}")
 endforeach()
+
+add_executable(jubelle_native_writer_tests native_writer_test.cpp)
+target_link_libraries(jubelle_native_writer_tests PRIVATE jubelle::persistence)
+jubelle_target_settings(jubelle_native_writer_tests)
+add_test(NAME "SPEC-010 native ZIP writer" COMMAND jubelle_native_writer_tests)
