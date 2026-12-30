@@ -29,9 +29,31 @@ public:
     const std::map<Sha256, NativeBlob>& parts() const && = delete;
 
 private:
+    friend class NativeImages;
+    ManifestResult<std::string> collect(std::span<const std::byte> bytes, bool required,
+                                        std::string_view encoding);
     std::map<Sha256, NativeBlob> parts_;
     std::uint64_t remaining_;
     std::size_t limit_;
+};
+
+// [confirm] SPEC-010-R-103 uses MB. Use decimal units pending owner review.
+inline constexpr std::uint64_t max_image_bytes = 25'000'000;
+inline constexpr std::uint64_t max_asset_bytes = 250'000'000;
+
+// One collection per snapshot. Supply previously validated PNG or JPEG
+// bytes. The result is a digest reference. Emit parts before NativeBlobs.
+class NativeImages {
+public:
+    explicit NativeImages(std::uint64_t byte_budget = max_asset_bytes,
+                          std::size_t part_budget = max_listed_parts);
+    ManifestResult<std::string> add(std::span<const std::byte> bytes, bool required);
+
+    const auto& parts() const & noexcept { return images_.parts(); }
+    const std::map<Sha256, NativeBlob>& parts() const && = delete;
+
+private:
+    NativeBlobs images_;
 };
 
 } // namespace jubelle::persistence

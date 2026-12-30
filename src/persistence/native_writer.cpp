@@ -1,6 +1,8 @@
 // SPEC-010-R-06..10, R-12, R-14, R-58. Classic single-disk native ZIP.
 #include "jubelle/persistence/native_archive.h"
 #include "zip_crc_internal.h"
+#include "image_internal.h"
+#include "jubelle/persistence/native_blobs.h"
 
 #include <algorithm>
 #include <charconv>
@@ -139,12 +141,25 @@ core::Result<std::string, NativeVerificationError> write_native_archive(
     entries.reserve(parts.size() + 2);
     entries.push_back({"mimetype", native_mime_type, false});
     Order order;
+    auto asset_budget = max_asset_bytes;
+    const Sha256* previous_asset = nullptr;
     for (std::size_t i = 0; i < parts.size(); ++i) {
         const auto& record = manifest.parts[i];
         if (record.name != parts[i].name || record.size != parts[i].bytes.size())
             return Failure(ManifestError::invalid_part_metadata);
         if (!order.accept(record)) return Failure(ArchiveError::unsupported_entry);
         const auto bytes = parts[i].bytes;
+        if (record.kind == "asset") {
+            if (record.size > max_image_bytes || record.size > asset_budget)
+                return Failure(ManifestError::part_limit_exceeded);
+            if (detail::image_format(bytes) != record.encoding)
+                return Failure(ManifestError::invalid_part_metadata);
+            // Digest-sorted names put .jpg and .jpeg aliases next to each other.
+            if (previous_asset && *previous_asset == record.digest)
+                return Failure(ManifestError::duplicate_part_name);
+            previous_asset = &record.digest;
+            asset_budget -= record.size;
+        }
         const View data = bytes.empty() ? View{} :
             View(reinterpret_cast<const char*>(bytes.data()), bytes.size());
         entries.push_back({record.name, data, record.encoding == "json"});

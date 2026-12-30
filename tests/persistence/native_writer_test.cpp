@@ -103,9 +103,71 @@ void blob_limits() {
     CHECK(single.add(bytes, true));
     CHECK(single.parts().size() == 1);
 }
+
+// SPEC-010-R-103, R-09, R-10. Synthetic signatures and embedded NULs
+// exercise byte preservation, not image decoding.
+void image_assets() {
+    const std::string png("\x89PNG\r\n\x1a\n\0p", 10);
+    const std::string jpeg("\xff\xd8\xff\xe0\0j\xff\xd9", 8);
+    const auto p = std::as_bytes(std::span(png));
+    const auto j = std::as_bytes(std::span(jpeg));
+    NativeImages images(p.size() + j.size(), 3);
+    CHECK(!images.add({}, true));
+    CHECK(!images.add(p.first(7), false));
+    CHECK(!images.add(j.first(2), false));
+    CHECK(images.parts().empty());
+    CHECK(images.add(j, false));
+    CHECK(images.add(p, true).value() == "sha256:" + sha256_hex(sha256(p)));
+    CHECK(images.add(j, true).value() == "sha256:" + sha256_hex(sha256(j)));
+    CHECK(images.add(p.first(9), false).error() == ManifestError::part_limit_exceeded);
+    CHECK(images.parts().size() == 2);
+
+    Fixture f;
+    f.add("score/score.json", "score", "{}");
+    for (const auto& [digest, asset] : images.parts()) {
+        CHECK(asset.record.required);
+        CHECK(asset.record.name == "assets/" + sha256_hex(digest) + (digest == sha256(p) ? ".png" : ".jpg"));
+        f.manifest.parts.push_back(asset.record);
+        f.parts.push_back({asset.record.name, asset.bytes});
+    }
+    // Identical opaque data and image data belong to distinct namespaces.
+    const auto blob = "blobs/" + sha256_hex(sha256(p)) + ".bin";
+    f.add(blob, "blob", png, "binary");
+    const auto archive = f.write();
+    CHECK(archive);
+    const auto reader = NativeZipReader::open(*archive);
+    CHECK(reader && reader->index().entries.size() == 6);
+    for (std::size_t i : {2U, 3U}) {
+        CHECK(reader->index().entries[i].local.method == 0);
+        CHECK(reader->stored(i).value() == (f.manifest.parts[i-1].digest == sha256(p) ? png : jpeg));
+    }
+    CHECK(reader->stored(4).value() == png);
+
+    Fixture mismatch;
+    mismatch.add("score/score.json", "score", "{}");
+    const auto wrong = "assets/" + sha256_hex(sha256(p)) + ".jpg";
+    mismatch.add(wrong, "asset", png, "jpeg");
+    CHECK(!mismatch.write());
+
+    Fixture aliases;
+    aliases.add("score/score.json", "score", "{}");
+    const auto base = "assets/" + sha256_hex(sha256(j));
+    const auto longer = base + ".jpeg";
+    const auto shorter = base + ".jpg";
+    aliases.add(longer, "asset", jpeg, "jpeg");
+    aliases.add(shorter, "asset", jpeg, "jpeg");
+    CHECK(!aliases.write());
+
+    std::string huge = png;
+    huge.resize(max_image_bytes + 1);
+    NativeImages unlimited(max_content_bytes);
+    CHECK(unlimited.add(std::as_bytes(std::span(huge)), true).error() == ManifestError::part_limit_exceeded);
+    CHECK(unlimited.parts().empty());
+}
 } // namespace
 
 int main() {
+    image_assets();
     blob_limits();
     CHECK(pack_blobs(false) == pack_blobs(true));
     for (std::size_t n : {0U, 1U, 65535U, 65536U, 131070U}) {
