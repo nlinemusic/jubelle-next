@@ -299,6 +299,7 @@ void Paster::merge_chords() {
                         if (lo == hi) continue;
                         Subtree own(st.begin() + static_cast<std::ptrdiff_t>(lo), st.begin() + static_cast<std::ptrdiff_t>(hi));
                         auto& ed = std::get<EventData>(own.front().data);
+                        Subtree extra;
                         const Object* src = find_object(m.tree, m.event);
                         const auto& sed = src->get<EventData>();
                         auto [slo, shi] = span_in(m.tree, m.event);
@@ -317,7 +318,7 @@ void Paster::merge_chords() {
                             Subtree note = owned_by(n);
                             note.front().parent = m.dest_event;
                             ed.notes.push_back(n);
-                            own.insert(own.end(), note.begin(), note.end());
+                            extra.insert(extra.end(), note.begin(), note.end());
                         }
                         for (Id a : sed.attachments) {
                             const auto& ad = find_object(m.tree, a)->get<AttachmentData>();
@@ -329,8 +330,10 @@ void Paster::merge_chords() {
                             Subtree att = owned_by(a);
                             att.front().parent = m.dest_event;
                             ed.attachments.push_back(a);
-                            own.insert(own.end(), att.begin(), att.end());
+                            extra.insert(extra.end(), att.begin(), att.end());
                         }
+                        // (`ed` refers into `own`: the new objects join it only now.)
+                        own.insert(own.end(), extra.begin(), extra.end());
                         Subtree rebuilt = canonical(own);
                         st.erase(st.begin() + static_cast<std::ptrdiff_t>(lo), st.begin() + static_cast<std::ptrdiff_t>(hi));
                         st.insert(st.begin() + static_cast<std::ptrdiff_t>(lo), rebuilt.begin(), rebuilt.end());
@@ -561,8 +564,9 @@ void Paster::markings() {
                 const Object* no = find_object(const_cast<Subtree&>(tree), ted.notes[j]);
                 const auto* hed2 = rd::data_of<EventData>(cur, host);
                 if (!no || !hed2 || j >= hed2->notes.size()) continue;
+                const Id host_note = hed2->notes[j]; // (attach changes `cur`)
                 for (Id a : no->get<NoteData>().attachments)
-                    if (const Object* ao = find_object(const_cast<Subtree&>(tree), a); ao && wanted_attachment(*ao)) attach(hed2->notes[j], owned(a));
+                    if (const Object* ao = find_object(const_cast<Subtree&>(tree), a); ao && wanted_attachment(*ao)) attach(host_note, owned(a));
             }
         }
         // Staff items, system items and time-anchored spanners at the same

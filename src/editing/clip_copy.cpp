@@ -555,9 +555,10 @@ core::Result<Fragment, CommandFailure> copy_list(const Score& s, const Selection
         std::vector<Piece> kept;
         for (Piece& p : c.out.pieces) {
             if (p.role == PieceRole::voice_item) {
-                const Object& root = p.tree.front();
-                const auto* ed = root.get_if<EventData>();
-                if (ed && !chosen.count(root.id)) {
+                // (copies: the tree is pruned below)
+                const Id root_id = p.tree.front().id;
+                const bool is_event = p.tree.front().get_if<EventData>() != nullptr;
+                if (is_event && !chosen.count(root_id)) {
                     // An unselected event becomes silence (R-097).
                     Piece fill;
                     fill.role = PieceRole::fill;
@@ -569,7 +570,7 @@ core::Result<Fragment, CommandFailure> copy_list(const Score& s, const Selection
                     kept.push_back(std::move(fill));
                     continue;
                 }
-                if (!ed) {
+                if (!is_event) {
                     // A tuplet or tremolo: its unselected chords become rests.
                     for (Object& o : p.tree) {
                         auto* e = o.get_if<EventData>();
@@ -578,12 +579,12 @@ core::Result<Fragment, CommandFailure> copy_list(const Score& s, const Selection
                     }
                     std::set<Id> rests;
                     for (const Object& o : p.tree)
-                        if (const auto* e = o.get_if<EventData>(); e && e->variant == EventVariant::rest && o.id != root.id) rests.insert(o.id);
+                        if (const auto* e = o.get_if<EventData>(); e && e->variant == EventVariant::rest && o.id != root_id) rests.insert(o.id);
                     prune(p.tree, [&](const Object& o) {
                         return rests.count(o.parent) && (o.slot == Slot::event_notes || o.slot == Slot::event_grace_groups ||
                                                          o.slot == Slot::event_attachments);
                     });
-                    if (rd::data_of<model::TremoloData>(s, root.id)) {
+                    if (rd::data_of<model::TremoloData>(s, root_id)) {
                         bool any = false;
                         for (const Object& o : p.tree)
                             if (const auto* e = o.get_if<EventData>(); e && e->variant == EventVariant::chord) any = true;
