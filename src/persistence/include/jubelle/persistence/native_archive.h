@@ -41,7 +41,7 @@ struct NativeDirectory {
 enum class ArchiveError {
     invalid_directory, unsupported_entry, inconsistent_headers, invalid_name,
     duplicate_name, invalid_extent, limit_exceeded, invalid_mimetype,
-    invalid_manifest_entry, out_of_memory
+    invalid_manifest_entry, out_of_memory, invalid_index, crc_mismatch
 };
 
 // For the native ASCII profile only. Caller parses and bounds the directory,
@@ -62,5 +62,25 @@ struct NativeZipIndex {
 // invoking the native ASCII preflight. No filesystem access, no allocation
 // proportional to declared inflated sizes, no foreign-profile support.
 core::Result<NativeZipIndex, ArchiveError> index_native_zip(std::string_view bytes);
+
+// SPEC-010-R-07/08/58. Borrows a single immutable archive for the
+// lifetime of the reader and all returned views. Central-directory indices
+// are specific to this reader. CRC is independent of manifest SHA-256 checks.
+class NativeZipReader {
+public:
+    NativeZipReader(NativeZipReader&&) noexcept = default;
+    NativeZipReader& operator=(NativeZipReader&&) noexcept = default;
+    static core::Result<NativeZipReader, ArchiveError> open(std::string_view bytes);
+
+    const NativeZipIndex& index() const noexcept { return index_; }
+
+    // Zero-copy access to method 0 only. No bytes returned on checksum failure.
+    core::Result<std::string_view, ArchiveError> stored(std::size_t entry) const noexcept;
+
+private:
+    NativeZipReader(std::string_view bytes, NativeZipIndex&& index) noexcept;
+    std::string_view bytes_;
+    NativeZipIndex index_;
+};
 
 } // namespace jubelle::persistence

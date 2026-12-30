@@ -23,6 +23,6 @@ add_test(NAME "SPEC-010 native archive preflight" COMMAND jubelle_native_archive
 add_executable(jubelle_native_zip_tests native_zip_test.cpp)
 target_link_libraries(jubelle_native_zip_tests PRIVATE jubelle::persistence)
 jubelle_target_settings(jubelle_native_zip_tests)
-foreach(case basic extent zip64)
+foreach(case basic extent zip64 stored)
     add_test(NAME "SPEC-010 native raw ZIP ${case}" COMMAND jubelle_native_zip_tests "${case}")
 endforeach()

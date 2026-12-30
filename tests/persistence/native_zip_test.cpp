@@ -32,12 +32,12 @@ struct Fixture {
 };
 
 Fixture fixture(std::size_t foreign = 1, bool reverse = true, std::string_view comment = {},
-                std::string_view extra = {}) {
+                std::string_view extra = {}, std::string_view payload = "A") {
     struct Part { std::string name; std::string_view data; std::uint16_t method; };
     std::vector<Part> parts;
     parts.push_back({"mimetype", native_mime_type, 0});
     for (std::size_t i = 0; i < foreign; ++i)
-        parts.push_back({"foreign/" + std::to_string(i), "A", 0});
+        parts.push_back({"foreign/" + std::to_string(i), payload, 0});
     parts.push_back({std::string(manifest_name), "Z", 8});
     Fixture f{};
     auto& b = f.bytes;
@@ -162,6 +162,50 @@ void extent() {
     }
 }
 
+void stored() {
+    // SPEC-010-R-07, SPEC-010-R-08, SPEC-010-R-58. Independent ZIP CRC
+    // values from Python binascii.crc32. Test zero length and signed char.
+    struct Sample { std::string_view data; std::uint32_t crc; };
+    constexpr Sample samples[] = {
+        {"", 0}, {"123456789", 0xcbf43926U}, {{"\0\x80\xffZ", 4}, 0xd8eb8104U}
+    };
+    for (const auto& sample : samples) {
+        auto f = fixture(1, true, "comment", {"\x34\x12\x01\x00x", 5}, sample.data);
+        const auto set_crc = [&](std::size_t i, std::uint32_t crc) {
+            set(f.bytes, f.local[i] + 14, crc, 4);
+            set(f.bytes, f.central[i] + 16, crc, 4);
+        };
+        set_crc(0, 0x2f275736U);
+        set_crc(1, sample.crc);
+        {
+            auto opened = NativeZipReader::open(f.bytes);
+            CHECK(opened);
+            const auto& reader = opened.value();
+            CHECK(reader.stored(2).value() == native_mime_type);
+            const auto data = reader.stored(1);
+            CHECK(data && data.value() == sample.data);
+            CHECK(data.value().data() == f.bytes.data() + f.local[2] - sample.data.size());
+            CHECK(reader.stored(reader.index().manifest_index).error() ==
+                  ArchiveError::unsupported_entry);
+            CHECK(reader.stored(3).error() == ArchiveError::invalid_index);
+            CHECK(reader.stored(static_cast<std::size_t>(-1)).error() == ArchiveError::invalid_index);
+            auto damaged = f.bytes;
+            if (!sample.data.empty()) {
+                damaged[f.local[2] - 1] ^= 1;
+                auto other = NativeZipReader::open(damaged);
+                CHECK(other && other.value().stored(1).error() == ArchiveError::crc_mismatch);
+                CHECK(reader.stored(1).value() == sample.data);
+            }
+        }
+        set_crc(1, sample.crc ^ 1U);
+        CHECK(NativeZipReader::open(f.bytes).value().stored(1).error() == ArchiveError::crc_mismatch);
+        set(f.bytes, f.local[1] + 14, sample.crc, 4);
+        CHECK(NativeZipReader::open(f.bytes).error() == ArchiveError::inconsistent_headers);
+        f.bytes.pop_back();
+        CHECK(!NativeZipReader::open(f.bytes));
+    }
+}
+
 void zip64_count() {
     // SPEC-010-R-07/08: count crosses the ordinary ZIP count limit.
     const auto exact = fixture(65533, false);
@@ -186,6 +230,7 @@ int main(int argc, char** argv) {
     const std::string_view selected = argv[1];
     if (selected == "basic") basic();
     else if (selected == "extent") extent();
+    else if (selected == "stored") stored();
     else if (selected == "zip64") zip64_count();
     else CHECK(false);
 }

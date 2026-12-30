@@ -2,7 +2,9 @@
 #include "jubelle/persistence/native_archive.h"
 
 #include <algorithm>
+#include <array>
 #include <limits>
+#include <utility>
 #include <new>
 
 namespace jubelle::persistence {
@@ -199,6 +201,53 @@ core::Result<NativeZipIndex, ArchiveError> index_native_zip(std::string_view byt
     return result;
 } catch (const std::bad_alloc&) {
     return core::Unexpected<ArchiveError>(ArchiveError::out_of_memory);
+}
+
+namespace {
+// ZIP uses reflected IEEE CRC-32, distinct from journal CRC-32C.
+constexpr auto crc_table = [] {
+    std::array<std::uint32_t, 256> table{};
+    for (std::uint32_t i = 0; i < table.size(); ++i) {
+        auto value = i;
+        for (unsigned bit = 0; bit < 8; ++bit)
+            value = (value >> 1) ^ ((value & 1U) ? 0xedb88320U : 0U);
+        table[i] = value;
+    }
+    return table;
+}();
+
+std::uint32_t zip_crc(std::string_view data) noexcept {
+    std::uint32_t crc = 0xffffffffU;
+    for (char byte : data)
+        crc = (crc >> 8) ^ crc_table[(crc ^ static_cast<unsigned char>(byte)) & 255U];
+    return ~crc;
+}
+} // namespace
+
+NativeZipReader::NativeZipReader(std::string_view bytes, NativeZipIndex&& index) noexcept
+    : bytes_(bytes), index_(std::move(index)) {}
+
+core::Result<NativeZipReader, ArchiveError> NativeZipReader::open(std::string_view bytes) {
+    auto checked = index_native_zip(bytes);
+    if (!checked) return core::Unexpected<Error>(checked.error());
+    return NativeZipReader(bytes, std::move(checked.value()));
+}
+
+core::Result<std::string_view, ArchiveError>
+NativeZipReader::stored(std::size_t entry) const noexcept {
+    if (entry >= index_.entries.size())
+        return core::Unexpected<Error>(Error::invalid_index);
+    const auto& record = index_.entries[entry];
+    const auto& h = record.local;
+    if (h.method != 0) return core::Unexpected<Error>(Error::unsupported_entry);
+
+    // Preflight proved the entire local record fits, including name and
+    // extra bytes, and that stored sizes match within the native limits.
+    const auto start = static_cast<std::size_t>(record.local_offset) +
+                       30U + h.name.size() + record.local_extra_bytes;
+    const auto data = bytes_.substr(start, static_cast<std::size_t>(h.size));
+    if (zip_crc(data) != h.crc32) return core::Unexpected<Error>(Error::crc_mismatch);
+    return data;
 }
 
 } // namespace jubelle::persistence
