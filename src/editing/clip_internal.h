@@ -8,7 +8,9 @@
 
 #include "edit_internal.h"
 
+#include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>

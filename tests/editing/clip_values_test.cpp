@@ -4,6 +4,10 @@
 #include "clip_support.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
 
 using namespace ctest;
 

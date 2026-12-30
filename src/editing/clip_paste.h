@@ -5,9 +5,12 @@
 #include "clip_codec.h"
 #include "clip_internal.h"
 
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <set>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace jubelle::editing::clip::detail {

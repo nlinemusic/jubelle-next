@@ -6,6 +6,11 @@
 #include "edit_cores.h"
 
 #include <algorithm>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace jubelle::editing::clip {
 

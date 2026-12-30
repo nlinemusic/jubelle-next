@@ -7,7 +7,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
+#include <map>
 #include <random>
+#include <set>
+#include <string>
+#include <vector>
 
 using namespace ctest;
 

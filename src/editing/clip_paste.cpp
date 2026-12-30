@@ -12,7 +12,14 @@
 #include "clip_paste.h"
 
 #include <algorithm>
+#include <functional>
+#include <map>
+#include <optional>
+#include <set>
 #include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace jubelle::editing::clip::detail {
 

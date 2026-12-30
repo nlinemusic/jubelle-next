@@ -3,7 +3,12 @@
 #include "clip_internal.h"
 
 #include <algorithm>
+#include <map>
+#include <optional>
+#include <set>
 #include <sstream>
+#include <string>
+#include <vector>
 
 namespace jubelle::editing::clip {
 

@@ -5,6 +5,13 @@
 #include "clip_internal.h"
 
 #include <algorithm>
+#include <charconv>
+#include <exception>
+#include <map>
+#include <new>
+#include <set>
+#include <string>
+#include <vector>
 
 namespace jubelle::editing::clip {
 
