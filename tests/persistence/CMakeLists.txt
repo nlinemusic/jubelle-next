@@ -36,3 +36,8 @@ add_executable(jubelle_backup_retention_tests backup_retention_test.cpp)
 target_link_libraries(jubelle_backup_retention_tests PRIVATE jubelle::persistence)
 jubelle_target_settings(jubelle_backup_retention_tests)
 add_test(NAME "SPEC-010 T-26 backup rotation" COMMAND jubelle_backup_retention_tests)
+
+add_executable(jubelle_backup_write_tests backup_write_test.cpp)
+target_link_libraries(jubelle_backup_write_tests PRIVATE jubelle::persistence)
+jubelle_target_settings(jubelle_backup_write_tests)
+add_test(NAME "SPEC-010 verified backup publication" COMMAND jubelle_backup_write_tests)

@@ -73,6 +73,12 @@ IoResult<FlushStrength> save_file_atomically(const std::filesystem::path& target
                                              std::span<const std::byte> data,
                                              std::uint32_t random);
 
+// SPEC-010-R-64, R-117. Publish verified bytes at a new name only.
+// A late flush error can leave a complete file at target. Never delete
+// target on failure. Report the weakest flush on success.
+IoResult<FlushStrength> create_verified_file(const std::filesystem::path& target,
+                                              std::span<const std::byte> data, std::uint32_t nonce);
+
 // ---- test support -----------------------------------------------------------
 // Points in the write path where a test may stop the process (crash simulation)
 // or inject a failure (SPEC-010-R-43 fault injection).

@@ -216,10 +216,12 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
 }
 
 namespace detail {
-IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data) {
+IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data,
+                                               bool* exclusive_created) {
     if (auto n = detail::check_name_lengths(temp); !n) return n.error();
-    Handle h(::CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
+    Handle h(::CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, exclusive_created ? CREATE_NEW : CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
     if (!h.ok()) return last_error();
+    if (exclusive_created) *exclusive_created = true;
     if (auto f = fault(FaultPoint::temp_created); !f) return f.error();
     const std::size_t half = data.size() / 2;
     if (auto s = write_all(h.get(), data.first(half)); !s) return s.error();
@@ -230,6 +232,12 @@ IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp
     if (!fl) return fl.error();
     if (auto f = fault(FaultPoint::temp_flushed); !f) return f.error();
     return fl.value();
+}
+
+// An existence probe followed by ordinary rename would race another save.
+IoStatus publish_new(const std::filesystem::path& temp, const std::filesystem::path& target) {
+    if (!::MoveFileExW(temp.c_str(), target.c_str(), MOVEFILE_WRITE_THROUGH)) return last_error();
+    return IoStatus::ok();
 }
 } // namespace detail
 

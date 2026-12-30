@@ -39,7 +39,8 @@
       "requirements": [
         "SPEC-010-R-43",
         "SPEC-010-R-45",
-        "SPEC-010-R-117"
+        "SPEC-010-R-117",
+        "SPEC-010-R-64"
       ]
     },
     {
@@ -129,7 +130,22 @@
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]
+    },
+    {
+      "session": "T-M03-13",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested coding first. GPT selected verified backup creation on provisional base ef31efa0a355e1551b9a6e7e1600c4314cda8e99.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
     }
   ],
-  "notes": "Replaces the T-M01-00 placeholder (kept for the smoke test). Windows and macOS code is untested (written from public documentation, [confirm] marks in the code). Commits are recorded by the coordinator (SPEC-906-R-25)."
+  "notes": "Replaces the T-M01-00 placeholder (kept for the smoke test). Windows and macOS code is untested (written from public documentation, [confirm] marks in the code). Commits are recorded by the coordinator (SPEC-906-R-25). T-M03-13: verified previous archive publication without replacing existing files. Caller supplies prior bytes, backup path and policy. Linux synthetic file tests. macOS and Windows untested, T-47 outstanding. No new dependency."
 }
