@@ -33,10 +33,10 @@ TEST_CASE("SPEC-021-R-205 SPEC-021-R-207 single-command latency on an ORCH-40x30
     std::size_t staves = 40, players = 37, bar_count = 300, runs = 200;
     if (const char* v = std::getenv("JUBELLE_BENCH_BARS")) bar_count = std::strtoull(v, nullptr, 10);
     if (const char* v = std::getenv("JUBELLE_BENCH_RUNS")) runs = std::strtoull(v, nullptr, 10);
-    const bool gate = true;
+    bool gate = true; // not const: a constant condition is MSVC C4127 (T-M01-14)
 #else
     const std::size_t staves = 4, players = 4, bar_count = 12, runs = 10;
-    const bool gate = false;
+    bool gate = false;
 #endif
     jm_perf::Generated g = jm_perf::orch_like(staves, players, bar_count);
     etest::EditSession s(g.score);

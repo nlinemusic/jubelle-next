@@ -286,6 +286,9 @@ public:
         bool done = std::visit(
             [&](auto& x) -> bool {
                 using T = std::remove_cvref_t<decltype(x)>;
+                // T-M01-14: one return at the end, so that no instantiation
+                // has unreachable code (MSVC C4702).
+                bool changed = true;
                 if constexpr (std::is_same_v<T, bool>) {
                     x = !x;
                 } else if constexpr (std::is_same_v<T, std::int64_t>) {
@@ -360,9 +363,9 @@ public:
                 } else if constexpr (std::is_same_v<T, KeySignature>) {
                     x.fifths = rng.range(-3, 3);
                 } else {
-                    return false;
+                    changed = false;
                 }
-                return true;
+                return changed;
             },
             v);
         (void)p;
