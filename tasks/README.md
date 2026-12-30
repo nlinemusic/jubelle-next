@@ -46,7 +46,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-11 | Score generator (ORCH-40×300, BB-18×200), 10⁶ sequences, M01 benchmarks | ef076ae | `impl/m01-t11-generator-bench` | **reviewed and accepted 24 Dec** (8989b04) |
 | T-M01-12 | Model performance: compact storage (memory budget), allocation-free snapshot acquire, ReplaceItems skips unchanged objects, scoped validation for cell-creating edits | c4cfcbd | `impl/m01-t12-model-perf` | **reviewed and accepted 28 Dec** (3c29579) |
 | T-M01-13 | Model memory to budget (typed object access, per-kind storage, slimmer data); TSan/single-thread CI fix | 3c29579 | `impl/m01-t13-model-memory` | **accepted 29 Dec (Linux); Win/mac pending** |
-| T-M01-14 | Integration into the M01 candidate; Windows, Debug-CI, grace-undo and voice.move fixes | bef4a39 + cand/m01 ef076ae | `impl/m01-t14-integrate` | **accepted 30 Dec (Linux); Win/mac pending** (c5d7833) |
+| T-M01-14 | Integration into the M01 candidate; Windows, Debug-CI, grace-undo and voice.move fixes | bef4a39 + cand/m01 ef076ae | `impl/m01-t14-integrate` | **accepted 30 Dec, all platforms** (f9084a2; now cand/m01) |
 | T-M01-04i | Filter standards, R-143, span/type-1; CAL-003 | a9c3c99 | `impl/m01-t04i-tooling` | **reviewed and accepted 23 Dec** (845c6b1) |
 | T-M01-04j | Split-file edited recall (seed 4, 75 % vs 90 %) | 845c6b1 | `impl/m01-t04j-split-recall` | **reviewed and accepted 23 Dec** (0ec7911) |
 | T-M01-04k | Report validator leak (T-VAL) and seed-7 localisation; CAL-005 | 0ec7911 | `impl/m01-t04k-validator` | **reviewed and accepted 23 Dec** (10cb6fd) |
@@ -55,6 +55,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04n | Split-canary insertion check vs 4g region growth; CAL-007 | f7d6f2a | `impl/m01-t04n-canary-4g` | **reviewed and accepted 23 Dec** (3a143be) |
 | T-M01-04o | v0.7 blind set BS-001 and sealed regression set | 3a143be | `impl/m01-t04o-blind-set` | **reviewed and accepted 24 Dec** (efc83a6) |
 | T-M01-04p | v0.8 blind set BS-002 with REF-001 | efc83a6 | `impl/m01-t04p-blind-set-v08` | **accepted 29 Dec** |
+| T-M01-04q | v0.9 blind set BS-003 with REF-002 | 38cfef6 | `impl/m01-t04q-blind-set-v09` | **authorised 30 Dec** (OD-926, OD-932) |
 | T-M02-01 | Editing engine A1: undo/redo history, command pipeline | cand/m01 3ca6395 | `impl/m02-t01-history` | **reviewed and accepted 23 Dec** (cf0a9b4) |
 | T-M02-02 | Editing engine A2: the rhythm notation engine (SPEC-021 §8) | cf0a9b4 | `impl/m02-t02-rhythm` | **reviewed and accepted 24 Dec** (4c8bd3c) |
 | T-M02-03 | Editing engine A3: note input (SPEC-021 §7) | 4c8bd3c | `impl/m02-t03-note-input` | **reviewed and accepted 24 Dec** (82c1b27) |
