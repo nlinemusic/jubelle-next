@@ -1,0 +1,723 @@
+{
+ "reviewer_role": "independent reviewer and re-checker (R-140 item 2, R-142), blind phase",
+ "rules": "SPEC-906 v0.10",
+ "reference_set": "REF-002",
+ "made_blind": true,
+ "items": [
+  {
+   "item": "Q-001",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 1,
+   "ct3_by_kind": {
+    "a": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 1,
+    "CT-2": "no",
+    "CT-4": "yes"
+   },
+   "note": "matching code taken from Q-026 at the same place (m04.cpp 25-47); first provisional answer was unsure (F2/F3) before Q-026 was read"
+  },
+  {
+   "item": "Q-002",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 10,
+   "ct3_by_kind": {
+    "b": 8,
+    "c": 1,
+    "e": 1,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 10,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-003",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 5,
+   "ct3_by_kind": {
+    "a": 1,
+    "b": 4,
+    "c": 1,
+    "e": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 5,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-004",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 10,
+   "ct3_by_kind": {
+    "b": 8,
+    "c": 1,
+    "e": 1,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 10,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-005",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "b": 2,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-006",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 10,
+   "ct3_by_kind": {
+    "b": 8,
+    "c": 1,
+    "e": 1,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 10,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-007",
+   "class": "F2",
+   "decisive_test": "CT-7",
+   "ct3_count": 2,
+   "ct3_by_kind": {
+    "b": 1,
+    "f": 1
+   },
+   "counted_in_doubt": 1,
+   "exclusions": [],
+   "reason_code": "structure-and-names-match",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 2,
+    "CT-2": "no",
+    "CT-4": "no",
+    "CT-5": "n/a",
+    "CT-5A": "n/a",
+    "CT-6": "n/a",
+    "CT-7": "F2"
+   }
+  },
+  {
+   "item": "Q-008",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 6,
+   "ct3_by_kind": {
+    "a": 2,
+    "b": 3,
+    "e": 1
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 6,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-009",
+   "class": "F3",
+   "decisive_test": "CT-4 (c)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "b": 4,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "structure-and-names-match",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-010",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 6,
+   "ct3_by_kind": {
+    "a": 1,
+    "b": 4,
+    "c": 1,
+    "f": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 6,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-011",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "a": 1,
+    "b": 2,
+    "c": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-012",
+   "class": "F3",
+   "decisive_test": "CT-4 (c)",
+   "ct3_count": 5,
+   "ct3_by_kind": {
+    "d": 0,
+    "e": 1,
+    "f": 4
+   },
+   "exclusions": [
+    {
+     "feature": "leap-year divisors 4/100/400 and month lengths",
+     "rule": "X1",
+     "source": "REF-002/E24-D1"
+    },
+    {
+     "feature": "type int for month (stated range 1..12)",
+     "rule": "OC-3 row 1"
+    }
+   ],
+   "reason_code": "structure-and-names-match",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 5,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-013",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 6,
+   "ct3_by_kind": {
+    "b": 6,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 6,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-014",
+   "class": "F3",
+   "decisive_test": "CT-4 (c)",
+   "ct3_count": 8,
+   "ct3_by_kind": {
+    "b": 6,
+    "c": 2,
+    "d": 1
+   },
+   "exclusions": [],
+   "reason_code": "structure-and-names-match",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 8,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-015",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 2,
+   "ct3_by_kind": {
+    "b": 1,
+    "f": 1
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 2,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-016",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 6,
+   "ct3_by_kind": {
+    "a": 1,
+    "b": 5,
+    "f": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 6,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-017",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "a": 1,
+    "b": 2,
+    "c": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-018",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 2,
+   "ct3_by_kind": {
+    "b": 1,
+    "f": 1
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 2,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-019",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 6,
+   "ct3_by_kind": {
+    "a": 1,
+    "b": 2,
+    "c": 3,
+    "e": 1
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 6,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-020",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 1,
+   "ct3_by_kind": {
+    "a": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 1,
+    "CT-2": "no",
+    "CT-4": "yes"
+   },
+   "note": "matching code taken from Q-010 at the same place"
+  },
+  {
+   "item": "Q-021",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "b": 1,
+    "e": 1,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-022",
+   "class": "F3",
+   "decisive_test": "CT-4 (c)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "b": 4,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "structure-and-names-match",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-023",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 1,
+   "ct3_by_kind": {
+    "a": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 1,
+    "CT-2": "no",
+    "CT-4": "yes"
+   },
+   "note": "matching code taken from Q-011/Q-017 at the same place"
+  },
+  {
+   "item": "Q-024",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "b": 2,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-025",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "a": 1,
+    "b": 1,
+    "e": 1,
+    "f": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-026",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 3,
+   "ct3_by_kind": {
+    "a": 1,
+    "c": 1,
+    "f": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 3,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-027",
+   "class": "F3",
+   "decisive_test": "CT-4 (c)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "b": 1,
+    "c": 1,
+    "f": 2
+   },
+   "exclusions": [],
+   "reason_code": "structure-and-names-match",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-028",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 6,
+   "ct3_by_kind": {
+    "a": 1,
+    "b": 4,
+    "c": 1,
+    "f": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 6,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-029",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 1,
+   "ct3_by_kind": {
+    "a": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 1,
+    "CT-2": "no",
+    "CT-4": "yes"
+   },
+   "note": "matching code taken from Q-003/Q-016 at the same place"
+  },
+  {
+   "item": "Q-030",
+   "class": "F2",
+   "decisive_test": "CT-7",
+   "ct3_count": 2,
+   "ct3_by_kind": {
+    "f": 2
+   },
+   "counted_in_doubt": 1,
+   "exclusions": [
+    {
+     "feature": "bool option parameter",
+     "rule": "OC-3 row bool"
+    },
+    {
+     "feature": "std::string result",
+     "rule": "OC-3 row string"
+    },
+    {
+     "feature": "parameter order ms, option",
+     "rule": "OC-2 (iv)"
+    }
+   ],
+   "class_with_all_oc_counted": "F3",
+   "review_required": "R-140 item 1 (l) (item 10 (h) (1)); OC-2 (iv) not usable if calibration predates 0.10 (item 10 (i))",
+   "reason_code": "structure-and-names-match",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 2,
+    "CT-2": "no",
+    "CT-4": "no",
+    "CT-5": "n/a",
+    "CT-5A": "n/a",
+    "CT-6": "n/a",
+    "CT-7": "F2"
+   }
+  },
+  {
+   "item": "Q-031",
+   "class": "unsure",
+   "alternatives": [
+    "F0",
+    "F2"
+   ],
+   "decisive_test": "CT-3",
+   "ct3_count": 2,
+   "ct3_by_kind": {
+    "b": 1,
+    "e": 1
+   },
+   "counted_in_doubt": 2,
+   "exclusions": [],
+   "reason_code": null,
+   "tests": {
+    "CT-1": "no",
+    "CT-3": "unsure",
+    "CT-2": "no",
+    "CT-4": "no",
+    "CT-5": "no",
+    "CT-5A": "different (if CT-3 is 0)",
+    "CT-7": "F2 (if CT-3 >= 1)"
+   },
+   "note": "corpus side carries no matched-line marks, so which shared features lie in the match cannot be established"
+  },
+  {
+   "item": "Q-032",
+   "class": "F3",
+   "decisive_test": "CT-4 (a)",
+   "ct3_count": 1,
+   "ct3_by_kind": {
+    "a": 1
+   },
+   "exclusions": [],
+   "reason_code": "comment-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 1,
+    "CT-2": "no",
+    "CT-4": "yes"
+   },
+   "note": "matching code taken from Q-025 at the same place"
+  },
+  {
+   "item": "Q-033",
+   "class": "F3",
+   "decisive_test": "CT-4 (b)",
+   "ct3_count": 4,
+   "ct3_by_kind": {
+    "b": 1,
+    "c": 1,
+    "e": 1,
+    "f": 1
+   },
+   "exclusions": [
+    {
+     "feature": "sextet shifts 18/12/6 and byte extraction",
+     "rule": "X1",
+     "source": "REF-002/E18-D2"
+    }
+   ],
+   "reason_code": "long-verbatim",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 4,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  },
+  {
+   "item": "Q-034",
+   "class": "unsure",
+   "alternatives": [
+    "F2",
+    "F3"
+   ],
+   "decisive_test": "CT-4 (c)",
+   "ct3_count": 2,
+   "ct3_by_kind": {
+    "f": 2
+   },
+   "counted_in_doubt": 1,
+   "exclusions": [],
+   "reason_code": null,
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 2,
+    "CT-2": "no",
+    "CT-4": "unsure",
+    "CT-5": "n/a",
+    "CT-7": "F2"
+   },
+   "note": "third decision (insert-before-first-later-span placement) counted in doubt; resolution changes F2/F3"
+  },
+  {
+   "item": "Q-035",
+   "class": "F3",
+   "decisive_test": "CT-4 (c)",
+   "ct3_count": 5,
+   "ct3_by_kind": {
+    "a": 2,
+    "b": 2,
+    "e": 1
+   },
+   "exclusions": [],
+   "reason_code": "structure-and-names-match",
+   "tests": {
+    "CT-1": "no",
+    "CT-3": 5,
+    "CT-2": "no",
+    "CT-4": "yes"
+   }
+  }
+ ],
+ "complete": true
+}

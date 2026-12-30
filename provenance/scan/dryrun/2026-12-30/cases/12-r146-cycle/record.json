@@ -1,0 +1,974 @@
+{
+ "fixture": null,
+ "merge_blocked_while_open": true,
+ "open_flags": [
+  {
+   "item": "Q-001",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-001",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-002",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-002",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-003",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-003",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-004",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-004",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-005",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-005",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-006",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-006",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-007",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-007",
+    "ground": null,
+    "operator_class": "F2",
+    "outcome_class": "F2",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F2",
+    "reviewer_final_class": "F2",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-008",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-008",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-009",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-009",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-010",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-010",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-011",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-011",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-012",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-012",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-013",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-013",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-014",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-014",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-015",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-015",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-016",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-016",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-017",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-017",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-018",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-018",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-019",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-019",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-020",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-020",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-021",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-021",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-022",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-022",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-023",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-023",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-025",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-025",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-026",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-026",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-027",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-027",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-028",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-028",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-029",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-029",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-030",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-030",
+    "ground": null,
+    "operator_class": "F2",
+    "outcome_class": "F2",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F2",
+    "reviewer_final_class": "F2",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-031",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": null,
+    "decider": null,
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-031",
+    "ground": null,
+    "operator_class": "unsure",
+    "outcome_class": null,
+    "provisional_alternative_classes": [
+     "F0",
+     "F2",
+     "F3"
+    ],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "unsure",
+    "reviewer_final_class": "unsure",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": true,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "added_by_reviewer": true
+  },
+  {
+   "item": "Q-032",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-032",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-033",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-033",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": null,
+   "calibration_item": true
+  },
+  {
+   "item": "Q-034",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-034",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "unsure",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  },
+  {
+   "item": "Q-035",
+   "review": {
+    "date_raised": "2026-12-30",
+    "date_resolved": "2026-12-30",
+    "decider": "R-140-4-agreement",
+    "evidence_records": {
+     "operator": "VE log",
+     "reviewer": "VE log"
+    },
+    "exclusion_changed_eligibility": null,
+    "finding": "Q-035",
+    "ground": null,
+    "operator_class": "F3",
+    "outcome_class": "F3",
+    "provisional_alternative_classes": [],
+    "raised_by": "automatic",
+    "reference_set": "REF-002",
+    "requirement_ids": [],
+    "reviewer_blind_class": "F3",
+    "reviewer_final_class": "F3",
+    "reviewer_ledger_id": "D4-REV",
+    "reviewer_unsure": false,
+    "trigger": "R-140 item 1 (m)"
+   },
+   "route": "rewritten"
+  }
+ ],
+ "rewrite_chosen_at_once": {
+  "chosen_by": "coordinator (R-146 item 2, rehearsal)",
+  "deletion": {
+   "deletion_commit": null,
+   "item": "Q-024",
+   "lines_deleted": 13,
+   "unit_lines": [
+    17,
+    29
+   ]
+  },
+  "item": "Q-024",
+  "rescan": {
+   "canary": "detected",
+   "candidates_at_the_placeholder": [
+    {
+     "lane": "L-TOK",
+     "lines": [
+      14,
+      23
+     ]
+    }
+   ],
+   "candidates_in_subject": 34,
+   "errors": [],
+   "flag_region_clear": false,
+   "run": "rehearsal re-scan, all lanes",
+   "run_id": null
+  },
+  "rewrite_session": null,
+  "rewrite_template": "R-92 template; fresh ENV-I session that has never seen the corpus side, the flagged region or the deleted text",
+  "untainted_review": null,
+  "flag_closed": false
+ },
+ "rule": "R-146"
+}

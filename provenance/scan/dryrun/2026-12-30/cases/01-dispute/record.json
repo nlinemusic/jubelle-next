@@ -1,0 +1,28 @@
+{
+ "date_raised": "2026-12-30",
+ "date_resolved": null,
+ "decider": null,
+ "evidence_records": {
+  "operator": "VE log",
+  "reviewer": "VE log"
+ },
+ "exclusion_changed_eligibility": null,
+ "finding": "Q-031",
+ "fixture": null,
+ "ground": null,
+ "operator_class": "unsure",
+ "outcome_class": null,
+ "provisional_alternative_classes": [
+  "F0",
+  "F2",
+  "F3"
+ ],
+ "raised_by": "operator",
+ "reference_set": "REF-002",
+ "requirement_ids": [],
+ "reviewer_blind_class": "unsure",
+ "reviewer_final_class": "unsure",
+ "reviewer_ledger_id": "D4-REV",
+ "reviewer_unsure": true,
+ "trigger": "R-140 item 1 (a)"
+}

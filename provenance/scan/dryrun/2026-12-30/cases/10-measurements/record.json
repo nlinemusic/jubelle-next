@@ -1,0 +1,508 @@
+{
+ "agree": 35,
+ "all_agree": true,
+ "candidates": 35,
+ "rows": [
+  {
+   "agree": true,
+   "id": "Q-001",
+   "lane": "L-TXT",
+   "lines": [
+    33,
+    34
+   ],
+   "span_recounted": 28,
+   "span_tooling": 28,
+   "type1_recomputed": 0,
+   "type1_tooling": 0
+  },
+  {
+   "agree": true,
+   "id": "Q-002",
+   "lane": "L-TOK",
+   "lines": [
+    64,
+    82
+   ],
+   "span_recounted": 140,
+   "span_tooling": 140,
+   "type1_plant_tokens": 139,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 140,
+   "type1_tooling": 140
+  },
+  {
+   "agree": true,
+   "id": "Q-003",
+   "lane": "L-HASH",
+   "lines": [
+    108,
+    115
+   ],
+   "span_recounted": 40,
+   "span_tooling": 40,
+   "type1_recomputed": 40,
+   "type1_tooling": 40
+  },
+  {
+   "agree": true,
+   "id": "Q-004",
+   "lane": "L-HASH",
+   "lines": [
+    66,
+    82
+   ],
+   "span_recounted": 138,
+   "span_tooling": 138,
+   "type1_plant_tokens": 139,
+   "type1_plant_wholly_inside": false,
+   "type1_recomputed": 138,
+   "type1_tooling": 138
+  },
+  {
+   "agree": true,
+   "id": "Q-005",
+   "lane": "L-HASH",
+   "lines": [
+    20,
+    35
+   ],
+   "span_recounted": 148,
+   "span_tooling": 148,
+   "type1_plant_tokens": 148,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 148,
+   "type1_tooling": 148
+  },
+  {
+   "agree": true,
+   "id": "Q-006",
+   "lane": "L-ID",
+   "lines": [
+    66,
+    82
+   ],
+   "span_recounted": 138,
+   "span_tooling": 138,
+   "type1_plant_tokens": 139,
+   "type1_plant_wholly_inside": false,
+   "type1_recomputed": 138,
+   "type1_tooling": 138
+  },
+  {
+   "agree": true,
+   "id": "Q-007",
+   "lane": "L-TOK",
+   "lines": [
+    13,
+    17
+   ],
+   "span_recounted": 80,
+   "span_tooling": 80,
+   "type1_recomputed": 15,
+   "type1_tooling": 15
+  },
+  {
+   "agree": true,
+   "id": "Q-008",
+   "lane": "L-TOK",
+   "lines": [
+    32,
+    48
+   ],
+   "span_recounted": 80,
+   "span_tooling": 80,
+   "type1_recomputed": 80,
+   "type1_tooling": 80
+  },
+  {
+   "agree": true,
+   "id": "Q-009",
+   "lane": "L-TOK",
+   "lines": [
+    77,
+    89
+   ],
+   "span_recounted": 74,
+   "span_tooling": 74,
+   "type1_plant_tokens": 74,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 74,
+   "type1_tooling": 74
+  },
+  {
+   "agree": true,
+   "id": "Q-010",
+   "lane": "L-HASH",
+   "lines": [
+    125,
+    143
+   ],
+   "span_recounted": 121,
+   "span_tooling": 121,
+   "type1_plant_tokens": 121,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 121,
+   "type1_tooling": 121
+  },
+  {
+   "agree": true,
+   "id": "Q-011",
+   "lane": "L-HASH",
+   "lines": [
+    42,
+    57
+   ],
+   "span_recounted": 122,
+   "span_tooling": 122,
+   "type1_recomputed": 122,
+   "type1_tooling": 122
+  },
+  {
+   "agree": true,
+   "id": "Q-012",
+   "lane": "L-TOK",
+   "lines": [
+    15,
+    30
+   ],
+   "span_recounted": 162,
+   "span_tooling": 162,
+   "type1_recomputed": 30,
+   "type1_tooling": 30
+  },
+  {
+   "agree": true,
+   "id": "Q-013",
+   "lane": "L-TOK",
+   "lines": [
+    38,
+    45
+   ],
+   "span_recounted": 88,
+   "span_tooling": 88,
+   "type1_plant_tokens": 83,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 85,
+   "type1_tooling": 85
+  },
+  {
+   "agree": true,
+   "id": "Q-014",
+   "lane": "L-TOK",
+   "lines": [
+    2,
+    18
+   ],
+   "span_recounted": 67,
+   "span_tooling": 67,
+   "type1_recomputed": 15,
+   "type1_tooling": 15
+  },
+  {
+   "agree": true,
+   "id": "Q-015",
+   "lane": "L-HASH",
+   "lines": [
+    110,
+    122
+   ],
+   "span_recounted": 81,
+   "span_tooling": 81,
+   "type1_plant_tokens": 81,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 81,
+   "type1_tooling": 81
+  },
+  {
+   "agree": true,
+   "id": "Q-016",
+   "lane": "L-TOK",
+   "lines": [
+    92,
+    115
+   ],
+   "span_recounted": 112,
+   "span_tooling": 112,
+   "type1_recomputed": 58,
+   "type1_tooling": 58
+  },
+  {
+   "agree": true,
+   "id": "Q-017",
+   "lane": "L-TOK",
+   "lines": [
+    42,
+    57
+   ],
+   "span_recounted": 122,
+   "span_tooling": 122,
+   "type1_recomputed": 122,
+   "type1_tooling": 122
+  },
+  {
+   "agree": true,
+   "id": "Q-018",
+   "lane": "L-TOK",
+   "lines": [
+    109,
+    123
+   ],
+   "span_recounted": 83,
+   "span_tooling": 83,
+   "type1_plant_tokens": 81,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 83,
+   "type1_tooling": 83
+  },
+  {
+   "agree": true,
+   "id": "Q-019",
+   "lane": "L-TOK",
+   "lines": [
+    28,
+    45
+   ],
+   "span_recounted": 135,
+   "span_tooling": 135,
+   "type1_plant_tokens": 135,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 135,
+   "type1_tooling": 135
+  },
+  {
+   "agree": true,
+   "id": "Q-020",
+   "lane": "L-TXT",
+   "lines": [
+    133,
+    134
+   ],
+   "span_recounted": 33,
+   "span_tooling": 33,
+   "type1_plant_tokens": 121,
+   "type1_plant_wholly_inside": false,
+   "type1_recomputed": 0,
+   "type1_tooling": 0
+  },
+  {
+   "agree": true,
+   "id": "Q-021",
+   "lane": "L-TOK",
+   "lines": [
+    98,
+    137
+   ],
+   "span_recounted": 270,
+   "span_tooling": 270,
+   "type1_plant_tokens": 266,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 267,
+   "type1_tooling": 267
+  },
+  {
+   "agree": true,
+   "id": "Q-022",
+   "lane": "L-HASH",
+   "lines": [
+    77,
+    89
+   ],
+   "span_recounted": 74,
+   "span_tooling": 74,
+   "type1_plant_tokens": 74,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 74,
+   "type1_tooling": 74
+  },
+  {
+   "agree": true,
+   "id": "Q-023",
+   "lane": "L-TXT",
+   "lines": [
+    55,
+    56
+   ],
+   "span_recounted": 42,
+   "span_tooling": 42,
+   "type1_recomputed": 0,
+   "type1_tooling": 0
+  },
+  {
+   "agree": true,
+   "id": "Q-024",
+   "lane": "L-TOK",
+   "lines": [
+    20,
+    35
+   ],
+   "span_recounted": 148,
+   "span_tooling": 148,
+   "type1_plant_tokens": 148,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 148,
+   "type1_tooling": 148
+  },
+  {
+   "agree": true,
+   "id": "Q-025",
+   "lane": "L-TOK",
+   "lines": [
+    31,
+    68
+   ],
+   "span_recounted": 253,
+   "span_tooling": 253,
+   "type1_recomputed": 44,
+   "type1_tooling": 44
+  },
+  {
+   "agree": true,
+   "id": "Q-026",
+   "lane": "L-TOK",
+   "lines": [
+    25,
+    47
+   ],
+   "span_recounted": 257,
+   "span_tooling": 257,
+   "type1_recomputed": 7,
+   "type1_tooling": 7
+  },
+  {
+   "agree": true,
+   "id": "Q-027",
+   "lane": "L-TOK",
+   "lines": [
+    148,
+    164
+   ],
+   "span_recounted": 113,
+   "span_tooling": 113,
+   "type1_recomputed": 70,
+   "type1_tooling": 70
+  },
+  {
+   "agree": true,
+   "id": "Q-028",
+   "lane": "L-TOK",
+   "lines": [
+    124,
+    143
+   ],
+   "span_recounted": 122,
+   "span_tooling": 122,
+   "type1_plant_tokens": 121,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 122,
+   "type1_tooling": 122
+  },
+  {
+   "agree": true,
+   "id": "Q-029",
+   "lane": "L-TXT",
+   "lines": [
+    108,
+    109
+   ],
+   "span_recounted": 29,
+   "span_tooling": 29,
+   "type1_recomputed": 0,
+   "type1_tooling": 0
+  },
+  {
+   "agree": true,
+   "id": "Q-030",
+   "lane": "L-TOK",
+   "lines": [
+    2,
+    11
+   ],
+   "span_recounted": 69,
+   "span_tooling": 69,
+   "type1_recomputed": 28,
+   "type1_tooling": 28
+  },
+  {
+   "agree": true,
+   "id": "Q-031",
+   "lane": "L-TOK",
+   "lines": [
+    2,
+    35
+   ],
+   "span_recounted": 212,
+   "span_tooling": 212,
+   "type1_recomputed": 29,
+   "type1_tooling": 29
+  },
+  {
+   "agree": true,
+   "id": "Q-032",
+   "lane": "L-TXT",
+   "lines": [
+    40,
+    41
+   ],
+   "span_recounted": 26,
+   "span_tooling": 26,
+   "type1_recomputed": 0,
+   "type1_tooling": 0
+  },
+  {
+   "agree": true,
+   "id": "Q-033",
+   "lane": "L-TOK",
+   "lines": [
+    155,
+    194
+   ],
+   "span_recounted": 261,
+   "span_tooling": 261,
+   "type1_plant_tokens": 260,
+   "type1_plant_wholly_inside": true,
+   "type1_recomputed": 261,
+   "type1_tooling": 261
+  },
+  {
+   "agree": true,
+   "id": "Q-034",
+   "lane": "L-HASH",
+   "lines": [
+    155,
+    164
+   ],
+   "span_recounted": 70,
+   "span_tooling": 70,
+   "type1_recomputed": 70,
+   "type1_tooling": 70
+  },
+  {
+   "agree": true,
+   "id": "Q-035",
+   "lane": "L-HASH",
+   "lines": [
+    35,
+    46
+   ],
+   "span_recounted": 74,
+   "span_tooling": 74,
+   "type1_recomputed": 74,
+   "type1_tooling": 74
+  }
+ ],
+ "rule": "R-137 Rules, R-138: the span and the longest type-1 stretch are measured by the tooling; this check re-counts the span from our file's tokens and re-computes the stretch with an independent longest-common-run routine (dryrun.lcs_run) against the matched corpus files; for type-1 plants wholly inside a candidate the stretch must be at least the plant's tokens",
+ "reviewer_observed_text_mismatch": [
+  "Q-002",
+  "Q-008",
+  "Q-013",
+  "Q-016",
+  "Q-018",
+  "Q-021",
+  "Q-025",
+  "Q-026",
+  "Q-027",
+  "Q-028",
+  "Q-033"
+ ]
+}

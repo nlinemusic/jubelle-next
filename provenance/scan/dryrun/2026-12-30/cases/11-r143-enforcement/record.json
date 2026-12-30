@@ -1,0 +1,20 @@
+{
+ "at_or_above_t": {
+  "entry_tokens": [
+   72
+  ],
+  "r143_problems": 1,
+  "scan_refused_the_filter": true,
+  "t": 40
+ },
+ "below_t": {
+  "entry_tokens": [
+   12
+  ],
+  "r143_problems": 0,
+  "scan_refused_the_filter": false,
+  "t": 40
+ },
+ "enforced": true,
+ "rule": "R-143: every R-76 (c) entry is shorter than t normalised tokens; a filter version with an entry at or above t is not used (the run records an error; a calibration with it ends 'error')"
+}

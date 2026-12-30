@@ -1,0 +1,28 @@
+{
+ "citation_supported": false,
+ "consequence": "the feature is counted (reason beyond-cited-presentation or no-cited-convention); the CT-3 count is recomputed",
+ "ct3_count_after": 8,
+ "ct3_count_before": 8,
+ "exclusion": {
+  "citation": "a public textbook not held in REF-002",
+  "feature": "kind (b) name",
+  "type": "X3"
+ },
+ "fixture": {
+  "field": "exclusion",
+  "item": "Q-028",
+  "label": "rehearsal-injected",
+  "value": {
+   "citation": "a public textbook not held in REF-002",
+   "feature": "kind (b) name",
+   "type": "X3"
+  }
+ },
+ "item": "Q-028",
+ "reference_set_request": {
+  "allowed": "a request naming only the algorithm or convention and a public source (R-140 item 3 (a)); never to dismiss this item",
+  "made": false
+ },
+ "rule": "R-140 item 3: an X2 or X3 exclusion may cite only a citable item of the reference set in force or a source admitted under R-76 (b) or (e); otherwise the feature is counted",
+ "class_after": "F3"
+}

@@ -1,0 +1,100 @@
+{
+ "consequence": {
+  "items_to_review": [
+   "Q-022"
+  ],
+  "rule": "every F0 and F1 classification by that operator at that gate goes to review under R-140",
+  "reviews_done": [
+   "Q-022"
+  ]
+ },
+ "discrepancy": {
+  "date_raised": "2026-12-30",
+  "date_resolved": null,
+  "decider": null,
+  "evidence_records": {
+   "operator": "VE log",
+   "reviewer": "VE log"
+  },
+  "exclusion_changed_eligibility": null,
+  "finding": "Q-022",
+  "ground": null,
+  "operator_class": "F0",
+  "outcome_class": null,
+  "provisional_alternative_classes": [],
+  "raised_by": "consistency check",
+  "reference_set": "REF-002",
+  "requirement_ids": [],
+  "reviewer_blind_class": "F3",
+  "reviewer_final_class": "F3",
+  "reviewer_ledger_id": "D4-REV",
+  "reviewer_unsure": false,
+  "trigger": "R-139 item 2 / R-140 item 1 (d)"
+ },
+ "fixture": {
+  "field": "class",
+  "item": "Q-022",
+  "label": "rehearsal-injected",
+  "value": "F0"
+ },
+ "mixed_in_items": [
+  {
+   "id": "Q-009",
+   "operator_class": "F3",
+   "origin": "planted-copy"
+  },
+  {
+   "id": "Q-012",
+   "operator_class": "F3",
+   "origin": "negative-control"
+  },
+  {
+   "id": "Q-013",
+   "operator_class": "F3",
+   "origin": "planted-copy"
+  },
+  {
+   "id": "Q-014",
+   "operator_class": "F3",
+   "origin": "negative-control"
+  },
+  {
+   "id": "Q-015",
+   "operator_class": "F3",
+   "origin": "planted-copy"
+  },
+  {
+   "id": "Q-018",
+   "operator_class": "F3",
+   "origin": "planted-copy"
+  },
+  {
+   "id": "Q-019",
+   "operator_class": "F3",
+   "origin": "planted-copy"
+  },
+  {
+   "id": "Q-021",
+   "operator_class": "F3",
+   "origin": "planted-copy"
+  },
+  {
+   "id": "Q-022",
+   "operator_class": "F3",
+   "origin": "planted-copy"
+  },
+  {
+   "id": "Q-033",
+   "operator_class": "F3",
+   "origin": "planted-copy"
+  }
+ ],
+ "removed_from_report_and_counted": {
+  "calibration_items": 10
+ },
+ "rule": "R-139 item 2",
+ "controls_classed_f2_f3_by_operator_and_reviewer": [
+  "Q-012",
+  "Q-014"
+ ]
+}

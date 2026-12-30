@@ -1,0 +1,32 @@
+{
+ "date_raised": "2026-12-30",
+ "date_resolved": "2026-12-30",
+ "decider": "R-140-4-agreement",
+ "evidence_records": {
+  "operator": "VE log",
+  "reviewer": "VE log"
+ },
+ "exclusion": {
+  "citation": "REF-002/E06-D2",
+  "feature": "kind (d) order: compare with parent then exchange (sift up)",
+  "type": "X2"
+ },
+ "exclusion_changed_eligibility": null,
+ "exclusion_citable": true,
+ "finding": "Q-009",
+ "fixture": null,
+ "ground": "class-too-low",
+ "operator_class": "F3",
+ "outcome_class": "F3",
+ "provisional_alternative_classes": [],
+ "raised_by": "implementer or reviewer",
+ "reference_set": "REF-002",
+ "requirement_ids": [],
+ "reviewer_blind_class": "F3",
+ "reviewer_final_class": "F3",
+ "reviewer_ledger_id": "D4-REV",
+ "reviewer_unsure": false,
+ "trigger": "R-140 item 1 (c)",
+ "exclusion_within_defining_operations": true,
+ "exclusion_stands": false
+}

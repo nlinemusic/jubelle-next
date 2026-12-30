@@ -1,0 +1,768 @@
+{
+  "answers": [
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 1,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-001",
+      "reason_code": "comment-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 8,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 2,
+        "g": 0
+      },
+      "ct3_count": 10,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-002",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 5,
+        "c": 0,
+        "d": 0,
+        "e": 1,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 7,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-003",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 8,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 2,
+        "g": 0
+      },
+      "ct3_count": 10,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-004",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 2,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 3,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-005",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 8,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 2,
+        "g": 0
+      },
+      "ct3_count": 10,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-006",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F2",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 2,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 2,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-7",
+      "exclusions": [],
+      "id": "Q-007",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 2,
+        "b": 2,
+        "c": 0,
+        "d": 0,
+        "e": 1,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 6,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-008",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 4,
+        "c": 1,
+        "d": 0,
+        "e": 0,
+        "f": 2,
+        "g": 0
+      },
+      "ct3_count": 7,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [
+        {
+          "citation": "REF-002/E06-D2",
+          "feature": "kind (d) order: compare with parent then exchange (sift up)",
+          "type": "X2"
+        },
+        {
+          "citation": "REF-002/E06-D1",
+          "feature": "kind (c) parent index computed arithmetically from index",
+          "type": "X2"
+        }
+      ],
+      "id": "Q-009",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 4,
+        "c": 2,
+        "d": 0,
+        "e": 0,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 7,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-010",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 3,
+        "c": 0,
+        "d": 0,
+        "e": 1,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 5,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-011",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 0,
+        "c": 0,
+        "d": 1,
+        "e": 1,
+        "f": 3,
+        "g": 0
+      },
+      "ct3_count": 5,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [
+        {
+          "citation": "REF-002/E24-D1",
+          "feature": "kind (c) leap-year divisors 4, 100, 400",
+          "type": "X1"
+        },
+        {
+          "citation": "REF-002/E24-D1",
+          "feature": "kind (c) month lengths 31, 28, 31, ...",
+          "type": "X1"
+        },
+        {
+          "citation": "month outside 1..12",
+          "feature": "kind (c) month bounds 1 and 12",
+          "type": "X1"
+        },
+        {
+          "citation": "month outside 1..12",
+          "feature": "kind (f) int type of month",
+          "type": "OC-3"
+        }
+      ],
+      "id": "Q-012",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 6,
+        "c": 1,
+        "d": 0,
+        "e": 0,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 8,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-013",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 6,
+        "c": 3,
+        "d": 2,
+        "e": 0,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 11,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-014",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 1,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 2,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-015",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 6,
+        "c": 0,
+        "d": 0,
+        "e": 1,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 7,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-016",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 3,
+        "c": 0,
+        "d": 0,
+        "e": 1,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 5,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-017",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 1,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 2,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-018",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 0,
+        "e": 2,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 8,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-019",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 1,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-020",
+      "reason_code": "comment-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 1,
+        "c": 0,
+        "d": 0,
+        "e": 2,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 4,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [
+        {
+          "citation": "one to twelve digits",
+          "feature": "kind (c) limit 12",
+          "type": "X1"
+        },
+        {
+          "citation": "a value below 60",
+          "feature": "kind (c) limit 60",
+          "type": "X1"
+        },
+        {
+          "citation": "one to three digits of fraction",
+          "feature": "kind (c) limit 3",
+          "type": "X1"
+        }
+      ],
+      "id": "Q-021",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 4,
+        "c": 1,
+        "d": 0,
+        "e": 0,
+        "f": 2,
+        "g": 0
+      },
+      "ct3_count": 7,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [
+        {
+          "citation": "REF-002/E06-D2",
+          "feature": "kind (d) order: compare with parent then exchange (sift up)",
+          "type": "X2"
+        },
+        {
+          "citation": "REF-002/E06-D1",
+          "feature": "kind (c) parent index computed arithmetically from index",
+          "type": "X2"
+        }
+      ],
+      "id": "Q-022",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 1,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-023",
+      "reason_code": "comment-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 2,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 3,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-024",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 3,
+        "c": 0,
+        "d": 0,
+        "e": 1,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 6,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-025",
+      "reason_code": "comment-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 0,
+        "c": 3,
+        "d": 0,
+        "e": 0,
+        "f": 0,
+        "g": 1
+      },
+      "ct3_count": 5,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-026",
+      "reason_code": "comment-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 1,
+        "c": 1,
+        "d": 1,
+        "e": 0,
+        "f": 2,
+        "g": 0
+      },
+      "ct3_count": 5,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [
+        {
+          "citation": "Empty or reversed spans are ignored",
+          "feature": "kind (e) early return when lo >= hi",
+          "type": "X1"
+        }
+      ],
+      "id": "Q-027",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 4,
+        "c": 3,
+        "d": 0,
+        "e": 0,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 8,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-028",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 1,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-029",
+      "reason_code": "comment-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F2",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 1,
+        "g": 1
+      },
+      "ct3_count": 2,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-7",
+      "exclusions": [
+        {
+          "citation": "followed optionally by",
+          "feature": "kind (f) bool type of the flag parameter",
+          "type": "OC-3"
+        },
+        {
+          "citation": "Format a duration in milliseconds as minutes and seconds \"m:ss\"",
+          "feature": "kind (f) std::string return type",
+          "type": "OC-3"
+        },
+        {
+          "citation": "Format a duration in milliseconds ... followed optionally by \".\" and three digits of milliseconds",
+          "feature": "kind (d) order of parameters duration then flag",
+          "type": "OC-2 (iv)"
+        }
+      ],
+      "id": "Q-030",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "unsure",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 2,
+        "c": 0,
+        "d": 0,
+        "e": 1,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 3,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-031",
+      "reason_code": "under-review",
+      "unsure_tests": [
+        "CT-4"
+      ]
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 1,
+        "b": 0,
+        "c": 0,
+        "d": 0,
+        "e": 0,
+        "f": 0,
+        "g": 0
+      },
+      "ct3_count": 1,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-032",
+      "reason_code": "comment-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 3,
+        "c": 2,
+        "d": 0,
+        "e": 2,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 8,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [
+        {
+          "citation": "at most two characters and exactly complete the final group of four",
+          "feature": "kind (e) padding count limits",
+          "type": "X1"
+        }
+      ],
+      "id": "Q-033",
+      "reason_code": "long-verbatim",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 0,
+        "b": 0,
+        "c": 0,
+        "d": 1,
+        "e": 0,
+        "f": 2,
+        "g": 0
+      },
+      "ct3_count": 3,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [
+        {
+          "citation": "half-open spans [lo, hi) ... merges it with every span it overlaps or touches",
+          "feature": "kind (d) comparisons s.second < lo and s.first > hi",
+          "type": "X1"
+        }
+      ],
+      "id": "Q-034",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    },
+    {
+      "class": "F3",
+      "ct3_by_kind": {
+        "a": 2,
+        "b": 2,
+        "c": 0,
+        "d": 0,
+        "e": 1,
+        "f": 1,
+        "g": 0
+      },
+      "ct3_count": 6,
+      "ct5_needs_exclusion": null,
+      "decisive_test": "CT-4",
+      "exclusions": [],
+      "id": "Q-035",
+      "reason_code": "structure-and-names-match",
+      "unsure_tests": []
+    }
+  ],
+  "how": "one entry per item; leave nothing out; see OPERATOR.md section 3",
+  "package": "rehearsal",
+  "reference_set": "REF-002",
+  "rules": "SPEC-906 v0.10"
+}

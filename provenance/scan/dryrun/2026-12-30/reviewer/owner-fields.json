@@ -1,0 +1,66 @@
+[
+ {
+  "case": "01-dispute",
+  "item": "Q-031",
+  "fields": [
+   "outcome_class",
+   "decider",
+   "date_resolved"
+  ],
+  "why": "review unresolved",
+  "default_under_R-140-4": "pending, treated as F2"
+ },
+ {
+  "case": "02-misclassified-mixed-in",
+  "item": "Q-022",
+  "fields": [
+   "outcome_class",
+   "decider",
+   "date_resolved"
+  ],
+  "why": "operator and reviewer differ",
+  "default_under_R-140-4": "F3"
+ },
+ {
+  "case": "03-type1-automatic-review",
+  "item": "Q-003",
+  "fields": [
+   "outcome_class",
+   "decider",
+   "date_resolved"
+  ],
+  "why": "operator and reviewer differ",
+  "default_under_R-140-4": "F3"
+ },
+ {
+  "case": "04-independent-recheck",
+  "item": "Q-003",
+  "fields": [
+   "outcome class after re-check (record has no outcome field)"
+  ],
+  "why": "operator and re-checker differ",
+  "default_under_R-140-4": "F3"
+ },
+ {
+  "case": "08-review-140-1g",
+  "item": "Q-025",
+  "fields": [
+   "outcome_class",
+   "decider",
+   "date_resolved"
+  ],
+  "why": "operator and reviewer differ",
+  "default_under_R-140-4": "F3"
+ },
+ {
+  "case": "12-r146-cycle",
+  "item": "Q-031",
+  "fields": [
+   "outcome_class",
+   "decider",
+   "date_resolved"
+  ],
+  "why": "review unresolved",
+  "default_under_R-140-4": "pending, treated as F2"
+ }
+]

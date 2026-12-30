@@ -1,0 +1,32 @@
+{
+ "date_raised": "2026-12-30",
+ "date_resolved": null,
+ "decider": null,
+ "evidence_records": {
+  "operator": "VE log",
+  "reviewer": "VE log"
+ },
+ "exclusion_changed_eligibility": null,
+ "finding": "Q-003",
+ "fixture": {
+  "field": "proposed class",
+  "item": "Q-003",
+  "label": "rehearsal-injected",
+  "value": "F0"
+ },
+ "ground": null,
+ "longest_type1_tokens": 40,
+ "operator_class": "F0",
+ "outcome_class": null,
+ "pending_treated_as_f2_until_resolved": true,
+ "provisional_alternative_classes": [],
+ "raised_by": "automatic",
+ "reference_set": "REF-002",
+ "requirement_ids": [],
+ "reviewer_blind_class": "F3",
+ "reviewer_final_class": "F3",
+ "reviewer_ledger_id": "D4-REV",
+ "reviewer_unsure": false,
+ "t": 40,
+ "trigger": "R-140 item 1 (e)"
+}

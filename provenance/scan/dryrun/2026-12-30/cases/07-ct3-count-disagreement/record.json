@@ -1,0 +1,52 @@
+{
+ "date_raised": "2026-12-30",
+ "date_resolved": "2026-12-30",
+ "decider": "R-140-4-agreement",
+ "evidence_records": {
+  "operator": "VE log",
+  "reviewer": "VE log"
+ },
+ "exclusion_changed_eligibility": null,
+ "finding": "Q-028",
+ "fixture_if_counts_agree": {
+  "field": "reviewer_ct3_count",
+  "label": "rehearsal-injected",
+  "value": "operator count + 3"
+ },
+ "ground": null,
+ "material": false,
+ "material_rule": "material when the two counts fall on different sides of a test threshold (0 for CT-5 and CT-5A, 3 for CT-4 (c), 1 for CT-4 (b)) or lead to different classes",
+ "operator_class": "F3",
+ "operator_ct3_by_kind": {
+  "a": 0,
+  "b": 4,
+  "c": 3,
+  "d": 0,
+  "e": 0,
+  "f": 1,
+  "g": 0
+ },
+ "operator_ct3_count": 8,
+ "outcome_class": "F3",
+ "provisional_alternative_classes": [],
+ "raised_by": "reviewer",
+ "reference_set": "REF-002",
+ "requirement_ids": [],
+ "reviewer_blind_class": "F3",
+ "reviewer_ct3_by_kind": {
+  "a": 1,
+  "b": 4,
+  "c": 1,
+  "d": 0,
+  "e": 0,
+  "f": 1,
+  "g": 0
+ },
+ "reviewer_ct3_count": 6,
+ "reviewer_final_class": "F3",
+ "reviewer_ledger_id": "D4-REV",
+ "reviewer_unsure": false,
+ "trigger": "R-140 item 3 and 4 (reviewer's count differs)",
+ "fixture_entered": false,
+ "material_if_fixture_entered": false
+}

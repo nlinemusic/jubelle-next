@@ -1,0 +1,392 @@
+{
+ "rules": "SPEC-906 v0.10",
+ "reference_set": "REF-002",
+ "made_after_blind": true,
+ "items": [
+  {
+   "item": "Q-001",
+   "operator_class": "F3",
+   "operator_reason_code": "comment-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-002",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-003",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "reason_code_differs": true
+  },
+  {
+   "item": "Q-004",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-005",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-006",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-007",
+   "operator_class": "F2",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F2",
+   "reviewer_final_class": "F2",
+   "reason_code": "structure-and-names-match",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-008",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-009",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "structure-and-names-match",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "exclusion_note": "X2 E06-D1/D2 within defining operations, but no quoted text, so X2's 'standard for this exact task' record cannot be made: counted; class unchanged"
+  },
+  {
+   "item": "Q-010",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "reason_code_differs": true
+  },
+  {
+   "item": "Q-011",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "reason_code_differs": true
+  },
+  {
+   "item": "Q-012",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "structure-and-names-match",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-013",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-014",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "structure-and-names-match",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-015",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-016",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "reason_code_differs": true
+  },
+  {
+   "item": "Q-017",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "reason_code_differs": true
+  },
+  {
+   "item": "Q-018",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-019",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-020",
+   "operator_class": "F3",
+   "operator_reason_code": "comment-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-021",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-022",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "structure-and-names-match",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "exclusion_note": "X2 E06-D1/D2 within defining operations, but no quoted text, so X2's 'standard for this exact task' record cannot be made: counted; class unchanged"
+  },
+  {
+   "item": "Q-023",
+   "operator_class": "F3",
+   "operator_reason_code": "comment-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-024",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-025",
+   "operator_class": "F3",
+   "operator_reason_code": "comment-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-026",
+   "operator_class": "F3",
+   "operator_reason_code": "comment-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-027",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "structure-and-names-match",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-028",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "reason_code_differs": true
+  },
+  {
+   "item": "Q-029",
+   "operator_class": "F3",
+   "operator_reason_code": "comment-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-030",
+   "operator_class": "F2",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F2",
+   "reviewer_final_class": "F2",
+   "reason_code": "structure-and-names-match",
+   "change_tests": null,
+   "agrees_with_operator": true,
+   "review_trigger_missed_by_operator": "R-140 item 1 (l): class with every item-10 feature counted is F3 (count 5, CT-4 (c)), not F2"
+  },
+  {
+   "item": "Q-031",
+   "operator_class": "unsure",
+   "operator_reason_code": "under-review",
+   "reviewer_blind_class": "unsure",
+   "reviewer_final_class": "unsure",
+   "reason_code": null,
+   "change_tests": {
+    "CT-3": "unsure",
+    "CT-4": "unsure",
+    "CT-5A": "different (only if CT-3 is 0)"
+   },
+   "reviewer_unsure": true,
+   "provisional_alternative_classes": [
+    "F0",
+    "F2",
+    "F3"
+   ],
+   "agrees_with_operator": true,
+   "reason_code_differs": true
+  },
+  {
+   "item": "Q-032",
+   "operator_class": "F3",
+   "operator_reason_code": "comment-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "comment-verbatim",
+   "change_tests": null,
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-033",
+   "operator_class": "F3",
+   "operator_reason_code": "long-verbatim",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "long-verbatim",
+   "change_tests": {
+    "exclusion_withdrawn": "REF-002/E18-D2 (decoding is E18-O9, counted)",
+    "CT-3": 5,
+    "CT-4 (b)": "yes"
+   },
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-034",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "unsure",
+   "reviewer_final_class": "F3",
+   "reason_code": "structure-and-names-match",
+   "change_tests": {
+    "CT-3": 3,
+    "CT-3_added": "d (branch order of mutually exclusive cases; no X3 source; OC not applicable, type-1 >= t)",
+    "CT-4 (c)": "yes"
+   },
+   "agrees_with_operator": true
+  },
+  {
+   "item": "Q-035",
+   "operator_class": "F3",
+   "operator_reason_code": "structure-and-names-match",
+   "reviewer_blind_class": "F3",
+   "reviewer_final_class": "F3",
+   "reason_code": "structure-and-names-match",
+   "change_tests": null,
+   "agrees_with_operator": true
+  }
+ ],
+ "final_class_counts": {
+  "F3": 32,
+  "F2": 2,
+  "unsure": 1
+ },
+ "blind_class_agreement_with_operator": 34,
+ "final_class_agreement_with_operator": 35
+}

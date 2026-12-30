@@ -1,0 +1,37 @@
+{
+ "consequence_if_changed": "every F0 and F1 by that operator at that gate goes to review (R-142 item 4)",
+ "first_gate": true,
+ "fixture": {
+  "field": "class",
+  "item": "Q-003",
+  "label": "rehearsal-injected",
+  "value": "F0"
+ },
+ "population": [
+  "Q-003"
+ ],
+ "rechecker_ledger_id": "D4-REV",
+ "report_counts": {
+  "f0_population": 1,
+  "f0_recheck_changed": 1,
+  "f0_rechecked": 1
+ },
+ "results": [
+  {
+   "differs": true,
+   "dispute": "R-140 item 1 (f)",
+   "item": "Q-003",
+   "rechecker_blind_class": "F3",
+   "rechecker_final_class": "F3"
+  }
+ ],
+ "rule": "R-142",
+ "sample": [
+  "Q-003"
+ ],
+ "sample_rule": "whole population at the first real gate; otherwise 10 %, at least 5, drawn by seed",
+ "consequence_triggered": true,
+ "consequence_items": [
+  "Q-003"
+ ]
+}

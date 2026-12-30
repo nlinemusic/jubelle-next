@@ -1,0 +1,1528 @@
+{
+  "calibration": {
+    "date": "2026-12-30",
+    "result": "fail",
+    "version": "CAL-008"
+  },
+  "canary": "detected",
+  "corpus": {
+    "groups": {
+      "G1": [
+        {
+          "project": "pseudo-alpha",
+          "version": "2.4"
+        }
+      ],
+      "G2": [
+        {
+          "project": "pseudo-beta",
+          "version": "0.9"
+        },
+        {
+          "project": "pseudo-gamma",
+          "version": "1.3"
+        }
+      ]
+    },
+    "manifest_sha256": "d5594317b7b13620fb55f2217f3afcf8a5e28237a9fc8fcb9feaaf450120dcc9",
+    "version": "CV-001"
+  },
+  "counts": {
+    "L-HASH": {
+      "F0": 0,
+      "F1": 0,
+      "F2": 0,
+      "F3": 0,
+      "candidates": 9,
+      "pending": 9,
+      "remembered_dismissals": 0
+    },
+    "L-ID": {
+      "F0": 0,
+      "F1": 0,
+      "F2": 0,
+      "F3": 0,
+      "candidates": 1,
+      "pending": 1,
+      "remembered_dismissals": 0
+    },
+    "L-TOK": {
+      "F0": 0,
+      "F1": 0,
+      "F2": 0,
+      "F3": 0,
+      "candidates": 20,
+      "pending": 20,
+      "remembered_dismissals": 0
+    },
+    "L-TXT": {
+      "F0": 0,
+      "F1": 0,
+      "F2": 0,
+      "F3": 0,
+      "candidates": 5,
+      "pending": 5,
+      "remembered_dismissals": 0
+    }
+  },
+  "coverage": {
+    "L-HASH": {
+      "files_examined": 12,
+      "files_skipped": []
+    },
+    "L-ID": {
+      "files_examined": 12,
+      "files_skipped": []
+    },
+    "L-TOK": {
+      "files_examined": 12,
+      "files_skipped": []
+    },
+    "L-TXT": {
+      "files_examined": 12,
+      "files_skipped": []
+    }
+  },
+  "filter_version": "CF-002",
+  "findings": [
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-001",
+      "lane": "L-TOK",
+      "lines": [
+        2,
+        18
+      ],
+      "path": "src/m01.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 67,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 67,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-002",
+      "lane": "L-TOK",
+      "lines": [
+        2,
+        11
+      ],
+      "path": "src/m02.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 87,
+      "size": 60,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 69,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-003",
+      "lane": "L-TOK",
+      "lines": [
+        31,
+        68
+      ],
+      "path": "src/m03.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 253,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 253,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-004",
+      "lane": "L-TXT",
+      "lines": [
+        40,
+        41
+      ],
+      "path": "src/m03.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 21,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 26,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-005",
+      "lane": "L-TOK",
+      "lines": [
+        92,
+        115
+      ],
+      "path": "src/m03.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 112,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 112,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-006",
+      "lane": "L-TXT",
+      "lines": [
+        108,
+        109
+      ],
+      "path": "src/m03.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 23,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 29,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-007",
+      "lane": "L-HASH",
+      "lines": [
+        108,
+        115
+      ],
+      "path": "src/m03.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 6,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 40,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-008",
+      "lane": "L-TOK",
+      "lines": [
+        148,
+        164
+      ],
+      "path": "src/m03.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 113,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 113,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-009",
+      "lane": "L-HASH",
+      "lines": [
+        155,
+        164
+      ],
+      "path": "src/m03.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 9,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 70,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-010",
+      "lane": "L-TOK",
+      "lines": [
+        25,
+        47
+      ],
+      "path": "src/m04.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 257,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 257,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-011",
+      "lane": "L-TXT",
+      "lines": [
+        33,
+        34
+      ],
+      "path": "src/m04.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 26,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 28,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-012",
+      "lane": "L-HASH",
+      "lines": [
+        42,
+        57
+      ],
+      "path": "src/m05.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 11,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 122,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-013",
+      "lane": "L-TOK",
+      "lines": [
+        42,
+        57
+      ],
+      "path": "src/m05.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 122,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 122,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-014",
+      "lane": "L-TXT",
+      "lines": [
+        55,
+        56
+      ],
+      "path": "src/m05.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 29,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 42,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-015",
+      "lane": "L-TOK",
+      "lines": [
+        15,
+        30
+      ],
+      "path": "src/m06.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 79,
+      "size": 128,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 162,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-016",
+      "lane": "L-TOK",
+      "lines": [
+        13,
+        17
+      ],
+      "path": "src/m07.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 92,
+      "size": 74,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 80,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-017",
+      "lane": "L-TOK",
+      "lines": [
+        28,
+        45
+      ],
+      "path": "src/m08.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 135,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 135,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-018",
+      "lane": "L-TOK",
+      "lines": [
+        98,
+        137
+      ],
+      "path": "src/m08.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 270,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 270,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-019",
+      "lane": "L-TOK",
+      "lines": [
+        155,
+        194
+      ],
+      "path": "src/m08.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 261,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 261,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-020",
+      "lane": "L-TOK",
+      "lines": [
+        38,
+        45
+      ],
+      "path": "src/m09.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 88,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 88,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-021",
+      "lane": "L-HASH",
+      "lines": [
+        77,
+        89
+      ],
+      "path": "src/m09.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 7,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 74,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-022",
+      "lane": "L-TOK",
+      "lines": [
+        77,
+        89
+      ],
+      "path": "src/m09.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 74,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 74,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-023",
+      "lane": "L-TOK",
+      "lines": [
+        109,
+        123
+      ],
+      "path": "src/m09.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 83,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 83,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-024",
+      "lane": "L-HASH",
+      "lines": [
+        110,
+        122
+      ],
+      "path": "src/m09.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 7,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 81,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-025",
+      "lane": "L-TOK",
+      "lines": [
+        2,
+        35
+      ],
+      "path": "src/m10.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 90,
+      "size": 190,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 212,
+        "standard": null,
+        "type1_t": false
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-026",
+      "lane": "L-TOK",
+      "lines": [
+        32,
+        48
+      ],
+      "path": "src/m11.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 80,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 80,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-027",
+      "lane": "L-HASH",
+      "lines": [
+        35,
+        46
+      ],
+      "path": "src/m11.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 10,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 74,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-028",
+      "lane": "L-HASH",
+      "lines": [
+        20,
+        35
+      ],
+      "path": "src/m12.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 8,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 148,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-029",
+      "lane": "L-TOK",
+      "lines": [
+        20,
+        35
+      ],
+      "path": "src/m12.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 148,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 148,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-030",
+      "lane": "L-TOK",
+      "lines": [
+        64,
+        82
+      ],
+      "path": "src/m12.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 140,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 140,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-031",
+      "lane": "L-HASH",
+      "lines": [
+        66,
+        82
+      ],
+      "path": "src/m12.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 11,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 138,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G2"
+      ],
+      "id": "F-S-20261230-900-032",
+      "lane": "L-ID",
+      "lines": [
+        66,
+        82
+      ],
+      "path": "src/m12.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 4,
+      "size": 3,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 138,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-033",
+      "lane": "L-TOK",
+      "lines": [
+        124,
+        143
+      ],
+      "path": "src/m12.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 122,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 122,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-034",
+      "lane": "L-HASH",
+      "lines": [
+        125,
+        143
+      ],
+      "path": "src/m12.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 11,
+      "size_unit": "lines",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 121,
+        "standard": null,
+        "type1_t": true
+      }
+    },
+    {
+      "group": [
+        "G1"
+      ],
+      "id": "F-S-20261230-900-035",
+      "lane": "L-TXT",
+      "lines": [
+        133,
+        134
+      ],
+      "path": "src/m12.cpp",
+      "proposed_class": "none",
+      "reason": "under-review",
+      "similarity_pct": 100,
+      "size": 28,
+      "size_unit": "tokens",
+      "state": "pending",
+      "tests": {
+        "CT1": "not-applied",
+        "CT2": "not-applied",
+        "CT3": "not-applied",
+        "CT4": "not-applied",
+        "CT5": "not-applied",
+        "CT6": "not-applied",
+        "CT7": "not-applied",
+        "arbitrary_choices": {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "d": 0,
+          "e": 0,
+          "f": 0,
+          "g": 0
+        },
+        "requirements": [],
+        "span": 33,
+        "standard": null,
+        "type1_t": false
+      }
+    }
+  ],
+  "gate": "M01",
+  "index_check": "pass",
+  "limits": "The similarity scan looks for copied code text. It cannot detect copied ideas or code from outside its comparison collection, and it is not a legal clearance.",
+  "parameters": {
+    "containment_pct": 30,
+    "g": 12,
+    "hash_lines": 6,
+    "hash_seed": 5354308581285118769,
+    "id_chars": 16,
+    "id_max_files": 5,
+    "id_min_shared": 3,
+    "id_subwords": 3,
+    "k": 20,
+    "r_min": 60,
+    "t": 40,
+    "txt_chars": 50,
+    "txt_words": 8,
+    "w": 21
+  },
+  "previous_report_sha256": null,
+  "run_id": "S-20261230-900",
+  "schema": "1.0",
+  "self_recall": {
+    "found": 20,
+    "sampled": 20
+  },
+  "status": "matches under review",
+  "subject": {
+    "commit": "0000000000000000000000000000000000000000",
+    "snapshot_sha256": "b6b89c852e486a2520c1f6435e51a6d9553ebc4c32b9f7b272cfbcbe43141969",
+    "spec_snapshot_commit": null
+  },
+  "tools": [
+    {
+      "name": "jubelle-simscan",
+      "sha256": "454fae0af8c2a0cc5255fdf69a0b4e69c100a7eb2489df324f3ae7253c3f1af2",
+      "version": "1.0"
+    }
+  ]
+}
