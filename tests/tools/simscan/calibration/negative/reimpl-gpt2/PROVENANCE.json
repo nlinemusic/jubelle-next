@@ -1,0 +1,46 @@
+{
+  "schema": "1.0",
+  "unit": "U-data-cal-reimpl-gpt2",
+  "kind": "data",
+  "title": "Scanner calibration negative control (a), set gpt2: new independent re-implementations of descriptions 1 to 30 by a different model family, never used in calibration before (R-145 D2)",
+  "scope": {
+    "dir": "tests/tools/simscan/calibration/negative/reimpl-gpt2",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "implements": [
+    {
+      "spec": "SPEC-906",
+      "version": "0.10",
+      "sha256": "d0f626d1640a67638782d858789fa863b98c03ef29e7fe54e2d70f6f061024f1",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-906-R-104",
+        "SPEC-906-R-145"
+      ]
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": "none beyond the pinned specifications",
+  "history": [
+    {
+      "session": "CONTROLS-GPT-002",
+      "env": "ENV-O",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner ran the task in a brand-new GPT chat and handed the archive to the coordinator, who committed it unchanged.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
+    }
+  ],
+  "notes": "Written by a fresh-context GPT session given only handoff/astra/CONTROLS-GPT-002.md and negative/reimpl/DESCRIPTIONS.md. 30 files (h01-h30), 844 non-blank, non-comment lines (coordinator count); all compile with g++ -std=c++17 -fsyntax-only (coordinator checked 30/30); screened: standard headers only, no I/O, process or network calls, no third-party names. Committed by the coordinator (ENV-C2) unchanged; not yet read by the calibration (manifest entry: next scanner task)."
+}
