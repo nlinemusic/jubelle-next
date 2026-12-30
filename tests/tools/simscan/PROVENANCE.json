@@ -112,6 +112,7 @@
       "status_at_implementation": "Approved (owner)",
       "dn03_provisional": false,
       "requirements": [
+        "SPEC-906-R-104",
         "SPEC-906-R-105",
         "SPEC-906-R-110",
         "SPEC-906-R-136",
@@ -356,6 +357,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04r (tasks/README.md; OD-940). Adds test_dryrun.py: the dry-run kit's build is seeded and its key sealed; its automated checks (canary, split canary, report validation, independent span and type-1 re-measurement, R-143 enforcement); the mixed-in items and fresh plants; no operator file reveals an item's origin; 'open' writes every R-145 D4 case and labels every fixture; the R-142 sample rule; REF-002's citable items; and that CAL-008's v0.10 parts (blind result, D2, D3, ceiling facts, R-147 status, rerun identity with CAL-007) are what cal008.py computes from the committed record. In test_simscan.py the record tests read CAL-008 (in force after this task, its earlier records now ending with CAL-007, recorded under SPEC-906@0.10); its R-135 comparison check of the new draw now expects all 16 seeds, which CAL-007 also ran. In test_ssblind09.py two tests are adapted to the coordinator commit f73512b (as test_ssblind08 was for v0.8 in T-M01-04q): the hand-over check, once SPEC-906 v0.9 is superseded in specs/approved/, checks that v0.9 is pinned as superseded and that --assemble refuses to hand a BS-003 package over with the later version; the rebuild check leaves out RESULT-aggregate.json, the coordinator's aggregate result added after the build. No assertion was removed or weakened otherwise.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
+    },
+    {
+      "session": "T-M01-04s",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04s (tasks/README.md; OD-940). test_dryrun.py imports the kit from its new place, tools/simscan-dryrun; its record tests read CAL-009 (as they read CAL-008 in T-M01-04r) and check that CAL-009's v0.10 parts (new control candidates, blind result, D2, D3, ceiling facts, R-147 status, rerun against CAL-008) are what cal009.py computes from the committed record, that the scanner's tool hash equals CAL-007's again, and that cal009's extension of sscalib's control-set table applies only inside its own run. In test_simscan.py the record tests read CAL-009 (earlier records now ending with CAL-008, the calibration in force for the R-135 comparisons); its seed-1 comparison is made with the same run as the record (every control set of the manifest, through cal009.control_sets_of_the_manifest); the gpt control-set test also checks the gpt2 set (listed in the manifest, other-model, its lines) and expects both other-model sets in the comparison. No assertion was removed or weakened otherwise.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]

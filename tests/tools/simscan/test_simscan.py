@@ -25,8 +25,12 @@ import ssreport  # noqa: E402
 import ssrun  # noqa: E402
 import sstok  # noqa: E402
 
+sys.path.insert(0, os.path.join(ROOT, "tools", "simscan-dryrun"))
+import cal009  # noqa: E402
+
 P = E.Params()
 _SHARED = {}
+_SHARED_WITH_GPT2 = {}
 
 
 def shared():
@@ -36,6 +40,15 @@ def shared():
         _SHARED["record"] = sscalib.calibrate(CAL, seed=1, keep=keep, date="2026-12-10")
         _SHARED.update(keep)
     return _SHARED
+
+
+def shared_with_manifest_sets():
+    """T-M01-04s: the seed-1 calibration run as CAL-009 ran it, with every
+    control set the manifest lists (reimplementations_gpt2 included)."""
+    if not _SHARED_WITH_GPT2:
+        with cal009.control_sets_of_the_manifest(CAL):
+            _SHARED_WITH_GPT2["record"] = sscalib.calibrate(CAL, seed=1, date="2026-12-10")
+    return _SHARED_WITH_GPT2
 
 
 def small_setup(use_commons=True):
@@ -638,7 +651,7 @@ class PlantsControlsAndRecord(unittest.TestCase):
     counts (R-145 D3), split-across-files plants and the split canary
     (R-141), the false-alarm counts of R-136 and the R-110 record."""
 
-    RECORD = os.path.join(CAL, "records", "CAL-008.json")
+    RECORD = os.path.join(CAL, "records", "CAL-009.json")
 
     @classmethod
     def setUpClass(cls):
@@ -866,22 +879,23 @@ class PlantsControlsAndRecord(unittest.TestCase):
             rec = json.load(f)
         self.assertEqual(rec["tool_sha256"], E.tool_sha256())
         self.assertEqual(rec["filter_digest"], shared()["commons"].digest())
-        # CAL-008 (T-M01-04r): rerun as CAL-007, seeds 1 to 8 (the new draw:
-        # seeds 1 to 16), recorded under SPEC-906 v0.10
+        # CAL-009 (T-M01-04s): rerun as CAL-008 with the gpt2 control set, seeds
+        # 1 to 8 (the new draw: seeds 1 to 16), recorded under SPEC-906 v0.10;
+        # seed 1 is compared with the same run (every control set of the manifest)
         self.assertEqual(rec["seeds"], list(range(1, 9)))
         self.assertEqual(rec["specification"], "SPEC-906@0.10")
-        sc = shared()["record"]["scores"]
+        sc = shared_with_manifest_sets()["record"]["scores"]
         one = rec["per_seed"]["1"]
         self.assertEqual(one["per_transformation"], json.loads(json.dumps(sc["per_transformation"])))
         self.assertEqual(one["split_canary"], sc["split_canary"])
         # R-110: the earlier record is listed beside this one; R-135: the split
         # canary, missed on seeds 1 and 4 in CAL-001, is detected on every seed
         self.assertEqual([e["version"] for e in rec["earlier_calibrations"]],
-                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004", "CAL-005", "CAL-006", "CAL-007"])
+                         ["CAL-001", "CAL-002", "CAL-003", "CAL-004", "CAL-005", "CAL-006", "CAL-007", "CAL-008"])
         # R-135 (T-M01-04k): no recall, localisation, canary, split-canary or
         # self-recall figure is lower than in the calibration in force, on any
-        # seed of the earlier plant draw (T-M01-04r: CAL-007)
-        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-007")
+        # seed of the earlier plant draw (T-M01-04s: CAL-008)
+        self.assertEqual(rec["r135_comparison"]["in_force"], "CAL-008")
         self.assertTrue(rec["summary"]["detection_targets_met_on_every_seed"])
         for s in rec["seeds"]:
             # T-VAL and T-CAL-5 (T-M01-04k) on every seed, every leak shape planted and rejected
@@ -927,20 +941,26 @@ class PlantsControlsAndRecord(unittest.TestCase):
         self.assertEqual(per_set["reimplementations_gpt"]["control"], "a")
         self.assertFalse(per_set["reimplementations_gpt"]["listed_in_manifest"])
         self.assertEqual(set(rec["controls"]["a"]["sets"]),
-                         {"reimplementations", "reimplementations_s3", "reimplementations_gpt"})
+                         {"reimplementations", "reimplementations_s3", "reimplementations_gpt", "reimplementations_gpt2"})
+        # T-M01-04s: the gpt2 set (CONTROLS-GPT-002) is listed in the manifest
+        self.assertEqual(per_set["reimplementations_gpt2"]["path"], "negative/reimpl-gpt2")
+        self.assertEqual(per_set["reimplementations_gpt2"]["control"], "a")
+        self.assertEqual(per_set["reimplementations_gpt2"]["authors"], "other-model")
+        self.assertTrue(per_set["reimplementations_gpt2"]["listed_in_manifest"])
         for draw in (rec, rec["new_plants"]):
             for s, v in draw["per_seed"].items():
                 for lane, row in v["false_alarms_per_lane"].items():
                     sets = row["sets"]
                     self.assertEqual(set(sets), {"reimplementations", "reimplementations_s3",
-                                                 "reimplementations_gpt", "idioms"}, (s, lane))
+                                                 "reimplementations_gpt", "reimplementations_gpt2", "idioms"},
+                                     (s, lane))
                     a = [x for x in sets if x != "idioms"]
                     self.assertEqual(row["a"]["candidates"], sum(sets[x]["candidates"] for x in a), (s, lane))
                     self.assertEqual(row["a"]["lines"], sum(sets[x]["lines"] for x in a), (s, lane))
                     self.assertEqual(row["b"]["candidates"], sets["idioms"]["candidates"], (s, lane))
                     self.assertEqual(row["pooled"]["candidates"], row["a"]["candidates"] + row["b"]["candidates"])
                 cmp_ = draw["false_alarm_comparison"]["per_seed"][s]
-                self.assertEqual(cmp_["a_other_model"]["sets"], ["reimplementations_gpt"])
+                self.assertEqual(cmp_["a_other_model"]["sets"], ["reimplementations_gpt", "reimplementations_gpt2"])
                 self.assertEqual(cmp_["a_same_model"]["sets"], ["reimplementations", "reimplementations_s3"])
             listed = [c for c in draw["control_candidates_by_location"] if c["set"] == "reimplementations_gpt"]
             self.assertTrue(listed)
@@ -948,15 +968,16 @@ class PlantsControlsAndRecord(unittest.TestCase):
                 self.assertTrue(c["path"].startswith("negative/reimplementations_gpt/"), c)
                 self.assertEqual(len(c["lines"]), 2)
                 self.assertTrue(c["seeds"] and set(c["seeds"]) <= set(draw["seeds"]), c)
-        gpt_lines = rec["false_alarms"]["per_lane"]["L-TOK"]["sets"]["reimplementations_gpt"]["lines"]
-        base = os.path.join(CAL, "negative", "reimpl-gpt")
-        expected = 0
-        for rel in E.walk_files(base):
-            if rel.endswith(".md") or not ssrun.in_scope(rel):
-                continue
-            with open(os.path.join(base, rel), encoding="utf-8") as f:
-                expected += sum(1 for ln in f.read().splitlines() if ln.strip())
-        self.assertEqual(gpt_lines, expected)  # Q-906-17
+        for key, d in (("reimplementations_gpt", "reimpl-gpt"), ("reimplementations_gpt2", "reimpl-gpt2")):
+            gpt_lines = rec["false_alarms"]["per_lane"]["L-TOK"]["sets"][key]["lines"]
+            base = os.path.join(CAL, "negative", d)
+            expected = 0
+            for rel in E.walk_files(base):
+                if rel.endswith(".md") or not ssrun.in_scope(rel):
+                    continue
+                with open(os.path.join(base, rel), encoding="utf-8") as f:
+                    expected += sum(1 for ln in f.read().splitlines() if ln.strip())
+            self.assertEqual(gpt_lines, expected, key)  # Q-906-17
         self.assertNotIn("class", {k for c in rec["control_candidates_by_location"] for k in c})
 
     def test_SPEC906_R144_new_plants_exclude_every_earlier_fragment(self):
@@ -995,14 +1016,15 @@ class PlantsControlsAndRecord(unittest.TestCase):
             self.assertEqual(v["plant_seed"], sscalib.PLANT_SPACE_2_BASE + int(s))
             self.assertEqual(v["per_transformation"].keys(), rec["per_seed"]["1"]["per_transformation"].keys())
         # R-141, R-135 (T-M01-04n): the split canary is detected on every seed of
-        # both draws; no figure of the new draw is lower than CAL-007's (T-M01-04r)
+        # both draws; no figure of the new draw is lower than CAL-008's (T-M01-04s)
         self.assertEqual(set(newp["summary"]["split_canary"].values()), {"detected"})
         self.assertEqual(len(newp["summary"]["split_canary"]), 16)
         self.assertTrue(newp["summary"]["detection_targets_met_on_every_seed"])
-        self.assertEqual(newp["r135_comparison"]["in_force"], "CAL-007")
+        self.assertEqual(newp["r135_comparison"]["in_force"], "CAL-008")
         self.assertEqual(newp["r135_comparison"]["lower"], [])
-        # CAL-008 (T-M01-04r): CAL-007 ran the new draw on seeds 1 to 16 as well,
-        # so the comparison covers all 16 seeds (CAL-007 against CAL-006: 1 to 8)
+        # CAL-008 and CAL-009: the calibration in force ran the new draw on seeds
+        # 1 to 16 as well, so the comparison covers all 16 seeds (CAL-007
+        # against CAL-006: 1 to 8)
         self.assertEqual({r["seed"] for r in newp["r135_comparison"]["figures"]}, {str(s) for s in range(1, 17)})
         # the R-135 comparison covers the earlier draw; the new draw's figures stand apart
         self.assertEqual(newp["summary"]["detection_failures"],

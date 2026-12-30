@@ -2,7 +2,7 @@
   "schema": "1.0",
   "unit": "U-tool-simscan-dryrun",
   "kind": "tool",
-  "title": "Dry-run kit of the gate procedure on calibration material (SPEC-906 v0.10 R-145 D4) and the builder of calibration record CAL-008 with the facts for the L-TOK ceiling (R-110, R-136 item 2, R-145 D1 to D3, R-147)",
+  "title": "Dry-run kit of the gate procedure on calibration material (SPEC-906 v0.10 R-145 D4) and the builders of calibration records CAL-008 and CAL-009 with the facts for the L-TOK ceiling (R-104, R-110, R-136 item 2, R-145 D1 to D3, R-147)",
   "scope": {
     "dir": "tools/simscan-dryrun",
     "include": [
@@ -19,6 +19,7 @@
       "status_at_implementation": "Approved (owner)",
       "dn03_provisional": false,
       "requirements": [
+        "SPEC-906-R-104",
         "SPEC-906-R-105",
         "SPEC-906-R-110",
         "SPEC-906-R-136",
@@ -59,7 +60,22 @@
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]
+    },
+    {
+      "session": "T-M01-04s",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04s (tasks/README.md; OD-922, OD-926, OD-940). Moves the unit from tools/simscan/dryrun to tools/simscan-dryrun, so that the scanner's tool hash no longer covers it (behaviour unchanged; only the module search path, usage lines, operator-sheet paths and the scope directory change; cal008.py keeps the texts it wrote into CAL-008). Adds cal009.py, the builder of CAL-009: CAL-008's pipeline rerun with the control set reimplementations_gpt2 that the manifest lists, read through a temporary extension of sscalib's control-set table restored after the run; it lists the new control candidates for blind classification without classifying them, and adds BS-003's blind result, the D2 and D3 checks, the R-147 status and the ceiling facts as cal008.py did. No detection, parameter, filter, plant, control, target, earlier record, blind set or reference set changed; nothing classified; nothing run against a real corpus.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
     }
   ],
-  "notes": "Run 'python3 tools/simscan/dryrun/cal008.py --out tests/tools/simscan/calibration/records/CAL-008.json --facts provenance/scan/calibration/CAL-008-ceiling-facts.md' (about 4 minutes) and 'python3 tools/simscan/dryrun/dryrun.py --help'. [confirm] ssengine.tool_sha256 covers every .py file under tools/simscan, so this unit's location (named by the task) changes the scanner's tool hash; CAL-008 records it and the hash without dryrun/, equal to CAL-007's. [confirm] T-CLS: copied line runs (R-103 item 4) held to the type-1/2 target. [confirm] R-139 item 2: a mixed-in negative-control item has no 'wrong' class under v0.10, so only a mixed-in planted copy classed F0 or F1 is scored a discrepancy. [confirm] R-144: the rehearsal plants exclude the calibration records' draws but not the blind sets' own plants (their seeds are sealed)."
+  "notes": "Run 'python3 tools/simscan-dryrun/cal009.py --out tests/tools/simscan/calibration/records/CAL-009.json --facts provenance/scan/calibration/CAL-009-ceiling-facts.md' (about 4 minutes) and 'python3 tools/simscan-dryrun/dryrun.py --help'; cal008.py is kept as the builder of CAL-008. Since T-M01-04s the kit is outside tools/simscan, so ssengine.tool_sha256 is the scanner's own hash again (equal to CAL-007's). [confirm] cal009.py: sscalib reads only the control sets of its CONTROL_KEYS table, so a set the manifest lists beyond it is read only through cal009.control_sets_of_the_manifest (sscalib.py unchanged, so the tool hash is unchanged); a later scanner task may move the set into the table. [confirm] T-CLS: copied line runs (R-103 item 4) held to the type-1/2 target. [confirm] R-139 item 2: a mixed-in negative-control item has no 'wrong' class under v0.10, so only a mixed-in planted copy classed F0 or F1 is scored a discrepancy. [confirm] R-144: the rehearsal plants exclude the calibration records' draws but not the blind sets' own plants (their seeds are sealed)."
 }

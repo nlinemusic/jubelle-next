@@ -11,7 +11,8 @@
     "exclude": []
   },
   "files": [
-    "provenance/scan/calibration/CAL-008-ceiling-facts.md"
+    "provenance/scan/calibration/CAL-008-ceiling-facts.md",
+    "provenance/scan/calibration/CAL-009-ceiling-facts.md"
   ],
   "implements": [
     {
@@ -49,6 +50,7 @@
       "status_at_implementation": "Approved (owner)",
       "dn03_provisional": false,
       "requirements": [
+        "SPEC-906-R-104",
         "SPEC-906-R-105",
         "SPEC-906-R-110",
         "SPEC-906-R-136",
@@ -251,6 +253,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04r (tasks/README.md; OD-940, OD-941). Adds the R-110 record records/CAL-008.json only (CAL-007's pipeline rerun unchanged, with BS-003's aggregate blind result, the R-145 D2 and D3 checks, the R-147 status and the L-TOK ceiling facts, written by tools/simscan/dryrun/cal008.py); no corpus or control file changed, negative/reimpl-gpt kept as received. Also covers provenance/scan/calibration/CAL-008-ceiling-facts.md (listed in 'files'; a PROVENANCE.json cannot sit under provenance/scan/, where every .json is read as a scan record): the facts for the owner's L-TOK ceiling decision, written by the same tool from CAL-008 (numbers only; decides nothing).",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
+    },
+    {
+      "session": "T-M01-04s",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised task T-M01-04s (tasks/README.md; OD-922, OD-926, OD-940). manifest.json: negative_controls also lists reimplementations_gpt2 (negative/reimpl-gpt2, CONTROLS-GPT-002, its own unit, kept as received), as control (a); nothing else in the manifest changed. Adds the R-110 record records/CAL-009.json only (CAL-008's pipeline rerun with the gpt2 set, the new control candidates listed for blind classification and not classified, BS-003's aggregate blind result, the R-145 D2 and D3 checks, the R-147 status and the L-TOK ceiling facts, written by tools/simscan-dryrun/cal009.py); no corpus or control file changed. Also covers provenance/scan/calibration/CAL-009-ceiling-facts.md (listed in 'files'): the facts for the owner's L-TOK ceiling decision, written by the same tool from CAL-009 (numbers only; decides nothing).",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]

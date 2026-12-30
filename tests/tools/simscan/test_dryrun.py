@@ -1,4 +1,5 @@
-"""Tests of the dry-run kit and of calibration record CAL-008 (T-M01-04r;
+"""Tests of the dry-run kit (T-M01-04r; moved to tools/simscan-dryrun in
+T-M01-04s) and of calibration record CAL-009 (T-M01-04s, as CAL-008 in T-M01-04r;
 SPEC-906 v0.10 R-145 D1 to D4, R-105, R-110, R-136, R-139 item 1, R-142,
 R-143, R-146, R-147). Nothing here classifies a candidate: the answers used
 are the blank template and, in one test, a single 'unsure' entered as a test
@@ -17,11 +18,13 @@ CAL = os.path.join(HERE, "calibration")
 sys.path.insert(0, DRYRUN)
 
 import cal008  # noqa: E402
+import cal009  # noqa: E402
 import dryrun  # noqa: E402
+import sscalib  # noqa: E402
 import ssengine as E  # noqa: E402
 
-RECORD = os.path.join(CAL, "records", "CAL-008.json")
-FACTS = os.path.join(ROOT, "provenance", "scan", "calibration", "CAL-008-ceiling-facts.md")
+RECORD = os.path.join(CAL, "records", "CAL-009.json")
+FACTS = os.path.join(ROOT, "provenance", "scan", "calibration", "CAL-009-ceiling-facts.md")
 _BUILT = {}
 
 
@@ -150,21 +153,58 @@ class DryRunKit(unittest.TestCase):
         self.assertEqual(dryrun.enclosing_unit(py, 4, 4, "python")[0], 3)
 
 
-class Cal008Record(unittest.TestCase):
-    """SPEC-906 v0.10 R-110 under R-145 D1 to D3, R-136 item 2, R-147."""
+class Cal009Record(unittest.TestCase):
+    """SPEC-906 v0.10 R-110 under R-145 D1 to D3, R-104, R-136 item 2, R-139
+    item 1, R-147 (CAL-009: CAL-008 with the gpt2 control set)."""
 
     @classmethod
     def setUpClass(cls):
         with open(RECORD, encoding="utf-8") as f:
             cls.rec = json.load(f)
-        cls.earlier = [cal008._load(os.path.join(CAL, "records", f"{v}.json")) for v in cal008.EARLIER]
+        cls.earlier = [cal008._load(os.path.join(CAL, "records", f"{v}.json")) for v in cal009.EARLIER]
+        cls.prior = cls.earlier[-1]
+
+    def test_SPEC906_kit_outside_the_scanner_tool_hash(self):
+        # T-M01-04s: the kit is not under tools/simscan, so tool_sha256 is the
+        # scanner's own hash again, equal to CAL-007's
+        self.assertFalse(os.path.isdir(os.path.join(ROOT, "tools", "simscan", "dryrun")))
+        self.assertEqual(E.tool_sha256(), self.earlier[6]["tool_sha256"])
+        self.assertEqual(E.tool_sha256(), cal008.scanner_sources_sha256())
+
+    def test_SPEC906_R104_gpt2_set_read_only_inside_the_builder(self):
+        keys, authors = sscalib.CONTROL_KEYS, dict(sscalib.CONTROL_SET_AUTHORS)
+        with cal009.control_sets_of_the_manifest(CAL):
+            self.assertIn(("reimplementations_gpt2", "a"), sscalib.CONTROL_KEYS)
+            self.assertEqual(sscalib.CONTROL_KEYS[-1], ("idioms", "b"))
+            self.assertEqual(sscalib.CONTROL_SET_AUTHORS["reimplementations_gpt2"], "other-model")
+        self.assertEqual((sscalib.CONTROL_KEYS, sscalib.CONTROL_SET_AUTHORS), (keys, authors))
+        man = cal008._load(os.path.join(CAL, "manifest.json"))
+        self.assertEqual(man["negative_controls"]["reimplementations_gpt2"], "negative/reimpl-gpt2")
+
+    def test_SPEC906_R139_new_control_candidates_listed_not_classified(self):
+        n = self.rec["new_control_candidates"]
+        self.assertEqual(n, json.loads(json.dumps(cal009.new_control_candidates(self.rec, self.earlier))))
+        self.assertEqual(n["count"], len(n["items"]))
+        self.assertTrue(n["items"])
+        earlier = {(c["path"], c["lane"], tuple(c["lines"])) for e in self.earlier
+                   for d in (e, e.get("new_plants") or {}) for c in d.get("control_candidates_by_location", [])}
+        for c in n["items"]:
+            self.assertNotIn((c["path"], c["lane"], tuple(c["lines"])), earlier)
+            self.assertGreater(c["span_tokens"], 0)
+            self.assertTrue(c["seeds"])
+            self.assertFalse({"class", "proposed_class", "decisive_test"} & set(c), c)
+        # every earlier candidate is still formed, so the new ones are the record's others
+        r = self.rec["rerun_against_calibration_in_force"]
+        self.assertEqual(r["earlier_control_candidates"]["no_longer_formed"], [])
+        self.assertEqual(r["control_candidates"], r["earlier_control_candidates"]["candidates_in_force"] + n["count"])
 
     def test_SPEC906_R110_R139_blind_result_from_the_aggregate(self):
-        b = self.rec["blind_set"]
+        b = dict(self.rec["blind_set"])
+        b.pop("control_items_from")
         agg = cal008._load(os.path.join(cal008.BS003, "RESULT-aggregate.json"))
         with open(os.path.join(cal008.BS003, "SEALED.md"), encoding="utf-8") as f:
             sealed = f.read()
-        locs = {(c["path"], c["lane"], tuple(c["lines"])) for d in (self.rec, self.rec["new_plants"])
+        locs = {(c["path"], c["lane"], tuple(c["lines"])) for d in (self.prior, self.prior["new_plants"])
                 for c in d["control_candidates_by_location"]}
         self.assertEqual(b, json.loads(json.dumps(cal008.blind_result(agg, sealed, locs))))
         self.assertTrue(b["key_sha256_agrees_with_sealed_md"])
@@ -182,15 +222,19 @@ class Cal008Record(unittest.TestCase):
         self.assertFalse(p["is_passed_calibration"])
         self.assertFalse(p["is_provisional_calibration_now"])
         self.assertTrue(p["conditions_of_r147_item_1_not_yet_met"])
+        self.assertTrue(any("new control candidates" in c for c in p["conditions_of_r147_item_1_not_yet_met"]))
         self.assertTrue(self.rec["summary"]["status"].startswith("not passed"))
 
     def test_SPEC906_R145_D2_D3_checks(self):
         d2 = self.rec["d2_negative_controls"]
-        self.assertEqual(d2, json.loads(json.dumps(cal008.d2_check(self.rec, self.earlier))))
+        self.assertEqual(d2, json.loads(json.dumps(cal009.d2_check(self.rec, self.earlier))))
         self.assertGreaterEqual(d2["lines_of_control_a"], 2000)
         self.assertEqual(d2["lines_of_control_a"],
                          self.rec["false_alarms"]["per_lane"]["L-TOK"]["a"]["lines"])
         self.assertEqual(d2["new_lines_short_by"], max(0, 300 - d2["lines_never_used_before"]))
+        gpt2 = d2["per_set"]["reimplementations_gpt2"]
+        self.assertEqual((gpt2["first_used_in"], gpt2["lines_never_used_before"]), ("CAL-009", gpt2["lines"]))
+        self.assertEqual(d2["lines_never_used_before"], gpt2["lines"])
         self.assertTrue(d2["authors_check"]["met"])
         self.assertFalse(d2["gap_filled_here"])
         d3 = self.rec["d3_plants"]
@@ -200,9 +244,12 @@ class Cal008Record(unittest.TestCase):
     def test_SPEC906_R136_item2_ceiling_facts_match_the_record(self):
         facts = cal008.ceiling_facts(self.rec)
         rec_facts = {k: v for k, v in self.rec["ceiling_facts"].items() if k not in ("written_in", "decision")}
+        in_force = rec_facts.pop("in_force_seed_1_a")
         self.assertEqual(rec_facts, json.loads(json.dumps(facts)))
+        a_prior = self.prior["false_alarms"]["per_lane"]["L-TOK"]["a"]
+        self.assertEqual(in_force, json.loads(json.dumps(cal008.rate_facts(a_prior["candidates"], a_prior["lines"]))))
         with open(FACTS, encoding="utf-8") as f:
-            self.assertEqual(f.read(), cal008.facts_markdown(facts, self.rec))
+            self.assertEqual(f.read(), cal009.facts_markdown(dict(facts, in_force_seed_1_a=in_force), self.rec))
         a = facts["seed_1"]["a"]
         self.assertAlmostEqual(a["one_sided_95_upper_per_1000"],
                                self.rec["false_alarms"]["per_lane"]["L-TOK"]["proposed_ceiling_per_1000"]["value"],
@@ -213,11 +260,12 @@ class Cal008Record(unittest.TestCase):
 
     def test_SPEC906_R109_rerun_matches_the_calibration_in_force(self):
         r = self.rec["rerun_against_calibration_in_force"]
-        self.assertEqual(r["in_force"], "CAL-007")
+        self.assertEqual(r["in_force"], "CAL-008")
         self.assertTrue(r["scanner_sources_unchanged"])
-        self.assertEqual(r["scanner_sources_sha256_without_dryrun"], cal008.scanner_sources_sha256())
+        self.assertTrue(r["tool_sha256_equals_cal_007"])
         self.assertEqual(r["tool_sha256_this_record"], E.tool_sha256())
-        for k in ("per_seed_figures_identical", "new_draw_figures_identical", "control_candidates_identical"):
+        self.assertTrue(r["manifest_changed"])
+        for k in ("per_seed_figures_identical", "new_draw_figures_identical"):
             self.assertTrue(r[k], k)
 
 
