@@ -1,5 +1,7 @@
 # SPEC-010 native manifest and integrity metadata; no container/model IO yet.
 add_library(jubelle_persistence STATIC
+    native_blobs.cpp
+    include/jubelle/persistence/native_blobs.h
     native_archive.cpp
     native_verification.cpp
     native_zip.cpp

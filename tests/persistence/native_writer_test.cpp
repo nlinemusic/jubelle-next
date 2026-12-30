@@ -1,3 +1,4 @@
+#include "jubelle/persistence/native_blobs.h"
 // SPEC-010-R-06, R-07, R-08, R-09, R-10, R-12, R-14, R-58
 #include "jubelle/persistence/native_archive.h"
 
@@ -39,9 +40,74 @@ struct Fixture {
         return write_native_archive(manifest, parts, limit);
     }
 };
+
+// SPEC-010-R-08, R-09, R-10, R-11, R-12. The same snapshot must save
+// identically regardless of the order in which its objects are visited.
+std::string pack_blobs(bool reverse) {
+    NativeBlobs blobs(6, 2);
+    std::string state("a\0b", 3);
+    const std::string other("a\0c", 3);
+    const auto add_other = [&] { return blobs.add(std::as_bytes(std::span(other)), false); };
+    if (reverse) CHECK(add_other());
+    const auto ref = blobs.add(std::as_bytes(std::span(state)), false);
+    CHECK(ref);
+    state[2] = 'x'; // The collector must own the original bytes.
+    const auto second = add_other();
+    CHECK(second && *second != *ref);
+    CHECK(!blobs.add(std::as_bytes(std::span(state)), true));
+
+    const std::string original("a\0b", 3);
+    const auto bytes = std::as_bytes(std::span(original));
+    CHECK(blobs.add(bytes, true).value() == *ref);
+    CHECK(blobs.add(bytes, false).value() == *ref);
+    CHECK(blobs.parts().size() == 2);
+    CHECK(*ref == "sha256:" + sha256_hex(sha256(bytes)));
+
+    Fixture f;
+    const std::string score = "[{\"blob\":\"" + *ref + "\"},{\"blob\":\"" + *second +
+                              "\"},{\"blob\":\"" + *ref + "\"}]";
+    f.add("score/score.json", "score", score);
+    for (const auto& [digest, blob] : blobs.parts()) {
+        CHECK(blob.record.required == (digest == sha256(bytes)));
+        CHECK(blob.record.name == "blobs/" + sha256_hex(digest) + ".bin");
+        f.manifest.parts.push_back(blob.record);
+        f.parts.push_back({blob.record.name, blob.bytes});
+    }
+    f.manifest.content_digest = compute_content_digest(f.manifest.parts).value();
+    auto archive = f.write();
+    CHECK(archive);
+    const auto reader = NativeZipReader::open(*archive);
+    CHECK(reader && reader->index().entries.size() == 5);
+    CHECK(reader->inflated(1, score.size()).value() == score);
+    CHECK(reader->index().entries[2].local.name < reader->index().entries[3].local.name);
+    for (std::size_t i : {2U, 3U}) {
+        const auto& record = f.manifest.parts[i - 1];
+        CHECK(reader->stored(i).value() == (record.required ? original : other));
+    }
+    return std::move(*archive);
+}
+
+void blob_limits() {
+    const std::string value = "abc";
+    const auto bytes = std::as_bytes(std::span(value));
+    NativeBlobs limited(2, 2);
+    CHECK(limited.add(bytes, true).error() == ManifestError::part_limit_exceeded);
+    CHECK(limited.parts().empty());
+    CHECK(limited.add(bytes.first(2), false));
+    CHECK(limited.add({}, false)); // Empty state still consumes one part.
+    CHECK(limited.add({}, true));
+    CHECK(limited.parts().size() == 2);
+    NativeBlobs single(100, 1);
+    CHECK(single.add(bytes, false));
+    CHECK(single.add({}, false).error() == ManifestError::part_limit_exceeded);
+    CHECK(single.add(bytes, true));
+    CHECK(single.parts().size() == 1);
+}
 } // namespace
 
 int main() {
+    blob_limits();
+    CHECK(pack_blobs(false) == pack_blobs(true));
     for (std::size_t n : {0U, 1U, 65535U, 65536U, 131070U}) {
         const std::string payload(n, 'x');
         Fixture f;
