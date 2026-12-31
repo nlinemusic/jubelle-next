@@ -132,9 +132,9 @@ void names(const fs::path& root) {
     const std::string reason(200, 'r');
     auto long_name = make_backup_filename(location, {when, reason}, 2);
     CHECK(long_name && long_name->size() == 255 && long_name->ends_with(" (" + reason + ").jnx"));
-    location.folder_name = "\xc3\x89"; // ASCII fallback refuses Unicode, never mangles it.
+    location.folder_name = "\xc3\x89";
     auto unicode = make_backup_filename(location, normal, 1);
-    CHECK(!unicode && unicode.error() == BackupOrganizationError::unsupported_name);
+    CHECK(unicode && unicode->starts_with("Backup-") && unicode->ends_with(" 2026-12-30 17-04-05.jnx"));
 }
 
 // Stand-in for the future common Unicode name service. The naming layer must

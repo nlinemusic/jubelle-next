@@ -6,6 +6,7 @@
 #include <array>
 #include <limits>
 #include <new>
+#include <span>
 #include <system_error>
 #include <utility>
 
@@ -47,9 +48,18 @@ bool reserved(std::string_view text) {
 
 BackupOrganizationResult<std::string> ascii_fit(
     std::string_view input, std::size_t units, std::size_t bytes) {
-    if (!ascii(input)) return fail(Error::unsupported_name);
     const auto limit = std::min(units, bytes);
     if (limit < 8) return fail(Error::invalid_name);
+    if (!ascii(input)) {
+        if (!detail::valid_utf8(input)) return fail(Error::invalid_name);
+        // [confirm] Until the shared Unicode fitter exists, use a stable,
+        // bounded ASCII label derived from the actual UTF-8 folder name.
+        // This is not transliteration, normalization or document identity.
+        // A short hash is only a naming aid; normal collision handling applies.
+        const auto digest = sha256_hex(sha256(std::as_bytes(std::span(input.data(), input.size()))));
+        const std::string_view tag = limit >= 23 ? "Backup-" : "B-";
+        return std::string(tag) + digest.substr(0, std::min<std::size_t>(16, limit - tag.size()));
+    }
     std::string result;
     bool separator = false;
     for (char c : input) {
@@ -489,18 +499,35 @@ BackupOrganizationResult<BackupDestination> choose_backup_destination(
         fs::directory_iterator it(directory, ec), end;
         if (ec) return fail(folder_error(ec));
         std::unordered_set<std::string> occupied;
+        std::size_t entry_count = 0;
         for (; it != end; it.increment(ec)) {
             if (ec) return fail(folder_error(ec));
-            const auto existing = utf8(it->path().filename());
-            if (!detail::valid_utf8(existing)) return fail(Error::unsupported_name);
+            if (entry_count == std::numeric_limits<std::size_t>::max())
+                return fail(Error::collision_exhausted);
+            ++entry_count;
+            std::string existing;
+            try {
+                existing = utf8(it->path().filename());
+            } catch (const std::system_error&) {
+                // Conversion reads the name only, not the filesystem. A
+                // native name that cannot be represented in UTF-8 is unknown.
+                continue;
+            }
+            if (!detail::valid_utf8(existing)) continue;
             auto key = rules.name_key(existing);
-            if (!key) return fail(key.error());
+            if (!key) {
+                // An unknown filename outside the current policy's domain
+                // must not stop a backup (R-66). Other policy failures
+                // remain errors, e.g. allocation failure.
+                if (key.error() == Error::unsupported_name) continue;
+                return fail(key.error());
+            }
             if (!usable_name_key(key.value())) return fail(Error::invalid_name);
             occupied.emplace(std::move(key).value());
         }
         if (ec) return fail(folder_error(ec));
         auto number = request.first_number;
-        for (std::size_t attempt = 0; attempt <= occupied.size(); ++attempt) {
+        for (std::size_t attempt = 0;; ++attempt) {
             auto name = make_backup_filename(location, request, number, rules);
             if (!name) return fail(name.error());
             auto key = rules.name_key(name.value());
@@ -509,19 +536,31 @@ BackupOrganizationResult<BackupDestination> choose_backup_destination(
             if (!occupied.contains(key.value())) {
                 auto destination = io_path(directory / from_utf8(name.value()));
                 if (!destination) return fail(destination.error());
-                // A disconnect during enumeration must not produce a
-                // seemingly usable destination. This is not a reservation.
-                available = require_directory(directory.parent_path());
-                if (!available) return fail(available.error());
-                available = require_directory(directory);
-                if (!available) return fail(available.error());
-                return BackupDestination{std::move(destination).value(), number};
+                // A skipped name may be a native case/normalization alias.
+                // Check the actual candidate without following symlinks;
+                // this also catches an intervening create. The writer must
+                // still publish exclusively because this is not reservation.
+                ec.clear();
+                const auto status = fs::symlink_status(destination.value(), ec);
+                if (ec && !missing(ec)) return fail(folder_error(ec));
+                if (missing(ec) || (!ec && status.type() == fs::file_type::not_found)) {
+                    // A disconnect must not appear to be a free destination.
+                    available = require_directory(directory.parent_path());
+                    if (!available) return fail(available.error());
+                    available = require_directory(directory);
+                    if (!available) return fail(available.error());
+                    return BackupDestination{std::move(destination).value(), number};
+                }
             }
-            if (number == std::numeric_limits<std::uint32_t>::max())
+            // Include skipped entries in the bound; allow a small number
+            // of additional probes for names created during the scan.
+            // Publication itself still requires the exclusive writer.
+            constexpr std::size_t concurrent_probe_allowance = 32;
+            if ((attempt >= entry_count && attempt - entry_count >= concurrent_probe_allowance) ||
+                number == std::numeric_limits<std::uint32_t>::max())
                 return fail(Error::collision_exhausted);
             ++number;
         }
-        return fail(Error::collision_exhausted);
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
     } catch (const std::system_error& error) {

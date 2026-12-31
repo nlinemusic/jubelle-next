@@ -51,9 +51,11 @@ BackupOrganizationResult<void> ensure_backup_directory(const BackupLocation& loc
 // name_key returns NFC + Unicode default case folding. nfd_size measures
 // the returned NFC prefix after canonical decomposition; required for
 // a non-ASCII prefix so the composed name is independently bounded.
-// Errors fail closed.
-// The built-in ASCII policy is provisional and explicitly refuses non-ASCII
-// rather than generating a potentially colliding or invalid name.
+// Candidate-policy errors fail closed. Unrelated existing names that the
+// policy cannot represent are skipped, with native candidate checks.
+// The built-in ASCII policy is provisional: valid non-ASCII folder names
+// use a safe digest-derived ASCII label [confirm] until the shared service
+// can preserve their spelling. Its name_key still refuses non-ASCII.
 using BackupFitName = BackupOrganizationResult<std::string> (*)(
     std::string_view, std::size_t max_utf16, std::size_t max_nfd_bytes);
 using BackupNameKey = BackupOrganizationResult<std::string> (*)(std::string_view);
@@ -84,7 +86,8 @@ BackupOrganizationResult<std::string> make_backup_filename(
     const BackupLocation& location, const BackupNameRequest& request,
     std::uint32_t number, BackupNameRules rules = ascii_backup_name_rules());
 
-// I/O worker only. Inspect all entry names, never overwrite. This is a
+// I/O worker only. Inspect representable entry names and the native
+// candidate, never overwrite. Unknown names are not touched. This is a
 // snapshot, not a reservation: the existing exclusive backup writer must
 // still retry a publish collision with a fresh nonce and next number.
 // Windows long destinations are returned in extended-length path form.

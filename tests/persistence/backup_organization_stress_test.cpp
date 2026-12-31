@@ -98,8 +98,8 @@ void unicode_and_components(const fs::path& root) {
     CHECK(fs::create_directory(actual));
     auto settings = locate_score_backups(actual / "Score.jnx", true, {}, document);
     CHECK(settings && ensure_backup_directory(settings.value()));
-    auto unsupported = choose_backup_destination(settings.value(), request);
-    CHECK(!unsupported && unsupported.error() == BackupOrganizationError::unsupported_name);
+    auto fallback = choose_backup_destination(settings.value(), request);
+    CHECK(fallback && fallback->number == 1 && utf8(fallback->path.filename()).starts_with("Backup-"));
     auto name = choose_backup_destination(settings.value(), request, fixtures);
     CHECK(name && name->number == 1 && utf8(name->path.filename()).starts_with(settings->folder_name));
     put(name->path, "keep");
