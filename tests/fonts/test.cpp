@@ -1,10 +1,7 @@
 #include "jubelle/fonts/fonts.h"
-#include <cstdlib>
-#include <iostream>
+#include <catch2/catch_test_macros.hpp>
 using namespace jubelle::fonts;
 namespace {
-int checks{};
-#define CHECK(x) do { ++checks; if (!(x)) { std::cerr << "failed line " << __LINE__ << '\n'; std::exit(1); } } while(false)
 Rational rat(int n,int d=1) { return Rational::make(n,d).value(); }
 
 // SPEC-031 R-51: an in-memory synthetic face generated from invented metrics.
@@ -34,7 +31,7 @@ struct FixedText final : TextMeasurer {
         return TextMetrics{*w,*a,*d};
     }
 };
-void parser_tests() {
+TEST_CASE("SPEC-031-R-20 isolate invalid metadata entries") {
     // SPEC-031 R-16..20
     const auto parsed = read_metadata(R"({
         "fontName":"Fix\u0074ure","fontVersion":1.2,
@@ -49,39 +46,51 @@ void parser_tests() {
         "glyphsWithAlternates":{"testHead":{"alternates":[{"name":"alt","codepoint":"U+1D100"}]}},
         "sets":{"ss01":{"type":"small","glyphs":[{"name":"tiny","alternateFor":"testHead","codepoint":"U+E005"}]}},
         "future":[null,false,true,{"x":"é"}]})","Fixture","1.2");
-    CHECK(std::holds_alternative<Metadata>(parsed));
+    REQUIRE((std::holds_alternative<Metadata>(parsed)));
     const auto& m = std::get<Metadata>(parsed);
-    CHECK(m.issues.size()==4);
-    CHECK(m.defaults.at("beamThickness")==rat(1,8));
-    CHECK(m.defaults.at("legerLineExtension").is_zero());
-    CHECK(m.text_families.at(1)=="\xF0\x9D\x84\x9E");
+    REQUIRE((m.issues.size()==4));
+    REQUIRE((m.defaults.at("beamThickness")==rat(1,8)));
+    REQUIRE((m.defaults.at("legerLineExtension").is_zero()));
+    REQUIRE((m.text_families.at(1)=="\xF0\x9D\x84\x9E"));
     const auto& g = m.metrics.at("testHead");
-    CHECK(g.box->sw.page_offset().y==rat(5,4));
-    CHECK(g.advance==rat(123,1000));
-    CHECK(g.anchors.at("future").x==rat(1,200));
-    CHECK(m.metrics.contains("4stringTabClef") && !m.metrics.contains("bad"));
-    CHECK(m.components.at("combo").at(1)=="extra");
-    CHECK(m.classes.at("extra").front()=="test");
-    CHECK(m.alternates.at("alt")==0x1d100);
-    CHECK(m.sets.at("ss01").variants.at("testHead").code==0xe005);
-    CHECK(std::get<Error>(read_metadata(R"({"fontName":"X"})","Y"))==Error::name);
-    CHECK(std::get<Error>(read_metadata(R"({"fontName":"X","fontVersion":"2"})","X","1"))==Error::version);
+    REQUIRE((g.box->sw.page_offset().y==rat(5,4)));
+    REQUIRE((g.advance==rat(123,1000)));
+    REQUIRE((g.anchors.at("future").x==rat(1,200)));
+    REQUIRE((m.metrics.contains("4stringTabClef") && !m.metrics.contains("bad")));
+    REQUIRE((m.components.at("combo").at(1)=="extra"));
+    REQUIRE((m.classes.at("extra").front()=="test"));
+    REQUIRE((m.alternates.at("alt")==0x1d100));
+    REQUIRE((m.sets.at("ss01").variants.at("testHead").code==0xe005));
+    REQUIRE((std::get<Error>(read_metadata(R"({"fontName":"X"})","Y"))==Error::name));
+    REQUIRE((std::get<Error>(read_metadata(R"({"fontName":"X","fontVersion":"2"})","X","1"))==Error::version));
+    const auto mixed = read_metadata(R"({"fontName":"X","fontVersion":1.20,
+        "glyphBBoxes":[],"glyphAdvanceWidths":{"good":1},"engravingDefaults":{"bad":"wrong"},
+        "sets":{"ss01":{"glyphs":[{"alternateFor":"base","name":"first","codepoint":"U+E001"},
+        {"alternateFor":"base","name":"second","codepoint":"U+E002"},
+        {"alternateFor":"other","name":"first","codepoint":"U+E003"}]}}})","X","1.2");
+    REQUIRE((std::holds_alternative<Metadata>(mixed)));
+    const auto& kept = std::get<Metadata>(mixed);
+    REQUIRE((kept.metrics.at("good").advance==rat(1)));
+    REQUIRE((kept.issues.size()==4));
+    REQUIRE((kept.sets.at("ss01").variants.size()==1));
+    REQUIRE((kept.alternates.size()==1));
+    REQUIRE((kept.alternates.at("first")==0xe001));
     auto parse = [](const std::string& part) {
         return read_metadata("{\"fontName\":\"A\",\"x\":"+part+"}","A");
     };
     for (const char* bad : {"01","-","1.","1e","NaN","{}[]","[1,]","{\"a\":0,\"a\":1}",
                            R"("\uD800")",R"("\uDC00")","\"\xC0\x80\"","\"\xED\xA0\x80\"","\"\n\""})
-        CHECK(std::get<Error>(parse(bad))==Error::syntax);
-    CHECK(std::holds_alternative<Metadata>(parse(std::string(15,'[')+"0"+std::string(15,']'))));
-    CHECK(std::get<Error>(parse(std::string(16,'[')+"0"+std::string(16,']')))==Error::limit);
-    CHECK(std::holds_alternative<Metadata>(parse("\""+std::string(4096,'a')+"\"")));
-    CHECK(std::get<Error>(parse("\""+std::string(4097,'a')+"\""))==Error::limit);
-    CHECK(std::get<Error>(parse(std::string(16*1024*1024,' ')))==Error::limit);
+        REQUIRE((std::get<Error>(parse(bad))==Error::syntax));
+    REQUIRE((std::holds_alternative<Metadata>(parse(std::string(15,'[')+"0"+std::string(15,']')))));
+    REQUIRE((std::get<Error>(parse(std::string(16,'[')+"0"+std::string(16,']')))==Error::limit));
+    REQUIRE((std::holds_alternative<Metadata>(parse("\""+std::string(4096,'a')+"\""))));
+    REQUIRE((std::get<Error>(parse("\""+std::string(4097,'a')+"\""))==Error::limit));
+    REQUIRE((std::get<Error>(parse(std::string(16*1024*1024,' ')))==Error::limit));
     std::string many="{";
     for (int i=0;i<65536;++i) many+="\""+std::to_string(i)+"\":0,";
-    CHECK(std::get<Error>(parse(many+"\"last\":0}"))==Error::limit);
+    REQUIRE((std::get<Error>(parse(many+"\"last\":0}"))==Error::limit));
 }
-void registry_tests() {
+TEST_CASE("SPEC-031-R-21 glyph resolution and drawing face metrics") {
     // SPEC-031 R-21..28, R-38
     auto a=make_face(1), b=make_face(2), c=make_face(3);
     Registry r;
@@ -90,20 +99,23 @@ void registry_tests() {
     a.metadata.optional["head"]=0xe003;
     a.metadata.ligatures["head"]=0xe004;
     a.metadata.sets["ss01"]={"small","",{{"head",{"tiny",0xe005}}}};
+    a.metadata.alternates["named"]=0xe001;
+    a.metadata.sets["ss01"].variants["named"]={"tiny",0xe005};
+    REQUIRE((r.lookup("named",a,&b,&c,"small").glyph==101));
     r.equivalents["head"]={"similar"};
-    CHECK(r.lookup("head",a,&b,&c,"small").glyph==105);
+    REQUIRE((r.lookup("head",a,&b,&c,"small").glyph==105));
     for (unsigned i=4;i>0;--i) {
         const auto cp=i==2?1u:i==1?2u:i;
-        CHECK(r.lookup("head",a).glyph==100+cp);
+        REQUIRE((r.lookup("head",a).glyph==100+cp));
         a.cmap[0xe000+cp]=0;
     }
-    CHECK(r.lookup("head",a,&b).equivalent);
+    REQUIRE((r.lookup("head",a,&b).equivalent));
     a.cmap.clear();
-    CHECK(r.lookup("head",a,&b,&c).face==b.key);
-    CHECK(r.lookup("head",a,nullptr,&c).source==Source::reference);
-    CHECK(r.lookup("head",a).source==Source::missing);
-    CHECK(r.lookup("Head",b).source==Source::missing);
-    CHECK(a.metadata.optional.at("head")==0xe003);
+    REQUIRE((r.lookup("head",a,&b,&c).face==b.key));
+    REQUIRE((r.lookup("head",a,nullptr,&c).source==Source::reference));
+    REQUIRE((r.lookup("head",a).source==Source::missing));
+    REQUIRE((r.lookup("Head",b).source==Source::missing));
+    REQUIRE((a.metadata.optional.at("head")==0xe003));
     // SPEC-031 R-31: the drawing face owns every individual metric.
     const auto hit = r.lookup("head",a,&b);
     b.metadata.metrics["head"].advance = rat(1,3);
@@ -111,24 +123,21 @@ void registry_tests() {
     outline.box = Box{};
     outline.advance = rat(2);
     defaults.anchors["stem"] = Point{};
-    CHECK(!resolve_metrics(hit,a,outline,defaults));
+    REQUIRE((!resolve_metrics(hit,a,outline,defaults)));
     const auto result = resolve_metrics(hit,b,outline,defaults);
-    CHECK(result && result->values.advance == rat(1,3));
-    CHECK(result->advance == MetricSource::metadata);
-    CHECK(result->box == MetricSource::outline);
-    CHECK(result->anchors.at("stem") == MetricSource::defaults);
-    CHECK(!resolve_metrics(r.lookup("missing",a),a,outline,defaults));
+    REQUIRE((result && result->values.advance == rat(1,3)));
+    REQUIRE((result->advance == MetricSource::metadata));
+    REQUIRE((result->box == MetricSource::outline));
+    REQUIRE((result->anchors.at("stem") == MetricSource::defaults));
+    REQUIRE((!resolve_metrics(r.lookup("missing",a),a,outline,defaults)));
 }
 } // namespace
-int main() {
-    parser_tests();
-    registry_tests();
+TEST_CASE("SPEC-031-R-51 deterministic synthetic measurements") {
     TextStyle style{};
     style.face.family="Fixture";
     style.points=rat(12);
     const FixedText text;
-    CHECK(text.measure(style,U"B♭ A")->advance==rat(21));
-    CHECK(text.measure(style,U"")->ascent==rat(9));
-    CHECK(!text.measure(style,std::u32string(1,0xd800)));
-    std::cout << checks << " font checks passed\n";
+    REQUIRE((text.measure(style,U"B♭ A")->advance==rat(21)));
+    REQUIRE((text.measure(style,U"")->ascent==rat(9)));
+    REQUIRE((!text.measure(style,std::u32string(1,0xd800))));
 }

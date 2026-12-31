@@ -28,7 +28,10 @@ def literal(text):
 def generate(directory, output):
     glyphs, classes, ranges = (load(directory, key) for key in PINS)
     rows = ['#pragma once', '#include "jubelle/fonts/fonts.h"',
-            'namespace jubelle::fonts {', 'inline Tables standard14() {', '    Tables t;']
+            'namespace jubelle::fonts {', 'inline const Tables& standard14() {',
+            '    static const Tables data = [] {', '    Tables t;',
+            '    struct SymbolRow { const char* name; Code cp, alt; };',
+            '    static constexpr SymbolRow symbols[] = {']
     codes = set()
     for name, entry in sorted(glyphs.items()):
         cp = int(entry['codepoint'][2:], 16)
@@ -36,22 +39,27 @@ def generate(directory, output):
         if cp in codes:
             raise ValueError(name)
         codes.add(cp)
-        rows.append(f'    t.add({literal(name)}, {cp}, {alternate});')
+        rows.append(f'        {{{literal(name)}, {cp}, {alternate}}},')
+    rows.extend(['    };', '    for (auto row : symbols) t.add(row.name, row.cp, row.alt);',
+                 '    struct Pair { const char *tag, *name; };', '    static constexpr Pair ranges[] = {'])
     assigned = set()
     for tag, entry in sorted(ranges.items()):
         for name in entry['glyphs']:
             if name not in glyphs or name in assigned:
                 raise ValueError(name)
             assigned.add(name)
-            rows.append(f'    t.range({literal(tag)}, {literal(name)});')
+            rows.append(f'        {{{literal(tag)}, {literal(name)}}},')
     if assigned != set(glyphs):
         raise ValueError('incomplete ranges')
+    rows.extend(['    };', '    for (auto row : ranges) t.range(row.tag, row.name);',
+                 '    static constexpr Pair classes[] = {'])
     for tag, names in sorted(classes.items()):
         for name in names:
             if name not in glyphs:
                 raise ValueError(name)
-            rows.append(f'    t.classify({literal(tag)}, {literal(name)});')
-    rows.extend(['    return t;', '}', '}', ''])
+            rows.append(f'        {{{literal(tag)}, {literal(name)}}},')
+    rows.extend(['    };', '    for (auto row : classes) t.classify(row.tag, row.name);',
+                 '    return t;', '    }();', '    return data;', '}', '}', ''])
     output.write_bytes('\n'.join(rows).encode('ascii'))
 
 

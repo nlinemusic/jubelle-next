@@ -147,6 +147,21 @@
       "spec_pins_used": [
         "SPEC-901@0.5"
       ]
+    },
+    {
+      "session": "FIX-FONTS-20261231",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Review A3-A6 and A9-A14. Recoverable metadata, immutable tables, narrowed claims and Catch2 registration.",
+      "spec_pins_used": [
+        "SPEC-901@0.5"
+      ]
     }
   ],
   "notes": "Root-level build files are claimed through 'files'. Requirement SPEC-901-R-137 is covered for item 10 (pinned SHA-256) and item 4 (floating-point flags) only. The lock format of SPEC-906-R-35 is provisional ([confirm]). Commits after the last one listed (the commit adding this record) are recorded by the coordinator (SPEC-906-R-25)."

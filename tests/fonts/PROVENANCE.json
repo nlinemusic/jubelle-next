@@ -23,7 +23,6 @@
       "dn03_provisional": true,
       "requirements": [
         "SPEC-031-R-07",
-        "SPEC-031-R-08",
         "SPEC-031-R-11",
         "SPEC-031-R-12",
         "SPEC-031-R-13",
@@ -33,24 +32,23 @@
         "SPEC-031-R-19",
         "SPEC-031-R-20",
         "SPEC-031-R-21",
-        "SPEC-031-R-22",
-        "SPEC-031-R-23",
-        "SPEC-031-R-24",
-        "SPEC-031-R-25",
-        "SPEC-031-R-27",
-        "SPEC-031-R-28",
         "SPEC-031-R-31",
         "SPEC-031-R-38",
         "SPEC-031-R-51",
-        "SPEC-031-R-73",
         "SPEC-031-R-97"
       ]
     }
   ],
   "uses_units": [
-    "U-mod-fonts"
+    "U-mod-fonts",
+    "U-test-main"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "references": [
     {
@@ -72,6 +70,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner forwarded coordinator assignment WP-M05-FONTS-001. GPT wrote implementation and synthetic tests.",
+      "spec_pins_used": [
+        "SPEC-031@0.4"
+      ]
+    },
+    {
+      "session": "FIX-FONTS-20261231",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Review A3-A6 and A9-A14. Recoverable metadata, immutable tables, narrowed claims and Catch2 registration.",
       "spec_pins_used": [
         "SPEC-031@0.4"
       ]

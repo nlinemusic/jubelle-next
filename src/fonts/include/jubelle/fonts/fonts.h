@@ -1,6 +1,7 @@
 #pragma once
 #include "jubelle/core/rational.h"
 #include <array>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <string>

@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <charconv>
 #include <limits>
+#include <memory>
+#include <new>
+#include <cstdint>
 
 namespace jubelle::fonts {
 namespace {
@@ -9,19 +12,17 @@ using View = std::string_view;
 struct Node {
     char kind{};
     std::string value;
-    std::map<std::string,Node,std::less<>> fields;
+    std::map<std::string,std::unique_ptr<Node>,std::less<>> fields;
     std::vector<Node> items;
     const Node& get(View key) const {
         static const Node absent;
         auto i = fields.find(key);
-        return i == fields.end() ? absent : i->second;
+        return i == fields.end() ? absent : *i->second;
     }
     const auto& object() const {
-        if (kind && kind != '{') throw Error::structure;
         return fields;
     }
     const auto& array() const {
-        if (kind && kind != '[') throw Error::structure;
         return items;
     }
 };
@@ -118,7 +119,7 @@ struct Reader {
                     auto key = string();
                     space();
                     if (!take(':')) throw Error::syntax;
-                    if (!n.fields.emplace(std::move(key), read(depth+1)).second) throw Error::syntax;
+                    if (!n.fields.emplace(std::move(key), std::make_unique<Node>(read(depth+1))).second) throw Error::syntax;
                 } else n.items.push_back(read(depth+1));
                 space();
             } while (take(','));
@@ -213,6 +214,15 @@ Code codepoint(const Node& n, bool alternate) {
     if (!alternate && (cp < 0xe000 || cp > 0xf8ff)) return 0;
     return static_cast<Code>(cp);
 }
+View canonical_version(View version) {
+    const auto dot = version.find('.');
+    if (dot == View::npos || dot == 0 || dot+1 == version.size() ||
+        version.find('.', dot+1) != View::npos ||
+        version.find_first_not_of("0123456789.") != View::npos) return version;
+    while (version.ends_with('0')) version.remove_suffix(1);
+    if (version.ends_with('.')) version.remove_suffix(1);
+    return version;
+}
 Metadata extract(const Node& root, View family, View version) {
     Metadata m;
     m.family = root.get("fontName").value;
@@ -220,11 +230,17 @@ Metadata extract(const Node& root, View family, View version) {
     const auto& v = root.get("fontVersion");
     if (v.kind && v.kind != '#' && v.kind != '"') throw Error::version;
     m.version = v.value;
-    if (!version.empty() && v.kind && version != m.version) throw Error::version;
+    if (!version.empty() && v.kind && canonical_version(version) != canonical_version(m.version)) throw Error::version;
     auto issue = [&](const std::string& label) {
         if (m.issues.size() < 1024) m.issues.push_back(label);
     };
-    for (const auto& [key,n] : root.get("engravingDefaults").object()) {
+    auto section = [&](const char* key) -> const auto& {
+        const auto& value = root.get(key);
+        if (value.kind && value.kind != '{') issue(key);
+        return value.object();
+    };
+    for (const auto& [key,entry] : section("engravingDefaults")) {
+        const Node& n = *entry;
         if (key == "textFontFamily") {
             for (const auto& item : n.array())
                 if (item.kind == '"') m.text_families.push_back(item.value);
@@ -232,34 +248,39 @@ Metadata extract(const Node& root, View family, View version) {
             auto x = number(n,2);
             if (!x || x->sign() < 0 || (x->is_zero() && key != "legerLineExtension")) issue(key);
             else m.defaults.emplace(key,*x);
-        }
+        } else issue(key);
     }
-    for (const auto& [name,n] : root.get("glyphBBoxes").object()) {
+    for (const auto& [name,entry] : section("glyphBBoxes")) {
+        const Node& n = *entry;
         auto sw = point(n.get("bBoxSW")), ne = point(n.get("bBoxNE"));
         if (identifier(name) && sw && ne && sw->x <= ne->x && sw->y <= ne->y)
             m.metrics[name].box = Box{*sw,*ne};
         else issue(name);
     }
-    for (const auto& [name,n] : root.get("glyphAdvanceWidths").object()) {
+    for (const auto& [name,entry] : section("glyphAdvanceWidths")) {
+        const Node& n = *entry;
         auto width = number(n);
         if (identifier(name) && width && width->sign() >= 0) m.metrics[name].advance = *width;
         else issue(name);
     }
-    for (const auto& [name,n] : root.get("glyphsWithAnchors").object()) {
+    for (const auto& [name,entry] : section("glyphsWithAnchors")) {
+        const Node& n = *entry;
         if (!identifier(name)) { issue(name); continue; }
         for (const auto& [anchor,p] : n.fields) {
-            if (auto xy = point(p)) m.metrics[name].anchors.emplace(anchor,*xy);
+            if (auto xy = point(*p)) m.metrics[name].anchors.emplace(anchor,*xy);
             else issue(anchor);
         }
     }
-    for (const auto& [name,n] : root.get("optionalGlyphs").object()) {
+    for (const auto& [name,entry] : section("optionalGlyphs")) {
+        const Node& n = *entry;
         const Code code = codepoint(n,false);
         if (!identifier(name) || !code) { issue(name); continue; }
         m.optional.emplace(name,code);
         for (const auto& item : n.get("classes").array())
             if (item.kind == '"') m.classes[name].push_back(item.value);
     }
-    for (const auto& [name,n] : root.get("ligatures").object()) {
+    for (const auto& [name,entry] : section("ligatures")) {
+        const Node& n = *entry;
         const Code code = codepoint(n,false);
         std::vector<std::string> parts;
         for (const auto& item : n.get("componentGlyphs").array()) {
@@ -274,25 +295,29 @@ Metadata extract(const Node& root, View family, View version) {
         Variant alt{item.get("name").value,codepoint(item,true)};
         if (!identifier(alt.name) || !alt.code) { issue(alt.name); return Variant{}; }
         auto [it, inserted] = m.alternates.emplace(alt.name,alt.code);
-        if (!inserted && it->second != alt.code) throw Error::structure;
+        if (!inserted && it->second != alt.code) { issue(alt.name); return Variant{}; }
         return alt;
     };
-    for (const auto& [name,n] : root.get("glyphsWithAlternates").object()) {
+    for (const auto& [name,entry] : section("glyphsWithAlternates")) {
+        const Node& n = *entry;
         if (!identifier(name)) { issue(name); continue; }
+        if (n.get("alternates").kind != '[') { issue(name); continue; }
         for (const auto& item : n.get("alternates").array())
             if (auto alt = variant(item); alt.code) m.alternate_names[name].push_back(alt.name);
     }
-    for (const auto& [tag,n] : root.get("sets").object()) {
+    for (const auto& [tag,entry] : section("sets")) {
+        const Node& n = *entry;
         if (tag.size()!=4 || !tag.starts_with("ss") || !digit(tag[2]) || !digit(tag[3]) ||
             tag < "ss01" || tag > "ss20") continue;
+        if (n.get("glyphs").kind != '[') { issue(tag); continue; }
         auto& set = m.sets[tag];
         set.type = n.get("type").value;
         set.description = n.get("description").value;
         for (const auto& item : n.get("glyphs").array()) {
             const auto& base = item.get("alternateFor").value;
-            if (!identifier(base)) { issue(base); continue; }
+            if (!identifier(base) || set.variants.contains(base)) { issue(base); continue; }
             auto alt = variant(item);
-            if (alt.code && !set.variants.emplace(base,std::move(alt)).second) throw Error::structure;
+            if (alt.code) set.variants.emplace(base,std::move(alt));
         }
     }
     return m;

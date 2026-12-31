@@ -40,7 +40,7 @@ Hit Registry::lookup(const std::string& name, const Face& primary, const Face* f
             hit = {static_cast<Source>(i), face->key, name, resolved, code, glyph->second, equivalent};
             return true;
         };
-        if (!style.empty()) {
+        if (!style.empty() && !primary.metadata.alternates.contains(name) && !meta.alternates.contains(name)) {
             for (const auto& [tag,set] : meta.sets) {
                 if (set.type != style) continue;
                 auto v = set.variants.find(name);

@@ -54,3 +54,4 @@ add_subdirectory(runtime)
 add_subdirectory(settings)
 
 add_subdirectory(jg1)
+add_subdirectory(fonts)

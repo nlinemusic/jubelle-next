@@ -1,7 +1,6 @@
 # WP-M05-FONTS-001 · provisional headless foundation
 
-Only src/fonts and tests/fonts belong to this package. The coordinator
-can add their subdirectories after core and inside tests respectively.
+The project registers src/fonts and tests/fonts alongside the core.
 No UI, drawing, platform font scan, installed font or real glyph samples.
 
 ## Build inputs and rights
@@ -40,10 +39,13 @@ text faces and shipping permissions remain open.
   measurement, catalogue diagnostics and actual font acceptance goldens
   remain future work. Synthetic faces are generated directly in memory.
 
-## Standalone Linux checks from the repository root
+## Open work after review
 
-    g++ -std=c++20 -Isrc/fonts/include -Isrc/core/include src/fonts/*.cpp src/core/rational.cpp src/core/result.cpp tests/fonts/test.cpp -o /tmp/jubelle-fonts
-    /tmp/jubelle-fonts
-    python3 src/fonts/generate.py "$JUBELLE_SMUFL14_DIR" /tmp/standard14.h
-    g++ -std=c++20 -I/tmp -Isrc/fonts/include -Isrc/core/include tests/fonts/tables.cpp -o /tmp/jubelle-tables
-    /tmp/jubelle-tables
+R-08 last-resolved records and production text validation under R-73 are
+open. The test double is only a fixture. Lookup and metrics are partial
+for R-22 through R-28. Missing ligature component placement (R-24),
+per-face caching and font-report diagnostics are not claimed. Invalid
+section types and conflicting alternates now produce bounded issue labels.
+Decimal versions ignore trailing fractional zeroes. Only the standard
+tables are shared immutable data. Test with the linux-clang-debug preset
+and set JUBELLE_SMUFL14_DIR to enable the separate offline table test.
