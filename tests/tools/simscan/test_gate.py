@@ -137,9 +137,9 @@ class GateRunTests(unittest.TestCase):
 
     def test_second_operator(self):
         previous = {"x": "F1", "y": "F2"}
-        self.assertEqual(self.r.package_b(previous, 9, 10, 1, 10)["reclassify"], ["x"])
-        self.assertFalse(self.r.package_b(previous, 10, 10, 9, 10)["invalidated"])
-        self.assertTrue(self.r.package_b(previous, 10, 10, 10, 10)["invalidated"])
+        self.assertEqual(self.r.package_b(previous, [9, 1, 1], [10, 1, 1], 1, 10)["reclassify"], ["x"])
+        self.assertFalse(self.r.package_b(previous, [10, 1, 19], [10, 1, 20], 9, 10)["invalidated"])
+        self.assertTrue(self.r.package_b(previous, [10, 1, 19], [10, 1, 20], 10, 10)["invalidated"])
 
     def test_report_round_trip(self):
         R = self.r

@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 
 import gate
+from cal010 import scored
 from dryrun import E, ssrun, ssreport, sscalib
 
 LABEL = "provisional calibration: second operator outstanding"
@@ -53,10 +54,7 @@ def scan(ix, subject, digests, pool, seed, cal, context, today=None):
 
 def package_b(previous, caught, total, accused, controls):
     """Return coordinator obligations. This function never promotes a calibration."""
-    if not (all(type(n) is int for n in (caught, total, accused, controls))
-            and 0 <= caught <= total and 0 <= accused <= controls and min(controls, total) > 0):
-        raise ValueError("invalid operator counts")
-    failed = caught != total or 10*accused > 9*controls
+    failed = not all(scored(caught, total, accused, controls).values())
     return {"notify_owner": failed, "invalidated": failed,
             "reclassify": sorted(k for k, v in previous.items() if v in gate.LOW) if failed else []}
 
