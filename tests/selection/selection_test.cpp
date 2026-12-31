@@ -1,3 +1,4 @@
+#include "../../src/selection/beat_cycle.h"
 #include "jubelle/selection/selection.h"
 #include "jubelle/model/primitive.h"
 #include "jubelle/model/validate.h"
@@ -718,6 +719,15 @@ void query_tests() {
 }
 } // namespace
 int main() {
+    {
+        using jubelle::selection::detail::cycle_shift;
+        constexpr std::int64_t max_beat = std::numeric_limits<std::int32_t>::max();
+        CHECK(cycle_shift(frac(1, 2), max_beat - 1, 1) == frac(max_beat - 1, 2));
+        CHECK(!cycle_shift(frac(1, 2), max_beat, 1));
+        CHECK(!cycle_shift(frac(1, 2), max_beat + 1, 1));
+        CHECK(!cycle_shift(frac(1, 2), max_beat / 4, 4));
+        CHECK(!cycle_shift(frac(Rational::max_component, 1), 2, 1));
+    }
     selection_tests();
     remap_tests();
     phrasing_tests();

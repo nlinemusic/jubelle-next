@@ -1,7 +1,7 @@
 #include "jubelle/selection/selection.h"
 
 #include <algorithm>
-#include <limits>
+#include "beat_cycle.h"
 #include <set>
 #include <type_traits>
 #include <tuple>
@@ -84,10 +84,9 @@ std::optional<BarBeat> beat_at(const Score& score, const BarMap& bars, Id staff,
         if (!quotient) return {};
         const auto cycles = quotient->num() / quotient->den();
         const auto count = static_cast<std::int64_t>(beats->size());
-        if (cycles > (std::numeric_limits<std::int64_t>::max() - count) / count) return {};
-        result.beat += cycles * count;
-        const auto elapsed = total->multiply(Rational::integer(cycles));
+        const auto elapsed = detail::cycle_shift(*total, cycles, count);
         if (!elapsed) return {};
+        result.beat += cycles * count;
         const auto rest = result.beat_offset.subtract(*elapsed);
         if (!rest) return {};
         result.beat_offset = *rest;
@@ -210,7 +209,7 @@ std::vector<core::FlowInstant> Index::nearby_beats(const Range& range, core::Flo
     if (!ratio) return {};
     auto cycle = ratio->num() / ratio->den();
     if (direction == Direction::previous && ratio->den() == 1 && cycle > 0) --cycle;
-    const auto shift = period->multiply(Rational::integer(cycle));
+    const auto shift = detail::cycle_shift(*period, cycle, static_cast<std::int64_t>(grouping->size()));
     if (!shift) return {};
     auto boundary = origin.add(*shift);
     if (!boundary) return {};
