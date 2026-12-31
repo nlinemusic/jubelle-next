@@ -12,6 +12,7 @@
 #include "jubelle/model/primitive.h"
 #include "jubelle/model/score.h"
 
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -60,12 +61,18 @@ struct BarBeat {
 
 // The derived index of one flow's bars: prefix sums of the actual durations,
 // bar ID -> index, the global meter in force at each bar and the displayed
-// numbers (SPEC-001-R-029, R-039). Built per snapshot in O(B log B) for B
-// bars; queries run in O(log B). A BarMap is a value computed from one
-// Score; it is never stored in the document (SPEC-001-R-187) and is safe to
-// read from any thread once built (SPEC-001-R-184).
+// numbers (SPEC-001-R-029, R-039). Built in O(B log B) for B bars; queries
+// run in O(log B). A BarMap is a value computed from one Score; it is never
+// stored in the document (SPEC-001-R-187) and is safe to read from any
+// thread once built (SPEC-001-R-184).
+// T-M01-15: a BarMap is a handle to immutable shared data (copying it is
+// O(1)). The document keeps the bar maps of its flows with each committed
+// Score as an in-memory cache (never compared, saved or authoritative,
+// R-187): a change keeps the maps of the flows whose inputs it does not
+// touch, so a map is rebuilt only for a changed flow, and build() returns
+// the kept map of a Score that has one.
 // [confirm] SPEC-001-R-039 asks for the prefix-sum index to be "rebuilt
-// incrementally"; this version rebuilds it per snapshot on demand.
+// incrementally"; this version rebuilds the map of a changed flow whole.
 class BarMap {
 public:
     // The bar map of a flow. model.E-PRECONDITION if flow is not a live
@@ -73,18 +80,18 @@ public:
     // not representable.
     [[nodiscard]] static core::Result<BarMap> build(const Score& score, Id flow) noexcept;
 
-    Id flow() const noexcept { return flow_; }
-    std::size_t size() const noexcept { return bars_.size(); }
-    Id bar_at(std::size_t index) const noexcept { return bars_[index]; }
+    Id flow() const noexcept { return d().flow; }
+    std::size_t size() const noexcept { return d().bars.size(); }
+    Id bar_at(std::size_t index) const noexcept { return d().bars[index]; }
     // The bar's index in the bar map (R-029), or none if the bar is not in
     // this flow. O(log B).
     std::optional<std::size_t> index_of(Id bar) const noexcept;
     // The flow time at the start of the bar at index, and its actual
     // duration.
-    Rational start_of(std::size_t index) const noexcept { return starts_[index]; }
+    Rational start_of(std::size_t index) const noexcept { return d().starts[index]; }
     Rational duration_of(std::size_t index) const noexcept;
     // The flow's total length (the end of the last bar).
-    Rational length() const noexcept { return starts_.empty() ? Rational() : starts_.back(); }
+    Rational length() const noexcept { return d().starts.empty() ? Rational() : d().starts.back(); }
 
     // The global meter in force at the bar at index (the last meter change
     // at or before it), or nullptr if none is (SPEC-001-INV-011 violated).
@@ -104,20 +111,35 @@ public:
     [[nodiscard]] core::Result<Anchor> position_at(Rational flow_time) const noexcept;
 
     // Whether the bar at index is the flow's pickup (SPEC-001-R-030).
-    bool is_pickup(std::size_t index) const noexcept { return pickup_[index]; }
+    bool is_pickup(std::size_t index) const noexcept { return d().pickup[index]; }
 
     // Position -> (displayed bar number, beat) (SPEC-001-R-039).
     [[nodiscard]] core::Result<BarBeat> bar_and_beat(const Anchor& position) const noexcept;
 
+    // T-M01-15: whether the map was built from the object with this ID (the
+    // flow, one of its bars or an entry of its meter-change list), i.e.
+    // whether a change of that object can change the map. O(log B).
+    bool reads(Id id) const noexcept;
+    // True when both share the same built data.
+    bool same_data(const BarMap& other) const noexcept { return data_ == other.data_; }
+
 private:
-    Id flow_;
-    std::vector<Id> bars_;                         // in order
-    std::vector<Rational> starts_;                 // size() + 1 prefix sums
-    std::vector<std::pair<Id, std::size_t>> ids_;  // sorted by ID
-    std::vector<std::pair<std::size_t, Meter>> meters_; // (bar index, meter), sorted
-    std::vector<std::optional<std::int64_t>> numbers_;
-    std::vector<std::optional<std::string>> texts_;
-    std::vector<bool> pickup_;
+    struct Data {
+        Id flow;
+        std::vector<Id> bars;                         // in order
+        std::vector<Rational> starts;                 // size() + 1 prefix sums
+        std::vector<std::pair<Id, std::size_t>> ids;  // sorted by ID
+        std::vector<std::pair<std::size_t, Meter>> meters; // (bar index, meter), sorted
+        std::vector<std::optional<std::int64_t>> numbers;
+        std::vector<std::optional<std::string>> texts;
+        std::vector<bool> pickup;
+        std::vector<Id> meter_entries; // the flow's meter-change list, sorted (T-M01-15)
+    };
+    friend struct detail::ScoreAccess;
+    static const Data& empty_data() noexcept;
+    const Data& d() const noexcept { return data_ ? *data_ : empty_data(); }
+    [[nodiscard]] static core::Result<BarMap> compute(const Score& score, Id flow) noexcept;
+    std::shared_ptr<const Data> data_;
 };
 
 // Whether the flow's first bar is a pickup (SPEC-001-R-030): irregular, not

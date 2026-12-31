@@ -34,6 +34,7 @@ namespace jubelle::model {
 
 namespace detail {
 struct ScoreAccess;
+struct BarMapCache; // T-M01-15 (score_internal.h)
 
 // T-M01-12 (SPEC-001-R-183, R-194; SPEC-002-R-25): one object of the
 // table, stored once in its own immutable heap node and shared by every
@@ -238,6 +239,10 @@ private:
     core::PersistentMap<Id, detail::StoredObject> objects_; // T-M01-12: shared object nodes
     ReverseIndex reverse_;
     core::IdAllocator allocator_;
+    // T-M01-15: the bar maps of the flows, derived data kept with the value
+    // (SPEC-001-R-187: in memory only; never compared or saved), shared by
+    // the copies and dropped for a flow when a change reaches its inputs.
+    std::shared_ptr<const detail::BarMapCache> bar_maps_;
 };
 
 // What canonical equality compares besides the objects (SPEC-001-R-208).

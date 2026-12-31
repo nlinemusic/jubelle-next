@@ -162,8 +162,13 @@ Result<void> ScoreAccess::add_referrer(ReverseIndex& index, Id target, Id referr
 Result<void> ScoreAccess::put(Score& s, const Object& object) noexcept {
     return detail::guarded<Result<void>>("score.put", [&]() -> Result<void> {
         std::vector<std::pair<Id, std::uint32_t>> before;
-        if (ObjectRef old = s.find(object.id)) {
+        ObjectRef old = s.find(object.id);
+        if (old) {
             before = counted_refs(old->data);
+        }
+        // T-M01-15: the kept bar maps built from this object.
+        if (s.bar_maps_ && (bar_map_input(object.kind()) || (old && bar_map_input(old->kind())))) {
+            forget_bar_maps(s, object.id);
         }
         const std::vector<std::pair<Id, std::uint32_t>> after = counted_refs(object.data);
         ReverseIndex index = s.reverse_;
@@ -199,6 +204,9 @@ Result<void> ScoreAccess::erase(Score& s, Id id) noexcept {
         ObjectRef old = s.find(id);
         if (old == nullptr) {
             return core::fail(detail::precondition_at("score.erase", id));
+        }
+        if (s.bar_maps_ && bar_map_input(old->kind())) {
+            forget_bar_maps(s, id); // T-M01-15
         }
         ReverseIndex index = s.reverse_;
         for (const auto& [target, count] : counted_refs(old->data)) {

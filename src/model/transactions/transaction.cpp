@@ -302,6 +302,8 @@ Result<std::unique_ptr<ModelDocument>> ModelDocument::create(
     Score score, snapshots::Services& services) noexcept {
     return detail::guarded<Result<std::unique_ptr<ModelDocument>>>("document.create", [&]() -> Result<std::unique_ptr<ModelDocument>> {
         JM_TRY(validate_document(score));
+        // T-M01-15: the published values keep their flows' bar maps.
+        detail::ScoreAccess::keep_bar_maps(score);
         auto doc = std::unique_ptr<ModelDocument>(new ModelDocument(std::move(score), services));
         auto payload = std::make_shared<const Revision>(Revision{0, doc->current_, {}});
         auto draft = doc->publication_.prepare({0, sizeof(Revision), payload, 0});
@@ -421,6 +423,9 @@ Result<std::shared_ptr<const ChangeSet>> ModelDocument::submit_impl(
             working = std::move(next).value();
             applied.push_back(std::move(primitive));
         }
+        // T-M01-15: build the bar maps of the flows the change reached (the
+        // others are kept from current_), before the validators read them.
+        detail::ScoreAccess::keep_bar_maps(working);
         bool scoped = false;
         const auto valid = validate_transaction(current_, working, applied, cache_, scoped);
         if (!valid) return core::fail(transaction_error(valid.error(), rebasing));
