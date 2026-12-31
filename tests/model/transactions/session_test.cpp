@@ -5,7 +5,11 @@
 // ModelDocument that keeps its incremental-validation cache for the whole
 // session. After every step the document's verdict, and the incremental
 // validator with a cache kept as the document keeps its own, are compared
-// with the full validator.
+// with the full validator. The session also edits everything a bar map is
+// built from (bars, their durations and numbering, meter changes, flows), and
+// at every step each bar map kept with a Score is compared in content with
+// one built from an equivalent Score that keeps none, whose full validation
+// must give the same result.
 #include "incremental_support.h"
 
 #include "jubelle/model/transaction.h"
@@ -13,12 +17,14 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <string_view>
 #include <tuple>
 #include <cstdlib>
 #include <memory>
 #include <optional>
+#include <set>
 
 using namespace jm_test;
 
@@ -217,7 +223,257 @@ bool has_invariant(const std::vector<Violation>& v, std::string_view inv) {
     return std::any_of(v.begin(), v.end(), [&](const Violation& x) { return x.invariant.view() == inv; });
 }
 
+// --- The bar maps kept with a Score ----------------------------------------------------
+
+// The same document built again from its parts: it keeps no bar maps.
+Score without_maps(const Score& s) {
+    auto parts = s.to_parts();
+    REQUIRE(parts.has_value());
+    auto again = Score::from_parts(*parts);
+    REQUIRE(again.has_value());
+    return std::move(again).value();
+}
+
+// Whether two bar maps answer every query alike; if not, what differs.
+std::string map_difference(const Score& s, const BarMap& a, const BarMap& b) {
+    if (a.flow() != b.flow()) return "flow";
+    if (a.size() != b.size()) return "size";
+    if (a.length() != b.length()) return "length";
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        const std::string at = " of bar " + std::to_string(i);
+        if (a.bar_at(i) != b.bar_at(i)) return "ID" + at;
+        if (a.index_of(b.bar_at(i)) != b.index_of(b.bar_at(i))) return "index" + at;
+        if (a.start_of(i) != b.start_of(i)) return "start" + at;
+        if (a.duration_of(i) != b.duration_of(i)) return "duration" + at;
+        if (a.is_pickup(i) != b.is_pickup(i)) return "pickup" + at;
+        const Meter* x = a.meter_at(i);
+        const Meter* y = b.meter_at(i);
+        if ((x == nullptr) != (y == nullptr) || (x != nullptr && !(*x == *y))) return "meter" + at;
+        // The displayed number and text, and the beat.
+        const auto p = a.bar_and_beat(Anchor{a.bar_at(i), Rational(), 0});
+        const auto q = b.bar_and_beat(Anchor{b.bar_at(i), Rational(), 0});
+        if (p.has_value() != q.has_value() || (p && !(*p == *q))) return "number" + at;
+    }
+    // The inputs, by which a kept map is dropped.
+    std::string inputs;
+    s.for_each_object([&](const ObjectRef& o) {
+        if (inputs.empty() && a.reads(o.id) != b.reads(o.id)) {
+            inputs = "input " + std::to_string(o.id.value());
+        }
+    });
+    return inputs;
+}
+
+// Compares every bar map kept with `s` with one built from `bare` (equal to
+// `s`, keeping none); returns how many `s` keeps.
+std::size_t check_kept_maps(const Score& s, const Score& bare) {
+    std::size_t kept = 0;
+    for (Id flow : s.children(Id(), Slot::score_flows)) {
+        const auto a = BarMap::build(s, flow);
+        const auto again = BarMap::build(s, flow);
+        const auto b = BarMap::build(bare, flow);
+        const auto b_again = BarMap::build(bare, flow);
+        REQUIRE(a.has_value() == b.has_value());
+        if (!a) {
+            continue;
+        }
+        REQUIRE_FALSE(b->same_data(*b_again)); // `bare` keeps no map
+        const std::string difference = map_difference(s, *a, *b);
+        if (!difference.empty()) {
+            INFO("flow " << flow.value() << ": the bar map differs in the " << difference);
+            REQUIRE(difference.empty());
+        }
+        kept += a->same_data(*again) ? 1 : 0;
+    }
+    return kept;
+}
+
+// What a transaction changes of the inputs of a bar map.
+enum MapInput : std::size_t {
+    bar_inserted, bar_deleted, bar_duration, bar_numbering, meter_added, meter_moved, meter_changed,
+    meter_removed, flow_added, flow_removed, flow_reordered, map_input_count
+};
+constexpr const char* map_input_names[] = {
+    "bar inserted", "bar deleted", "bar duration", "bar numbering", "meter added", "meter moved",
+    "meter changed", "meter removed", "flow added", "flow removed", "flow reordered"};
+static_assert(std::size(map_input_names) == map_input_count);
+
+std::set<MapInput> map_inputs(const std::vector<Primitive>& tx) {
+    std::set<MapInput> out;
+    for (const Primitive& primitive : tx) {
+        if (const auto* c = std::get_if<CreatePrimitive>(&primitive)) {
+            const ObjectKind k = c->subtree.front().kind();
+            if (k == ObjectKind::bar) out.insert(bar_inserted);
+            if (k == ObjectKind::meter_change) out.insert(meter_added);
+            if (k == ObjectKind::flow) out.insert(flow_added);
+        } else if (const auto* d = std::get_if<DeletePrimitive>(&primitive)) {
+            const ObjectKind k = d->subtree.front().kind();
+            if (k == ObjectKind::bar) out.insert(bar_deleted);
+            if (k == ObjectKind::meter_change) out.insert(meter_removed);
+            if (k == ObjectKind::flow) out.insert(flow_removed);
+        } else if (const auto* v = std::get_if<SetPrimitive>(&primitive)) {
+            if (v->property == Property::bar_actual_duration) out.insert(bar_duration);
+            if (v->property == Property::bar_counts_for_numbering || v->property == Property::bar_numbering_restart ||
+                v->property == Property::bar_display_text) {
+                out.insert(bar_numbering);
+            }
+            if (v->property == Property::meter_position) out.insert(meter_moved);
+            if (v->property == Property::meter_value) out.insert(meter_changed);
+        } else if (const auto* m = std::get_if<MovePrimitive>(&primitive)) {
+            if (m->new_slot == Slot::score_flows) out.insert(flow_reordered);
+        }
+    }
+    return out;
+}
+
+// An edit of the inputs of a bar map: mostly valid, sometimes breaking an
+// invariant (a bar holding music shortened, a second meter at a bar, ...).
+std::vector<Primitive> structure_edit(const RichFixture& fx, const Score& cur, IncRng& rng) {
+    const auto flows = cur.children(Id(), Slot::score_flows);
+    if (flows.empty()) {
+        return {};
+    }
+    const Id flow = flows[rng.below(flows.size())];
+    const auto bars = cur.children(flow, Slot::flow_bars);
+    const auto meters = cur.children(flow, Slot::flow_meter_changes);
+    const auto map = BarMap::build(cur, flow);
+    if (!map || bars.empty()) {
+        return {};
+    }
+    const std::size_t at = rng.below(bars.size());
+    const Meter* here = map->meter_at(at);
+    const Rational nominal = here != nullptr ? meter_bar_duration(*here).value_or(rat(1)) : rat(1);
+    std::vector<Primitive> tx;
+    Score w = cur;
+    auto push = [&](std::vector<Primitive> more) {
+        auto next = session_apply(w, more);
+        if (!next) {
+            return false;
+        }
+        w = std::move(*next);
+        tx.insert(tx.end(), more.begin(), more.end());
+        return true;
+    };
+    auto put = [&](Id id, Property p, PropertyValue v) {
+        auto prim = make_set(w, id, p, std::move(v));
+        return prim.has_value() && push({Primitive(std::move(*prim))});
+    };
+    // Another meter with the same bar duration (mostly), so that the bars
+    // stay regular.
+    auto other_meter = [&]() {
+        if (rng.chance(15)) {
+            return meter(5, 8);
+        }
+        const std::int64_t factor = rng.chance(50) ? 2 : 4;
+        return meter(nominal.num() * factor, nominal.den() * factor);
+    };
+    switch (rng.below(11)) {
+    case 0:
+    case 1: {
+        if (bars.size() >= 10) {
+            return {};
+        }
+        auto plan = plan_insert_bars(cur, flow, rng.below(bars.size() + 1), 1 + rng.below(2),
+                                     rng.chance(80) ? nominal : rat(1, 2));
+        return plan ? *plan : std::vector<Primitive>{};
+    }
+    case 2:
+    case 3: {
+        const Id gone[] = {bars[at]};
+        auto plan = plan_delete_bars(cur, flow, gone);
+        return plan ? *plan : std::vector<Primitive>{};
+    }
+    case 4: {
+        // A bar without music (mostly) made shorter or longer, or regular.
+        std::size_t k = at;
+        for (std::size_t i = 0; i < bars.size() && rng.chance(95); ++i, k = (k + 1) % bars.size()) {
+            bool music = false;
+            cur.for_each_referrer(bars[k], [&](Id r, std::uint32_t) {
+                music = music || cur.find(r)->kind() == ObjectKind::cell;
+            });
+            if (!music) {
+                break;
+            }
+        }
+        const Rational d = rng.chance(30) ? nominal : rat(1 + static_cast<std::int64_t>(rng.below(5)), 4);
+        if (!put(bars[k], Property::bar_irregular, true) || !put(bars[k], Property::bar_actual_duration, d)) {
+            return {};
+        }
+        return tx;
+    }
+    case 5: {
+        const Property p = rng.chance(50) ? Property::bar_counts_for_numbering
+                           : rng.chance(50) ? Property::bar_numbering_restart
+                                            : Property::bar_display_text;
+        PropertyValue v = p == Property::bar_counts_for_numbering
+                              ? PropertyValue(!cur.find(bars[at])->get<BarData>().counts_for_numbering)
+                          : p == Property::bar_numbering_restart
+                              ? PropertyValue(std::optional<std::int64_t>(rng.range(1, 40)))
+                              : PropertyValue(std::optional<std::string>(std::to_string(at) + "a"));
+        put(bars[at], p, std::move(v));
+        return tx;
+    }
+    case 6: {
+        const Id id = Id::from_value(cur.allocator().next_value());
+        push({AllocateIdsPrimitive{1},
+              CreatePrimitive{flow, Slot::flow_meter_changes, rng.below(meters.size() + 1),
+                              {Object{id, flow, Slot::flow_meter_changes,
+                                      MeterChangeData{Anchor{bars[at], Rational(), 0}, other_meter()}}}}});
+        return tx;
+    }
+    case 7: {
+        if (meters.empty()) {
+            return {};
+        }
+        const Id m = meters[rng.below(meters.size())];
+        put(m, Property::meter_position, Anchor{bars[at], Rational(), 0});
+        return tx;
+    }
+    case 8: {
+        if (meters.empty()) {
+            return {};
+        }
+        const Id m = meters[rng.below(meters.size())];
+        if (rng.chance(40)) {
+            put(m, Property::meter_value, other_meter());
+            return tx;
+        }
+        auto plan = plan_delete(cur, m);
+        return plan ? *plan : std::vector<Primitive>{};
+    }
+    case 9: {
+        if (flows.size() < 4 && (flows.size() < 3 || rng.chance(50))) {
+            if (cur.find(fx.piano) == nullptr || cur.children(fx.piano, Slot::player_instruments).empty()) {
+                return {}; // the generator's edits removed the piano
+            }
+            LayoutDoc d(cur);
+            const Id f = d.flow({fx.piano}, 1 + rng.below(4), rng.chance(50) ? meter(3, 4) : meter(6, 8));
+            d.key(f, Anchor{d.bar(f, 0), Rational(), 0}, std_key(0, KeyMode::major));
+            d.tempo(f, Anchor{d.bar(f, 0), Rational(), 0}, 100);
+            return d.log;
+        }
+        if (flow == fx.flow || flow == fx.flow_b) {
+            return {};
+        }
+        auto plan = plan_delete(cur, flow);
+        return plan ? *plan : std::vector<Primitive>{};
+    }
+    default: {
+        auto move = make_move(cur, flow, Id(), Slot::score_flows, rng.below(flows.size()));
+        if (move) {
+            push({Primitive(std::move(*move))});
+        }
+        return tx;
+    }
+    }
+}
+
 struct SessionStats {
+    // Committed edits, and committed undos and redos, that changed each
+    // input of a bar map; steps with at least two flows; kept maps compared.
+    std::array<std::uint64_t, map_input_count> inputs{}, inputs_replayed{};
+    std::uint64_t structure = 0, two_flows = 0, maps_survived = 0, maps_published = 0;
+    std::uint64_t objects = 0; // live objects, summed over the commits
     std::uint64_t steps = 0, edits = 0, pastes = 0, undos = 0, redos = 0, committed = 0, rejected = 0,
                   scoped = 0, max_depth = 0;
 };
@@ -244,16 +500,21 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
     for (std::uint64_t step = 0; step < steps; ++step) {
         ++st.steps;
         // What to do: undo more often the deeper the history (the document
-        // stays close to the fixture's richness).
+        // stays close to the fixture's richness),
         const std::size_t what = rng.below(100);
-        const std::size_t undo_share = 18 + std::min<std::size_t>(done.size() / 4, 30);
-        enum class Op { edit, paste, undo, redo } op;
+        // and more often still once edits have removed much of its music.
+        const std::size_t undo_share = cur.object_count() * 10 < fx.d.score.object_count() * 8
+                                           ? 60
+                                           : 18 + std::min<std::size_t>(done.size() / 4, 30);
+        enum class Op { edit, paste, undo, redo, structure } op;
         if (!done.empty() && what < undo_share) {
             op = Op::undo;
         } else if (!undone.empty() && what < undo_share + 10) {
             op = Op::redo;
         } else if (what >= 75) {
             op = Op::paste;
+        } else if (what >= 62) {
+            op = Op::structure;
         } else {
             op = Op::edit;
         }
@@ -277,6 +538,8 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
             }
         } else if (op == Op::paste) {
             tx = paste_like(fx, cur, rng);
+        } else if (op == Op::structure) {
+            tx = structure_edit(fx, cur, rng);
         } else {
             TransactionGenerator g(rng, cur);
             tx = g.transaction();
@@ -304,6 +567,25 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
             INFO("full: " << violation_text(*full));
             REQUIRE(same_violations(inc->violations, *full));
         }
+        // The same step on the document's own value: the bar maps it keeps
+        // that survive the change (also one that will be refused) equal
+        // those of the same document without kept maps, and full validation
+        // gives the same result with and without them.
+        const std::optional<Score> live = session_apply(doc->acquire({0, 0})->score, tx);
+        REQUIRE(live.has_value());
+        const Score bare = without_maps(*live);
+        {
+            INFO("step " << step << " op " << static_cast<int>(op));
+            st.maps_survived += check_kept_maps(*live, bare);
+            const auto with = find_document_violations(*live);
+            const auto without = find_document_violations(bare);
+            REQUIRE(with.has_value());
+            REQUIRE(without.has_value());
+            INFO("with kept maps: " << violation_text(*with));
+            INFO("without: " << violation_text(*without));
+            REQUIRE(same_violations(*with, *without));
+            REQUIRE(same_violations(*without, *full));
+        }
         jubelle::core::Result<std::shared_ptr<const ChangeSet>> r =
             op == Op::undo   ? doc->undo(*target)
             : op == Op::redo ? doc->redo(*target)
@@ -321,6 +603,19 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
             ++st.committed;
             revision = (*r)->after;
             cur = *after;
+            {
+                // The published value keeps the bar map of every flow.
+                INFO("step " << step << " op " << static_cast<int>(op) << ", published");
+                const Score now = doc->acquire({0, 0})->score;
+                REQUIRE(canonically_equal(now, bare, CompareAllocator::no, CompareSaveStamps::yes));
+                const std::size_t kept = check_kept_maps(now, bare);
+                REQUIRE(kept == now.children(Id(), Slot::score_flows).size());
+                st.maps_published += kept;
+                st.two_flows += kept >= 2 ? 1 : 0;
+            }
+            for (MapInput input : map_inputs(tx)) {
+                ++(op == Op::undo || op == Op::redo ? st.inputs_replayed : st.inputs)[input];
+            }
             if (inc->route != IncrementalRoute::scoped) {
                 shadow.clear();
             } else {
@@ -341,8 +636,9 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
                 if (rng.chance(70)) {
                     undone.clear(); // a new edit usually ends the redo chain
                 }
-                ++(op == Op::paste ? st.pastes : st.edits);
+                ++(op == Op::paste ? st.pastes : op == Op::structure ? st.structure : st.edits);
             }
+            st.objects += cur.object_count();
             st.max_depth = std::max<std::uint64_t>(st.max_depth, done.size());
         } else {
             ++st.rejected;
@@ -364,6 +660,30 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
                 static_cast<unsigned long long>(st.undos), static_cast<unsigned long long>(st.redos),
                 static_cast<unsigned long long>(st.rejected), static_cast<unsigned long long>(st.scoped),
                 static_cast<unsigned long long>(st.max_depth));
+    std::printf("[T-M01-15] bar maps: %llu structure edits; %llu surviving and %llu published maps equal to fresh ones; "
+                "%llu commits with two flows or more; committed edits (undos and redos):",
+                static_cast<unsigned long long>(st.structure), static_cast<unsigned long long>(st.maps_survived),
+                static_cast<unsigned long long>(st.maps_published), static_cast<unsigned long long>(st.two_flows));
+    for (std::size_t i = 0; i < map_input_count; ++i) {
+        std::printf(" %s %llu (%llu)", map_input_names[i], static_cast<unsigned long long>(st.inputs[i]),
+                    static_cast<unsigned long long>(st.inputs_replayed[i]));
+    }
+    std::printf("; %llu objects on average (the fixture: %llu)\n",
+                static_cast<unsigned long long>(st.objects / std::max<std::uint64_t>(st.committed, 1)),
+                static_cast<unsigned long long>(fx.d.score.object_count()));
+    // Every input of a bar map was changed, undone and redone; most of the
+    // session has several flows, and maps outlive changes.
+    if (steps >= 10000) {
+        for (std::size_t i = 0; i < map_input_count; ++i) {
+            INFO(map_input_names[i]);
+            CHECK(st.inputs[i] >= 10);
+            CHECK(st.inputs_replayed[i] >= 10);
+        }
+    }
+    // The document stays rich in music.
+    CHECK(st.objects * 10 > st.committed * fx.d.score.object_count() * 6);
+    CHECK(st.two_flows * 2 > st.committed);
+    CHECK(st.maps_survived > st.committed);
     CHECK(st.steps >= std::min<std::uint64_t>(steps, 100000));
     // The session exercises every operation, both routes and refusals.
     CHECK(st.pastes * 20 > st.committed);
