@@ -1,0 +1,83 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-fonts",
+  "kind": "module",
+  "title": "Headless font metadata, symbol registry and text contracts",
+  "scope": {
+    "dir": "src/fonts",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_fonts"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-031",
+      "version": "0.4",
+      "sha256": "c7edb777b81c3c1c182ada88a75126a6aa9705475eb2fe3330423e42e46114e4",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-031-R-07",
+        "SPEC-031-R-08",
+        "SPEC-031-R-11",
+        "SPEC-031-R-12",
+        "SPEC-031-R-13",
+        "SPEC-031-R-16",
+        "SPEC-031-R-17",
+        "SPEC-031-R-18",
+        "SPEC-031-R-19",
+        "SPEC-031-R-20",
+        "SPEC-031-R-21",
+        "SPEC-031-R-22",
+        "SPEC-031-R-23",
+        "SPEC-031-R-24",
+        "SPEC-031-R-25",
+        "SPEC-031-R-27",
+        "SPEC-031-R-28",
+        "SPEC-031-R-31",
+        "SPEC-031-R-38",
+        "SPEC-031-R-51",
+        "SPEC-031-R-73",
+        "SPEC-031-R-97"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-core"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-fonts (tests/fonts)"
+  ],
+  "references": [
+    {
+      "title": "SMuFL public metadata, glyphnames.json, classes.json and ranges.json",
+      "edition": "1.4",
+      "url": "https://github.com/w3c/smufl/tree/753f551ca6f96bf24ba38aa2d8a317e706238c51/metadata",
+      "retrieved": "2026-12-31"
+    }
+  ],
+  "history": [
+    {
+      "session": "WP-M05-FONTS-001",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner forwarded coordinator assignment WP-M05-FONTS-001. GPT wrote implementation and synthetic tests.",
+      "spec_pins_used": [
+        "SPEC-031@0.4"
+      ]
+    }
+  ],
+  "notes": "Provisional OD-948. Public specification facts only. Offline generator pin hashes in src/fonts/generate.py. No shipped data or font. D-10/LR-06 and DN-07 pending."
+}
