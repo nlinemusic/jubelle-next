@@ -3,6 +3,7 @@
 
 #include "jubelle/model/events.h"
 #include "jubelle/model/time.h"
+#include "jubelle/selection/simple_filters.h"
 
 #include <bitset>
 #include <cstdint>
@@ -124,7 +125,9 @@ using CriterionValue = std::variant<VoiceCriterion, ValueCriterion, LengthCriter
     PitchCriterion, MarkingCriterion, GraceCriterion, ArticulationCriterion,
     DynamicCriterion, CueCriterion, ChordSizeCriterion, ChordPositionCriterion, PitchClassCriterion,
     OnsetDynamicCriterion, TupletCriterion, OutsideRangeCriterion, BeatCriterion, TieCriterion,
-    JazzMarkingCriterion, UnderPhraseCriterion>;
+    JazzMarkingCriterion, UnderPhraseCriterion,
+    NoteheadCriterion, ParenthesizedCriterion, VisibilityCriterion,
+    GraceKindCriterion, GracePositionCriterion, StringNumberCriterion, PercussionComponentCriterion>;
 struct Criterion { CriterionValue value; bool negated{}; };
 
 // Structured document-local scope: IDs are resolved by the caller. Names
