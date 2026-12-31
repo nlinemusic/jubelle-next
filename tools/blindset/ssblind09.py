@@ -25,14 +25,14 @@ seed it builds, reproducibly:
   answer template and reference/: the whole of REF-002 (and, in the
   regression package, REF-001 for the v0.8 run), to which assemble() adds
   SPEC-906 v0.9 at hand-over (R-140 item 3); and the answer key, written
-  only outside the repository; its SHA-256 and the seed go into SEALED.md.
+  only outside the repository; its SHA-256 and the seed fingerprint are published by the CLI.
 
 The builder reads the calibration corpus, the calibration record, the
 approved SPEC-906 and the reference sets; it changes no detection,
 parameter, filter, plant of an earlier record, control, target, earlier
 blind set or reference set, and classifies nothing.
 
-Run: python3 tools/blindset/ssblind09.py --out DIR --key FILE [--seed N]
+Run: python3 tools/blindset/ssblind09.py --out DIR --key FILE
 Hand-over of one package: python3 tools/blindset/ssblind09.py --assemble operator-A --out EMPTY_DIR
 """
 import argparse
@@ -407,6 +407,7 @@ def _seed_is_new(seed):
     return seed not in earlier
 
 
+# Historical deterministic API for CI. Publication only through seedseal.publish.
 def build(cal_dir, seed=DEFAULT_SEED, root=ROOT):
     """Builds everything from the seed. Returns (files {relative path:
     text} of the committed folder, key dict, key text, key SHA-256)."""
@@ -551,7 +552,6 @@ def build(cal_dir, seed=DEFAULT_SEED, root=ROOT):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cal", default=os.path.join(ROOT, "tests", "tools", "simscan", "calibration"))
-    ap.add_argument("--seed", type=int, default=DEFAULT_SEED)
     ap.add_argument("--out", required=True, help="folder receiving the packages and SEALED.md (with --assemble: "
                                                  "the empty folder receiving one ready package)")
     ap.add_argument("--key", help="file receiving the answer key (outside the repository)")
@@ -566,13 +566,8 @@ def main(argv=None):
         return 0
     if not a.key:
         ap.error("--key is required to build")
-    files, _, key_text, key_sha = build(a.cal, a.seed)
-    B.write(files, a.out)
-    os.makedirs(os.path.dirname(os.path.abspath(a.key)), exist_ok=True)
-    with open(a.key, "w", encoding="utf-8", newline="\n") as f:
-        f.write(key_text)
-    print(f"{len(files)} files written to {a.out}; key SHA-256 {key_sha}")
-    return 0
+    import seedseal
+    return seedseal.publish(build, B.write, a.cal, a.out, a.key, ROOT)
 
 
 if __name__ == "__main__":

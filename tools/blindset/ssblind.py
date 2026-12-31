@@ -13,7 +13,7 @@ A seeded builder (R-43). From one seed it builds, reproducibly:
 * two operator packages with the same blind items in different seeded
   orders, a regression package, each with an instruction sheet and an
   answer template; and the answer key, which is written only outside the
-  repository; its SHA-256 and the seed are written to SEALED.md.
+  repository; its SHA-256 and the seed fingerprint are published by the CLI.
 
 Every item is shown in the same form: a neutral ID, the lane, the span and
 the longest type-1 stretch measured by the tooling (R-137 Rules), the
@@ -31,7 +31,7 @@ It lives outside tools/simscan so that the scanner's own SHA-256
 and its output lives outside the calibration corpus directory so that the
 corpus size of later calibration records (sscalib.corpus_stats) is unchanged.
 
-Run: python3 tools/blindset/ssblind.py --out DIR --key FILE [--seed N]
+Run: python3 tools/blindset/ssblind.py --out DIR --key FILE
 """
 import argparse
 import hashlib
@@ -884,6 +884,7 @@ X1 to X3 before v0.6), leave that step out.
 """
 
 
+# Historical deterministic API for CI. Publication only through seedseal.publish.
 def build(cal_dir, seed=DEFAULT_SEED):
     """Builds everything from the seed. Returns (files {relative path:
     text} of the committed folder, key dict)."""
@@ -1021,17 +1022,11 @@ def write(files, out_dir):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cal", default=os.path.join(ROOT, "tests", "tools", "simscan", "calibration"))
-    ap.add_argument("--seed", type=int, default=DEFAULT_SEED)
     ap.add_argument("--out", required=True, help="folder receiving the packages and SEALED.md")
     ap.add_argument("--key", required=True, help="file receiving the answer key (outside the repository)")
     a = ap.parse_args(argv)
-    files, _, key_text, key_sha = build(a.cal, a.seed)
-    write(files, a.out)
-    os.makedirs(os.path.dirname(os.path.abspath(a.key)), exist_ok=True)
-    with open(a.key, "w", encoding="utf-8", newline="\n") as f:
-        f.write(key_text)
-    print(f"{len(files)} files written to {a.out}; key SHA-256 {key_sha}")
-    return 0
+    import seedseal
+    return seedseal.publish(build, write, a.cal, a.out, a.key, ROOT)
 
 
 if __name__ == "__main__":

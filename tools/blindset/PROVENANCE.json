@@ -63,7 +63,8 @@
         "SPEC-906-R-139",
         "SPEC-906-R-140",
         "SPEC-906-R-144",
-        "SPEC-906-R-145"
+        "SPEC-906-R-145",
+        "SPEC-906-R-43"
       ]
     }
   ],
@@ -139,6 +140,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04t (tasks/README.md; OD-940, OD-944). New file ssblind_m.py, the builder of the mini blind set BS-004m for R-145 D1, written from SPEC-906 v0.10 R-137, R-139 item 1, R-140 item 3 and R-144: every new control candidate of CAL-009 (the seven L-TOK candidates of the gpt2 set) mixed with eleven newly drawn planted copies (types 1, 2 and 3, two split across files, sizes and presentation chosen so that no visible field separates the controls), excluding the fragments of the earlier calibration draws, BS-001 to BS-003 and the D4 rehearsal; one operator package with REF-002, SPEC-906 v0.10 added at hand-over; the key written outside the repository only. ssblind.py, ssblind08.py, ssblind09.py and the pair files are unchanged (BS-001 to BS-003 still rebuild byte for byte). Nothing classified.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
+    },
+    {
+      "session": "WP-SCANNER-COMPLETION-001",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "OD-949, scanner engineering only. Private random seed and fingerprint-only publication boundary for future builder CLI runs. No historical set changes.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]
