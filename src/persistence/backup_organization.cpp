@@ -151,10 +151,28 @@ bool path_component_equal(const fs::path& a, const fs::path& b) {
 #endif
 }
 
+fs::path comparison_path(const fs::path& path) {
+#if defined(_WIN32)
+    auto preferred = path;
+    preferred.make_preferred();
+    const auto& value = preferred.native();
+    // Extended DOS/UNC paths have an alternate spelling for the same
+    // directory. Compare that spelling without the namespace prefix.
+    if (value.starts_with(LR"(\\?\UNC\)"))
+        return fs::path(LR"(\\)" + value.substr(8));
+    if (value.starts_with(LR"(\\?\)"))
+        return fs::path(value.substr(4));
+    return preferred;
+#else
+    return path;
+#endif
+}
+
 bool path_prefix(const fs::path& prefix, const fs::path& full) {
-    auto a = prefix.begin(), b = full.begin();
-    for (; a != prefix.end(); ++a, ++b) {
-        if (b == full.end() || !path_component_equal(*a, *b)) return false;
+    const auto left = comparison_path(prefix), right = comparison_path(full);
+    auto a = left.begin(), b = right.begin();
+    for (; a != left.end(); ++a, ++b) {
+        if (b == right.end() || !path_component_equal(*a, *b)) return false;
     }
     return true;
 }
@@ -222,6 +240,16 @@ bool missing(const std::error_code& ec) noexcept {
     return ec == std::errc::no_such_file_or_directory;
 }
 
+// A missing backup leaf is empty only while its containing directory is
+// still available. A vanished project/volume is an unavailable measurement.
+BackupOrganizationResult<void> require_directory(const fs::path& directory) {
+    std::error_code ec;
+    const auto status = fs::symlink_status(directory, ec);
+    if (ec) return fail(folder_error(ec));
+    if (!fs::is_directory(status)) return fail(Error::inaccessible_folder);
+    return {};
+}
+
 bool usable_name_key(std::string_view key) noexcept {
     return !key.empty() && key.find('\0') == std::string_view::npos && detail::valid_utf8(key);
 }
@@ -234,42 +262,63 @@ BackupOrganizationResult<std::wstring> detail::windows_backup_io_name(std::wstri
         if (value.find(L'\0') != std::wstring_view::npos ||
             value.find(L'/') != std::wstring_view::npos || value.empty() ||
             value.back() == L'\\') return fail(Error::invalid_path);
-        // Disallow dot segments even for pre-prefixed paths. The Win32 extended
-        // namespace intentionally does not interpret them as normal relative syntax.
-        for (std::size_t start = 0; start < value.size();) {
-            const auto end = value.find(L'\\', start);
-            const auto part = value.substr(start, end == std::wstring_view::npos
-                                                     ? std::wstring_view::npos : end - start);
-            if (part == L"." || part == L"..") return fail(Error::invalid_path);
-            if (end == std::wstring_view::npos) break;
-            start = end + 1;
-        }
-        const auto drive = [](std::wstring_view value) {
-            return value.size() >= 3 &&
-                   ((value[0] >= L'A' && value[0] <= L'Z') || (value[0] >= L'a' && value[0] <= L'z')) &&
-                   value[1] == L':' && value[2] == L'\\';
+        const auto drive = [](std::wstring_view path) {
+            return path.size() >= 3 &&
+                   ((path[0] >= L'A' && path[0] <= L'Z') || (path[0] >= L'a' && path[0] <= L'z')) &&
+                   path[1] == L':' && path[2] == L'\\';
         };
-        const auto unc = [](std::wstring_view value) {
-            const auto split = value.find(L'\\');
-            return split != std::wstring_view::npos && split != 0 &&
-                   split + 1 < value.size() && value[split + 1] != L'\\';
+        const auto components = [](std::wstring_view tail, bool unc) -> BackupOrganizationResult<void> {
+            // Prevent normal Win32 namespace aliases (ADS, device names,
+            // trailing dots/spaces, repeated separators). Never silently
+            // convert an ambiguous spelling into a different target.
+            unsigned count = 0;
+            while (!tail.empty()) {
+                const auto end = tail.find(L'\\');
+                const auto part = tail.substr(0, end);
+                if (part.empty() || part.back() == L'.' || part.back() == L' ' ||
+                    part.find_first_of(L"<>:\"/|?*") != std::wstring_view::npos)
+                    return fail(Error::invalid_path);
+                if (part.size() > 255) return fail(Error::path_too_long);
+                std::string device;
+                for (wchar_t ch : part)
+                    if (ch < 32 || ch == 127) return fail(Error::invalid_path);
+                for (wchar_t ch : part) {
+                    if (ch == L'.') break;
+                    if (ch <= 127) device.push_back(static_cast<char>(ch));
+                    else if (ch == 0x00b9) device.push_back('1');
+                    else if (ch == 0x00b2) device.push_back('2');
+                    else if (ch == 0x00b3) device.push_back('3');
+                    else device.push_back('?');
+                }
+                // UNC server and share are namespace components, not files.
+                if ((!unc || count >= 2) && reserved(device)) return fail(Error::invalid_path);
+                ++count;
+                if (end == std::wstring_view::npos) break;
+                tail.remove_prefix(end + 1);
+            }
+            if (count < (unc ? 3u : 1u)) return fail(Error::invalid_path);
+            return {};
         };
         std::wstring extended;
         if (value.starts_with(LR"(\\?\)")) {
             const auto tail = value.substr(4);
-            if (!drive(tail) && !(tail.starts_with(L"UNC\\") && unc(tail.substr(4))))
-                return fail(Error::invalid_path);
+            const bool dos = drive(tail);
+            if (!dos && !tail.starts_with(L"UNC\\")) return fail(Error::invalid_path);
+            auto valid = components(tail.substr(dos ? 3 : 4), !dos);
+            if (!valid) return fail(valid.error());
             return std::wstring(value);
         }
         if (value.starts_with(LR"(\\.\)")) return fail(Error::invalid_path);
-        if (drive(value)) {
+        const bool dos = drive(value);
+        if (!dos && !value.starts_with(LR"(\\)")) return fail(Error::invalid_path);
+        auto valid = components(value.substr(dos ? 3 : 2), !dos);
+        if (!valid) return fail(valid.error());
+        if (dos) {
             extended = LR"(\\?\)";
             extended += value;
-        } else if (value.starts_with(LR"(\\)") && unc(value.substr(2))) {
+        } else {
             extended = LR"(\\?\UNC\)";
             extended += value.substr(2);
-        } else {
-            return fail(Error::invalid_path);
         }
         if (extended.size() >= 32767) return fail(Error::path_too_long);
         // Leave room for the temporary filename and directory operations.
@@ -288,6 +337,10 @@ BackupOrganizationResult<BackupLocation> locate_score_backups(
     try {
         if (!detail::valid_backup_identity(document_id)) return fail(Error::invalid_document);
         if (!normalized_absolute(score) || score.filename().empty()) return fail(Error::invalid_path);
+#if defined(_WIN32)
+        const auto prepared_score = io_path(score);
+        if (!prepared_score) return fail(prepared_score.error());
+#endif
         const auto parent = score.parent_path();
         auto extension = utf8(score.extension());
         if (!valid_extension(extension)) return fail(Error::invalid_name);
@@ -306,6 +359,10 @@ BackupOrganizationResult<BackupLocation> locate_score_backups(
             if (same_path(directory, parent) || same_path(directory.parent_path(), parent) ||
                 path_prefix(score, directory)) return fail(Error::invalid_path);
         }
+#if defined(_WIN32)
+        const auto prepared_directory = io_path(directory);
+        if (!prepared_directory) return fail(prepared_directory.error());
+#endif
         return BackupLocation{std::move(directory), std::move(folder), std::move(extension), project_main_score};
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
@@ -321,6 +378,27 @@ BackupOrganizationResult<void> ensure_backup_directory(const BackupLocation& loc
         if (!prepared) return fail(prepared.error());
         const auto& directory = prepared.value();
         std::error_code ec;
+        // Only create the backup leaf (project) or backup area + UUID
+        // (external). The application-data base must already be established
+        // by the caller; never rebuild a disconnected ancestor tree.
+        const auto parent = directory.parent_path();
+        if (location.within_project) {
+            auto available = require_directory(parent);
+            if (!available) return fail(available.error());
+        } else {
+            auto available = require_directory(parent.parent_path());
+            if (!available) return fail(available.error());
+            auto area = fs::symlink_status(parent, ec);
+            if (missing(ec) || (!ec && area.type() == fs::file_type::not_found)) {
+                ec.clear();
+                fs::create_directory(parent, ec);
+                if (ec) return fail(folder_error(ec));
+            } else if (ec) {
+                return fail(folder_error(ec));
+            }
+            available = require_directory(parent);
+            if (!available) return fail(available.error());
+        }
         auto status = fs::symlink_status(directory, ec);
         if (ec && !missing(ec)) return fail(folder_error(ec));
         if (fs::exists(status)) {
@@ -328,12 +406,7 @@ BackupOrganizationResult<void> ensure_backup_directory(const BackupLocation& loc
             return {};
         }
         ec.clear();
-        if (location.within_project) {
-            // A vanished project must not be silently re-created by a backup.
-            fs::create_directory(directory, ec);
-        } else {
-            fs::create_directories(directory, ec);
-        }
+        fs::create_directory(directory, ec);
         if (ec) return fail(folder_error(ec));
         status = fs::symlink_status(directory, ec);
         if (ec) return fail(folder_error(ec));
@@ -409,9 +482,10 @@ BackupOrganizationResult<BackupDestination> choose_backup_destination(
         if (!prepared) return fail(prepared.error());
         const auto& directory = prepared.value();
         std::error_code ec;
-        const auto status = fs::symlink_status(directory, ec);
-        if (ec) return fail(folder_error(ec));
-        if (!fs::is_directory(status)) return fail(Error::inaccessible_folder);
+        auto available = require_directory(directory.parent_path());
+        if (!available) return fail(available.error());
+        available = require_directory(directory);
+        if (!available) return fail(available.error());
         fs::directory_iterator it(directory, ec), end;
         if (ec) return fail(folder_error(ec));
         std::unordered_set<std::string> occupied;
@@ -435,6 +509,12 @@ BackupOrganizationResult<BackupDestination> choose_backup_destination(
             if (!occupied.contains(key.value())) {
                 auto destination = io_path(directory / from_utf8(name.value()));
                 if (!destination) return fail(destination.error());
+                // A disconnect during enumeration must not produce a
+                // seemingly usable destination. This is not a reservation.
+                available = require_directory(directory.parent_path());
+                if (!available) return fail(available.error());
+                available = require_directory(directory);
+                if (!available) return fail(available.error());
                 return BackupDestination{std::move(destination).value(), number};
             }
             if (number == std::numeric_limits<std::uint32_t>::max())
@@ -456,8 +536,16 @@ BackupOrganizationResult<std::uintmax_t> measure_backup_storage(const fs::path& 
         if (!prepared) return fail(prepared.error());
         const auto& scan_dir = prepared.value();
         std::error_code ec;
+        auto available = require_directory(scan_dir.parent_path());
+        if (!available) return fail(available.error());
         const auto status = fs::symlink_status(scan_dir, ec);
-        if (missing(ec) || (!ec && status.type() == fs::file_type::not_found)) return std::uintmax_t{0};
+        if (missing(ec) || (!ec && status.type() == fs::file_type::not_found)) {
+            // A second check prevents a lost parent from being mistaken
+            // for an empty backup directory after the first check.
+            available = require_directory(scan_dir.parent_path());
+            if (!available) return fail(available.error());
+            return std::uintmax_t{0};
+        }
         if (ec) return fail(folder_error(ec));
         if (!fs::is_directory(status)) return fail(Error::inaccessible_folder);
         fs::recursive_directory_iterator it(scan_dir, ec), end;
@@ -475,6 +563,10 @@ BackupOrganizationResult<std::uintmax_t> measure_backup_storage(const fs::path& 
             bytes = size > max - bytes ? max : bytes + size;
         }
         if (ec) return fail(folder_error(ec));
+        available = require_directory(scan_dir.parent_path());
+        if (!available) return fail(available.error());
+        available = require_directory(scan_dir);
+        if (!available) return fail(available.error());
         return bytes;
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
@@ -494,6 +586,14 @@ BackupOrganizationResult<std::optional<BackupStorageNotice>> BackupStorageWarnin
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
     }
+}
+
+BackupOrganizationResult<std::optional<BackupStorageNotice>> BackupStorageWarnings::observe(
+    std::string_view project_id, const BackupOrganizationResult<std::uintmax_t>& measurement) {
+    // Do not treat unavailable storage as zero or consume the one-shot
+    // warning on a partial/failed measurement. Retry after reconnection.
+    if (!measurement) return fail(measurement.error());
+    return observe(project_id, measurement.value());
 }
 
 } // namespace jubelle::persistence

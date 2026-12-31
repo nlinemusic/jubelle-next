@@ -20,7 +20,7 @@ namespace {
 constexpr auto document = "00112233-4455-6677-8899-aabbccddeeff";
 constexpr auto other = "00112233-4455-6677-8899-aabbccddee00";
 constexpr local_days today{year{2026}/December/30};
-constexpr std::size_t total = 100'000;
+constexpr std::size_t total = 200'000;
 
 Sha256 digest(unsigned id) {
     Sha256 value{};
@@ -163,6 +163,42 @@ void large_history() {
     }
     std::cout << "Retention: " << total << " shuffled backups, five policies, 500 recovery digests\n";
 }
+void large_recovery_set() {
+    // Many independently protected versions, not just recurring digests.
+    // Input reversed to prove rotation order is stamp-based. Unknown files
+    // and another document's verified backup must never rotate or satisfy
+    // this project's recovery protection.
+    constexpr unsigned count = 60'000;
+    std::vector<BackupRecord> rows;
+    std::vector<Sha256> recovery;
+    std::vector<std::size_t> expected;
+    rows.reserve(count + 1);
+    std::vector<std::string> stamps;
+    stamps.reserve(count + 1); // BackupRecord borrows immutable stamp storage.
+    const auto start = sys_days{year{2026}/December/20};
+    for (unsigned n = count; n-- > 0;) {
+        const auto instant = start + seconds{n};
+        const bool pinned = n % 997 == 0;
+        const bool recognized = n % 991 != 0;
+        stamps.push_back(stamp(instant));
+        rows.push_back({document, stamps.back(), digest(n), today - days{10},
+                        recognized, true, pinned});
+        if (n % 2 == 0) {
+            recovery.push_back(digest(n));
+            if (n % 100 == 0) recovery.push_back(digest(n)); // repeated references
+        }
+        if (n != count - 1 && n % 2 != 0 && !pinned && recognized)
+            expected.push_back(rows.size() - 1);
+    }
+    stamps.push_back(stamp(start + seconds{count}));
+    rows.push_back({other, stamps.back(), digest(2), today,
+                    true, true, false});
+    std::reverse(expected.begin(), expected.end());
+    const auto result = plan_backups(document, rows, today, recovery, digest(count - 1), {1, 0});
+    CHECK(result && !result->copy_previous && result->rotate == expected);
+    std::cout << "Retention: " << count << " unique versions, " << recovery.size()
+              << " recovery references, reversed history and another document\n";
+}
 void ties() {
     constexpr std::size_t count = 4000;
     std::vector<BackupRecord> rows;
@@ -180,5 +216,6 @@ void ties() {
 
 int main() {
     large_history();
+    large_recovery_set();
     ties();
 }

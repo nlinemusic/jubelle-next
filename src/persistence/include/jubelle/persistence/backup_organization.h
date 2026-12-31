@@ -33,13 +33,16 @@ struct BackupLocation {
 // The caller has already classified the main score from library metadata.
 // Paths are absolute and resolved by the platform's known-folder service.
 // app_data_backups is the application's backup area, not the user's score folder.
+// Its parent (application-data base) must already exist before creation.
 // This operation does not create any directories.
 BackupOrganizationResult<BackupLocation> locate_score_backups(
     const std::filesystem::path& score, bool project_main_score,
     const std::filesystem::path& app_data_backups, std::string_view document_id);
 
 // Call on the I/O worker only when a backup is needed (R-84).
-// Refuses a symlink or non-directory in place of the backup directory.
+// Refuses a symlink or non-directory in place of the backup directory or its
+// immediate parent. Creates only the backup area and UUID for external scores;
+// never recreates vanished project/application-data ancestors.
 BackupOrganizationResult<void> ensure_backup_directory(const BackupLocation& location);
 
 // R-107/R-110 cross-platform name policy boundary. The application supplies
@@ -101,7 +104,8 @@ struct BackupStorageNotice {
 
 // Metadata only, recursive regular-file size (including unknown files).
 // Does not follow symlinks, alter retention, or delete anything. A missing
-// directory counts as zero; inaccessible/incomplete scans return an error.
+// backup leaf counts as zero only if its parent is available; inaccessible/
+// incomplete scans return an error.
 BackupOrganizationResult<std::uintmax_t> measure_backup_storage(
     const std::filesystem::path& directory);
 
@@ -116,6 +120,9 @@ public:
 
     BackupOrganizationResult<std::optional<BackupStorageNotice>> observe(
         std::string_view project_id, std::uintmax_t size_bytes);
+    // Pass a measurement directly to preserve errors and warning eligibility.
+    BackupOrganizationResult<std::optional<BackupStorageNotice>> observe(
+        std::string_view project_id, const BackupOrganizationResult<std::uintmax_t>& measurement);
 
 private:
     std::uintmax_t threshold_bytes_;

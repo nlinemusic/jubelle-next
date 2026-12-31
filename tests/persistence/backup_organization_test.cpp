@@ -52,6 +52,9 @@ void locations(const fs::path& root) {
     CHECK(external && external->directory == app / document);
     CHECK(external->folder_name == "Other" && !external->within_project);
     CHECK(!fs::exists(app));
+    CHECK(!ensure_backup_directory(external.value()));
+    CHECK(!fs::exists(app.parent_path()));
+    CHECK(fs::create_directory(app.parent_path()));
     CHECK(ensure_backup_directory(external.value()));
     CHECK(!fs::exists(outside));
     auto other = locate_score_backups(outside / "Score.jnx", false, app, second_document);

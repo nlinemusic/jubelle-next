@@ -147,6 +147,12 @@ void invalid_paths(const fs::path& root) {
     CHECK(!locate_score_backups(score, false, parent / "", document));
     CHECK(!locate_score_backups(score, false, score / "appdata", document));
     CHECK(!fs::exists(score));
+#if defined(_WIN32)
+    // DOS and extended DOS aliases denote the same physical parent.
+    auto alias = fs::path(LR"(\\?\)" + parent.native());
+    CHECK(!locate_score_backups(score, false, alias, document));
+    CHECK(!locate_score_backups(alias / "Score.jnx", false, parent, document));
+#endif
     auto null_native = (parent / "hidden").native();
     null_native.push_back(fs::path::value_type{});
     null_native += fs::path("suffix").native();
@@ -189,9 +195,17 @@ void windows_path_shapes() {
     for (const auto* rejected : {LR"(C:relative)", LR"(\\.\pipe\anything)",
          LR"(\\?\GLOBALROOT\Device\file)", LR"(\\?\C:\..\Backups)",
          LR"(C:\Music\.\Backups)", LR"(C:/Music/Backups)", LR"(C:\Music\Backups\)",
-         LR"(\\server)"}) {
+         LR"(\\server)", LR"(\\server\share)", LR"(\\?\UNC\server\share)", LR"(C:\Music\Backups:stream)", LR"(C:\Music\Backups.)",
+         LR"(C:\Music\Backups )", LR"(C:\Music\\Backups)", LR"(C:\Music\NUL.txt)",
+         LR"(\\?\C:\Music\LPT2.foo)", LR"(\\server\share\COM1.txt)",
+         L"C:\\Music\\COM\u00b9.txt", L"C:\\Music\\foo.\x01"}) {
         CHECK(!windows_backup_io_name(rejected));
     }
+    CHECK(windows_backup_io_name(LR"(C:\My Music\Backups)"));
+    CHECK(windows_backup_io_name(LR"(C:\Music\CON -.txt)"));
+    const auto over_component = std::wstring(LR"(C:\Music\)") + std::wstring(256, L'x');
+    const auto rejected_component = windows_backup_io_name(over_component);
+    CHECK(!rejected_component && rejected_component.error() == BackupOrganizationError::path_too_long);
     const auto too_long = std::wstring(LR"(C:\Music\)") + std::wstring(32767, L'x');
     auto refused = windows_backup_io_name(too_long);
     CHECK(!refused && refused.error() == BackupOrganizationError::path_too_long);
@@ -200,6 +214,11 @@ void long_paths(const fs::path& root) {
     // Nested app-data folder forces > 260 characters; only valid components.
     auto app = root;
     for (int i = 0; i < 7; ++i) app /= std::string(42, static_cast<char>('a' + i));
+    auto anchor = app.parent_path();
+#if defined(_WIN32)
+    anchor = fs::path(LR"(\\?\)" + anchor.native());
+#endif
+    CHECK(fs::create_directories(anchor));
     const auto loc = locate_score_backups(root / "Song.jnx", false, app, document);
     CHECK(loc && loc->directory.native().size() > 260);
     CHECK(ensure_backup_directory(loc.value()));
@@ -222,6 +241,51 @@ void long_paths(const fs::path& root) {
     CHECK(!ec);
 #endif
 }
+void native_component_limits(const fs::path& root) {
+    // Actual native round trip of a composed 255-unit/byte ASCII backup
+    // name. The long destination uses the same namespace as production.
+    const auto dir = root / "native-limits";
+    CHECK(fs::create_directory(dir));
+    BackupLocation loc{dir, std::string(100, 'x'), ".jnx", true};
+    const std::string reason(200, 'r');
+    const BackupNameRequest pinned{when, reason, 2};
+    const auto name = make_backup_filename(loc, pinned, 2);
+    CHECK(name && name->size() == 255);
+    const auto first = choose_backup_destination(loc, pinned);
+    CHECK(first && first->number == 2);
+    put(first->path, "max");
+    CHECK(fs::file_size(first->path) == 3);
+    const auto second = choose_backup_destination(loc, pinned);
+    CHECK(second && second->number == 3);
+    CHECK(first->path != second->path);
+    CHECK(fs::remove(first->path));
+    // File names with right-to-left scripts must survive native encoding
+    // round trips without becoming ASCII substitutions. Fixture only.
+    for (const auto& original : {fs::path(u8"\u0645\u0648\u0633\u064a\u0642\u0649"),
+                                 fs::path(u8"\u05de\u05d5\u05d6\u05d9\u05e7\u05d4")}) {
+        const auto project = dir / original;
+        CHECK(fs::create_directory(project));
+        auto settings = locate_score_backups(project / "Score.jnx", true, {}, document);
+        CHECK(settings && ensure_backup_directory(settings.value()));
+        const BackupNameRules fixtures{passthrough, key_passthrough, fixture_nfd};
+        const auto target = choose_backup_destination(settings.value(), request, fixtures);
+        CHECK(target);
+        put(target->path);
+        CHECK(utf8(target->path.filename()).starts_with(utf8(original)));
+        CHECK(choose_backup_destination(settings.value(), request, fixtures).value().number == 2);
+        CHECK(measure_backup_storage(settings->directory).value() == 4);
+    }
+#if defined(__APPLE__)
+    // Refuse the specified macOS path limit before creating directories.
+    auto excessive = dir;
+    while (excessive.native().size() < 1024) excessive /= std::string(60, 'x');
+    const BackupLocation too_long{excessive, "Song", ".jnx", true};
+    const auto rejected = ensure_backup_directory(too_long);
+    CHECK(!rejected && rejected.error() == BackupOrganizationError::path_too_long);
+    CHECK(!measure_backup_storage(excessive));
+    CHECK(!choose_backup_destination(too_long, request));
+#endif
+}
 void dense_collisions(const fs::path& root) {
     auto dir = root / "collisions";
     CHECK(fs::create_directory(dir));
@@ -240,6 +304,89 @@ void dense_collisions(const fs::path& root) {
     CHECK(!fs::exists(candidate->path));
     // Same local wall-clock at a DST fold is handled by the collision number.
     CHECK(choose_backup_destination(loc, request).value().path == candidate->path);
+}
+std::string uuid(unsigned n);
+void disconnected_storage(const fs::path& root) {
+    const auto volume = root / "detachable";
+    const auto parked = root / "detached";
+    const auto project = volume / "Project";
+    CHECK(fs::create_directories(project));
+    const auto local = locate_score_backups(project / "Score.jnx", true, {}, document).value();
+    CHECK(measure_backup_storage(local.directory).value() == 0);
+    CHECK(ensure_backup_directory(local));
+    put(local.directory / "previous.jnx", "123456");
+    const auto appbase = volume / "AppData";
+    CHECK(fs::create_directory(appbase));
+    const auto external = locate_score_backups(root / "Score.jnx", false,
+        appbase / "Backups", document).value();
+    CHECK(ensure_backup_directory(external));
+    put(external.directory / "copy.jnx", "abc");
+    BackupStorageWarnings warns(5);
+    CHECK(!warns.observe(document, measure_backup_storage(external.directory)).value());
+
+    // Rename the scratch tree away to simulate an unavailable mount/path.
+    // This deliberately does not claim a real disk eject or SMB disconnect.
+    fs::rename(volume, parked);
+    const auto unavailable = measure_backup_storage(local.directory);
+    CHECK(!unavailable && unavailable.error() == BackupOrganizationError::inaccessible_folder);
+    CHECK(!warns.observe(document, unavailable));
+    CHECK(!measure_backup_storage(external.directory));
+    CHECK(!ensure_backup_directory(external));
+    CHECK(!ensure_backup_directory(local));
+    CHECK(!choose_backup_destination(local, request));
+    CHECK(!fs::exists(volume)); // no accidentally rebuilt local mount tree
+    fs::rename(parked, volume);
+    CHECK(measure_backup_storage(local.directory).value() == 6);
+    CHECK(measure_backup_storage(external.directory).value() == 3);
+    auto notice = warns.observe(document, measure_backup_storage(local.directory));
+    CHECK(notice && notice->has_value() && notice->value().size_bytes == 6);
+    fs::rename(volume, parked);
+    CHECK(!warns.observe(document, measure_backup_storage(local.directory)));
+    CHECK(!warns.observe(uuid(1), measure_backup_storage(local.directory)));
+    fs::rename(parked, volume);
+    CHECK(!warns.observe(document, measure_backup_storage(local.directory)).value());
+    CHECK(warns.observe(uuid(1), measure_backup_storage(local.directory)).value());
+    CHECK(choose_backup_destination(local, request));
+    CHECK(fs::file_size(local.directory / "previous.jnx") == 6);
+    CHECK(fs::file_size(external.directory / "copy.jnx") == 3);
+
+    // A stale app-data backup area replaced by a directory symlink is
+    // refused; no new user-folder content is created.
+    const auto area = appbase / "Backups";
+    const auto saved_area = appbase / "offline";
+    fs::rename(area, saved_area);
+    std::error_code ec;
+    fs::create_directory_symlink(project, area, ec);
+    if (!ec) {
+        CHECK(!ensure_backup_directory(external));
+        CHECK(!choose_backup_destination(external, request));
+        CHECK(!measure_backup_storage(external.directory));
+        CHECK(!fs::exists(project / document));
+        CHECK(fs::remove(area));
+    }
+    fs::rename(saved_area, area);
+    CHECK(measure_backup_storage(external.directory).value() == 3);
+}
+// Deterministic movement after the directory iterator has finished, while
+// the candidate key is computed; no time-based sleeps or race assumptions.
+fs::path disappearing_directory, parked_directory;
+BackupOrganizationResult<std::string> disconnect_during_key(std::string_view name) {
+    std::error_code ec;
+    fs::rename(disappearing_directory, parked_directory, ec);
+    CHECK(!ec);
+    return ascii_backup_name_rules().name_key(name);
+}
+void disconnected_during_selection(const fs::path& root) {
+    disappearing_directory = root / "scan-disconnect";
+    parked_directory = root / "scan-disconnected";
+    CHECK(fs::create_directory(disappearing_directory));
+    BackupLocation location{disappearing_directory, "Song", ".jnx", true};
+    const auto choice = choose_backup_destination(location, request,
+        {ascii_backup_name_rules().fit_derived, disconnect_during_key});
+    CHECK(!choice && choice.error() == BackupOrganizationError::inaccessible_folder);
+    CHECK(!fs::exists(disappearing_directory));
+    fs::rename(parked_directory, disappearing_directory);
+    CHECK(choose_backup_destination(location, request).value().number == 1);
 }
 void permissions(const fs::path& root) {
     const auto denied = root / "denied";
@@ -261,6 +408,9 @@ void permissions(const fs::path& root) {
         const auto incomplete = measure_backup_storage(loc->directory);
         fs::permissions(nested, fs::perms::owner_all);
         CHECK(!incomplete && incomplete.error() == BackupOrganizationError::inaccessible_folder);
+        BackupStorageWarnings warning(3);
+        CHECK(!warning.observe(document, incomplete));
+        CHECK(warning.observe(document, measure_backup_storage(loc->directory)).value());
         fs::permissions(loc->directory, fs::perms::none);
         const auto inaccessible = choose_backup_destination(loc.value(), request);
         fs::permissions(loc->directory, fs::perms::owner_all);
@@ -429,7 +579,10 @@ int main() {
     invalid_paths(temp.path);
     windows_path_shapes();
     long_paths(temp.path);
+    native_component_limits(temp.path);
     dense_collisions(temp.path);
+    disconnected_storage(temp.path);
+    disconnected_during_selection(temp.path);
     permissions(temp.path);
     interruption(temp.path);
     concurrent_publish(temp.path);
