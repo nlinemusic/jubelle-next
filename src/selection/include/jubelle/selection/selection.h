@@ -90,7 +90,7 @@ enum class Relation { equal, less, at_most, greater, at_least, between, enharmon
 enum class PitchBasis { written, sounding };
 struct VoiceCriterion { std::vector<std::int64_t> values; };
 struct ValueCriterion { std::vector<model::NoteValue> values; };
-struct LengthCriterion { Relation relation; std::vector<Rational> values; };
+struct LengthCriterion { Relation relation; std::vector<Rational> values; bool tied{}; };
 struct PitchClass { model::Letter letter; core::Rational alteration{}; };
 struct PitchClassCriterion { std::vector<PitchClass> values; bool enharmonic{}; };
 struct PitchCriterion { Relation relation; std::vector<model::SpelledPitch> values; };
@@ -136,6 +136,8 @@ struct Scope {
     bool current_selection{};
     bool hidden_staves{};
 };
+enum class SeedProperty { similar, same_kind, pitch, pitch_class, value, voice, staff, measure, beat };
+enum class SeedScope { score, staff, instrument, staff_voice, selection, range };
 struct Query {
     Target target = Target::notes;
     Scope scope;
@@ -185,12 +187,16 @@ public:
     // is required even for deleted IDs; hints map old ID -> live successor.
     std::optional<Selection> remap(const Index& old, const Selection& selection,
                                    const std::map<Id, Id>& hints = {}) const;
+    // SPEC-023 R-51..57. Reject unsupported combinations rather than broadening scope.
+    std::optional<Query> derive(const Selection& seeds, const Selection& current, SeedProperty property,
+                                SeedScope scope, std::optional<PitchBasis> basis = {}) const;
+    std::optional<Selection> tie_chain(Id member) const;
     Evaluation evaluate(const Query& query, const Selection& current) const;
     // SPEC-023-R-87. A placed item is an exclusive cursor. With no
     // cursor start at the corresponding edge. Return at most one match.
     Evaluation find_next(const Query& query, const Selection& current, Direction direction,
                          std::optional<Id> from = {}) const;
-    Applied apply(const Query& query, const Selection& current, Combination mode) const;
+    Applied apply(const Query& query, const Selection& current, Combination mode = Combination::replace) const;
 private:
     Evaluation scan(const Query&, const Selection&, std::optional<Direction>, std::optional<Id>) const;
     struct Location {

@@ -48,6 +48,13 @@
         "SPEC-023-R-46",
         "SPEC-023-R-48",
         "SPEC-023-R-49",
+        "SPEC-023-R-51",
+        "SPEC-023-R-52",
+        "SPEC-023-R-53",
+        "SPEC-023-R-54",
+        "SPEC-023-R-55",
+        "SPEC-023-R-56",
+        "SPEC-023-R-57",
         "SPEC-023-R-59",
         "SPEC-023-R-60",
         "SPEC-023-R-61",
@@ -58,6 +65,7 @@
         "SPEC-023-R-66",
         "SPEC-023-R-67",
         "SPEC-023-R-68",
+        "SPEC-023-R-69",
         "SPEC-023-R-70",
         "SPEC-023-R-71",
         "SPEC-023-R-72",
@@ -203,6 +211,22 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested selection feature development. GPT implemented SPEC-023 R-65 C7 jazz markings and C9 slurs and hairpins on bf744d5.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5"
+      ]
+    },
+    {
+      "session": "T-M02-03-seeds",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested autonomous selection work. GPT implemented editable seed queries and tied duration on 8134f36.",
       "spec_pins_used": [
         "SPEC-023@0.4",
         "SPEC-001@0.5"

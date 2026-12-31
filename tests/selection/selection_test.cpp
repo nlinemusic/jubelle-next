@@ -350,6 +350,19 @@ void beat_tie_tests() {
         q.criteria = {{value}};
         return idx.evaluate(q, idx.clear());
     };
+    // SPEC-023-R-69. Three logical triplet eighths form one quarter.
+    const auto chain = must(idx.tie_chain(middle));
+    CHECK(chain.ids().size() == 3 && chain.ids().front() == f.triplet_note &&
+          chain.ids().back() == end && chain.anchor() == middle);
+    CHECK(!idx.tie_chain(f.chord));
+    CHECK(must(idx.tie_chain(f.n1)).ids().size() == 1);
+    LengthCriterion length{Relation::equal, {frac(1, 4)}, true};
+    const auto totals = run(length);
+    CHECK(totals.count() == 2 && has(totals.matches, f.triplet_note) && has(totals.matches, f.v2note));
+    q.criteria = {{length, true}};
+    CHECK(!has(idx.evaluate(q, idx.clear()).matches, middle));
+    length.tied = false;
+    CHECK(run(length).matches == std::vector<Id>{f.v2note});
     CHECK(run(TieCriterion{TieState::forward}).matches == std::vector<Id>({f.triplet_note, middle}));
     CHECK(run(TieCriterion{TieState::incoming}).matches == std::vector<Id>({middle, end}));
     CHECK(idx.find_next(q, idx.clear(), Direction::previous).matches == std::vector<Id>{end});
@@ -493,6 +506,51 @@ void arranging_tests() {
     CHECK(scoped.evaluate(q, scoped.clear()).matches == std::vector<Id>{f.v2note});
 }
 
+void seed_tests() {
+    // SPEC-023-R-51..57. The seed need not be inside the search range.
+    Fixture f;
+    const auto idx = f.index();
+    const auto none = idx.clear();
+    const auto seed = must(idx.single(f.n1));
+    const auto range = must(idx.select_bars(f.flow, f.b1, f.b1, {f.s1}, Filter::preset(Preset::voice_2)));
+    using P = SeedProperty;
+    using S = SeedScope;
+    auto scoped = must(idx.derive(seed, range, P::pitch_class, S::range, PitchBasis::sounding));
+    CHECK(idx.apply(scoped, range).report.matches == std::vector<Id>{f.v2note});
+    CHECK(!idx.derive(seed, none, P::similar, S::range));
+    CHECK(!idx.derive(none, seed, P::similar, S::score));
+    CHECK(!idx.derive(seed, none, P::pitch, S::score));
+    CHECK(!f.index(2).derive(seed, none, P::similar, S::score));
+    auto by = [&](P property, S scope) {
+        const auto q = must(idx.derive(seed, none, property, scope));
+        return idx.evaluate(q, none);
+    };
+    CHECK(!has(by(P::similar, S::score).matches, f.hidden_note));
+    CHECK(has(by(P::similar, S::score).matches, f.third_note));
+    CHECK(!has(by(P::same_kind, S::instrument).matches, f.third_note));
+    CHECK(!has(by(P::similar, S::staff_voice).matches, f.v2note));
+    CHECK(!has(by(P::staff, S::score).matches, f.third_note));
+    CHECK(!has(by(P::voice, S::score).matches, f.v2note));
+    CHECK(!has(by(P::measure, S::score).matches, f.bar2note));
+    CHECK(by(P::value, S::staff).count() == 5);
+    CHECK(by(P::beat, S::staff).count() == 4);
+    const auto pair = must(idx.list(std::vector<Id>{f.n1, f.n2}, f.n1));
+    auto q = must(idx.derive(pair, none, P::pitch, S::staff, PitchBasis::written));
+    CHECK(idx.evaluate(q, none).count() == 2);
+    const auto empty = idx.apply(q, seed, Combination::subtract);
+    CHECK(empty.selection == seed && empty.message == "Nothing found");
+    q.criteria.push_back({ChordPositionCriterion{ChordEdge::top}});
+    CHECK(idx.apply(q, pair, Combination::intersect).selection.anchor() == f.n1);
+    CHECK(idx.apply(q, pair, Combination::subtract).selection.anchor() == f.n2);
+    const auto mark = must(idx.single(f.staccato));
+    auto similar = must(idx.derive(mark, none, P::similar, S::staff));
+    CHECK(idx.evaluate(similar, none).matches == std::vector<Id>{f.staccato});
+    const auto dynamic = must(idx.single(f.dynamic));
+    auto same = must(idx.derive(dynamic, none, P::same_kind, S::score));
+    CHECK(idx.evaluate(same, none).matches == std::vector<Id>{f.dynamic});
+    const auto mixed = must(idx.list(std::vector<Id>{f.n1, f.dynamic}, f.n1));
+    CHECK(!idx.derive(mixed, none, P::similar, S::score));
+}
 void query_tests() {
     Fixture f; auto idx = f.index(); const auto none = idx.clear();
     const auto before = f.score();
@@ -612,6 +670,7 @@ int main() {
     arranging_tests();
     pitch_class_tests();
     chord_position_tests();
+    seed_tests();
     query_tests();
     std::cout << "Selection and structured query tests passed (" << checks << " checks)\n";
 }

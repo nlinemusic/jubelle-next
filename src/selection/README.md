@@ -87,6 +87,17 @@ remap before publishing a value against a different revision.
   uses the starting staff for cross-staff slurs [confirm]. An explicit
   voice restriction applies only to that voice.
 
+- R-51 through R-57: derive an editable Query from explicit seed
+  selections. Pitch, pitch class, notated value, voice, staff, measure
+  and beat with a common offset are supported. Similarity covers notes,
+  ordinary articulations, dynamics and rest class. Scope can use the
+  layout, staff, instrument, a voice on one staff, selection or range.
+  Mixed targets, mixed grace state and unsupported combinations are
+  rejected. Callers supply the resolved written or sounding basis.
+- R-69: LengthCriterion.tied compares summed logical note lengths at
+  chain heads. The default still compares individual notated segments.
+  tie_chain expands a member in either direction through stored targets.
+
 ## Deliberately incomplete
 
 - Compound ranges, alias resolution and cycling, view notification and
@@ -102,7 +113,7 @@ remap before publishing a value against a different revision.
   semantics still need coverage.
 - No text query parser, saved queries, Unicode NFC/case folding, displayed
   bar labels/rehearsal-mark scope resolution, displayed pitch basis,
-  tie-chain lengths, all remaining criteria/target classes, or async
+  all remaining criteria/target classes, or async
   cancellable count jobs. Non-ASCII name criteria are refused rather than
   silently treated as a broader query. The structured evaluator accepts
   only the supported criterion types; newer versions are refused.

@@ -27,6 +27,22 @@ auto chromatic_class(PitchClass p) {
 }
 using LocalMeters = std::map<std::pair<Id, Id>, std::map<std::size_t, const Meter*>>;
 
+LocalMeters local_meters(const Score& score, const std::map<Id, BarMap>& maps) {
+    LocalMeters locals;
+    for (const auto& [flow, bars] : maps) {
+        for (Id timeline : score.children(flow, Slot::flow_staff_timelines)) {
+            const auto* t = data<StaffTimelineData>(score, timeline);
+            if (!t) continue;
+            for (Id change : t->local_meters) {
+                const auto* m = data<LocalMeterChangeData>(score, change);
+                if (!m) continue;
+                if (auto i = bars.index_of(m->position.bar)) locals[{flow, t->staff}][*i] = &m->meter;
+            }
+        }
+    }
+    return locals;
+}
+
 // R-70: global numbering is supplied by the model. Local meters share
 // bar boundaries but can group the same duration into different beats.
 std::optional<BarBeat> beat_at(const Score& score, const BarMap& bars, Id staff,
@@ -141,6 +157,132 @@ std::optional<SpelledPitch> pitch_for(const Score& score, const NoteData& note, 
 }
 } // namespace
 
+std::optional<Selection> Index::tie_chain(Id member) const {
+    if (!data<NoteData>(score_, member) || !location(member)) return {};
+    std::map<Id, Id> previous;
+    for (Id id : ordered_) {
+        const auto* n = data<NoteData>(score_, id);
+        if (n && n->tie_target.is_valid()) previous.emplace(n->tie_target, id);
+    }
+    Id head = member;
+    for (std::size_t count = 0; previous.contains(head); ++count) {
+        if (count >= previous.size()) return {};
+        head = previous.at(head);
+    }
+    std::vector<Id> chain;
+    for (Id id = head; id.is_valid();) {
+        const auto* n = data<NoteData>(score_, id);
+        if (!n || chain.size() >= ordered_.size()) return {};
+        chain.push_back(id);
+        id = n->tie_target;
+    }
+    return list(chain, member);
+}
+
+std::optional<Query> Index::derive(const Selection& seeds, const Selection& current,
+                                   SeedProperty property, SeedScope scope,
+                                   std::optional<PitchBasis> basis) const {
+    using P = SeedProperty;
+    using S = SeedScope;
+    if (!fresh(seeds) || !fresh(current) || seeds.ids().empty() ||
+        static_cast<unsigned>(scope) > static_cast<unsigned>(S::range) ||
+        static_cast<unsigned>(property) > static_cast<unsigned>(P::beat) ||
+        (scope == S::range && !current.range())) return {};
+    if ((property == P::pitch || property == P::pitch_class) != basis.has_value()) return {};
+    if (basis && *basis != PitchBasis::written && *basis != PitchBasis::sounding) return {};
+    Query q;
+    q.pitch_basis = basis;
+    q.scope.current_selection = scope == S::selection || scope == S::range;
+    const auto append = [](auto& v, auto x) { if (!has(v, x)) v.push_back(x); };
+    std::optional<Target> target;
+    std::optional<bool> grace;
+    std::optional<Id> voice_staff;
+    ValueCriterion values;
+    VoiceCriterion voices;
+    PitchCriterion pitches{Relation::equal, {}};
+    PitchClassCriterion classes;
+    ArticulationCriterion marks;
+    DynamicCriterion dynamics;
+    const auto locals = property == P::beat ? local_meters(score_, bars_) : LocalMeters{};
+    BeatCriterion numbers{BeatMatch::number};
+    std::optional<Rational> offset;
+    for (Id id : seeds.ids()) {
+        const auto* l = location(id);
+        if (!l || !l->ordinal) return {};
+        const auto* note = data<NoteData>(score_, id);
+        const auto* event = data<EventData>(score_, l->event);
+        const auto* a = data<AttachmentData>(score_, id);
+        Target type;
+        if (note) {
+            type = Target::notes;
+            if (grace && *grace != l->grace) return {};
+            grace = l->grace;
+            if (property == P::same_kind) {
+                if (note->kind != PitchKind::pitched) return {};
+                type = Target::pitched_notes;
+            }
+        } else if (property != P::similar && property != P::same_kind) return {};
+        else if (a && std::holds_alternative<Articulation>(a->content)) {
+            type = Target::articulations;
+            append(marks.values, std::get<Articulation>(a->content).kind);
+        } else if (a && std::holds_alternative<Dynamic>(a->content)) {
+            type = Target::dynamics;
+            if (property == P::same_kind) append(dynamics.values, std::get<Dynamic>(a->content).kind);
+        } else if (event && id == l->event && event->variant == EventVariant::rest && property == P::similar)
+            type = Target::rests;
+        else return {};
+        if (target && *target != type) return {};
+        target = type;
+        if (scope == S::staff || scope == S::staff_voice || property == P::staff) {
+            if (!real_staff(l->staff)) return {};
+            append(q.scope.staves, l->staff);
+        }
+        if (scope == S::instrument && property != P::staff) {
+            const auto* staff = score_.find(l->staff);
+            if (!staff || !real_staff(l->staff)) return {};
+            for (Id st : score_.children(staff->parent, Slot::instrument_staves))
+                if (real_staff(st)) append(q.scope.staves, st);
+            if (q.scope.staves.empty()) return {};
+        }
+        if (scope == S::staff_voice || property == P::voice) {
+            if (!l->voice || (voice_staff && *voice_staff != l->staff)) return {};
+            if (scope == S::staff_voice) voice_staff = l->staff;
+            append(voices.values, *l->voice);
+        }
+        if (property == P::value) {
+            if (!event) return {};
+            append(values.values, event->value);
+        } else if (basis) {
+            const auto pitch = pitch_for(score_, *note, l->staff, *basis);
+            if (!pitch) return {};
+            if (property == P::pitch) append(pitches.values, *pitch);
+            else classes.values.push_back({pitch->letter(), pitch->alteration()});
+        } else if (property == P::measure || property == P::beat) {
+            const auto& bars = bars_.at(l->flow);
+            const auto pos = bars.position_at(l->start.flow_time);
+            if (!pos) return {};
+            if (property == P::measure) append(q.scope.bars, pos->bar);
+            else {
+                const auto beat = beat_at(score_, bars, l->staff, l->start.flow_time, locals);
+                if (!beat || (offset && *offset != beat->beat_offset)) return {};
+                offset = beat->beat_offset;
+                append(numbers.numbers, beat->beat);
+            }
+        }
+    }
+    q.target = *target;
+    const auto add = [&](const auto& criterion) { q.criteria.push_back({criterion}); };
+    if (grace.value_or(false)) add(GraceCriterion{true});
+    if (!voices.values.empty()) add(voices);
+    if (!values.values.empty()) add(values);
+    if (!pitches.values.empty()) add(pitches);
+    if (!classes.values.empty()) add(classes);
+    if (!marks.values.empty()) add(marks);
+    if (!dynamics.values.empty()) add(dynamics);
+    if (offset) { add(numbers); add(BeatCriterion{BeatMatch::offset, {}, *offset}); }
+    return q;
+}
+
 Evaluation Index::evaluate(const Query& q, const Selection& current) const {
     return scan(q, current, {}, {});
 }
@@ -178,7 +320,8 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     std::any_of(c.values.begin(), c.values.end(), [](NoteValue v){ return !plain_duration(v); }))
                     invalid("notated value");
             } else if constexpr (std::is_same_v<T, LengthCriterion>) {
-                if (!musical_target(q.target) || !valid_relation(c.relation, c.values.size()) ||
+                if (c.tied) need_ties = true;
+                if ((c.tied && !note_target(q.target)) || !musical_target(q.target) || !valid_relation(c.relation, c.values.size()) ||
                     !valid_order(c.relation, c.values) || std::any_of(c.values.begin(), c.values.end(),
                     [](Rational v){ return v.sign() <= 0; })) invalid("length");
             } else if constexpr (std::is_same_v<T, PitchClassCriterion>) {
@@ -330,18 +473,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
         const auto* n = data<NoteData>(score_, id);
         if (n && n->tie_target.is_valid()) tied.insert(n->tie_target);
     }
-    LocalMeters locals;
-    if (need_beats) for (const auto& [flow, bars] : bars_) {
-        for (Id timeline : score_.children(flow, Slot::flow_staff_timelines)) {
-            const auto* t = data<StaffTimelineData>(score_, timeline);
-            if (!t) continue;
-            for (Id change : t->local_meters) {
-                const auto* m = data<LocalMeterChangeData>(score_, change);
-                if (!m) continue;
-                if (auto i = bars.index_of(m->position.bar)) locals[{flow, t->staff}][*i] = &m->meter;
-            }
-        }
-    }
+    const auto locals = need_beats ? local_meters(score_, bars_) : LocalMeters{};
     using Onset = std::tuple<Id, Id, core::FlowInstant>;
     std::multimap<Onset, std::pair<std::optional<std::int64_t>, DynamicKind>> dynamics;
     if (need_dynamics) {
@@ -428,7 +560,22 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     if (!event || l.grace) return {};
                     const auto* p = content_.find(l.event);
                     if (!p) return {};
-                    return relation_matches(c.relation, p->duration, c.values);
+                    auto duration = p->duration;
+                    if (c.tied) {
+                        if (!note || tied.contains(id) || note->tie_from_elsewhere) return {};
+                        auto* part = note;
+                        for (std::size_t count = 0; part->tie_target.is_valid(); ++count) {
+                            if (count >= ordered_.size()) return {};
+                            const auto next = part->tie_target;
+                            part = data<NoteData>(score_, next);
+                            const auto* place = content_.find(content_.event_of_note(next));
+                            if (!part || !place || place->grace_slot < 0) return {};
+                            const auto sum = duration.add(place->duration);
+                            if (!sum) return {};
+                            duration = *sum;
+                        }
+                    }
+                    return relation_matches(c.relation, duration, c.values);
                 } else if constexpr (std::is_same_v<T, PitchClassCriterion>) {
                     if (!note) return {};
                     const auto p = pitch_for(score_, *note, l.staff, *q.pitch_basis);
