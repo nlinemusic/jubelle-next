@@ -83,3 +83,11 @@ and redaction on rehearsal data before use. The Python boundary trusts coordinat
 attestations and does not authenticate human identities. Q-P6 and the other W6
 questions await approved wording. Do not take this branch as a calibration result
 or authorization to run against the real corpus.
+
+### OD-950 update
+
+CAL-010 carries OD-950 and the R-136 investigation reference. The active
+L-TOK control (a) limit is 16.4 per 1,000 lines. Only the two pinned CAL-009
+L-HASH matches have an exception to the zero ceiling. Other historical
+rate tables remain historical. The coordinator supplies BS-004m results.
+A second GPT operator requires a fresh context with no Jubelle history.

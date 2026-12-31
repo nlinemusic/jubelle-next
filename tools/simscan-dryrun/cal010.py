@@ -56,6 +56,22 @@ def regress(rows, release):
     return out
 
 
+def owner_limits(prior):
+    """OD-950 applies only to the pinned CAL-009 population and those two matches."""
+    from copy import deepcopy
+    lanes = deepcopy(prior["false_alarms"]["per_lane"])
+    tokens = lanes["L-TOK"]["a"]
+    tokens.update(ceiling_per_1000=16.4, hard_cap_per_1000=49.2,
+                  exceeded=tokens["candidates"]*10000 > 164*tokens["lines"],
+                  hard_cap_reached=tokens["candidates"]*10000 >= 492*tokens["lines"])
+    paths = sorted(r["path"] for r in prior["control_candidates_by_location"] if r["lane"] == "L-HASH")
+    allowed = ["negative/reimplementations_s3/d22_from_roman.cpp",
+               "negative/reimplementations_s3/d49_base64_decode.cpp"]
+    return lanes, dict(decision="OD-950", investigation="reviews/scan/R136-investigation-CAL-009.md",
+                       hash_ceiling=0, hash_exception_applies=paths == allowed,
+                       reopen=paths != allowed or tokens["exceeded"])
+
+
 def build(private):
     raw = BASE.read_bytes()
     require(hashlib.sha256(raw).hexdigest() == PIN)
@@ -127,17 +143,15 @@ def build(private):
         "parameters", "filter_digest", "filter_version", "tool_sha256", "manifest_sha256", "corpus_version",
         "seeds", "per_seed", "pooled", "new_plants", "targets_v0_10", "false_alarm_comparison",
         "d2_negative_controls", "d3_plants", "r135_comparison", "earlier_calibrations")}
+    lanes, limits = owner_limits(prior)
     record.update(version="CAL-010", detection_source_sha256=PIN, specification="SPEC-906 v0.10",
                   detection={k: v for k, v in prior["summary"].items() if k != "status"},
-                  raw_per_lane=prior["false_alarms"]["per_lane"], sets=summaries, per_operator=checks,
+                  raw_per_lane=lanes, owner_limits=limits, sets=summaries, per_operator=checks,
                   regression=comparison, annex_sha256=fingerprint(private), result="awaiting-review",
                   second_operator="outstanding" if len(operators) == 1 else "awaiting-review",
-                  history=private["earlier_rates"], investigations=private["investigations"])
+                  history=private["earlier_rates"], investigations={"L-TOK": "OD-950", "L-HASH": "OD-950" if limits["hash_exception_applies"] else "pending"})
     require(type(record["history"]) is list)
     require(all(type(v) in (float, int) and 0 <= v <= 1 for v in record["history"]))
-    require(set(record["investigations"]) == {"L-TOK", "L-HASH"})
-    for investigation in record["investigations"].values():
-        require(re.fullmatch("OD-[0-9]+|pending", investigation))
     return record
 
 

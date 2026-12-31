@@ -29,12 +29,20 @@ class Builder(unittest.TestCase):
         self.assertEqual(result["old_sensitivity"], result["new_sensitivity"])
         self.assertNotIn("lost_ids", result)
 
+    def test_owner_limits(self):
+        prior = json.loads(C.BASE.read_bytes())
+        lanes, decision = C.owner_limits(prior)
+        self.assertEqual(lanes["L-TOK"]["a"]["ceiling_per_1000"], 16.4)
+        self.assertFalse(decision["reopen"])
+        self.assertEqual(decision["hash_ceiling"], 0)
+        prior["control_candidates_by_location"].append(dict(lane="L-HASH", path="other"))
+        self.assertTrue(C.owner_limits(prior)[1]["reopen"])
+
     def test_sealed(self):
         d = json.loads(C.BASE.read_bytes())
         locations = {C.location(x) for x in d["control_candidates_by_location"]}
         new = {C.location(x) for x in d["new_control_candidates"]["items"]}
         private = dict(operators=["A"], earlier_rates=[], sets={},
-                       investigations={"L-TOK": "pending", "L-HASH": "pending"},
                        regression=dict(key_sha256="a"*64, items=self.rows()))
         answer = dict.fromkeys(C.FIELDS, "PRIVATE_MARKER")
         answer.update(evidence="PRIVATE_MARKER", disputed=False)
