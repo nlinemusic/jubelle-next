@@ -1,0 +1,120 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-accidentals",
+  "kind": "module",
+  "title": "Headless pitch spelling, required and courtesy accidentals (SPEC-040)",
+  "scope": {
+    "dir": "src/accidentals",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_accidentals"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-040",
+      "version": "0.3",
+      "sha256": "b3b907eafe7845426062938c62739b71ca6d70c38ad8c58444b85bce441c7860",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-040-R-01",
+        "SPEC-040-R-03",
+        "SPEC-040-R-04",
+        "SPEC-040-R-10",
+        "SPEC-040-R-11",
+        "SPEC-040-R-12",
+        "SPEC-040-R-13",
+        "SPEC-040-R-14",
+        "SPEC-040-R-15",
+        "SPEC-040-R-30",
+        "SPEC-040-R-31",
+        "SPEC-040-R-32",
+        "SPEC-040-R-33",
+        "SPEC-040-R-34",
+        "SPEC-040-R-35",
+        "SPEC-040-R-40",
+        "SPEC-040-R-41",
+        "SPEC-040-R-42",
+        "SPEC-040-R-43",
+        "SPEC-040-R-44",
+        "SPEC-040-R-50",
+        "SPEC-040-R-51",
+        "SPEC-040-R-52",
+        "SPEC-040-R-53",
+        "SPEC-040-R-54",
+        "SPEC-040-R-55",
+        "SPEC-040-R-60",
+        "SPEC-040-R-61",
+        "SPEC-040-R-62",
+        "SPEC-040-R-70",
+        "SPEC-040-R-71",
+        "SPEC-040-R-72",
+        "SPEC-040-R-80",
+        "SPEC-040-R-81",
+        "SPEC-040-R-82",
+        "SPEC-040-R-83",
+        "SPEC-040-R-85"
+      ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-003",
+        "SPEC-001-R-004",
+        "SPEC-001-R-015",
+        "SPEC-001-R-016",
+        "SPEC-001-R-020",
+        "SPEC-001-R-023",
+        "SPEC-001-R-032",
+        "SPEC-001-R-038",
+        "SPEC-001-R-048",
+        "SPEC-001-R-052",
+        "SPEC-001-R-054",
+        "SPEC-001-R-055",
+        "SPEC-001-R-056",
+        "SPEC-001-R-057",
+        "SPEC-001-R-086",
+        "SPEC-001-R-108",
+        "SPEC-001-R-109",
+        "SPEC-001-R-110",
+        "SPEC-001-R-111"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-core"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "WP-M06-ACCIDENTALS-001",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick Waskom assigned the isolated M06 work package (OD-948), base cand/m01 f9084a2. GPT authored exact arithmetic implementation and independently computed synthetic rule fixtures. No external implementation or data sources.",
+      "spec_pins_used": [
+        "SPEC-040@0.3",
+        "SPEC-001@0.5",
+        "SPEC-900@0.6",
+        "SPEC-901@0.5"
+      ]
+    }
+  ],
+  "notes": "Provisional subset of the cited requirements, not blanket completion. Public model interface only. No layout geometry, registry, editing, imports, serialization, performance qualification or scheduler changes. See tasks/M06/WP-M06-ACCIDENTALS-001.md."
+}
