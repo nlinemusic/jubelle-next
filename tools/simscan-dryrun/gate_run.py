@@ -1,5 +1,6 @@
 """R-97/147. Adapter around the pinned engine. No new scanner source or thresholds."""
 from datetime import datetime, timezone
+from gate_input import boundary
 from copy import deepcopy
 import json
 
@@ -12,8 +13,22 @@ REQUIRED = ("D1", "D2", "D3", "D4", "detection", "t_cls", "t_cal_6", "investigat
             "owner_ceilings", "regression", "reference_checked", "pairs")
 
 
+@boundary
 def preflight(cal, context, ix, today):
     """Raise before detection. Context is supplied by the coordinator, never triage."""
+    for name, obj, fields in (
+            ("calibration", cal, "version date result checks filter_version filter_digest parameters tool_sha256 second_operator"),
+            ("context", context, "kind prior_gates reclassify blindly_reclassified other_open_flags owner_batch")):
+        if not isinstance(obj, dict):
+            raise ValueError(f"{name} must be a record")
+        for field in fields.split():
+            if field not in obj:
+                raise ValueError(f"{name} requires {field}")
+    if (type(context["prior_gates"]) is not int or context["prior_gates"] < 0
+            or type(context["owner_batch"]) is not bool
+            or any(not isinstance(context[k], list)
+                   for k in ("reclassify", "blindly_reclassified", "other_open_flags"))):
+        raise ValueError("invalid gate count, batch decision or obligation list")
     if not all(cal.get("checks", {}).get(k) is True for k in REQUIRED):
         raise ValueError("incomplete calibration, investigation or R-145 preconditions")
     if cal.get("filter_version") != ix.filter_version or ix.commons_digest != ix.commons.digest():
@@ -38,6 +53,7 @@ def preflight(cal, context, ix, today):
         raise ValueError("unknown gate")
 
 
+@boundary
 def scan(ix, subject, digests, pool, seed, cal, context, today=None):
     today = today or datetime.now(timezone.utc).date()
     preflight(cal, context, ix, today)
@@ -60,6 +76,7 @@ def package_b(previous, caught, total, accused, controls):
             "reclassify": sorted(k for k, v in previous.items() if v in gate.LOW) if failed else []}
 
 
+@boundary
 def finish(run, ix, subject, reduction, *, run_id, gate_id, commit, manifest, manifest_sha256,
            previous_report_sha256=None):
     if run.tally_digest != gate.digest(reduction):
@@ -100,6 +117,7 @@ def finish(run, ix, subject, reduction, *, run_id, gate_id, commit, manifest, ma
     return report, line
 
 
+@boundary
 def validate(report, cal, counts, lines, projects, expected):
     """Validate extensions independently, then check the entire old schema without
     ever substituting a passed calibration for a provisional one."""
@@ -135,6 +153,7 @@ def validate(report, cal, counts, lines, projects, expected):
         raise ValueError(errors)
 
 
+@boundary
 def committed_record(report, cal, context, *, merge_decision=None):
     """Coordinator side only, after R-80. Attach no VE text or candidate identifiers."""
     if report["calibration"]["result"] != cal["result"]:
@@ -154,6 +173,7 @@ def committed_record(report, cal, context, *, merge_decision=None):
     return dict(report, gate_evidence=evidence)
 
 
+@boundary
 def prepare(run, ix, subject, probes, packet_for, previous, seed):
     """VE boundary. packet_for(candidate, subject_bytes, counterpart_bytes) supplies
     the pinned unit metadata and matched block coordinates from the VE.
@@ -180,6 +200,7 @@ def prepare(run, ix, subject, probes, packet_for, previous, seed):
     return view, key
 
 
+@boundary
 def tally(run, view, key, answers, reviews, rewrites, *, operator, run_id, recheck_seed, history):
     if gate.digest([view, key]) != run.queue_digest:
         raise ValueError("changed queue or key")

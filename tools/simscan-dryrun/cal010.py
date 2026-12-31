@@ -2,6 +2,7 @@
 Never assigns a passing or provisional result. Final acceptance belongs to review.
 """
 import hashlib
+from gate_input import boundary
 import json
 from pathlib import Path
 import re
@@ -35,6 +36,7 @@ def location(c):
     return fingerprint([c["path"], c["lane"], c["lines"]])
 
 
+@boundary
 def regress(rows, release):
     """Never offset a lost detection with a gain in a different item."""
     copies = [r for r in rows if r["plant"] is True]
@@ -72,6 +74,7 @@ def owner_limits(prior):
                        reopen=paths != allowed or tokens["exceeded"])
 
 
+@boundary
 def build(private):
     raw = BASE.read_bytes()
     require(hashlib.sha256(raw).hexdigest() == PIN)

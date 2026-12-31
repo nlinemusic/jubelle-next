@@ -129,7 +129,8 @@
         "SPEC-906-R-99",
         "SPEC-906-R-43",
         "SPEC-906-R-144",
-        "SPEC-906-R-87"
+        "SPEC-906-R-87",
+        "SPEC-906-R-141"
       ]
     }
   ],
@@ -424,6 +425,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "OD-949, scanner engineering only. VE queue, review, recheck and remediation reducer with synthetic regression tests. Gate preflight, provisional report adapter, second-operator obligations and PV-16 including earlier open findings. CAL-010 coordinator aggregate builder, sealed evidence digest, regression and per-type scoring. Private random seed and fingerprint-only publication boundary for future builder CLI runs. No historical set changes. Bind run to queue and tally, check redacted findings and calibration commitments, leave Q-P6 pending. OD-950 control (a) ceiling and exception restricted to the two investigated CAL-009 matches.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
+    },
+    {
+      "session": "FIX-SCANNER-20261231",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "OD-949, scanner engineering only. Claude S1 and S2. Isolated negative tests and plain record validation errors. No scanner core changes.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]

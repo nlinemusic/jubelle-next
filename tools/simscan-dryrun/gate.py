@@ -1,5 +1,6 @@
 """VE-only queue and decision reducer. Nothing returned here is an export packet."""
 from collections import Counter
+from gate_input import boundary
 from copy import deepcopy
 import hashlib
 import json
@@ -32,6 +33,7 @@ def block(text, first, last, lang):
     return {"text": "\n".join(lines[a-1:b]), "region": [first-a+1, last-a+1]}
 
 
+@boundary
 def packet(candidate, ours, counterpart, pins, standards, commons, ground):
     """Arguments ours and counterpart are (text, first, last, language).
     Pins are the pinned text and requirement IDs. Never copy operator answers.
@@ -79,6 +81,7 @@ def inject(ix, subject, hasher, commons, probes, seed):
             raise ValueError("insufficient detected calibration pairs")
 
 
+@boundary
 def queue(real, mixed, previous, seed):
     """real: ID -> packet. previous: ID -> (R-94 binding, class).
     Reclassify even remembered candidates. Draw repeats only from unchanged bindings.
@@ -108,6 +111,7 @@ def eligible(person, operator):
             and person.get("isolated") is True and person.get("reference") == "REF-002")
 
 
+@boundary
 def disclose(packet, operator, person, blind, answer):
     """Persist the blind record first, then release evidence within the VE."""
     if not eligible(person, operator) or not evidence(blind) or blind.get("packet") != digest(packet):
@@ -158,6 +162,7 @@ def rewritten(record, run_id, finding):
             and all(c in LOW for c in rescan["classes"]))
 
 
+@boundary
 def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed, first,
                 provisional, history):
     if not operator or set(view) != set(key) or set(answers) - set(view):

@@ -58,6 +58,22 @@ class DecisionTests(unittest.TestCase):
         self.review(self.real, "F2")
         self.assertTrue(any("cascade" in r for r in self.result()["reviews"].values()))
 
+    def test_review_bound_to_packet(self):
+        q = self.real
+        self.review(q, "F1")
+        review = self.reviews[q]
+        self.assertTrue(G.complete(self.view[q], "A", self.answers[q], review))
+        self.assertFalse(G.complete(dict(self.view[q], changed=True), "A", self.answers[q], review))
+        for field in ("blind", "final"):
+            incomplete = dict(review[field], tests={})
+            bad = {**review, field: incomplete}
+            bad["blind_sha256"] = G.digest(bad["blind"])
+            self.assertFalse(G.complete(self.view[q], "A", self.answers[q], bad))
+        for field in ("reason", "tests", "class"):
+            row = evidence("F1")
+            del row[field]
+            self.assertFalse(G.evidence(row))
+
     def test_clearance(self):
         q = self.real
         for c in G.HIGH:
@@ -83,6 +99,10 @@ class DecisionTests(unittest.TestCase):
             self.rewrites["C"] = {i: v for i, v in record.items() if i != k}
             self.assertIn(self.real, self.result()["pending"])
         self.rewrites["C"] = record
+        record["rescan"]["all_lanes"] = False
+        self.assertFalse(G.rewritten(record, "run", "C"))
+        self.assertIn(self.real, self.result()["pending"])
+        record["rescan"]["all_lanes"] = True
         record["rescan"]["classes"].append("F2")
         self.assertIn(self.real, self.result()["pending"])
 
@@ -143,6 +163,18 @@ class GateRunTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.r.preflight(self.cal, dict(self.ctx, kind=k), self.ix, self.date)
 
+    def test_prior_gate_count_and_input_refusals(self):
+        with self.assertRaisesRegex(ValueError, "provisional scope"):
+            self.r.preflight(self.cal, dict(self.ctx, prior_gates=1), self.ix, self.date)
+        for key in self.ctx:
+            ctx = self.ctx.copy()
+            del ctx[key]
+            with self.assertRaisesRegex(ValueError, "context requires " + key):
+                self.r.preflight(self.cal, ctx, self.ix, self.date)
+        for cal in (None, {}, dict(self.cal, checks=None)):
+            with self.assertRaisesRegex(ValueError, "calibration|structure"):
+                self.r.preflight(cal, self.ctx, self.ix, self.date)
+
     def test_second_operator(self):
         previous = {"x": "F1", "y": "F2"}
         self.assertEqual(self.r.package_b(previous, [9, 1, 1], [10, 1, 1], 1, 10)["reclassify"], ["x"])
@@ -175,8 +207,23 @@ class GateRunTests(unittest.TestCase):
         report["calibration"]["result"] = "pass"
         with self.assertRaises(ValueError):
             R.validate(report, self.cal, counts, {}, [], {})
+        for field, value in (("other_open_flags", ["open"]), ("owner_batch", False)):
+            run.context[field] = value
+            self.assertEqual(finish()[0]["status"], "matches under review", field)
+            run.context[field] = self.ctx[field]
+        result["pending"] = ["unresolved"]
+        run.tally_digest = G.digest(result)
+        self.assertEqual(finish()[0]["status"], "matches under review")
+        result["pending"] = []
+        run.tally_digest = G.digest(result)
         run.context["reclassify"] = ["a"]
         self.assertEqual(finish()[0]["status"], "matches under review")
+        run.context["reclassify"] = []
+        self.assertEqual(finish()[0]["status"], "no match")
+        clean, _ = finish()
+        clean["split_canary"] = "missed"
+        with self.assertRaisesRegex(ValueError, "split canary"):
+            R.validate(clean, self.cal, counts, subject.line_counts(), self.manifest["projects"], {})
         run.split_canary = "missed"
         self.assertEqual(finish()[0]["status"], "not run")
 
@@ -192,6 +239,13 @@ class GateRunTests(unittest.TestCase):
         subject = G.kit._subject_of(files)
         R = self.r
         pool = str(Path(__file__).parent / "calibration/canary")
+        from unittest.mock import patch
+        with patch.object(R.sscalib, "split_canary", return_value=("missed", [])):
+            failed = R.scan(self.ix, subject, self.ix.item_digests(), pool, 906, self.cal, self.ctx, self.date)
+        self.assertIn("split canary missed", failed.errors)
+        failed.errors.clear()
+        with self.assertRaisesRegex(ValueError, "failed run"):
+            R.prepare(failed, self.ix, subject, {}, None, {}, 42)
         run = R.scan(self.ix, subject, self.ix.item_digests(), pool, 906, self.cal, self.ctx, self.date)
         self.assertEqual(run.errors, [])
         self.assertEqual(run.split_canary, "detected")
@@ -199,7 +253,6 @@ class GateRunTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             R.finish(run, self.ix, subject, {}, run_id="S-20261231-001", gate_id="M01",
                      commit="a"*40, manifest=self.manifest, manifest_sha256="b"*64)
-        from unittest.mock import patch
         rows = R.ssrun.candidates_record(run, self.ix)
         fake = [(k, rows[i], b"", b"") for i, k in enumerate(("control", "plant")*2)]
 

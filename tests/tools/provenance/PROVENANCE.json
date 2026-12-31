@@ -84,7 +84,8 @@
         "SPEC-906-R-110",
         "SPEC-906-R-139",
         "SPEC-906-R-140",
-        "SPEC-906-R-142"
+        "SPEC-906-R-142",
+        "SPEC-906-R-141"
       ]
     }
   ],
@@ -134,6 +135,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "OD-949, scanner engineering only. Gate preflight, provisional report adapter, second-operator obligations and PV-16 including earlier open findings. Bind run to queue and tally, check redacted findings and calibration commitments, leave Q-P6 pending.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
+    },
+    {
+      "session": "FIX-SCANNER-20261231",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "OD-949, scanner engineering only. Claude S1 and S2. Isolated negative tests and plain record validation errors. No scanner core changes.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]

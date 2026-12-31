@@ -58,6 +58,12 @@ class Builder(unittest.TestCase):
         self.assertEqual(record["result"], "awaiting-review")
         self.assertEqual(record["per_operator"]["A"]["controls"], 118)
         self.assertNotIn("PRIVATE_MARKER", json.dumps(record))
+        rows[0]["answers"]["A"]["evidence"] = ""
+        with self.assertRaises(ValueError):
+            C.build(private)
+        rows[0]["answers"]["A"]["evidence"] = "PRIVATE_MARKER"
+        with self.assertRaisesRegex(ValueError, "missing"):
+            C.build({})
         rows.pop()
         with self.assertRaises(ValueError):
             C.build(private)

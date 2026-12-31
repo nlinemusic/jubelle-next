@@ -1,5 +1,6 @@
 """VE redaction for R-87/140/146. Construct, never copy, outward fields."""
 from datetime import date
+from gate_input import boundary
 from dryrun import ssreport as R
 from gate import LOW, HIGH, complete, rewritten, reviewed
 
@@ -16,6 +17,7 @@ def check(ok):
         raise ValueError("invalid decision record")
 
 
+@boundary
 def finding(candidate, report, number, answer, actor, review, rewrite, packet, ledger, dates):
     """IDs, dates, actor and remediation metadata come from coordinator records.
     Ground and raised_by must be supplied explicitly. Do not infer Q-P15.

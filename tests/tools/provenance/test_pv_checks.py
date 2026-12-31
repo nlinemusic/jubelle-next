@@ -592,7 +592,8 @@ class PV16ScanStatus(Base):
         record = scan_record(head)
         record["counts"]["L-TOK"].update(candidates=1, F1=1)
         self.fx.write(path, record)
-        self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+        missing = self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+        self.assertTrue(any("does not cover the population" in f.message for f in missing.failures()))
         row = dict(id="F-" + record["run_id"] + "-001", run_id=record["run_id"], commit=head,
                    lane="L-TOK", path="src/x.cpp", lines=[1, 2], group=["G1"], operator="A",
                    classified_on="2026-12-10", date="2026-12-10", reason="idiom", decider="owner",
@@ -604,7 +605,8 @@ class PV16ScanStatus(Base):
             if c == "F1":
                 self.assertPasses("PV-16", tier="milestone")
             else:
-                self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+                flagged = self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+                self.assertTrue(any("open finding" in f.message for f in flagged.failures()))
 
     def test_T906_14_no_scan_record_fails(self):
         self.assertFails("PV-16", "provenance/scan", "SPEC-906-R-97", tier="milestone")
