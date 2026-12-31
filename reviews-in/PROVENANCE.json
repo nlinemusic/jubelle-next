@@ -1,0 +1,32 @@
+{
+  "schema": "1.0",
+  "unit": "U-process-reviews-in",
+  "kind": "process",
+  "title": "Review notes and proposals handed to the coordinator by implementation sessions",
+  "scope": {
+    "dir": "reviews-in",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "implements": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M02-07",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Review notes and selection reconciliation proposal required by tasks/M02/T-M02-07-integrate-outside.md (OD-919, OD-922, OD-948).",
+      "spec_pins_used": []
+    }
+  ],
+  "notes": "Documentation for the coordinator's review; no code."
+}
