@@ -1168,6 +1168,50 @@ def pv15(ctx, res):
 
 
 # ---------------------------------------------------------------- PV-16
+def scan_problems(data):
+    """PV-16 consumes the redacted report with coordinator-added findings summary."""
+    problems = []
+    if data.get("status") != "no match" or data.get("findings") != []:
+        problems.append("status or findings unresolved")
+    if data.get("canary") != "detected" or data.get("split_canary") != "detected":
+        problems.append("canary incomplete")
+    sr = data.get("self_recall", {})
+    if data.get("index_check") != "pass" or not sr.get("sampled") or sr.get("found") != sr.get("sampled"):
+        problems.append("index or self-recall incomplete")
+    evidence = data.get("gate_evidence", {})
+    result = data.get("calibration", {}).get("result")
+    if (result not in ("pass", "provisional") or evidence.get("result") != result
+            or not all(evidence.get(k) is True for k in ("D1", "D2", "D3", "D4", "investigations",
+                                                         "validated", "reviews_complete", "owner_batch"))
+            or evidence.get("open_flags") != [] or evidence.get("reclassify") != []):
+        problems.append("calibration or gate obligations incomplete")
+    counts = data.get("counts", {})
+    total = 0
+    if not {"L-TOK", "L-HASH", "L-TXT"} <= set(counts):
+        problems.append("required lane missing")
+    for row in counts.values():
+        if (any(type(row.get(k)) != int or row[k] < 0 for k in ("candidates", "F0", "F1"))
+                or row["F0"] + row["F1"] != row["candidates"]
+                or any(row.get(k) != 0 for k in ("pending", "F2", "F3"))):
+            problems.append("unresolved candidates")
+        else:
+            total += row["candidates"]
+    c = data.get("consistency", {})
+    pop = c.get("f0_population", -1)
+    sample = pop if evidence.get("kind") == "first" else min(pop, max(5, (pop+9)//10))
+    if (pop < 0 or c.get("f0_rechecked", -1) < sample or c.get("calibration_items", 0) < 4
+            or c.get("f2f3_cleared", 0) > c.get("f2f3_reviews", 0)):
+        problems.append("consistency work incomplete")
+    if result == "provisional":
+        if (evidence.get("kind") not in ("first", "remediation")
+                or evidence.get("kind") == "remediation" and not evidence.get("first_finding")
+                or evidence.get("merge_decision") != "OD-940"
+                or evidence.get("label") != "provisional calibration: second operator outstanding"
+                or c.get("provisional_reviews") != total):
+            problems.append("provisional review, scope, label or owner decision missing")
+    return problems
+
+
 def pv16(ctx, res):
     repo = ctx.repo
     ctx.need_history()
@@ -1182,31 +1226,39 @@ def pv16(ctx, res):
             allowed.add(c)
             break
     records = []
+    problems = []
     for path in repo.list_dir_files(R.SCAN_DIR):
-        if path.endswith(".json"):
-            try:
-                data = json.loads(repo.read_text(path))
-            except ValueError:
-                continue
-            if isinstance(data, dict) and (data.get("subject") or {}).get("commit") in allowed:
-                records.append((path, data))
+        if not path.endswith(".json"):
+            continue
+        try:
+            data = json.loads(repo.read_text(path))
+        except ValueError:
+            problems.append(f"unreadable record {path}")
+            continue
+        if not isinstance(data, dict):
+            problems.append(f"invalid record {path}")
+            continue
+        if not data.get("subject"):
+            if data.get("open_flags") or data.get("status") == "matches under review":
+                problems.append(f"open flags in {path}")
+            continue
+        # Inspect earlier runs too. A second clean report must not mask an
+        # outstanding finding, even for an entirely different commit.
+        evidence = data.get("gate_evidence", {})
+        if (evidence.get("open_flags") != [] or evidence.get("reclassify") != []
+                or data.get("status") == "matches under review" and not evidence.get("closed_by")):
+            problems.append(f"unresolved flags or reclassification in {path}")
+        if data["subject"].get("commit") in allowed:
+            records.append((path, data))
     res.cases = len(records)
     if not records:
         res.fail(R.SCAN_DIR, "", "SPEC-906-R-97", f"no similarity-scan record for commit {head} (or the commit it adds scan records to): "
                  "status not run.",
                  "run the gate scan on this exact commit.")
         return
-    path, data = records[-1]
-    problems = []
-    if data.get("status") != "no match":
-        problems.append(f"status {data.get('status')!r}")
-    if data.get("canary") != "detected":
-        problems.append("canary not detected")
-    if data.get("index_check") != "pass":
-        problems.append("index check not passed")
-    sr = data.get("self_recall") or {}
-    if not sr.get("sampled") or sr.get("found") != sr.get("sampled"):
-        problems.append("self-recall incomplete")
+    path = records[-1][0]
+    for _, data in records:
+        problems.extend(scan_problems(data))
     if problems:
         res.fail(path, "", "SPEC-906-R-97", "scan record does not allow the gate: " + "; ".join(problems) + ".",
                  "complete triage and remediation, then re-scan this commit.")

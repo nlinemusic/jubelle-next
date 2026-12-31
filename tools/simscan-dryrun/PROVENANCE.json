@@ -33,7 +33,9 @@
         "SPEC-906-R-146",
         "SPEC-906-R-147",
         "SPEC-906-R-88",
-        "SPEC-906-R-94"
+        "SPEC-906-R-94",
+        "SPEC-906-R-97",
+        "SPEC-906-R-99"
       ]
     }
   ],
@@ -108,7 +110,7 @@
         "last": "2026-12-31"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "OD-949, scanner engineering only. VE queue, review, recheck and remediation reducer with synthetic regression tests.",
+      "human_contribution": "OD-949, scanner engineering only. VE queue, review, recheck and remediation reducer with synthetic regression tests. Gate preflight, provisional report adapter, second-operator obligations and PV-16 including earlier open findings.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]

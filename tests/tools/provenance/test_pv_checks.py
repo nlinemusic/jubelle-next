@@ -68,7 +68,14 @@ def scan_record(commit, status="no match", canary="detected"):
     return {"schema": "1.0", "run_id": "S-2026-12-10-001", "gate": "M01",
             "subject": {"commit": commit, "snapshot_sha256": F.sha("snap"), "spec_snapshot_commit": None},
             "canary": canary, "index_check": "pass", "self_recall": {"found": 20, "sampled": 20},
-            "status": status}
+            "status": status, "split_canary": "detected", "findings": [],
+            "calibration": {"result": "pass"},
+            "counts": {lane: dict(candidates=0, F0=0, F1=0, F2=0, F3=0, pending=0)
+                       for lane in ("L-TOK", "L-HASH", "L-TXT")},
+            "consistency": dict(f0_population=0, f0_rechecked=0, calibration_items=4),
+            "gate_evidence": dict(kind="first", result="pass", open_flags=[], reclassify=[],
+                                  validated=True, reviews_complete=True, owner_batch=True,
+                                  D1=True, D2=True, D3=True, D4=True, investigations=True)}
 
 
 def write_sbom(fx, shipped_sha=None):
@@ -549,6 +556,36 @@ class PV15Sbom(Base):
 
 
 class PV16ScanStatus(Base):
+    def test_T906_32_provisional(self):
+        head = self.fx.git("rev-parse", "HEAD")
+        path = "provenance/scan/S-1.json"
+        record = scan_record(head)
+        e = record["gate_evidence"]
+        e.update(result="provisional", label="provisional calibration: second operator outstanding",
+                 merge_decision="OD-940")
+        record["consistency"]["provisional_reviews"] = 0
+        record["calibration"]["result"] = "provisional"
+        self.fx.write(path, record)
+        self.assertPasses("PV-16", tier="milestone")
+        for field, bad in (("open_flags", ["x"]), ("D1", False), ("merge_decision", ""),
+                           ("kind", "later"), ("label", ""), ("reclassify", ["y"])):
+            saved = e[field]
+            e[field] = bad
+            self.fx.write(path, record)
+            self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+            e[field] = saved
+        record["counts"]["L-TOK"].update(candidates=1, F0=1)
+        self.fx.write(path, record)
+        self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+
+    def test_T906_32_prior_open_flag_blocks_clean_commit(self):
+        old = scan_record(self.fx.commits["A"])
+        old["gate_evidence"]["open_flags"] = ["earlier"]
+        self.fx.write("provenance/scan/old.json", old)
+        path = "provenance/scan/current.json"
+        self.fx.write(path, scan_record(self.fx.git("rev-parse", "HEAD")))
+        self.assertFails("PV-16", path, "SPEC-906-R-97", tier="release")
+
     def test_T906_14_no_scan_record_fails(self):
         self.assertFails("PV-16", "provenance/scan", "SPEC-906-R-97", tier="milestone")
 

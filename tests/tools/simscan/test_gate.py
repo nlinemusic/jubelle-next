@@ -101,3 +101,70 @@ class DecisionTests(unittest.TestCase):
             self.answers[self.real] = evidence("F1")
             self.answers[self.real]["triggers"][trigger] = True
             self.assertIn(self.real, self.result()["pending"])
+
+
+class GateRunTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import gate_run as R
+        from datetime import date
+        cls.r = R
+        cls.date = date(2026, 12, 31)
+        cal = Path(__file__).parent / "calibration"
+        manifest, hasher, commons, ix = R.sscalib.setup(str(cal), R.E.Params())
+        ix.commons = commons
+        cls.ix, cls.manifest = ix, manifest
+        cls.cal = dict(checks=dict.fromkeys(R.REQUIRED, True), date=cls.date.isoformat(),
+                       version="CAL-999", filter_version=ix.filter_version, filter_digest=commons.digest(),
+                       parameters=ix.params.as_dict(), tool_sha256=R.E.tool_sha256(), result="provisional",
+                       label=R.LABEL, second_operator="outstanding")
+        cls.ctx = dict(kind="first", prior_gates=0, reclassify=[], blindly_reclassified=[],
+                       other_open_flags=[], owner_batch=True)
+
+    def test_preflight(self):
+        self.r.preflight(self.cal, self.ctx, self.ix, self.date)
+        for k in self.r.REQUIRED:
+            with self.assertRaises(ValueError):
+                self.r.preflight(dict(self.cal, checks={**self.cal["checks"], k: False}),
+                                 self.ctx, self.ix, self.date)
+        for change in (dict(label=""), dict(second_operator="failed"), dict(tool_sha256="x"),
+                       dict(filter_digest="bad"), dict(date="2025-12-01")):
+            with self.assertRaises(ValueError):
+                self.r.preflight({**self.cal, **change}, self.ctx, self.ix, self.date)
+        for k in ("later", "remediation"):
+            with self.assertRaises(ValueError):
+                self.r.preflight(self.cal, dict(self.ctx, kind=k), self.ix, self.date)
+
+    def test_second_operator(self):
+        previous = {"x": "F1", "y": "F2"}
+        self.assertEqual(self.r.package_b(previous, 9, 10, 1, 10)["reclassify"], ["x"])
+        self.assertFalse(self.r.package_b(previous, 10, 10, 9, 10)["invalidated"])
+        self.assertTrue(self.r.package_b(previous, 10, 10, 10, 10)["invalidated"])
+
+    def test_report_round_trip(self):
+        R = self.r
+        subject = G.kit._subject_of({"src/u.cpp": b"\n"})
+        run = R.ssrun.RunResult()
+        run.canary = run.split_canary = "detected"
+        run.self_recall = dict(found=1, sampled=1)
+        run.index_check = "pass"
+        run.calibration, run.context, run.date = self.cal, self.ctx.copy(), self.date
+        for row in run.coverage.values():
+            row["files_examined"] = 1
+        counts = dict.fromkeys(G.COUNTS, 0)
+        counts.update(reference_set_version="REF-002", calibration_items=4, calibration_items_correct=4)
+        result = dict(consistency=counts, routes={}, decisions={}, pending=[])
+
+        def finish():
+            return R.finish(run, self.ix, subject, result, run_id="S-20261231-001", gate_id="M01",
+                            commit="a"*40, manifest=self.manifest, manifest_sha256="b"*64)
+        report, line = finish()
+        self.assertIn(R.LABEL, line)
+        self.assertEqual(report["status"], "no match")
+        report["calibration"]["result"] = "pass"
+        with self.assertRaises(ValueError):
+            R.validate(report, self.cal, counts, {}, [], {})
+        run.context["reclassify"] = ["a"]
+        self.assertEqual(finish()[0]["status"], "matches under review")
+        run.split_canary = "missed"
+        self.assertEqual(finish()[0]["status"], "not run")
