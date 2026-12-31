@@ -1869,7 +1869,7 @@
       ],
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "unknown",
+        "commit": "ebbe59b",
         "path": "specs/SPEC-060-performance-model-and-repeats.md"
       },
       "copied_in": "4ccd5d535d2e87fb147da77a223b61630b320d6a",
@@ -1897,7 +1897,7 @@
       ],
       "source": {
         "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "unknown",
+        "commit": "ebbe59b",
         "path": "specs/SPEC-070-audio-engine-and-real-time-rules.md"
       },
       "copied_in": "4ccd5d535d2e87fb147da77a223b61630b320d6a",
