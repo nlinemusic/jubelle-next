@@ -1,0 +1,85 @@
+# WP-SCANNER-COMPLETION-001 • engineering hand-back
+
+OD-949 assigns acceptance to Claude. Only independent VE sessions handle real material.
+No external web sources, real corpus, blind sets or operator material used in this implementation.
+No changes to the calibrated detection sources. SPEC-906 v0.10 and REF-002 apply.
+These are Python interfaces for the coordinator and VE. The legacy scan CLI alone
+does not run this procedure or authorize a merge.
+
+## W1 and W2 • R-87, 88, 94, 97, 99, 139, 140, 142, 145, 146, 147
+
+1. Supply the independently reviewed calibration, index, subject and recorded
+   digests to `gate_run.scan`. It calls preflight before detection. The record
+   needs the existing bindings, every check in `gate_run.REQUIRED`, and the
+   independently determined result and second operator status. An outstanding
+   second operator requires the exact R-147 label. The trusted coordinator
+   supplies kind, prior gate count, prior open flags, reclassification obligations
+   and first-run links for remediation. Do not derive these from operator inputs.
+2. Inside the VE, `gate_run.prepare` accepts existing calibration pairs by kind
+   (subject bytes, counterpart bytes, suffix), a private sampling seed, and a
+   callback that binds matched regions to the correct specification pins,
+   descriptions, standards and commons entries via `gate.packet`. The callback
+   must handle all matched sides and withhold unsupported formats. Use only
+   unchanged R-94 decisions in previous, keyed by candidate ID with packet
+   digest and class. Only the neutral view goes to the operator. Keep the key,
+   digests and seeds private. Log each step in the VE.
+3. Supply complete R-138 evidence, including explicit booleans for triggers in
+   `gate.TRIGGERS`. Use `gate_run.tally` to identify reviews and the separate
+   R-142 sample. Give the independent reviewer only the relevant packet.
+   Persist the blind answer and its packet digest before `gate.disclose`.
+   Record the final evidence with both bindings and any individual owner
+   decision. Repeat tally after reviews. An unresolved Q-P6 stays pending.
+   A prior rewrite needs a deletion, fresh historyless ENV-I session, R-92
+   template, untainted review and a different successful all-lane scan. Never
+   treat the deleted commit as the clean replacement.
+4. Record the owner batch decision and any completed independent reclassification
+   in the coordinator context of the run. Call `gate_run.finish` with the bound
+   tally. Retain consistency history and act on notify_owner. Check the returned
+   report and one-line status. `gate_records.finding` builds the restricted
+   decision fields from the trusted run, original measured candidate, dates,
+   ledger IDs and evidence. Never export packets, free text, or the private tally.
+   Keep decisions in provenance/scan/findings.json (schema 1.0, findings array)
+   and validated reports with `gate_run.committed_record` evidence under their
+   gate. Record OD-940 explicitly for provisional merge eligibility.
+   Run PV-16 at milestone or release tier. A green PR tier alone is insufficient.
+5. When B finishes, `gate_run.package_b` expects caught and total vectors
+   ordered by copy type, plus accused and control counts. On failure invalidate
+   the calibration, notify the owner and carry all returned decisions into
+   the next independent reclassification. Never reuse a failed calibration.
+
+## W3 • R-105, 110, 136, 139, 147
+
+Run `python3 tools/simscan-dryrun/cal010.py < private.json > draft.json`
+in isolated coordinator storage. Check exit status before using the draft.
+The synthetic contract example is Builder.test_sealed in test_cal010.py.
+Replace all sample fields with independently verified inputs. Commitments come
+from the pre-classification record. Control location digests use cal010.location
+on CAL-009 rows. The annex must include pair rows, disputes, independent
+operator evidence, earlier rates and the sealed 0.9 to 0.10 regression set.
+Keep that annex intact and private. The output records its digest and only
+aggregates. Retain the complete annex as part of the private R-110 record.
+After all operators finish, the coordinator can obtain the per-item regression
+lists via regress(rows, True) inside the VE. The draft is always awaiting-review.
+It cannot be used as a calibration by scan. Only the coordinator can complete
+the date, investigation evidence, D4, reference and pair review, account for
+outstanding operators, and authorize the result after independent acceptance.
+
+## W4 • R-43, 139, 144
+
+For future sets use the builder CLI, a new output directory and a new external
+private key path. No seed argument. The key contains the secret seed. Publish
+only the sanitized output. The historical build functions reproduce old fixtures
+and their raw output is unsafe to publish. Old published seeds remain exposed.
+The deterministic builder API and assembler are not publication interfaces.
+
+## W5 • R-69, 127, 141
+
+See T-SCAN-1.md for workload limitations, measurements and output digests.
+
+## Acceptance still needed
+
+Confirm the coordinator record mapping, VE packet callback, ledger independence
+and redaction on rehearsal data before use. The Python boundary trusts coordinator
+attestations and does not authenticate human identities. Q-P6 and the other W6
+questions await approved wording. Do not take this branch as a calibration result
+or authorization to run against the real corpus.
