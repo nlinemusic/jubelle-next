@@ -302,3 +302,45 @@ TEST_CASE("SPEC-010-R-43 existing recovery data survives first save and replacem
     CHECK(read_string(target) == "second");
     CHECK(read_string(recovery) == "recover me");
 }
+
+#ifndef _WIN32
+#include "../../src/platform/file_internal.h"
+#include <cerrno>
+#include <fcntl.h>
+
+TEST_CASE("SPEC-010-R-43 save retains shared mode and respects new-file defaults", "[platform][file]") {
+    TempDir dir;
+    const auto score = dir.path() / "Shared.jnx";
+    const auto sample = dir.path() / "default";
+    const int fd = ::open(sample.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0666);
+    REQUIRE(fd >= 0);
+    REQUIRE(::close(fd) == 0);
+    REQUIRE(save_file_atomically(score, bytes_of("initial"), 1));
+    CHECK(std::filesystem::status(score).permissions() == std::filesystem::status(sample).permissions());
+    using P = std::filesystem::perms;
+    for (const auto mode : {P::owner_read | P::owner_write | P::group_read | P::group_write,
+                            P::owner_read | P::owner_write}) {
+        std::filesystem::permissions(score, mode);
+        REQUIRE(save_file_atomically(score, bytes_of("replacement"), 2));
+        CHECK(std::filesystem::status(score).permissions() == mode);
+    }
+}
+
+TEST_CASE("SPEC-010-R-64 unsupported exclusive rename never replaces a backup", "[platform][file]") {
+    TempDir dir;
+    const auto stage = dir.path() / "stage";
+    const auto target = dir.path() / "backup";
+    using jubelle::platform::detail::publish_after_rename_error;
+    REQUIRE(write_file(stage, bytes_of("first"), true));
+    REQUIRE_FALSE(publish_after_rename_error(stage, target, EACCES));
+    REQUIRE_FALSE(std::filesystem::exists(target));
+    REQUIRE(publish_after_rename_error(stage, target, ENOTSUP));
+    REQUIRE_FALSE(std::filesystem::exists(stage));
+    REQUIRE(write_file(stage, bytes_of("second"), true));
+    const auto collision = publish_after_rename_error(stage, target, ENOSYS);
+    REQUIRE_FALSE(collision);
+    CHECK(collision.error().code == IoErrc::already_exists);
+    CHECK(read_string(target) == "first");
+    CHECK(read_string(stage) == "second");
+}
+#endif

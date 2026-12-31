@@ -78,7 +78,7 @@ IoResult<FlushStrength> save_file_atomically(const std::filesystem::path& target
                    [&](auto left, auto right) { return fold(left) == fold(right); }))
         return IoError{IoErrc::already_exists, 0};
     bool created = false;
-    auto written = detail::write_temp_with_faults(temp, data, created);
+    auto written = detail::write_temp_with_faults(temp, data, created, &target);
     if (!written) {
         if (created) (void)remove_file(temp);
         return written.error();

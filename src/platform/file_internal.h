@@ -14,7 +14,11 @@ IoStatus check_name_lengths(const std::filesystem::path& p);
 // Caller initializes created to false. Only a successful exclusive open
 // transfers cleanup responsibility to the caller.
 IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data,
-                                               bool& created);
+                                               bool& created, const std::filesystem::path* score = nullptr);
+#ifndef _WIN32
+IoStatus publish_after_rename_error(const std::filesystem::path& temp,
+                                    const std::filesystem::path& target, int error);
+#endif
 bool staged_matches(const std::filesystem::path& path, std::span<const std::byte> expected);
 IoStatus publish_new(const std::filesystem::path& temp, const std::filesystem::path& target);
 } // namespace jubelle::platform::detail

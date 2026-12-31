@@ -162,6 +162,21 @@
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]
+    },
+    {
+      "session": "FIX-M03-20261231",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "A7-A8. Preserve score mode, respect umask, exercise no-replace publication fallback. No changes to detection.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
     }
   ],
   "notes": "Replaces the T-M01-00 placeholder (kept for the smoke test). Windows and macOS code is untested (written from public documentation, [confirm] marks in the code). Commits are recorded by the coordinator (SPEC-906-R-25). T-M03-13: verified previous archive publication without replacing existing files. Caller supplies prior bytes, backup path and policy. Linux synthetic file tests. macOS and Windows untested, T-47 outstanding. No new dependency. T-M03-14: R-41 exclusive temporary creation, R-42 byte comparison only. No model, journal or archive decoding in platform. Linux regression tests. Windows and macOS pending."

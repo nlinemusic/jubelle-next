@@ -165,7 +165,7 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
     // (POSIX: https://pubs.opengroup.org/onlinepubs/9799919799/functions/rename.html;
     // Apple: SPEC-010-R-43 requires rename(T, P) on macOS).
     // [confirm] SPEC-010-R-43: macOS "SHOULD first copy to T the user-visible metadata of P
-    // (permissions, Finder tags and colour labels, creation date)": not done in this task.
+    // (permissions, Finder tags and colour labels, creation date)": mode bits staged, other metadata pending.
     if (::rename(source.c_str(), target.c_str()) != 0) return map_errno(errno);
     if (auto f = detail::fault(FaultPoint::after_replace); !f) return f.error();
     // R-117 (macOS): flush the folder's descriptor with F_FULLFSYNC, falling back to fsync.
@@ -181,9 +181,21 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
 
 namespace detail {
 IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data,
-                                               bool& created) {
+                                               bool& created, const std::filesystem::path* score) {
     if (auto n = detail::check_name_lengths(temp); !n) return n.error();
-    Fd fd(::open(temp.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600));
+    // Backups stay private. A first score save uses the directory defaults
+    // and process umask, without changing the process-wide mask.
+    mode_t mode = 0600;
+    bool preserve = false;
+    struct stat original{};
+    if (score) {
+        if (::lstat(score->c_str(), &original) == 0) {
+            preserve = S_ISREG(original.st_mode);
+        } else if (errno == ENOENT) {
+            mode = 0666;
+        } else return map_errno(errno);
+    }
+    Fd fd(::open(temp.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, mode));
     if (fd.get() < 0) return map_errno(errno);
     created = true;
     if (auto f = fault(FaultPoint::temp_created); !f) return f.error();
@@ -192,6 +204,7 @@ IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp
     if (auto f = fault(FaultPoint::temp_half_written); !f) return f.error();
     if (auto s = write_all(fd.get(), data.subspan(half)); !s) return s.error();
     if (auto f = fault(FaultPoint::temp_written); !f) return f.error();
+    if (preserve && ::fchmod(fd.get(), original.st_mode & 0777u) != 0) return map_errno(errno);
     auto fl = flush_fd(fd.get());
     if (!fl) return fl.error();
     if (int e = fd.close_checked(); e != 0) return map_errno(e);
@@ -199,19 +212,28 @@ IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp
     return fl.value();
 }
 
-// An existence probe followed by ordinary rename would race another save.
+// link publishes the complete staged inode or fails if the name is taken.
+// Without either primitive, report failure rather than risk replacing a backup.
+IoStatus publish_after_rename_error(const std::filesystem::path& temp,
+                                    const std::filesystem::path& target, int error) {
+    if (error != ENOSYS && error != EINVAL && error != ENOTSUP && error != EOPNOTSUPP)
+        return map_errno(error);
+    if (::link(temp.c_str(), target.c_str()) != 0) return map_errno(errno);
+    if (::unlink(temp.c_str()) != 0) return map_errno(errno);
+    return IoStatus::ok();
+}
+
 IoStatus publish_new(const std::filesystem::path& temp, const std::filesystem::path& target) {
 #if defined(__APPLE__)
-    if (::renamex_np(temp.c_str(), target.c_str(), RENAME_EXCL) != 0) return map_errno(errno);
+    if (::renamex_np(temp.c_str(), target.c_str(), RENAME_EXCL) == 0) return IoStatus::ok();
+    return publish_after_rename_error(temp, target, errno);
 #elif defined(__linux__) && defined(RENAME_NOREPLACE)
-    if (::renameat2(AT_FDCWD, temp.c_str(), AT_FDCWD, target.c_str(), RENAME_NOREPLACE) != 0)
-        return map_errno(errno);
+    if (::renameat2(AT_FDCWD, temp.c_str(), AT_FDCWD, target.c_str(), RENAME_NOREPLACE) == 0)
+        return IoStatus::ok();
+    return publish_after_rename_error(temp, target, errno);
 #else
-    (void)temp;
-    (void)target;
-    return IoError{IoErrc::not_supported, 0};
+    return publish_after_rename_error(temp, target, ENOSYS);
 #endif
-    return IoStatus::ok();
 }
 } // namespace detail
 

@@ -225,7 +225,7 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
 
 namespace detail {
 IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data,
-                                               bool& created) {
+                                               bool& created, const std::filesystem::path*) {
     if (auto n = detail::check_name_lengths(temp); !n) return n.error();
     Handle h(::CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr));
     if (!h.ok()) return last_error();
