@@ -312,6 +312,8 @@ bool Index::prepare() {
             l.voice.value_or(0), l.event, id};
     };
     std::sort(ordered_.begin(), ordered_.end(), [&](Id a, Id b){ return key(a) < key(b); });
+    for (std::size_t i = 0; i < ordered_.size(); ++i)
+        locations_.at(ordered_[i]).ordinal = i + 1;
     return true;
 }
 const Index::Location* Index::location(Id id) const {

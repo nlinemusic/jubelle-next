@@ -162,14 +162,20 @@ public:
     std::optional<Selection> remap(const Index& old, const Selection& selection,
                                    const std::map<Id, Id>& hints = {}) const;
     Evaluation evaluate(const Query& query, const Selection& current) const;
+    // SPEC-023-R-87. A placed item is an exclusive cursor. With no
+    // cursor start at the corresponding edge. Return at most one match.
+    Evaluation find_next(const Query& query, const Selection& current, Direction direction,
+                         std::optional<Id> from = {}) const;
     Applied apply(const Query& query, const Selection& current, Combination mode) const;
 private:
+    Evaluation scan(const Query&, const Selection&, std::optional<Direction>, std::optional<Id>) const;
     struct Location {
         Id id, flow, staff, player, event, layout, instrument;
         core::FlowInstant start, end;
         std::optional<std::int64_t> voice;
         Category category = Category::notes_rests;
         bool range_selectable{}, grace{}, shown_in_layout{true};
+        std::size_t ordinal{}; // one-based, zero for items outside score order
     };
     Index(model::Score score, Revision revision, View view, model::ContentIndex content)
         : score_(std::move(score)), revision_(revision), view_(std::move(view)),

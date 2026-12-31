@@ -43,6 +43,13 @@ remap before publishing a value against a different revision.
   Selection application re-evaluates, combines into lists, and leaves
   the current selection untouched when no result survives.
 
+- SPEC-023-R-87 (provisional): find_next steps forward or backward
+  from a placed item ID, excluding that item. With no cursor, it starts
+  at the corresponding edge. It stops without wrapping and reports
+  zero or one hit. A chord's notes remain individually reachable.
+  Callers retain the original selection for scoped searches. Arbitrary
+  time positions between items and UI controls remain open.
+
 ## Deliberately incomplete
 
 - Compound ranges, alias resolution and cycling, view notification and

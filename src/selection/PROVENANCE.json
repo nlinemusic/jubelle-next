@@ -68,6 +68,7 @@
         "SPEC-023-R-84",
         "SPEC-023-R-85",
         "SPEC-023-R-86",
+        "SPEC-023-R-87",
         "SPEC-023-R-89",
         "SPEC-023-R-90",
         "SPEC-023-R-164",
@@ -105,6 +106,22 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner Nick explicitly authorized GPT to work independently on the provisional headless selection and Find & Select task, without changing coordinator or concurrent history/rhythm implementation. Authored by GPT-6.2.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5"
+      ]
+    },
+    {
+      "session": "T-M02-03-navigation",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested other feature development. GPT chose bidirectional Find navigation on provisional selection branch 9e8496e.",
       "spec_pins_used": [
         "SPEC-023@0.4",
         "SPEC-001@0.5"

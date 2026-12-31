@@ -268,6 +268,7 @@ void remap_tests() {
     // A previously counted result is never accepted on the new revision.
     Query query; query.scope.names = {"Trumpet 1"};
     CHECK(!now.evaluate(query, prior.clear()).valid());
+    CHECK(!now.find_next(query, prior.clear(), Direction::next).valid());
 }
 void query_tests() {
     Fixture f; auto idx = f.index(); const auto none = idx.clear();
@@ -278,6 +279,20 @@ void query_tests() {
     auto e = idx.evaluate(q, none);
     CHECK(e.valid() && e.matches == std::vector<Id>({f.n1, f.n2}) && e.count() == 2);
     CHECK(e.per_player.at(f.p1) == 2 && e.hidden == 0);
+    // SPEC-023-R-87: two matching notes in a single trumpet chord.
+    const auto forward = Direction::next, back = Direction::previous;
+    const auto first_hit = idx.find_next(q, none, forward);
+    CHECK(first_hit.valid() && first_hit.matches == std::vector<Id>{f.n1});
+    CHECK(first_hit.per_player.at(f.p1) == 1);
+    CHECK(idx.find_next(q, none, back).matches == std::vector<Id>{f.n2});
+    CHECK(idx.find_next(q, none, forward, f.n1).matches == std::vector<Id>{f.n2});
+    CHECK(idx.find_next(q, none, back, f.n2).matches == std::vector<Id>{f.n1});
+    CHECK(idx.find_next(q, none, forward, f.chord).matches == first_hit.matches);
+    const auto end = idx.find_next(q, none, forward, f.n2);
+    CHECK(end.valid() && end.count() == 0);
+    CHECK(idx.find_next(q, none, back, f.n1).count() == 0);
+    CHECK(!idx.find_next(q, none, forward, Id{}).valid());
+    CHECK(!idx.find_next(q, none, static_cast<Direction>(99)).valid());
     auto selected = idx.apply(q, none, Combination::replace);
     CHECK(selected.selection.kind() == Kind::list && selected.selection.anchor() == f.n1);
     CHECK(idx.evaluate(q, none).matches == e.matches);
@@ -321,22 +336,40 @@ void query_tests() {
     auto hidden = idx.evaluate(q, none);
     CHECK(hidden.count() == 2 && hidden.hidden == 1 && has(hidden.matches, f.hidden_note) &&
           has(hidden.matches, f.third_note));
+    const auto left = idx.find_next(q, none, forward);
+    const auto right = idx.find_next(q, none, back);
+    CHECK(left.hidden + right.hidden == 1);
+    CHECK(left.matches.front() == hidden.matches.front() && right.matches.front() == hidden.matches.back());
     q.scope.staves = {f.s3}; // AND across scope parts
     CHECK(idx.evaluate(q, none).matches == std::vector<Id>({f.third_note}));
     q.scope = {}; q.scope.current_selection = true;
     auto range = must(idx.select_bars(f.flow, f.b1, f.b1, {f.s1}, Filter::preset(Preset::voice_2)));
     CHECK(idx.evaluate(q, range).matches == std::vector<Id>({f.v2note}));
+    CHECK(idx.find_next(q, range, back).matches == std::vector<Id>{f.v2note});
+    CHECK(idx.find_next(q, range, forward, f.v2note).count() == 0);
     auto elt = must(idx.single(f.chord));
     CHECK(idx.evaluate(q, elt).matches == std::vector<Id>({f.n1, f.n2}));
     q.scope = {}; q.scope.names = {"Trumpet 1"};
     q.criteria = {{ValueCriterion{{{core::BaseValue::eighth, 0}}}}};
     auto base = must(idx.list(std::vector<Id>{f.bar2note, f.n1}, f.bar2note));
+    const auto all = idx.evaluate(q, base);
+    for (auto direction : {forward, back}) {
+        std::optional<Id> cursor;
+        for (std::size_t i = 0; i < all.count(); ++i) {
+            const auto hit = idx.find_next(q, base, direction, cursor);
+            CHECK(hit.valid() && hit.count() == 1);
+            cursor = hit.matches.front();
+            CHECK(cursor == all.matches[direction == forward ? i : all.count() - 1 - i]);
+        }
+        CHECK(idx.find_next(q, base, direction, cursor).count() == 0);
+    }
     auto a = idx.apply(q, base, Combination::add);
     CHECK(a.selection.ids().front() == f.bar2note && a.selection.anchor() == f.n1 &&
           a.selection.ids().size() == 6);
     CHECK(idx.apply(q, base, Combination::intersect).selection.ids().size() == 1);
     CHECK(idx.apply(q, base, Combination::subtract).selection.anchor() == f.bar2note);
     q.scope.names = {"Missing"};
+    CHECK(idx.find_next(q, base, forward).unmatched_names.size() == 1);
     auto empty = idx.apply(q, base, Combination::replace);
     CHECK(empty.selection == base && empty.report.unmatched_names.size() == 1 && empty.message == "Nothing found");
     q.scope.names.clear(); q.target = Target::dynamics;

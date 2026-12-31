@@ -70,7 +70,21 @@ std::optional<SpelledPitch> pitch_for(const Score& score, const NoteData& note, 
 } // namespace
 
 Evaluation Index::evaluate(const Query& q, const Selection& current) const {
+    return scan(q, current, {}, {});
+}
+
+Evaluation Index::find_next(const Query& q, const Selection& current, Direction direction,
+                            std::optional<Id> from) const {
+    return scan(q, current, direction, from);
+}
+
+Evaluation Index::scan(const Query& q, const Selection& current, std::optional<Direction> step,
+                       std::optional<Id> from) const {
     Evaluation result; result.revision = revision_;
+    if (step && *step != Direction::next && *step != Direction::previous) {
+        result.errors.push_back("Unknown search direction.");
+        return result;
+    }
     if (!fresh(current)) { result.errors.push_back("The selection belongs to a different revision or view."); return result; }
     if (q.format_version != 1) result.errors.push_back("This query needs a newer query format.");
     if (static_cast<unsigned>(q.target) > static_cast<unsigned>(Target::any))
@@ -169,7 +183,21 @@ Evaluation Index::evaluate(const Query& q, const Selection& current) const {
                 }
             }
     }
-    for (Id id : ordered_) {
+    // Walk the same score order in either direction, including distinct
+    // notes at the same onset. The cursor need not satisfy the query.
+    std::size_t first = 0, last = ordered_.size();
+    const bool backwards = step == Direction::previous;
+    if (from) {
+        const auto* cursor = location(*from);
+        if (!cursor || cursor->ordinal == 0) {
+            result.errors.push_back("Search position is outside this score view.");
+            return result;
+        }
+        if (backwards) last = cursor->ordinal - 1;
+        else first = cursor->ordinal;
+    }
+    while (first != last) {
+        const Id id = ordered_[backwards ? --last : first++];
         const auto& l = locations_.at(id);
         const auto& obj = *score_.find(id);
         const auto* note = std::get_if<NoteData>(&obj.data);
@@ -269,6 +297,7 @@ Evaluation Index::evaluate(const Query& q, const Selection& current) const {
             result.matches.push_back(id);
             if (l.player.is_valid()) ++result.per_player[l.player];
             if (hidden) ++result.hidden;
+            if (step) break;
         }
     }
     return result;
