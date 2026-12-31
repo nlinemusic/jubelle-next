@@ -74,9 +74,14 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
 
 
-## Reserved for Dot (OD-946, owner 30 Dec 17:47 CT)
+## Outside agents' work (OD-946, OD-947, OD-948)
 | Requirement | Agent | Branch | Base | Status |
 |---|---|---|---|---|
-| SPEC-010-R-63, SPEC-010-R-67 (backup naming/location; storage warning) | Dot (GPT/Codex, owner-run) | `impl/m03-dot-backup-organization` | `ed705ba` (Dot's T-M03-13) | allocated; provisional vs SPEC-010 v0.6 |
+| SPEC-010-R-63, R-67 (backup naming/location; storage warning) | Dot | `impl/m03-dot-backup-organization` 29a86f3 | `ed705ba` (Astra's T-M03-13) | done by Dot; awaiting review/integration (T-M02-07) |
+| M03 T01–T14 native format, archives, verification, backups, save hardening | Astra | `impl/m03-t14-recovery-collisions` a88ee6a | `55ad6fa` | awaiting review/integration (T-M02-07) |
+| SPEC-023 selection: navigation, chord position, pitch class, ranges, tuplets, beats/ties, jazz markings, seeds | Astra | `impl/m02-selection-seeds` b3996ca | 9e8496e (accepted, OD-929) | awaiting review/integration (T-M02-07) |
+| SPEC-023 simple filters (noteheads, parentheses, visibility, grace, strings, percussion) | Dot | `impl/m02-dot-selection-filters` 59f1d3b | — | awaiting review/integration (T-M02-07) |
+| Independent regression tests (chord position; jazz turn and shake) | Dot | `test/m02-dot-chord-selection` abdfac7, `test/m02-dot-jazz-markings` 603eea2 | — | awaiting review/integration (T-M02-07) |
+| Owner-set ownership | Astra: complex/multi-movement selection, query parsing/serialisation, displayed-pitch search, selection restoration, background search, advanced navigation, Jazz Turn and Shake planning. Dot: simple filters, independent selection tests, backups R-63/R-67, marking/ornament/tremolo/spanner/text selection. | | | coordinator plans no agent of its own in these areas |
 
-Claude keeps review, integration and scan responsibility. Dot's earlier chain `impl/m03-t01` to `impl/m03-t13` (from `55ad6fa`) is awaiting coordinator review. No other M03 task is reassigned until coordinated.
+Claude keeps review, integration and scan responsibility. (Correction, OD-948: the `impl/m03-t01`..`t14` chain is Astra's, not Dot's.) No other M03 task is reassigned until coordinated.
