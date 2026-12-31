@@ -16,7 +16,7 @@ def preflight(cal, context, ix, today):
     """Raise before detection. Context is supplied by the coordinator, never triage."""
     if not all(cal.get("checks", {}).get(k) is True for k in REQUIRED):
         raise ValueError("incomplete calibration, investigation or R-145 preconditions")
-    if cal.get("filter_version") != ix.filter_version:
+    if cal.get("filter_version") != ix.filter_version or ix.commons_digest != ix.commons.digest():
         raise ValueError("filter version mismatch")
     problems = ssrun.calibration_problems(cal, ix.params, ix.commons.digest(), today)
     if cal.get("result") == "provisional":
@@ -47,6 +47,7 @@ def scan(ix, subject, digests, pool, seed, cal, context, today=None):
     run.split_canary, _ = sscalib.split_canary(ix, hasher, ix.commons, subject, pool, seed)
     if run.split_canary != "detected":
         run.errors.append("split canary missed")
+    run.tally_digest = None
     run.context = deepcopy(context)
     run.date = today
     return run
@@ -61,10 +62,15 @@ def package_b(previous, caught, total, accused, controls):
 
 def finish(run, ix, subject, reduction, *, run_id, gate_id, commit, manifest, manifest_sha256,
            previous_report_sha256=None):
+    if run.tally_digest != gate.digest(reduction):
+        raise ValueError("unbound review tally")
     cal, context = run.calibration, run.context
     preflight(cal, context, ix, run.date)
     provisional = cal["result"] == "provisional"
     real = {c["id"] for c in ssrun.candidates_record(run, ix)}
+    if (reduction["run_id"] != run_id or reduction["first"] != (context["kind"] == "first")
+            or reduction["provisional"] != provisional or reduction["real_ids"] != sorted(real)):
+        raise ValueError("triage not bound to this run and population")
     decisions = reduction["decisions"]
     rewritten = {i for i, route in reduction["routes"].items() if route == "rewritten"}
     if set(decisions) - real or rewritten - real or any(c not in gate.LOW for c in decisions.values()):
@@ -78,6 +84,9 @@ def finish(run, ix, subject, reduction, *, run_id, gate_id, commit, manifest, ma
     counts = report["consistency"] = deepcopy(reduction["consistency"])
     outstanding = set(context["reclassify"]) - set(context["blindly_reclassified"])
     # A rewritten subject requires its own report for the replacement commit.
+    if any(run.coverage[lane]["files_examined"] + len(run.coverage[lane]["files_skipped"]) !=
+           len(subject.files) for lane in E.REQUIRED_LANES):
+        raise ValueError("partial coverage")
     if run.errors or run.split_canary != "detected":
         report["status"] = "not run"
     elif (outstanding or reduction["pending"] or context["other_open_flags"] or
@@ -143,3 +152,39 @@ def committed_record(report, cal, context, *, merge_decision=None):
         if merge_decision == "OD-940":
             evidence["merge_decision"] = merge_decision
     return dict(report, gate_evidence=evidence)
+
+
+def prepare(run, ix, subject, probes, packet_for, previous, seed):
+    """VE boundary. packet_for(candidate, subject_bytes, counterpart_bytes) supplies
+    the pinned unit metadata and matched block coordinates from the VE.
+    Never serialize this return value as one object for the operator.
+    """
+    if run.errors or run.split_canary != "detected":
+        raise ValueError("cannot triage a failed run")
+    real = {}
+    records = ssrun.candidates_record(run, ix)
+    for row, candidate in zip(records, sorted(run.candidates, key=lambda c: c.key()), strict=True):
+        real[row["id"]] = packet_for(row, subject.files[row["path"]],
+                                    [ix.read(i) for i in sorted(candidate.fids)])
+    mixed = []
+    hasher = E.Hasher(ix.params.hash_seed)
+    for kind, row, ours, twin in gate.inject(ix, subject, hasher, ix.commons, probes, seed):
+        mixed.append((kind, packet_for(row, ours, [twin])))
+    for item in list(real.values()) + [p for _, p in mixed]:
+        if (set(item) != {"fields", "ours", "counterpart", "pins", "standards", "commons",
+                         "ground", "reference"} or set(item["fields"]) != set(gate.FIELDS)
+                or item["reference"] != "REF-002"):
+            raise ValueError("non-neutral packet")
+    view, key = gate.queue(real, mixed, previous, seed)
+    run.queue_digest = gate.digest([view, key])
+    return view, key
+
+
+def tally(run, view, key, answers, reviews, rewrites, *, operator, run_id, recheck_seed, history):
+    if gate.digest([view, key]) != run.queue_digest:
+        raise ValueError("changed queue or key")
+    result = gate.reduce_gate(view, key, answers, reviews, rewrites, operator=operator,
+                              run_id=run_id, seed=recheck_seed, first=run.context["kind"] == "first",
+                              provisional=run.calibration["result"] == "provisional", history=history)
+    run.tally_digest = gate.digest(result)
+    return result

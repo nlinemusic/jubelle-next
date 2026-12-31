@@ -48,8 +48,9 @@ def inject(ix, subject, hasher, commons, probes, seed):
     Each pool row supplies subject bytes, counterpart bytes and a language suffix.
     """
     rng = random.Random(f"overlay-{seed}")
+    seen = set()
     for kind in ("control", "plant"):
-        seen = set()
+        drawn = 0
         for row in rng.sample(probes[kind], len(probes[kind])):
             data, twin, suffix = row
             if data in seen:
@@ -71,9 +72,10 @@ def inject(ix, subject, hasher, commons, probes, seed):
             result.candidates = [candidate]
             yield kind, kit.ssrun.candidates_record(result, overlay)[0], data, twin
             seen.add(data)
-            if len(seen) == 2:
+            drawn += 1
+            if drawn == 2:
                 break
-        if len(seen) != 2:
+        if drawn != 2:
             raise ValueError("insufficient detected calibration pairs")
 
 
@@ -137,7 +139,8 @@ def reviewed(packet, operator, answer, review):
         if owner.get("class") not in LOW or not owner.get("reason") or not owner.get("record"):
             return None
         return owner["class"]
-    if proposed in LOW and not answer.get("triggers", {}).get("a"):
+    if (proposed in LOW and not answer.get("triggers", {}).get("a")
+            and "unsure" not in answer.get("tests", {}).values()):
         return max(proposed, decision)
     return None
 
@@ -159,6 +162,12 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
                 provisional, history):
     if not operator or set(view) != set(key) or set(answers) - set(view):
         raise ValueError("invalid queue")
+    kinds = Counter(k for k, _, _ in key.values())
+    real_ids = [i for k, i, _ in key.values() if k == "real"]
+    if (kinds["control"] != 2 or kinds["plant"] != 2 or len(set(real_ids)) != len(real_ids)
+            or set(kinds) - {"real", "control", "plant", "repeat"}
+            or set(rewrites) - set(real_ids) or set(reviews) - set(view)):
+        raise ValueError("inconsistent queue key")
     counts = dict.fromkeys(COUNTS, 0)
     counts["reference_set_version"] = "REF-002"
     classes, needed, cleared, discrepancies = {}, {}, {}, set()
@@ -173,6 +182,8 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
         if not evidence(a) or set(flags) != set(TRIGGERS) or any(type(v) != bool for v in flags.values()):
             reasons.add("missing")
         reasons.update(k for k in TRIGGERS if flags.get(k))
+        if "unsure" in a.get("tests", {}).values():
+            reasons.add("a")
         if c in HIGH or "a" in reasons:
             reasons.add("m")
         if provisional:
@@ -182,7 +193,10 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
         if kind != "real":
             repeat = kind == "repeat"
             counts["represented" if repeat else "calibration_items"] += 1
-            if (c == old if repeat else c in (LOW if kind == "control" else ("F2", "F3"))):
+            if kind == "control" and c in ("F2", "F3"):
+                # Q-P6 has no approved answer. Neither score nor dismiss this case.
+                reasons.add("Q-P6")
+            elif (c == old if repeat else c in (LOW if kind == "control" else ("F2", "F3"))):
                 counts["represented_same" if repeat else "calibration_items_correct"] += 1
             else:
                 discrepancies.add(q)
@@ -226,8 +240,11 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
                                    ("reference_entry", "k"), ("ordinary_convergence", "l"),
                                    ("provisional", "n"), ("f2f3", "m")):
                 counts[name+"_reviews"] += int(not reasons.isdisjoint(triggers) and kind == "real")
-        if kind == "real" and i in rewrites:
-            if rewritten(rewrites[i], run_id, i) and (not provisional or done) and "m" in reasons:
+        if "Q-P6" in reasons:
+            pending.append(q)
+        elif kind == "real" and i in rewrites:
+            if (rewritten(rewrites[i], run_id, i) and (not provisional or done)
+                    and ("m" in reasons or done and final in HIGH)):
                 routes[i] = "rewritten"
                 counts["f2f3_rewritten"] += 1
             else:
@@ -240,6 +257,7 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
                 routes[i] = "cleared"
                 counts["f2f3_cleared"] += 1
     drift = bool(discrepancies and history and history[-1]["discrepancies"])
-    return dict(consistency=counts, reviews={q: sorted(r) for q, r in needed.items() if r},
+    return dict(run_id=run_id, first=first, provisional=provisional, real_ids=sorted(real_ids),
+                consistency=counts, reviews={q: sorted(r) for q, r in needed.items() if r},
                 pending=sorted(pending), decisions=decisions, routes=routes, history=history,
                 discrepancies=len(discrepancies), notify_owner=drift)

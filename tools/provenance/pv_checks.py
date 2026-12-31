@@ -265,7 +265,7 @@ def provenance_json_files(repo):
             out.append((path, "handback"))
     for path in repo.list_dir_files(R.SCAN_DIR):
         if path.endswith(".json"):
-            out.append((path, "scan-record"))
+            out.append((path, "scan-findings" if path == R.SCAN_DIR + "/findings.json" else "scan-record"))
     return out
 
 
@@ -1171,7 +1171,7 @@ def pv15(ctx, res):
 def scan_problems(data):
     """PV-16 consumes the redacted report with coordinator-added findings summary."""
     problems = []
-    if data.get("status") != "no match" or data.get("findings") != []:
+    if data.get("status") != "no match" or data.get("findings") != [] or data.get("gate") == "INTERIM":
         problems.append("status or findings unresolved")
     if data.get("canary") != "detected" or data.get("split_canary") != "detected":
         problems.append("canary incomplete")
@@ -1212,6 +1212,43 @@ def scan_problems(data):
     return problems
 
 
+def findings_problems(rows, reports):
+    """A rewritten flag closes against a different, successful all-lane run."""
+    errors = []
+    seen = set()
+    for row in rows:
+        fid, run = row["id"], row["run_id"]
+        if (fid in seen or not fid.startswith("F-" + run + "-") or run not in reports
+                or row["commit"] != reports[run]["subject"]["commit"]):
+            errors.append("duplicate or unbound finding")
+            continue
+        seen.add(fid)
+        route = row.get("route")
+        dispute = row.get("dispute") or {}
+        if (not row.get("tests") or not row.get("reason") or not row.get("decider")
+                or not row.get("operator") or not row.get("date")
+                or any(row["tests"].get(k) not in ("yes", "no", "unsure", "not-applied")
+                       for k in ("CT1", "CT2", "CT3", "CT4", "CT5", "CT5A", "CT6", "CT7"))):
+            errors.append("missing classification evidence")
+        if route == "rewritten":
+            scan = reports.get(row.get("rescan"))
+            if (not scan or scan["subject"]["commit"] == row["commit"] or scan_problems(scan)
+                    or not re.fullmatch("[0-9a-f]{40}", row.get("deletion", ""))
+                    or not row.get("rewrite_session") or not row.get("rewrite_reviewer")
+                    or row["rewrite_session"] == row["rewrite_reviewer"] or not row.get("closure_date")):
+                errors.append("rewrite without completed re-scan")
+        elif row["class"] not in ("F0", "F1"):
+            errors.append("open finding")
+        elif route == "cleared" or reports[run]["calibration"]["result"] == "provisional":
+            if (not dispute.get("reviewer") or dispute["reviewer"] == row["operator"]
+                    or dispute.get("reviewer_final_class") not in ("F0", "F1")
+                    or not dispute.get("reviewer_blind_class") or not dispute.get("resolved_on")
+                    or dispute.get("outcome_class") != row["class"]
+                    or route == "cleared" and dispute.get("decider") != "owner"):
+                errors.append("missing independent clearance")
+    return errors
+
+
 def pv16(ctx, res):
     repo = ctx.repo
     ctx.need_history()
@@ -1227,6 +1264,7 @@ def pv16(ctx, res):
             break
     records = []
     problems = []
+    reports, rows = {}, []
     for path in repo.list_dir_files(R.SCAN_DIR):
         if not path.endswith(".json"):
             continue
@@ -1238,12 +1276,18 @@ def pv16(ctx, res):
         if not isinstance(data, dict):
             problems.append(f"invalid record {path}")
             continue
+        if path == R.SCAN_DIR + "/findings.json":
+            rows = data["findings"]
+            continue
         if not data.get("subject"):
             if data.get("open_flags") or data.get("status") == "matches under review":
                 problems.append(f"open flags in {path}")
             continue
         # Inspect earlier runs too. A second clean report must not mask an
         # outstanding finding, even for an entirely different commit.
+        if data["run_id"] in reports:
+            problems.append("duplicate run ID")
+        reports[data["run_id"]] = data
         evidence = data.get("gate_evidence", {})
         if (evidence.get("open_flags") != [] or evidence.get("reclassify") != []
                 or data.get("status") == "matches under review" and not evidence.get("closed_by")):
@@ -1257,7 +1301,22 @@ def pv16(ctx, res):
                  "run the gate scan on this exact commit.")
         return
     path = records[-1][0]
+    problems.extend(findings_problems(rows, reports))
+    for record in reports.values():
+        closed_by = record.get("gate_evidence", {}).get("closed_by")
+        if closed_by and (closed_by not in reports or scan_problems(reports[closed_by])
+                          or not any(r.get("rescan") == closed_by and r["run_id"] == record["run_id"]
+                                     for r in rows)):
+            problems.append("unverified historical closure")
     for _, data in records:
+        total = sum(v["candidates"] for v in data.get("counts", {}).values())
+        own = [r for r in rows if r["run_id"] == data["run_id"]]
+        if len(own) != total:
+            problems.append("decision ledger does not cover the population")
+        for lane, counts in data.get("counts", {}).items():
+            for decision in ("F0", "F1"):
+                if sum(r["lane"] == lane and r["class"] == decision for r in own) != counts[decision]:
+                    problems.append("decision ledger disagrees with lane counts")
         problems.extend(scan_problems(data))
     if problems:
         res.fail(path, "", "SPEC-906-R-97", "scan record does not allow the gate: " + "; ".join(problems) + ".",

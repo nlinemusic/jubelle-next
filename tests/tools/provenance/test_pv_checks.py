@@ -586,6 +586,26 @@ class PV16ScanStatus(Base):
         self.fx.write(path, scan_record(self.fx.git("rev-parse", "HEAD")))
         self.assertFails("PV-16", path, "SPEC-906-R-97", tier="release")
 
+    def test_T906_32_committed_decisions(self):
+        head = self.fx.git("rev-parse", "HEAD")
+        path = "provenance/scan/S-1.json"
+        record = scan_record(head)
+        record["counts"]["L-TOK"].update(candidates=1, F1=1)
+        self.fx.write(path, record)
+        self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+        row = dict(id="F-" + record["run_id"] + "-001", run_id=record["run_id"], commit=head,
+                   lane="L-TOK", path="src/x.cpp", lines=[1, 2], group=["G1"], operator="A",
+                   classified_on="2026-12-10", date="2026-12-10", reason="idiom", decider="owner",
+                   tests=dict.fromkeys("CT1 CT2 CT3 CT4 CT5 CT5A CT6 CT7".split(), "yes"),
+                   dispute=None, route=None)
+        for c in ("F1", "F2"):
+            row["class"] = c
+            self.fx.write("provenance/scan/findings.json", dict(schema="1.0", findings=[row]))
+            if c == "F1":
+                self.assertPasses("PV-16", tier="milestone")
+            else:
+                self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+
     def test_T906_14_no_scan_record_fails(self):
         self.assertFails("PV-16", "provenance/scan", "SPEC-906-R-97", tier="milestone")
 

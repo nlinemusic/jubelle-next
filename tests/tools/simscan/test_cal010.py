@@ -44,6 +44,8 @@ class Builder(unittest.TestCase):
             for i, row in enumerate(rows):
                 row.update(id=f"PRIVATE_MARKER{i}", answers={"A": {**answer, "class": "F2" if i < n else "F0"}})
             private["sets"][name] = dict(items=rows, key_sha256=d["blind_set"]["key_sha256"])
+        private["commitments"] = {k: v["key_sha256"] for k, v in private["sets"].items()}
+        private["commitments"]["regression"] = "a"*64
         record = C.build(private)
         self.assertEqual(record["result"], "awaiting-review")
         self.assertEqual(record["per_operator"]["A"]["controls"], 118)

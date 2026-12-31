@@ -132,7 +132,7 @@ def report_text(repo):
 
 
 # ------------------------------------------------------------------- format
-SCHEMA_FOR = {R.SPECS_JSON: "specs", R.SESSIONS_JSON: "sessions", R.LICENCES_JSON: "licences",
+SCHEMA_FOR = {R.SCAN_DIR + "/findings.json": "scan-findings", R.SPECS_JSON: "specs", R.SESSIONS_JSON: "sessions", R.LICENCES_JSON: "licences",
               R.TAINT_JSON: "taint", R.CORRECTIONS_JSON: "corrections", R.DENY_LIST_JSON: "deny-list"}
 
 

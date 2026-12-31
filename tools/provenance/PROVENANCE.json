@@ -15,6 +15,7 @@
     "provenance/schema/deny-list.schema.json",
     "provenance/schema/handback.schema.json",
     "provenance/schema/licences.schema.json",
+    "provenance/schema/scan-findings.schema.json",
     "provenance/schema/scan-record.schema.json",
     "provenance/schema/sessions.schema.json",
     "provenance/schema/specs.schema.json",
@@ -120,7 +121,12 @@
         "SPEC-906-R-99",
         "SPEC-906-R-145",
         "SPEC-906-R-146",
-        "SPEC-906-R-147"
+        "SPEC-906-R-147",
+        "SPEC-906-R-87",
+        "SPEC-906-R-110",
+        "SPEC-906-R-139",
+        "SPEC-906-R-140",
+        "SPEC-906-R-142"
       ]
     }
   ],
@@ -215,7 +221,7 @@
         "last": "2026-12-31"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "OD-949, scanner engineering only. Gate preflight, provisional report adapter, second-operator obligations and PV-16 including earlier open findings.",
+      "human_contribution": "OD-949, scanner engineering only. Gate preflight, provisional report adapter, second-operator obligations and PV-16 including earlier open findings. Bind run to queue and tally, check redacted findings and calibration commitments, leave Q-P6 pending.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]

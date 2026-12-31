@@ -93,6 +93,14 @@ class DecisionTests(unittest.TestCase):
                 G.disclose(self.p, "A", {**reviewer(), **bad}, b, {})
         self.assertEqual(G.disclose(self.p, "A", reviewer(), b, {})["blind_sha256"], G.digest(b))
 
+    def test_unsettled_control_case_cannot_be_auto_decided(self):
+        q = next(q for q, k in self.key.items() if k[0] == "control")
+        self.answers[q] = evidence("F2")
+        self.review(q, "F2")
+        self.assertIn("Q-P6", self.result()["reviews"][q])
+        self.assertIn(q, self.result()["pending"])
+        self.assertEqual(self.result()["discrepancies"], 0)
+
     def test_automatic(self):
         self.view[self.real]["fields"]["type1_at_least_t"] = True
         self.assertIn(self.real, self.result()["pending"])
@@ -153,7 +161,10 @@ class GateRunTests(unittest.TestCase):
             row["files_examined"] = 1
         counts = dict.fromkeys(G.COUNTS, 0)
         counts.update(reference_set_version="REF-002", calibration_items=4, calibration_items_correct=4)
-        result = dict(consistency=counts, routes={}, decisions={}, pending=[])
+        result = dict(consistency=counts, routes={}, decisions={}, pending=[],
+                      first=True, provisional=True, real_ids=[], run_id="S-20261231-001")
+
+        run.tally_digest = G.digest(result)
 
         def finish():
             return R.finish(run, self.ix, subject, result, run_id="S-20261231-001", gate_id="M01",
@@ -168,3 +179,86 @@ class GateRunTests(unittest.TestCase):
         self.assertEqual(finish()[0]["status"], "matches under review")
         run.split_canary = "missed"
         self.assertEqual(finish()[0]["status"], "not run")
+
+    def test_engine_to_report(self):
+        # Same generated numeric workload as the performance harness. No blind material.
+        import random
+        rng = random.Random(906)
+        files = {}
+        for n in range(4):
+            rows = [f"unsigned table{n}[] = {{"]
+            rows += [f"{rng.getrandbits(32)}u," for _ in range(998)]
+            files[f"src/table{n}.cpp"] = ("\n".join(rows) + "\n};\n").encode()
+        subject = G.kit._subject_of(files)
+        R = self.r
+        pool = str(Path(__file__).parent / "calibration/canary")
+        run = R.scan(self.ix, subject, self.ix.item_digests(), pool, 906, self.cal, self.ctx, self.date)
+        self.assertEqual(run.errors, [])
+        self.assertEqual(run.split_canary, "detected")
+        self.assertTrue(run.candidates)
+        with self.assertRaises(ValueError):
+            R.finish(run, self.ix, subject, {}, run_id="S-20261231-001", gate_id="M01",
+                     commit="a"*40, manifest=self.manifest, manifest_sha256="b"*64)
+        from unittest.mock import patch
+        rows = R.ssrun.candidates_record(run, self.ix)
+        fake = [(k, rows[i], b"", b"") for i, k in enumerate(("control", "plant")*2)]
+
+        def fixture(row, data, others):
+            region = ("", 1, 1, "cpp")
+            return G.packet(row, region, region, {"text": "pin", "requirements": ["SPEC-906-R-97"]},
+                            [], [], None)
+
+        with patch.object(G, "inject", return_value=fake):
+            view, key = R.prepare(run, self.ix, subject, {}, fixture, {}, 42)
+        answers = {q: evidence("F2" if key[q][0] == "plant" else "F1") for q in view}
+        reviews = {}
+        for q, a in answers.items():
+            b = dict(a, packet=G.digest(view[q]))
+            reviews[q] = dict(person=reviewer(), blind=b, final=a, blind_sha256=G.digest(b),
+                              answer_sha256=G.digest(a))
+        run_id = "S-20261231-001"
+
+        def report():
+            reduction = R.tally(run, view, key, answers, reviews, {}, operator="A", run_id=run_id,
+                                recheck_seed=1, history=[])
+            return R.finish(run, self.ix, subject, reduction, run_id=run_id, gate_id="M01",
+                            commit="a"*40, manifest=self.manifest, manifest_sha256="b"*64)[0]
+        self.assertEqual(report()["status"], "no match")
+        reviews.pop(next(q for q in view if key[q][0] == "real"))
+        self.assertEqual(report()["status"], "matches under review")
+        view.pop(next(iter(view)))
+        with self.assertRaises(ValueError):
+            report()
+
+
+class FindingTests(unittest.TestCase):
+    def test_redaction_and_clearance(self):
+        import gate_records as records
+        run = "S-20261231-001"
+        report = {"run_id": run, "subject": {"commit": "d"*40}}
+        row = dict(path="src/example.cpp", lines=[1, 2], lane="L-TOK", groups=["G1"], id="C-0001")
+        answer = evidence("F2")
+        answer["tests"] = dict.fromkeys("CT1 CT2 CT3 CT4 CT5 CT5A CT6 CT7".split(), "yes")
+        answer.update(reason="long-verbatim", notes="PRIVATE_MARKER")
+        packet = {"text": "PRIVATE_MARKER"}
+        blind = dict(evidence("F0"), packet=G.digest(packet))
+        review = dict(person=reviewer(), blind=blind, final=evidence("F0"),
+                      blind_sha256=G.digest(blind), answer_sha256=G.digest(answer),
+                      raised_by="f2f3-review", ground="f2f3-review", decider="owner",
+                      owner={"class": "F0", "reason": "idiom", "record": "OD"})
+        dates = dict.fromkeys(("classified", "raised", "decided"), "2026-12-31")
+
+        def make():
+            return records.finding(row, report, 1, answer, "A", review, None, packet, {"A", "B"}, dates)
+
+        result = make()
+        self.assertNotIn("PRIVATE_MARKER", str(result))
+        self.assertEqual(result["route"], "cleared")
+        self.assertEqual(result["class"], "F0")
+        review["ground"] = "PRIVATE_MARKER"
+        with self.assertRaises(ValueError):
+            make()
+        review["ground"] = "f2f3-review"
+        review.pop("owner")
+        with self.assertRaises(ValueError):
+            make()

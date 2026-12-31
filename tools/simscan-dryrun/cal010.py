@@ -72,6 +72,7 @@ def build(private):
     summaries, checks = {}, {}
     for name, group in sealed.items():
         require(re.fullmatch("[0-9a-f]{64}", group["key_sha256"]))
+        require(group["key_sha256"] == private["commitments"][name])
         if name == "BS-003":
             require(group["key_sha256"] == prior["blind_set"]["key_sha256"])
         rows = group["items"]
@@ -90,7 +91,7 @@ def build(private):
                 require(all(k in a for k in FIELDS) and a["evidence"] and a["class"] in CLASSES)
                 if a["disputed"]:
                     disputes += 1
-                    require(a.get("review"))
+                    require(a.get("review") or a.get("unresolved"))
                 if row["kind"] == "plant":
                     t = row["type"]
                     require(type(t) is int and 1 <= t <= 3)
@@ -104,6 +105,8 @@ def build(private):
             summaries[name]["operators"][op] = dict(total=total, caught=caught, accused=accused,
                                                      controls=len(matched), pairs=pairs, disputes=disputes)
         if len(operators) == 2:
+            require(all(r["answers"]["A"]["class"] == r["answers"]["B"]["class"]
+                        or r.get("dispute_review") for r in rows))
             summaries[name]["differences"] = {
                 field: sum(r["answers"]["A"][field] != r["answers"]["B"][field] for r in rows)
                 for field in FIELDS}
@@ -116,12 +119,13 @@ def build(private):
                           classified_rate=n/len(controls), missed=sum(totals)-sum(hits))
     regression = private["regression"]
     require(re.fullmatch("[0-9a-f]{64}", regression["key_sha256"]))
+    require(regression["key_sha256"] == private["commitments"]["regression"])
     comparison = regress(regression["items"], False)
     comparison["key_sha256"] = regression["key_sha256"]
     # Construct an allow-list, never copy the earlier blind metadata, old status or seeds of blind sets.
     record = {k: prior[k] for k in (
         "parameters", "filter_digest", "filter_version", "tool_sha256", "manifest_sha256", "corpus_version",
-        "seeds", "per_seed", "pooled", "targets_v0_10", "false_alarm_comparison",
+        "seeds", "per_seed", "pooled", "new_plants", "targets_v0_10", "false_alarm_comparison",
         "d2_negative_controls", "d3_plants", "r135_comparison", "earlier_calibrations")}
     record.update(version="CAL-010", detection_source_sha256=PIN, specification="SPEC-906 v0.10",
                   detection={k: v for k, v in prior["summary"].items() if k != "status"},
@@ -129,6 +133,7 @@ def build(private):
                   regression=comparison, annex_sha256=fingerprint(private), result="awaiting-review",
                   second_operator="outstanding" if len(operators) == 1 else "awaiting-review",
                   history=private["earlier_rates"], investigations=private["investigations"])
+    require(type(record["history"]) is list)
     require(all(type(v) in (float, int) and 0 <= v <= 1 for v in record["history"]))
     require(set(record["investigations"]) == {"L-TOK", "L-HASH"})
     for investigation in record["investigations"].values():

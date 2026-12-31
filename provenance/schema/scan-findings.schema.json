@@ -1,0 +1,139 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "1.0"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lane": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "classified_on": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "date": {
+            "type": "string",
+            "minLength": 1
+          },
+          "class": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2
+          },
+          "group": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "G1",
+                "G2",
+                "G3",
+                "G4"
+              ]
+            },
+            "minItems": 1
+          },
+          "tests": {
+            "type": "object"
+          },
+          "dispute": {
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "route": {
+            "enum": [
+              null,
+              "cleared",
+              "rewritten"
+            ]
+          },
+          "deletion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rewrite_session": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rewrite_reviewer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rescan": {
+            "type": "string",
+            "minLength": 1
+          },
+          "closure_date": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "commit",
+          "path",
+          "lane",
+          "operator",
+          "classified_on",
+          "reason",
+          "decider",
+          "date",
+          "class",
+          "lines",
+          "group",
+          "tests",
+          "dispute",
+          "route"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "findings"
+  ],
+  "additionalProperties": false
+}
