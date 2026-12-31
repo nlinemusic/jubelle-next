@@ -3,6 +3,7 @@
 
 #include "jubelle/model/events.h"
 #include "jubelle/model/time.h"
+#include "jubelle/selection/simple_filters.h"
 
 #include <bitset>
 #include <cstdint>
@@ -112,7 +113,9 @@ struct OutsideRangeCriterion { PlayingRange range; };
 using CriterionValue = std::variant<VoiceCriterion, ValueCriterion, LengthCriterion,
     PitchCriterion, MarkingCriterion, GraceCriterion, ArticulationCriterion,
     DynamicCriterion, CueCriterion, ChordSizeCriterion, ChordPositionCriterion, PitchClassCriterion,
-    OnsetDynamicCriterion, TupletCriterion, OutsideRangeCriterion>;
+    OnsetDynamicCriterion, TupletCriterion, OutsideRangeCriterion,
+    NoteheadCriterion, ParenthesizedCriterion, VisibilityCriterion,
+    GraceKindCriterion, GracePositionCriterion, StringNumberCriterion, PercussionComponentCriterion>;
 struct Criterion { CriterionValue value; bool negated{}; };
 
 // Structured document-local scope: IDs are resolved by the caller. Names

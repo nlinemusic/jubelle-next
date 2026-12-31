@@ -1,4 +1,5 @@
 #include "jubelle/selection/selection.h"
+#include "simple_filter_internal.h"
 
 #include <algorithm>
 #include <set>
@@ -107,7 +108,11 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
             const auto invalid = [&](const char* property) {
                 result.errors.push_back(std::string("Invalid ") + property + " criterion for this target.");
             };
-            if constexpr (std::is_same_v<T, VoiceCriterion>) {
+            if constexpr (detail::simple_criterion<T>) {
+                if (const auto* error=detail::validate_simple(q.target,c)) invalid(error);
+                if constexpr (detail::positive_grace_criterion<T>)
+                    if (!criterion.negated) positive_grace=true;
+            } else if constexpr (std::is_same_v<T, VoiceCriterion>) {
                 if (c.values.empty() || std::any_of(c.values.begin(), c.values.end(),
                     [](auto v){ return v < 1 || v > 8; })) invalid("voice");
             } else if constexpr (std::is_same_v<T, ValueCriterion>) {
@@ -276,9 +281,17 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
             (!q.scope.staves.empty() && !explicitly_scoped_staff) ||
             (q.scope.current_selection && !in_selection.contains(id))) continue;
         if (!q.scope.bars.empty()) {
-            const auto& map = bars_.at(l.flow);
-            const auto pos = map.position_at(l.start.flow_time);
-            if (!pos || !has(q.scope.bars, pos->bar)) continue;
+            // C11: an after-grace at the barline belongs to the principal's
+            // bar, whereas a before-grace at that same instant belongs to
+            // the following bar. The content index retains the owning cell.
+            if (l.grace) {
+                const auto* place = content_.find(l.event);
+                if (!place || !has(q.scope.bars, place->bar)) continue;
+            } else {
+                const auto& map = bars_.at(l.flow);
+                const auto pos = map.position_at(l.start.flow_time);
+                if (!pos || !has(q.scope.bars, pos->bar)) continue;
+            }
         }
         const bool hidden = !visible(l.staff) || (l.instrument.is_valid() &&
             !std::any_of(view_.visible_staves.begin(), view_.visible_staves.end(), instrument_has_staff));
@@ -291,7 +304,9 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
             // when a criterion is negated (e.g. a grace note has no length).
             auto passed = std::visit([&](const auto& c) -> std::optional<bool> {
                 using T = std::decay_t<decltype(c)>;
-                if constexpr (std::is_same_v<T, VoiceCriterion>) {
+                if constexpr (detail::simple_criterion<T>) {
+                    return detail::match_simple({score_,obj,note,l.event,l.staff},c);
+                } else if constexpr (std::is_same_v<T, VoiceCriterion>) {
                     if (!l.voice) return {};
                     return has(c.values, *l.voice);
                 } else if constexpr (std::is_same_v<T, ValueCriterion>) {
