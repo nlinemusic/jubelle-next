@@ -46,6 +46,8 @@
         "SPEC-023-R-42",
         "SPEC-023-R-45",
         "SPEC-023-R-46",
+        "SPEC-023-R-41",
+        "SPEC-023-R-47",
         "SPEC-023-R-48",
         "SPEC-023-R-49",
         "SPEC-023-R-51",
@@ -228,6 +230,22 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested autonomous selection work. GPT implemented editable seed queries and tied duration on 8134f36.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5"
+      ]
+    },
+    {
+      "session": "T-M02-03-beat-extension",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continued development. GPT implemented beat movement and single-flow selection commands on b3996ca.",
       "spec_pins_used": [
         "SPEC-023@0.4",
         "SPEC-001@0.5"

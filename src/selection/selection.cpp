@@ -426,6 +426,44 @@ std::optional<Selection> Index::make_range(Range range) const {
     if (!normalized) return {};
     auto s = clear(); s.range_ = std::move(*normalized); return s;
 }
+// SPEC-023-R-46/47. Keep whole selections as editable ranges, including
+// silent portions of the flow. All-staff commands follow layout order.
+std::optional<Selection> Index::select_at(Id seed, Whole unit, Filter filter) const {
+    const auto* loc = location(seed);
+    if (!loc || !loc->ordinal || static_cast<unsigned>(unit) > static_cast<unsigned>(Whole::flow))
+        return {};
+    const auto& map = bars_.at(loc->flow);
+    if (!map.size()) return {};
+    std::vector<Id> staves;
+    if (unit == Whole::flow || unit == Whole::measure_all || unit == Whole::beat_all) {
+        for (Id id : view_.staff_order)
+            if (participates(id, loc->flow)) staves.push_back(id);
+    } else if (real_staff(loc->staff)) staves.push_back(loc->staff);
+    if (staves.empty()) return {};
+    if (unit == Whole::staff || unit == Whole::flow)
+        return select_bars(loc->flow, map.bar_at(0), map.bar_at(map.size() - 1), std::move(staves), filter);
+    const auto pos = map.position_at(loc->start.flow_time);
+    if (!pos || loc->start.flow_time == map.length()) return {};
+    if (unit == Whole::measure || unit == Whole::measure_all)
+        return select_bars(loc->flow, pos->bar, pos->bar, std::move(staves), filter);
+    Range r;
+    r.flow = loc->flow;
+    r.staves = std::move(staves);
+    r.anchor_staff = r.staves.front();
+    r.active_staff = r.staves.back();
+    r.filter = filter;
+    const FlowInstant point{loc->start.flow_time, 0};
+    const auto edges = nearby_beats(r, point, Direction::next);
+    const auto right = std::upper_bound(edges.begin(), edges.end(), point);
+    if (right == edges.begin() || right == edges.end()) return {};
+    const auto start = anchor_at(map, *std::prev(right), End::start);
+    const auto end = anchor_at(map, *right, End::end);
+    if (!start || !end) return {};
+    r.start = r.anchor_start = *start;
+    r.end = r.anchor_end = *end;
+    return make_range(std::move(r));
+}
+
 std::optional<Selection> Index::select_bars(Id flow, Id first, Id last, std::vector<Id> staves,
                                             Filter filter) const {
     const auto i = bars_.find(flow);
@@ -561,7 +599,8 @@ std::optional<Selection> Index::extend(const Selection& s, Unit unit, Direction 
     // the internal active end without changing the visible selection.
     if (*map.instant(r.start) == a0 && *map.instant(r.end) == a1)
         point = direction == Direction::previous ? a0 : a1;
-    auto bounds = boundaries(r, unit);
+    auto bounds = unit == Unit::beat ? nearby_beats(r, point, direction) : boundaries(r, unit);
+    if (bounds.empty()) return {};
     auto next = direction == Direction::next ? std::upper_bound(bounds.begin(), bounds.end(), point)
         : std::lower_bound(bounds.begin(), bounds.end(), point);
     if (direction == Direction::previous) {

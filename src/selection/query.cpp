@@ -157,6 +157,74 @@ std::optional<SpelledPitch> pitch_for(const Score& score, const NoteData& note, 
 }
 } // namespace
 
+// R-39: only the bar on the travel side of the active edge is needed.
+// Repeat irregular groupings by jumping to the current cycle directly.
+std::vector<core::FlowInstant> Index::nearby_beats(const Range& range, core::FlowInstant point,
+                                                   Direction direction) const {
+    const auto& bars = bars_.at(range.flow);
+    const auto pos = bars.position_at(point.flow_time);
+    if (!pos) return {};
+    auto index = bars.index_of(pos->bar);
+    if (!index) return {};
+    if (direction == Direction::previous && pos->offset.sign() == 0 && *index > 0) --*index;
+    const auto start = bars.start_of(*index);
+    const auto end = *index + 1 < bars.size() ? bars.start_of(*index + 1) : bars.length();
+    std::vector<core::FlowInstant> edges{{start, 0}, {end, 0}};
+    const auto* global = bars.meter_at(*index);
+    if (!global) return {};
+    const auto locals = local_meters(score_, bars_);
+    std::optional<std::vector<Rational>> grouping;
+    for (Id staff : range.staves) {
+        const auto* meter = global;
+        const auto found = locals.find({range.flow, staff});
+        if (found != locals.end()) {
+            auto change = found->second.upper_bound(*index);
+            if (change != found->second.begin()) meter = (--change)->second;
+        }
+        auto beats = meter_beats(*meter);
+        if (!beats) return {};
+        if (grouping && *grouping != *beats) {
+            auto fallback = meter_beats(*global);
+            if (!fallback) return {};
+            grouping = *fallback;
+            break;
+        }
+        grouping = *beats;
+    }
+    if (!grouping || grouping->empty() || global->open) return edges;
+    const auto period = meter_bar_duration(*global);
+    if (!period || period->sign() <= 0) return {};
+    auto origin = start;
+    if (*index == 0) {
+        const auto pickup = has_pickup(score_, range.flow);
+        if (!pickup) return {};
+        if (*pickup) {
+            const auto shifted = end.subtract(*period);
+            if (!shifted) return {};
+            origin = *shifted;
+        }
+    }
+    const auto elapsed = point.flow_time.subtract(origin);
+    if (!elapsed) return {};
+    const auto ratio = elapsed->divide(*period);
+    if (!ratio) return {};
+    auto cycle = ratio->num() / ratio->den();
+    if (direction == Direction::previous && ratio->den() == 1 && cycle > 0) --cycle;
+    const auto shift = period->multiply(Rational::integer(cycle));
+    if (!shift) return {};
+    auto boundary = origin.add(*shift);
+    if (!boundary) return {};
+    for (auto width : *grouping) {
+        if (*boundary >= end) break;
+        if (*boundary > start) edges.push_back({*boundary, 0});
+        boundary = boundary->add(width);
+        if (!boundary) return {};
+    }
+    if (*boundary > start && *boundary < end) edges.push_back({*boundary, 0});
+    std::sort(edges.begin(), edges.end());
+    return edges;
+}
+
 std::optional<Selection> Index::tie_chain(Id member) const {
     if (!data<NoteData>(score_, member) || !location(member)) return {};
     std::map<Id, Id> previous;

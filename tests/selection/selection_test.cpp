@@ -413,6 +413,9 @@ void beat_tie_tests() {
     CHECK(grouped.evaluate(q, grouped.clear()).count() == 0);
     q.criteria = {{BeatCriterion{BeatMatch::number, {3}}}};
     CHECK(has(grouped.evaluate(q, grouped.clear()).matches, pickup.n1));
+    const auto pickup_beat = must(grouped.select_at(pickup.n1, Whole::beat));
+    CHECK(pickup_beat.range()->start.offset == Rational{});
+    CHECK(pickup_beat.range()->end.offset == frac(1, 8));
 }
 
 void phrasing_tests() {
@@ -504,6 +507,58 @@ void arranging_tests() {
     q.pitch_basis.reset();
     q.criteria = {{OnsetDynamicCriterion{}}};
     CHECK(scoped.evaluate(q, scoped.clear()).matches == std::vector<Id>{f.v2note});
+}
+
+void beat_extension_tests() {
+    // SPEC-023-R-39..41. Eighth rests expose the exact beat edges.
+    Fixture f;
+    const auto voice = f.make_voice(f.timeline1, f.b3, 1);
+    std::vector<Id> rests;
+    for (int n = 0; n < 8; ++n)
+        rests.push_back(f.event(voice, Slot::voice_items, core::BaseValue::eighth, true));
+    auto step = [](const Index& idx, const Selection& s, Direction dir = Direction::next) {
+        return must(idx.extend(s, Unit::beat, dir));
+    };
+    const auto idx = f.index();
+    const auto bar = must(idx.select_bars(f.flow, f.b2, f.b2, {f.s1}));
+    const auto first = step(idx, bar);
+    CHECK(first.range()->end.bar == f.b3 && first.range()->end.offset == frac(1, 4));
+    const auto second = step(idx, first);
+    CHECK(second.range()->end.offset == frac(1, 2));
+    const auto shrunk = step(idx, second, Direction::previous);
+    CHECK(shrunk.range()->end == first.range()->end);
+    CHECK(step(idx, shrunk, Direction::previous).range()->end == bar.range()->end);
+    const auto edge = step(idx, step(idx, second));
+    CHECK(step(idx, edge) == edge);
+    const auto start = must(idx.select_bars(f.flow, f.b1, f.b1, {f.s1}));
+    CHECK(step(idx, start, Direction::previous) == start);
+    LocalMeterChangeData local;
+    local.position.bar = f.b3;
+    local.meter.groups = {MeterGroup{{3, 3, 2}, 8}};
+    f.add(f.timeline1, Slot::timeline_local_meters, local);
+    const auto grouped = f.index(2);
+    CHECK(!grouped.extend(bar, Unit::beat, Direction::next));
+    const auto single = must(grouped.select_bars(f.flow, f.b2, f.b2, {f.s1}));
+    const auto mixed = must(grouped.select_bars(f.flow, f.b2, f.b2, {f.s1, f.s3}));
+    CHECK(step(grouped, single).range()->end.offset == frac(3, 8));
+    CHECK(step(grouped, step(grouped, single)).range()->end.offset == frac(3, 4));
+    CHECK(step(grouped, mixed).range()->end.offset == frac(1, 4));
+    // R-46/47. A beat beginning exactly at an onset includes it.
+    const auto beat = must(grouped.select_at(rests[3], Whole::beat));
+    CHECK(beat.range()->start.offset == frac(3, 8) && beat.range()->end.offset == frac(3, 4));
+    const auto across = must(grouped.select_at(rests[3], Whole::beat_all));
+    CHECK(across.range()->start.offset == frac(1, 4) && across.range()->end.offset == frac(1, 2));
+    CHECK(across.range()->staves.size() == 3);
+    const auto measure = must(grouped.select_at(f.bar2note, Whole::measure));
+    CHECK(measure.range()->start == single.range()->start && measure.range()->end == single.range()->end);
+    CHECK(must(grouped.select_at(f.bar2note, Whole::measure_all)).range()->staves.size() == 3);
+    const auto staff = must(grouped.select_at(f.n1, Whole::staff));
+    CHECK(staff.range()->start.bar == f.b1 && staff.range()->end.bar == f.b3);
+    CHECK(staff.range()->staves == std::vector<Id>{f.s1});
+    CHECK(must(grouped.select_at(f.n1, Whole::flow)).range()->staves.size() == 3);
+    CHECK(!grouped.select_at(Id{}, Whole::beat));
+    const auto last = must(grouped.select_bars(f.flow, f.b3, f.b3, {f.s1}));
+    CHECK(step(grouped, last, Direction::previous).range()->start.bar == f.b2);
 }
 
 void seed_tests() {
@@ -670,6 +725,7 @@ int main() {
     arranging_tests();
     pitch_class_tests();
     chord_position_tests();
+    beat_extension_tests();
     seed_tests();
     query_tests();
     std::cout << "Selection and structured query tests passed (" << checks << " checks)\n";

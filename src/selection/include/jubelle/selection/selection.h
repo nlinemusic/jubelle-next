@@ -48,7 +48,8 @@ struct View {
 enum class Kind { none, single, list, range };
 enum class End { start, end };
 enum class Direction { previous, next };
-enum class Unit { event, bar, flow_edge };
+enum class Whole { beat, beat_all, measure, measure_all, staff, flow };
+enum class Unit { event, bar, flow_edge, beat };
 struct Range {
     Id flow;
     Anchor start, end;
@@ -181,6 +182,7 @@ public:
     std::optional<Selection> to_range(const Selection& selection) const;
     std::optional<std::vector<Id>> enumerate(const Selection& selection) const;
     std::optional<std::string> describe(const Selection& selection) const;
+    std::optional<Selection> select_at(Id seed, Whole unit, Filter filter = {}) const;
     std::optional<Selection> select_bars(Id flow, Id first, Id last, std::vector<Id> staves,
                                         Filter filter = {}) const;
     // Remap one view's explicit selection or single-flow range. The old index
@@ -210,6 +212,7 @@ private:
     Index(model::Score score, Revision revision, View view, model::ContentIndex content)
         : score_(std::move(score)), revision_(revision), view_(std::move(view)),
           content_(std::move(content)) {}
+    std::vector<core::FlowInstant> nearby_beats(const Range&, core::FlowInstant, Direction) const;
     bool prepare();
     bool fresh(const Selection& selection) const;
     bool real_staff(Id staff) const;

@@ -98,12 +98,20 @@ remap before publishing a value against a different revision.
   chain heads. The default still compares individual notated segments.
   tie_chain expands a member in either direction through stored targets.
 
+- R-39 through R-41: beat extension and shrinking use the meter on
+  the travel side of a barline. Conflicting staff groupings fall back
+  to global beats. Movement stops at the flow edge. Existing outward
+  snapping and atomic tuplet/tremolo rules still apply.
+- R-46/47: select_at creates the containing beat or measure on one
+  staff or across participating layout staves, or the entire current
+  staff or flow. All-staff ranges include hidden layout staves.
+
 ## Deliberately incomplete
 
 - Compound ranges, alias resolution and cycling, view notification and
   transaction/history integration, command-specific owner deduplication,
   clipboard/paste and serialization are not implemented by this slice.
-- No beat/system/page units, arbitrary target interval navigation or
+- No system/page units, arbitrary target interval navigation or
   complete whole/similar selection operations. List-to-range refuses
   multi-flow or unplaced/zero-duration seeds rather than guessing.
 - Enumeration uses deterministic flow/time/staff/voice/event/pitch/ID ordering and
