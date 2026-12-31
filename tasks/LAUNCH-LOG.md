@@ -52,3 +52,4 @@ Each implementation agent received `tasks/LAUNCH-PREAMBLE.md` verbatim, then the
 | T-M01-04s | 30 Dec 2026 | `/home/claude/jn-t04r` (reused clone, new branch), `impl/m01-t04s-d2-dryrun` | T-M01-04r `50d2bb4` + coordinator commits (gpt2 controls, tasks) | Fresh Claude agent. |
 | T-M01-15 | 30 Dec 2026 | `/home/claude/jn-t15` (single-branch clone), `impl/m01-t15-commit-cost` | reviewed T-M02-06 `3363895` + coordinator commit | Fresh Claude agent. |
 | T-M01-04t | 30 Dec 2026 | `/home/claude/jn-t04r` (reused clone, new branch), `impl/m01-t04t-d4-fixes` | T-M01-04s `608b706` + coordinator commits | Fresh Claude agent; key only under /home/claude/scan-ve/keys. |
+| BS-004m operator A | 31 Dec 2026 | reads only `/home/claude/bs-004m-A`, writes only `/home/claude/bs-004m-A-out` | BS-004m at `bbf7ce4` | Fresh Claude operator, provisional. |
