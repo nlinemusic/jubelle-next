@@ -21,7 +21,11 @@
 // spanner lists change; the Score root when only its metadata changes;
 // (T-M01-12) timeline cells created by the transaction, with their
 // timeline's cell list gaining only them (the cell structure of that
-// timeline, R-045, INV-007, INV-008, is re-checked).
+// timeline, R-045, INV-007, INV-008, is re-checked); (T-M01-15) timeline
+// cells deleted by the transaction, their timeline's list losing only them:
+// the staff-bar of a deleted cell is re-checked as a changed cell without
+// content (its neighbours, the cell left at that bar if any, its positional
+// dependents, and the grace positions it held).
 // Everything else (players, instruments, staves, bars, meters, keys, tempo,
 // structure, layouts, Jubelle records, ossias, ...) goes to the full
 // validator. [confirm] SPEC-001-R-180: structural edits are validated in full
@@ -234,6 +238,14 @@ struct Scoped {
     std::set<Id> volatile_timelines;
     std::map<Id, std::map<std::size_t, Id>> volatile_cells;
     std::set<Id> inside_set;            // the objects of the dependent cells
+    // T-M01-15: timeline cells of `before` that the transaction deleted, and
+    // their places (in `before`; their timelines and bar maps are `after`'s).
+    struct DeletedCell {
+        Id cell, flow, staff, timeline;
+        std::size_t bar = 0;
+    };
+    std::set<Id> deleted_cells;
+    std::vector<DeletedCell> deleted;
 
     void report(StaticText inv, Id at, StaticText what) { out.push_back({inv, at, what}); }
 
@@ -519,6 +531,12 @@ struct Scoped {
                     }
                     return;
                 }
+                if (version == 0 && after.find(cell) == nullptr) {
+                    // T-M01-15: content of a cell the transaction deleted
+                    // (the cell itself is touched and classified too).
+                    deleted_cells.insert(cell);
+                    continue;
+                }
                 changed_cells.insert(cell);
             }
             return;
@@ -563,6 +581,19 @@ struct Scoped {
                 changed_cells.insert(id);
                 return;
             }
+            // T-M01-15: a cell deleted from a staff timeline that the
+            // transaction keeps (classified as losing it).
+            if (b != nullptr && a == nullptr && b->slot == Slot::timeline_cells) {
+                ObjectRef tb = before.find(b->parent);
+                ObjectRef ta = after.find(b->parent);
+                if (tb == nullptr || ta == nullptr || tb->kind() != ObjectKind::staff_timeline ||
+                    ta->kind() != ObjectKind::staff_timeline) {
+                    full = true;
+                    return;
+                }
+                deleted_cells.insert(id);
+                return;
+            }
             if (!(a && b && equal_except(*b, *a, {Slot::cell_voices}))) {
                 full = true;
                 return;
@@ -576,8 +607,9 @@ struct Scoped {
             }
             if (*children_of(a->data, Slot::timeline_cells) != *children_of(b->data, Slot::timeline_cells)) {
                 // T-M01-12: the list may only gain cells this transaction
-                // created (none removed, moved in or reordered).
-                if (!gains_created_cells_only(*b, *a)) {
+                // created; T-M01-15: and lose cells it deleted (none moved
+                // in or out, none reordered).
+                if (!cells_created_or_deleted_only(*b, *a)) {
                     full = true;
                     return;
                 }
@@ -598,8 +630,9 @@ struct Scoped {
     }
 
     // Whether `a`'s cell list is `b`'s with only cells inserted that do not
-    // exist in `before` (T-M01-12).
-    bool gains_created_cells_only(const ObjectRef& b, const ObjectRef& a) const {
+    // exist in `before` (T-M01-12) and only cells removed that do not exist
+    // in `after` (T-M01-15), the others in the same order.
+    bool cells_created_or_deleted_only(const ObjectRef& b, const ObjectRef& a) const {
         const std::vector<Id>& old = *children_of(b.data, Slot::timeline_cells);
         const std::vector<Id>& now = *children_of(a.data, Slot::timeline_cells);
         std::size_t k = 0;
@@ -607,12 +640,48 @@ struct Scoped {
             if (before.find(c) == nullptr) {
                 continue; // created by the transaction
             }
+            while (k < old.size() && old[k] != c && after.find(old[k]) == nullptr) {
+                ++k; // deleted by the transaction
+            }
             if (k >= old.size() || old[k] != c) {
                 return false;
             }
             ++k;
         }
-        return k == old.size();
+        for (; k < old.size(); ++k) {
+            if (after.find(old[k]) != nullptr) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // T-M01-15: the places of the deleted cells, and the cells of `after`
+    // at and beside their bars (as dependent cells). False (full) when a
+    // deleted cell's timeline did not lose it as classified.
+    bool place_deleted(std::set<Id>& dependent) {
+        for (Id cell : deleted_cells) {
+            ObjectRef co = before.find(cell);
+            const auto* cd = co ? co->get_if<CellData>() : nullptr;
+            ObjectRef tl = co ? after.find(co->parent) : nullptr;
+            const auto* td = tl ? tl->get_if<StaffTimelineData>() : nullptr;
+            if (cd == nullptr || td == nullptr || co->slot != Slot::timeline_cells ||
+                volatile_timelines.count(tl->id) == 0) {
+                return false;
+            }
+            const BarMap* m = map_of(tl->parent);
+            const auto i = m ? m->index_of(cd->bar) : std::nullopt;
+            if (!i) {
+                return false;
+            }
+            deleted.push_back({cell, tl->parent, td->staff, tl->id, *i});
+            for (std::size_t j = *i == 0 ? 0 : *i - 1; j <= *i + 1; ++j) {
+                if (const Id c = cell_at(tl->id, j); c.is_valid()) {
+                    dependent.insert(c);
+                }
+            }
+        }
+        return !full;
     }
 
     void classify_root() {
@@ -1124,7 +1193,8 @@ struct Scoped {
                 dependent.insert(n);
             }
         }
-        if (full) {
+        if (full || !place_deleted(dependent)) {
+            full = true;
             return {};
         }
         std::vector<Id> inside_list;
@@ -1185,6 +1255,10 @@ struct Scoped {
                 timelines.insert(at->first);
             }
         }
+        for (const DeletedCell& d : deleted) {
+            by_flow[d.flow].insert({d.staff, d.bar});
+            timelines.insert(d.timeline);
+        }
         positional(by_flow, timelines);
         for (Id id : spanners) {
             spanner_cells(id);
@@ -1240,10 +1314,20 @@ struct Scoped {
                     changed_walk_set.insert(n);
                 }
             }
+            // T-M01-15: the cells of `after` beside a deleted cell's bar
+            // (in `before` they are its neighbours, unless deleted too).
+            for (const DeletedCell& d : deleted) {
+                for (std::size_t j = d.bar == 0 ? 0 : d.bar - 1; j <= d.bar + 1; ++j) {
+                    if (const Id c = cell_at(d.timeline, j); c.is_valid()) {
+                        changed_walk_set.insert(c);
+                    }
+                }
+            }
             changed_walk = in_walk_order(changed_walk_set);
             if (full) {
                 return {};
             }
+            std::set<Id> changed_kept = changed_cells;
             for (Id cell : changed_cells) {
                 const IndexCell& c = cell_place.at(cell);
                 const auto at = cell_bar(cell);
@@ -1255,8 +1339,21 @@ struct Scoped {
                 JM_ASSIGN(end, m->start_of(at->second).add(m->duration_of(at->second)));
                 changed_exact.push_back({c.flow, c.staff, m->start_of(at->second), end});
             }
+            // T-M01-15: the deleted cells, walked in `before` (the grace
+            // counts do not depend on the walking order).
+            for (const DeletedCell& d : deleted) {
+                const BarMap* m = map_of(d.flow);
+                if (m == nullptr) {
+                    return {};
+                }
+                Rational end;
+                JM_ASSIGN(end, m->start_of(d.bar).add(m->duration_of(d.bar)));
+                changed_walk.push_back({d.flow, d.staff, d.cell});
+                changed_exact.push_back({d.flow, d.staff, m->start_of(d.bar), end});
+                changed_kept.insert(d.cell);
+            }
             bool kept_graces = true;
-            JM_ASSIGN(kept_graces, graces_kept(changed_walk, changed_cells, changed_exact, index));
+            JM_ASSIGN(kept_graces, graces_kept(changed_walk, changed_kept, changed_exact, index));
             if (!kept_graces) {
                 full = true;
                 return {};
