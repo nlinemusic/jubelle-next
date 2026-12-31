@@ -3,6 +3,7 @@
 add_library(jubelle_platform STATIC
     placeholder.cpp
     file_common.cpp
+    file_publish.cpp
     file_posix.cpp
     file_windows.cpp
     clock.cpp

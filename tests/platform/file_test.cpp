@@ -157,3 +157,148 @@ TEST_CASE("SPEC-020-R-133 the journal folder can be flushed after creating and r
     REQUIRE(f);
     CHECK(f.value() != FlushStrength::none);
 }
+
+TEST_CASE("SPEC-010-R-41 a save collision preserves the existing temporary file", "[platform][file]") {
+    TempDir d;
+    const auto score = d.path() / "Score.jnx";
+    const auto temp = temp_name_for(score, 42);
+    REQUIRE(write_file(score, bytes_of("old"), true));
+    REQUIRE(write_file(temp, bytes_of("previous recovery data"), true));
+    const auto result = save_file_atomically(score, bytes_of("new"), 42);
+    CHECK_FALSE(result);
+    if (!result) CHECK(result.error().code == IoErrc::already_exists);
+    CHECK(read_string(score) == "old");
+    CHECK(read_string(temp) == "previous recovery data");
+    REQUIRE(save_file_atomically(score, bytes_of("new"), 43));
+    CHECK(read_string(score) == "new");
+    CHECK(read_string(temp) == "previous recovery data");
+}
+
+TEST_CASE("SPEC-010-R-42 altered staged bytes never replace the score", "[platform][file]") {
+    TempDir d;
+    const auto score = d.path() / "Score.jnx";
+    static std::filesystem::path temp;
+    temp = temp_name_for(score, 27);
+    static std::string changed;
+    for (const auto* replacement : {"neX", "ne", "new!"}) {
+        changed = replacement;
+        CAPTURE(changed);
+        REQUIRE(write_file(score, bytes_of("old"), true));
+        set_fault_hook([](FaultPoint point) -> IoStatus {
+            if (point == FaultPoint::temp_flushed) {
+                auto write = write_file(temp, bytes_of(changed), true);
+                if (!write) return write.error();
+            }
+            return IoStatus::ok();
+        });
+        const auto result = save_file_atomically(score, bytes_of("new"), 27);
+        set_fault_hook(nullptr);
+        CHECK_FALSE(result);
+        if (!result) CHECK(result.error().code == IoErrc::io_error);
+        CHECK(read_string(score) == "old");
+        CHECK_FALSE(std::filesystem::exists(temp));
+    }
+}
+
+#ifndef _WIN32
+TEST_CASE("SPEC-010-R-42 a staged link to matching bytes cannot become the score", "[platform][file]") {
+    TempDir d;
+    const auto score = d.path() / "Score.jnx";
+    static std::filesystem::path temp, other;
+    temp = temp_name_for(score, 31);
+    other = d.path() / "Other.jnx";
+    REQUIRE(write_file(other, bytes_of("new"), true));
+    REQUIRE(write_file(score, bytes_of("old"), true));
+    static bool symbolic;
+    static bool swapped;
+    for (const bool use_symlink : {true, false}) {
+        CAPTURE(use_symlink);
+        symbolic = use_symlink;
+        swapped = false;
+        set_fault_hook([](FaultPoint point) -> IoStatus {
+            if (point == FaultPoint::before_replace) {
+                std::error_code ec;
+                if (!std::filesystem::remove(temp, ec)) return IoError{IoErrc::io_error, 0};
+                if (symbolic) std::filesystem::create_symlink(other, temp, ec);
+                else std::filesystem::create_hard_link(other, temp, ec);
+                swapped = !ec;
+            }
+            return IoStatus::ok();
+        });
+        const auto result = save_file_atomically(score, bytes_of("new"), 31);
+        set_fault_hook(nullptr);
+        REQUIRE(swapped);
+        CHECK_FALSE(result);
+        CHECK_FALSE(std::filesystem::equivalent(score, other));
+        CHECK(read_string(score) == "old");
+        CHECK(read_string(other) == "new");
+        CHECK_FALSE(std::filesystem::exists(temp));
+    }
+    REQUIRE(save_file_atomically(score, bytes_of("retry"), 31));
+    CHECK(read_string(other) == "new");
+}
+#endif
+
+TEST_CASE("SPEC-010-R-41 embedded nulls cannot redirect a save to a shorter path", "[platform][file]") {
+    TempDir d;
+    const auto score = d.path() / "Original.jnx";
+    REQUIRE(write_file(score, bytes_of("old"), true));
+    auto name = score.native();
+    name.push_back(std::filesystem::path::value_type{});
+    name += std::filesystem::path("Other.jnx").native();
+    const std::filesystem::path invalid(name);
+    static bool staged;
+    staged = false;
+    set_fault_hook([](FaultPoint point) -> IoStatus {
+        if (point == FaultPoint::temp_created) staged = true;
+        return IoStatus::ok();
+    });
+    const auto saved = save_file_atomically(invalid, bytes_of("new"), 55);
+    set_fault_hook(nullptr);
+    CHECK_FALSE(staged);
+    REQUIRE_FALSE(saved);
+    CHECK(saved.error().code == IoErrc::invalid_name);
+    CHECK_FALSE(std::filesystem::exists(temp_name_for(score, 55)));
+    CHECK_FALSE(read_file(invalid));
+    CHECK_FALSE(write_file(invalid, bytes_of("wrong"), true));
+    CHECK_FALSE(remove_file(invalid));
+    CHECK(read_string(score) == "old");
+    REQUIRE(save_file_atomically(score, bytes_of("retry"), 55));
+    CHECK(read_string(score) == "retry");
+}
+
+TEST_CASE("SPEC-010-R-41 a first save cannot stage at the destination itself", "[platform][file]") {
+    TempDir d;
+    const auto target = temp_name_for(d.path() / "Draft.tmp", 19);
+    REQUIRE(temp_name_for(target, 19) == target);
+    const auto variant = d.path() / ".~00000013.TMP.TMP";
+    CHECK_FALSE(save_file_atomically(variant, bytes_of("draft"), 19));
+    CHECK_FALSE(std::filesystem::exists(variant));
+    const auto result = save_file_atomically(target, bytes_of("draft"), 19);
+    REQUIRE_FALSE(result);
+    CHECK(result.error().code == IoErrc::already_exists);
+    CHECK_FALSE(std::filesystem::exists(target));
+    REQUIRE(save_file_atomically(target, bytes_of("draft"), 20));
+    CHECK(read_string(target) == "draft");
+}
+
+TEST_CASE("SPEC-010-R-43 existing recovery data survives first save and replacement", "[platform][file]") {
+    TempDir d;
+    const auto target = d.path() / "Song.jnx";
+    const auto recovery = backup_name_for(target, 19);
+    REQUIRE(write_file(recovery, bytes_of("recover me"), true));
+    REQUIRE(save_file_atomically(target, bytes_of("first"), 19));
+    REQUIRE(read_string(recovery) == "recover me");
+    const auto result = save_file_atomically(target, bytes_of("second"), 19);
+#ifdef _WIN32
+    REQUIRE_FALSE(result);
+    CHECK(result.error().code == IoErrc::already_exists);
+    CHECK(read_string(target) == "first");
+    CHECK_FALSE(std::filesystem::exists(temp_name_for(target, 19)));
+    REQUIRE(save_file_atomically(target, bytes_of("second"), 20));
+#else
+    REQUIRE(result);
+#endif
+    CHECK(read_string(target) == "second");
+    CHECK(read_string(recovery) == "recover me");
+}

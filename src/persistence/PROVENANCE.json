@@ -1,0 +1,295 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-persistence-native-manifest",
+  "kind": "module",
+  "title": "Native manifest metadata, bounded reader, deterministic serialization and content/part digests and native archive verification and classic ZIP writing",
+  "scope": {
+    "dir": "src/persistence",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_persistence"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-010",
+      "version": "0.6",
+      "sha256": "6787e25201e10df5f8d91446cffa0d755c141cc2f80ecde71d9106f940747d02",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-010-R-06",
+        "SPEC-010-R-07",
+        "SPEC-010-R-08",
+        "SPEC-010-R-09",
+        "SPEC-010-R-10",
+        "SPEC-010-R-103",
+        "SPEC-010-R-108",
+        "SPEC-010-R-11",
+        "SPEC-010-R-12",
+        "SPEC-010-R-13",
+        "SPEC-010-R-14",
+        "SPEC-010-R-18",
+        "SPEC-010-R-22",
+        "SPEC-010-R-31",
+        "SPEC-010-R-32",
+        "SPEC-010-R-36",
+        "SPEC-010-R-37",
+        "SPEC-010-R-38",
+        "SPEC-010-R-58",
+        "SPEC-010-R-59",
+        "SPEC-010-R-63",
+        "SPEC-010-R-64",
+        "SPEC-010-R-66",
+        "SPEC-010-R-68",
+        "SPEC-010-R-65",
+        "SPEC-010-R-117"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-core",
+    "U-mod-platform"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "tests": [
+    "U-test-persistence-native-manifest"
+  ],
+  "references": [
+    {
+      "title": "NIST FIPS 180-4 Secure Hash Standard, SHA-256 definition",
+      "edition": "2015",
+      "url": "https://doi.org/10.6028/NIST.FIPS.180-4",
+      "retrieved": "Not fetched in this session; used the public standard's algorithm from prior knowledge; explicitly cited by pinned SPEC-010 section 2."
+    },
+    {
+      "title": "RFC 3629 UTF-8, RFC 8259 JSON and RFC 3339 timestamps",
+      "edition": "2003 / 2017 / 2002",
+      "url": "https://www.rfc-editor.org/",
+      "retrieved": "Not fetched in this session; used public standard definitions from prior knowledge and SPEC-010."
+    },
+    {
+      "title": "RFC 1951 DEFLATE Compressed Data Format Specification",
+      "edition": "1.3, May 1996",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.html",
+      "retrieved": "2026-12-30"
+    }
+  ],
+  "history": [
+    {
+      "session": "T-M03-01-native-foundation",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized isolated M03 foundations in parallel, pending M02. GPT-6.2 authored from pinned M01 candidate 55ad6fa013450dc44d9712b36bd9ad0ccaf607c4. Provisional task ID; no integration or final format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-02-manifest-reader",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-23",
+        "last": "2026-12-23"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized independent Astra M03 work. Fresh GPT-6.2 implementation based exactly on a900722cb49fe2dd8b5a8f4a9e4da57a6baf1245; no integration or final format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-03",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized ongoing isolated M03 work. Fresh Astra/GPT-6.2 implementation on 53be2f2164bff9294e3bb36d0a47646a3c39a818. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-04",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-24",
+        "last": "2026-12-24"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized ongoing independent M03 work. Fresh Astra/GPT implementation on 047b60ddf8cfb6ba394a2d5192f6be75d964bc7d. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-04-raw-zip-followup",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-28",
+        "last": "2026-12-28"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continuing Jubelle work. This GPT session is a continuation of the isolated M03-04 branch at 7ca4b6090dafa20b763b6243cc39cd7c8acc0914, not a new coordinator-reviewed base. The session received project conversation context automatically; no legacy repository or external notation source was consulted. No final format approval or integration claimed.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-05",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized ongoing independent M03 work. Fresh Astra/GPT implementation on fb0af8785a5e757896630986c13bb461514afbbd. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-06",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized ongoing independent M03 work. Fresh Astra/GPT implementation on be1ee6a5a5828cdf3667fda74d1712dd78e24af8. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-07",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized ongoing independent M03 work. Fresh Astra/GPT implementation on 6a9730dbb22fc55a2c3d51851c83df4eb2a41153. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-08",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick authorized ongoing independent M03 work. Fresh Astra/GPT implementation on 0aa2efd5da41e46f92a078788deac5b22a5f8f4c. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-09",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorized autonomous milestone work. GPT selected opaque blob packing on provisional M03 base 95086be11cd5e738f5d36f6016bcc92bc5ad04a1. No integration or format approval.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-10",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorized autonomous development. GPT selected embedded image packing on provisional base 0ef50d54c7355e6946d47a48aa57651ac738df57.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-11",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorized autonomous milestone work. GPT selected verified payload loading from provisional base 65eae70f13a30f26bd07fc8e3440474a28ce7416.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-12",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested autonomous coding. GPT selected backup planning on provisional base 05304d54f5cc6779beeca583936150d6b2334f65.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-13",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested coding first. GPT selected verified backup creation on provisional base ef31efa0a355e1551b9a6e7e1600c4314cda8e99.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    }
+  ],
+  "notes": "R-14 content digest over typed listed records is implemented. R-12 covers the format-1 typed fields and deterministic writer; R-08 covers the ASCII listed writer-name subset, case-insensitive duplicate names and listed size/count limits only; full reader checks must run before decompression, over every archive entry and full Unicode name keys. R-09/R-31 are limited to root/fragment required-part metadata, not package layout. R-18/R-22 cover manifest names, UTF-8, escapes, integer and UUID/timestamp representation only, not general JSON/model defaults or non-integer encoding. R-36 covers the typed flags; compatibility decisions are implemented by T-M03-02. R-58 verifies individual supplied bytes and manifest content digest only. R-108 is the writer-side ASCII name subset. No ZIP/CRC/deflate reader or writer, model-schema decoder, version migration, file IO, journal/recovery, or benchmark gate. Spec 0.6 remains Reviewed (agent) and adoption of format 1.0 is provisional. Commit recorded by coordinator (SPEC-906-R-25). T-M03-02 adds a schema-directed manifest reader with fixed nesting, Unicode and exact integer decoding, mandatory decoded-member checks, bounded fields/counts and current-version feature decisions. Manifest metadata is validated before compatibility, content digest is verified separately by validate_manifest per R-58. R-38 retains unknown listed part kinds/encodings and feature strings only, not part payloads or model unknown data. [confirm] R-32/R-38 unknown manifest members are refused, not discarded, because no manifest extension slot is defined. [confirm] R-08/R-12 default manifest field and total feature-record caps (65,535 bytes and 200,000 records) are provisional and shared by reader and writer. Native part name checks remain ASCII only. No general model JSON parser, ZIP, schema migration, full unknown-data preservation, recovery or file IO. T-M03-03: supplied ASCII part verification, compatibility before digests, foreign entries ignored after structural checks (R-13), indexed damage for R-59 only. No ZIP, repair report UI or recovery. Tests: parts and part_damage. T-M03-04: native ASCII directory metadata preflight (R-06..09, R-58), including first mimetype, final manifest, all-entry bounds and header agreement. [confirm] R-08 thresholds provisional pending RD-3. Caller supplies resolved ZIP64 fields, directory bounds and MIME bytes. No raw ZIP parser, foreign profile, Unicode name keys, stream checks, CRC calculation or full part ordering. T-M03-04 follow-up: raw native ASCII ZIP directory indexing (R-06..09, R-58), checked EOCD/ZIP64 records, local/central fields, extra-field structure, and contiguous byte extents. [confirm] Reject hidden/unindexed padding and ambiguous EOCD candidates; strict native profile only. ZIP64 count exercised above 65535; multi-gigabyte entry offsets/sizes untested. No decompression, CRC, Unicode name keys, foreign profile, model decoding, raw writer or file IO. No new dependencies. Raw ZIP metadata field layout authored from pinned SPEC-010 and knowledge of the public APPNOTE format; no web pages fetched. Coordinator review required. T-M03-05: R-07/R-08/R-58 partial. NativeZipReader borrows one immutable archive and validates stored-entry CRC-32 on access after structural indexing. No inflation, SHA verification in this accessor, foreign profile, or file IO. Synthetic stored test vectors checked with Python binascii.crc32. T-M03-06: SPEC-010-R-07/R-08/R-58 partial. Bounded raw method-8 decoding after native preflight; exact compressed extent, declared size, per-call output budget and ZIP CRC-32. Hand-packed RFC 1951 fixtures; Python standard-library compressor used only in separate local interoperability tests. No new dependencies, foreign profile, filesystem, manifest SHA integration or full open pipeline. T-M03-07: SPEC-010-R-08/R-13/R-14/R-37/R-58/R-59 partial. Native ASCII archive verification through indexed part damage with owned metadata, all-entry budgets, compatibility before integrity and one decoded buffer at a time. Foreign entries structurally checked only. Malformed DEFLATE is fatal because overruns require rejection. Synthetic verification tests. No model decoding, salvage, UI, file IO or new dependencies. T-M03-08: SPEC-010-R-06..10, R-12, R-14, R-58 partial. Deterministic classic native ZIP writer with raw DEFLATE stored blocks and readback verification, synthetic tests. Supplied manifest and payloads in model order, no JSON/model or thumbnail validation, ZIP64 writing, fragments, extension passthrough, file IO or new dependencies. ASCII names. Public APPNOTE and RFC 1951 format knowledge, no web pages fetched. T-M03-09: SPEC-010-R-08 through R-12 partial. Per-save native blob collection and synthetic archive round trips. Caller supplies required status and referenced bytes, embeds digest strings in JSON and reserves non-blob budgets. No model traversal, live plug-in access, unknown-data retention or new dependencies. T-M03-10: R-103 partial. Per-save original PNG/JPEG collection, signature checks, digest references, writer limits and synthetic archive tests. [confirm] Decimal MB. Caller validates images and supplies snapshot references. No image decoder, model traversal or dependencies. T-M03-11: SPEC-010-R-08, R-13, R-37, R-58, R-59 partial. Owned verified payloads in manifest order, preliminary D0-D3 for listed score parts only, synthetic integrity and lifetime tests. No decoding, repair UI, salvage, file IO or added dependencies. T-M03-12: R-63, R-64, R-66, R-68 partial. Backup retention and copy decisions over caller-verified metadata. T-26 synthetic 60-day history. [confirm] Today included, pins count toward retention and cutoff ties survive. No directory discovery, file IO, deletion, warning UI or new dependencies. T-M03-13: verified previous archive publication without replacing existing files. Caller supplies prior bytes, backup path and policy. Linux synthetic file tests. macOS and Windows untested, T-47 outstanding. No new dependency."
+}

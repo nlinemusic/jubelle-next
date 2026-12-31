@@ -4,6 +4,7 @@
 #include "file_internal.h"
 #include "jubelle/platform/thread.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 
@@ -44,6 +45,10 @@ bool on_forbidden_context() noexcept {
 }
 
 IoStatus check_name_lengths(const std::filesystem::path& p) {
+    // Native file calls stop at the first null, even when the path
+    // object contains more characters. Never operate on that prefix.
+    if (p.native().find(std::filesystem::path::value_type{}) != std::filesystem::path::string_type::npos)
+        return IoError{IoErrc::invalid_name, 0};
     constexpr std::size_t kMaxName = 255; // wchar_t units on Windows, bytes elsewhere
     for (const auto& part : p.relative_path()) {
         if (part.native().size() > kMaxName) return IoError{IoErrc::path_too_long, 0};
@@ -62,15 +67,31 @@ std::filesystem::path temp_name_for(const std::filesystem::path& p, std::uint32_
 IoResult<FlushStrength> save_file_atomically(const std::filesystem::path& target,
                                              std::span<const std::byte> data, std::uint32_t random) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(target); !n) return n.error();
     const auto temp = temp_name_for(target, random);
-    auto written = detail::write_temp_with_faults(temp, data);
+    // A first save must never expose the staging write at the final
+    // name. Include ASCII case variants on case-insensitive volumes.
+    const auto fold = [](auto c) { return c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c; };
+    const auto a = target.filename();
+    const auto b = temp.filename();
+    if (std::equal(a.native().begin(), a.native().end(), b.native().begin(), b.native().end(),
+                   [&](auto left, auto right) { return fold(left) == fold(right); }))
+        return IoError{IoErrc::already_exists, 0};
+    bool created = false;
+    auto written = detail::write_temp_with_faults(temp, data, created);
     if (!written) {
-        (void)remove_file(temp);
+        if (created) (void)remove_file(temp);
         return written.error();
     }
     if (auto f = detail::fault(FaultPoint::before_replace); !f) {
         (void)remove_file(temp);
         return f.error();
+    }
+    // SPEC-010-R-41/42: reject a short, extended or changed staging
+    // file. Archive and model validation belong to the score layer.
+    if (!detail::staged_matches(temp, data)) {
+        (void)remove_file(temp);
+        return IoError{IoErrc::io_error, 0};
     }
     ReplaceOptions opt;
     opt.backup = backup_name_for(target, random);

@@ -170,6 +170,7 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
     if (auto n = detail::check_name_lengths(target); !n) return n.error();
     if (auto n = detail::check_name_lengths(options.backup); !n) return n.error();
     bool replaced = false;
+    bool made_backup = false;
     if (windows_path_exists(target)) {
         // ReplaceFileW with a backup name, same folder
         // (https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew).
@@ -179,8 +180,15 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
         // ERROR_UNABLE_TO_MOVE_REPLACEMENT_2 (1177: the old content is under the backup name, the
         // source keeps its name).
         const wchar_t* backup = options.backup.empty() ? nullptr : options.backup.c_str();
+        // Never reuse a recovery name left by an earlier interrupted save.
+        if (backup) {
+            if (::GetFileAttributesW(backup) != INVALID_FILE_ATTRIBUTES) return map_win(ERROR_ALREADY_EXISTS);
+            const DWORD status = ::GetLastError();
+            if (status != ERROR_FILE_NOT_FOUND) return map_win(status);
+        }
         if (::ReplaceFileW(target.c_str(), source.c_str(), backup, 0, nullptr, nullptr)) {
             replaced = true;
+            made_backup = backup != nullptr;
         } else {
             const DWORD err = ::GetLastError();
             // Whatever happened, afterwards P must hold the old or the new content.
@@ -210,16 +218,18 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
     if (parent.empty()) parent = L".";
     auto fd = flush_directory(parent);
     if (!fd) return fd.error();
-    if (options.delete_backup && !options.backup.empty()) (void)remove_file(options.backup);
+    if (options.delete_backup && made_backup) (void)remove_file(options.backup);
     if (auto f = detail::fault(FaultPoint::after_dir_flush); !f) return f.error();
     return fd.value();
 }
 
 namespace detail {
-IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data) {
+IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data,
+                                               bool& created) {
     if (auto n = detail::check_name_lengths(temp); !n) return n.error();
-    Handle h(::CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
+    Handle h(::CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr));
     if (!h.ok()) return last_error();
+    created = true;
     if (auto f = fault(FaultPoint::temp_created); !f) return f.error();
     const std::size_t half = data.size() / 2;
     if (auto s = write_all(h.get(), data.first(half)); !s) return s.error();
@@ -230,6 +240,12 @@ IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp
     if (!fl) return fl.error();
     if (auto f = fault(FaultPoint::temp_flushed); !f) return f.error();
     return fl.value();
+}
+
+// An existence probe followed by ordinary rename would race another save.
+IoStatus publish_new(const std::filesystem::path& temp, const std::filesystem::path& target) {
+    if (!::MoveFileExW(temp.c_str(), target.c_str(), MOVEFILE_WRITE_THROUGH)) return last_error();
+    return IoStatus::ok();
 }
 } // namespace detail
 

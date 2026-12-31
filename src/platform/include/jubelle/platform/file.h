@@ -65,13 +65,21 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
 // Deletes a file (used for .old and .tmp leftovers); a missing file is success.
 IoStatus remove_file(const std::filesystem::path& p);
 
-// The whole save write path of SPEC-010-R-41 steps 7 and 9..10 in one call:
+// SPEC-010-R-41 file steps 6..10. Create exclusively and compare bytes.
+// An occupied temporary name returns already_exists. Retry with a fresh
+// nonce. Container/model checks and journal notifications are separate.
 // writes `data` to a temporary file beside `target`, flushes it, replaces
 // `target` durably. On any failure `target` is untouched or holds the new content,
 // and the temporary file is removed when possible.
 IoResult<FlushStrength> save_file_atomically(const std::filesystem::path& target,
                                              std::span<const std::byte> data,
                                              std::uint32_t random);
+
+// SPEC-010-R-64, R-117. Publish verified bytes at a new name only.
+// A late flush error can leave a complete file at target. Never delete
+// target on failure. Report the weakest flush on success.
+IoResult<FlushStrength> create_verified_file(const std::filesystem::path& target,
+                                              std::span<const std::byte> data, std::uint32_t nonce);
 
 // ---- test support -----------------------------------------------------------
 // Points in the write path where a test may stop the process (crash simulation)

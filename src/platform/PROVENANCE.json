@@ -37,9 +37,12 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
+        "SPEC-010-R-41",
+        "SPEC-010-R-42",
         "SPEC-010-R-43",
         "SPEC-010-R-45",
-        "SPEC-010-R-117"
+        "SPEC-010-R-117",
+        "SPEC-010-R-64"
       ]
     },
     {
@@ -129,7 +132,37 @@
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]
+    },
+    {
+      "session": "T-M03-13",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-30"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested coding first. GPT selected verified backup creation on provisional base ef31efa0a355e1551b9a6e7e1600c4314cda8e99.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-14",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-30",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner directed continued coding. GPT selected temporary save collision and readback fixes on provisional ed705bab9a4f7c147c86833a7800dccff29864c7. Owner requested further work. GPT reproduced link substitution on e5a87de and added regular-file and single-link checks with POSIX regression coverage. GPT reproduced truncated save paths on 987b96c and added validation and regression tests under continued owner authorization. GPT selected staging self-collisions and Windows recovery-name preservation on 44ac56f under owner direction. Windows testing pending.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
     }
   ],
-  "notes": "Replaces the T-M01-00 placeholder (kept for the smoke test). Windows and macOS code is untested (written from public documentation, [confirm] marks in the code). Commits are recorded by the coordinator (SPEC-906-R-25)."
+  "notes": "Replaces the T-M01-00 placeholder (kept for the smoke test). Windows and macOS code is untested (written from public documentation, [confirm] marks in the code). Commits are recorded by the coordinator (SPEC-906-R-25). T-M03-13: verified previous archive publication without replacing existing files. Caller supplies prior bytes, backup path and policy. Linux synthetic file tests. macOS and Windows untested, T-47 outstanding. No new dependency. T-M03-14: R-41 exclusive temporary creation, R-42 byte comparison only. No model, journal or archive decoding in platform. Linux regression tests. Windows and macOS pending."
 }

@@ -4,6 +4,7 @@
 #include "file_internal.h"
 
 #include <cerrno>
+#include <stdio.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -179,10 +180,12 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
 }
 
 namespace detail {
-IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data) {
+IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp, std::span<const std::byte> data,
+                                               bool& created) {
     if (auto n = detail::check_name_lengths(temp); !n) return n.error();
-    Fd fd(open_for_write(temp));
+    Fd fd(::open(temp.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600));
     if (fd.get() < 0) return map_errno(errno);
+    created = true;
     if (auto f = fault(FaultPoint::temp_created); !f) return f.error();
     const std::size_t half = data.size() / 2;
     if (auto s = write_all(fd.get(), data.first(half)); !s) return s.error();
@@ -194,6 +197,21 @@ IoResult<FlushStrength> write_temp_with_faults(const std::filesystem::path& temp
     if (int e = fd.close_checked(); e != 0) return map_errno(e);
     if (auto f = fault(FaultPoint::temp_flushed); !f) return f.error();
     return fl.value();
+}
+
+// An existence probe followed by ordinary rename would race another save.
+IoStatus publish_new(const std::filesystem::path& temp, const std::filesystem::path& target) {
+#if defined(__APPLE__)
+    if (::renamex_np(temp.c_str(), target.c_str(), RENAME_EXCL) != 0) return map_errno(errno);
+#elif defined(__linux__) && defined(RENAME_NOREPLACE)
+    if (::renameat2(AT_FDCWD, temp.c_str(), AT_FDCWD, target.c_str(), RENAME_NOREPLACE) != 0)
+        return map_errno(errno);
+#else
+    (void)temp;
+    (void)target;
+    return IoError{IoErrc::not_supported, 0};
+#endif
+    return IoStatus::ok();
 }
 } // namespace detail
 
