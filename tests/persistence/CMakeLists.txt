@@ -56,3 +56,8 @@ add_executable(jubelle_backup_retention_stress_tests backup_retention_stress_tes
 target_link_libraries(jubelle_backup_retention_stress_tests PRIVATE jubelle::persistence)
 jubelle_target_settings(jubelle_backup_retention_stress_tests)
 add_test(NAME "SPEC-010 T-26 large backup history stress" COMMAND jubelle_backup_retention_stress_tests)
+
+add_executable(jubelle_backup_unicode_review_tests backup_unicode_review_test.cpp)
+target_link_libraries(jubelle_backup_unicode_review_tests PRIVATE jubelle::persistence Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_backup_unicode_review_tests)
+catch_discover_tests(jubelle_backup_unicode_review_tests DISCOVERY_MODE PRE_TEST)
