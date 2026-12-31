@@ -118,7 +118,7 @@ struct Fixture {
 };
 void run() {
     Fixture f;
-    auto jazz=[&](int n,JazzKind kind) { JazzArticulation a; a.kind=kind; if(kind==JazzKind::jazz_turn) {a.turn_width=TurnWidth::whole_step; a.turn_start=TurnStart::before_beat; a.turn_speed=Rational::integer(5);} f.mark(f.events[n],a); };
+    auto jazz=[&](int n,JazzKind kind) { JazzArticulation a; a.kind=kind; if(kind==JazzKind::jazz_turn) {a.turn_width=TurnWidth::whole_step; a.turn_start=TurnStart::before_beat; a.turn_speed=Rational::integer(5);} f.mark(f.events[static_cast<std::size_t>(n)],a); };
     jazz(0,JazzKind::jazz_turn); jazz(1,JazzKind::shake); jazz(2,JazzKind::valve_trill);
     jazz(4,JazzKind::shake); jazz(7,JazzKind::shake); jazz(7,JazzKind::jazz_turn); jazz(8,JazzKind::jazz_turn); jazz(12,JazzKind::shake);
     Ornament classic; classic.kind=OrnamentKind::turn; f.mark(f.events[3],classic);

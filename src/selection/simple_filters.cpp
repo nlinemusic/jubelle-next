@@ -8,8 +8,8 @@ namespace jubelle::selection::detail {
 namespace {
 using namespace model;
 template<class T> const T* data(const Score& score, Id id) {
-    const auto* object = score.find(id);
-    return object ? std::get_if<T>(&object->data) : nullptr;
+    ObjectRef object = score.find(id);
+    return object ? object->get_if<T>() : nullptr;
 }
 template<class R, class T> bool contains(const R& range, const T& value) {
     return std::find(range.begin(), range.end(), value) != range.end();
@@ -19,20 +19,20 @@ bool grace_target(Target target) {
     return notes(target) || target == Target::chords || target == Target::events;
 }
 const InstrumentData* instrument(const FilterContext& ctx) {
-    const auto* staff = ctx.score.find(ctx.staff);
+    ObjectRef staff = ctx.score.find(ctx.staff);
     return staff ? data<InstrumentData>(ctx.score, staff->parent) : nullptr;
 }
 const GraceGroupData* grace_group(const FilterContext& ctx) {
-    const auto* event = ctx.score.find(ctx.event);
+    ObjectRef event = ctx.score.find(ctx.event);
     return event ? data<GraceGroupData>(ctx.score, event->parent) : nullptr;
 }
 const DrumComponentData* component(const FilterContext& ctx) {
     if (!ctx.note || ctx.note->kind != PitchKind::unpitched) return nullptr;
     const auto* inst = instrument(ctx);
-    const auto* object = ctx.score.find(ctx.note->component);
+    ObjectRef object = ctx.score.find(ctx.note->component);
     if (!inst || !object || !inst->drum_kit.is_valid() || object->parent != inst->drum_kit)
         return nullptr;
-    return std::get_if<DrumComponentData>(&object->data);
+    return object->get_if<DrumComponentData>();
 }
 constexpr std::array<std::string_view,8> head_kinds{
     "auto", "normal", "x", "diamond", "slash", "triangle", "square", "circle-x"};
@@ -102,8 +102,8 @@ std::optional<bool> match_simple(const FilterContext& ctx, const NoteheadCriteri
         const auto* comp=component(ctx);
         if (!comp) return {};
         if (n.variant.is_valid()) {
-            const auto* v=ctx.score.find(n.variant);
-            const auto* variant=v && v->parent==n.component ? std::get_if<DrumVariantData>(&v->data) : nullptr;
+            ObjectRef v = ctx.score.find(n.variant);
+            const auto* variant=v && v->parent==n.component ? v->get_if<DrumVariantData>() : nullptr;
             if (!variant) return {};
             actual=variant->notehead;
         } else actual=comp->notehead;
@@ -122,10 +122,10 @@ std::optional<bool> match_simple(const FilterContext& ctx, const ParenthesizedCr
 const char* validate_simple(Target, const VisibilityCriterion&) { return nullptr; }
 std::optional<bool> match_simple(const FilterContext& ctx, const VisibilityCriterion& c) {
     // These are model flags, not resolved layout presentation attributes.
-    return std::visit([&](const auto& v) -> std::optional<bool> {
+    return ctx.object.visit([&](const auto& v) -> std::optional<bool> {
         if constexpr (requires { v.visible; }) return v.visible==c.visible;
         else return {};
-    }, ctx.object.data);
+    });
 }
 const char* validate_simple(Target t, const GraceKindCriterion& c) {
     return grace_target(t) && !c.values.empty() &&

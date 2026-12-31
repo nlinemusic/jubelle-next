@@ -219,7 +219,7 @@ private:
     bool participates(Id staff, Id flow) const;
     bool visible(Id staff) const;
     Id player_of(Id staff) const;
-    std::optional<Location> locate(const model::Object& obj) const;
+    std::optional<Location> locate(const model::ObjectRef& obj) const;
     std::optional<Range> normalize(Range range) const;
     std::vector<core::FlowInstant> boundaries(const Range& range, Unit unit) const;
     const Location* location(Id id) const;

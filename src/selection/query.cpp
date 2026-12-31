@@ -14,8 +14,8 @@ template<class R, class T> bool has(const R& items, const T& value) {
     return std::find(items.begin(), items.end(), value) != items.end();
 }
 template<class T> const T* data(const Score& score, Id id) {
-    const auto* object = score.find(id);
-    return object ? std::get_if<T>(&object->data) : nullptr;
+    ObjectRef object = score.find(id);
+    return object ? object->get_if<T>() : nullptr;
 }
 // Compare exact classes without multiplying a large denominator by 12.
 // Rational is reduced, so the fractional remainder stays reduced too.
@@ -87,7 +87,9 @@ std::optional<BarBeat> beat_at(const Score& score, const BarMap& bars, Id staff,
         const auto count = static_cast<std::int64_t>(beats->size());
         if (cycles > (std::numeric_limits<std::int64_t>::max() - count) / count) return {};
         result.beat += cycles * count;
-        const auto elapsed = total->multiply(Rational::integer(cycles));
+        const auto whole_cycles = Rational::from_integer(cycles);
+        if (!whole_cycles) return {};
+        const auto elapsed = total->multiply(*whole_cycles);
         if (!elapsed) return {};
         const auto rest = result.beat_offset.subtract(*elapsed);
         if (!rest) return {};
@@ -147,7 +149,7 @@ std::optional<SpelledPitch> pitch_for(const Score& score, const NoteData& note, 
     if (note.kind != PitchKind::pitched) return {};
     if (basis == PitchBasis::sounding) return note.pitch;
     if (note.written_override) return *note.written_override;
-    const auto* s = score.find(staff);
+    ObjectRef s = score.find(staff);
     const auto* instrument = s ? data<InstrumentData>(score, s->parent) : nullptr;
     if (!instrument) return {};
     const auto inverse = instrument->transposition.negated();
@@ -223,12 +225,12 @@ std::optional<Query> Index::derive(const Selection& seeds, const Selection& curr
                 type = Target::pitched_notes;
             }
         } else if (property != P::similar && property != P::same_kind) return {};
-        else if (a && std::holds_alternative<Articulation>(a->content)) {
+        else if (a && alt_holds<Articulation>(a->content)) {
             type = Target::articulations;
-            append(marks.values, std::get<Articulation>(a->content).kind);
-        } else if (a && std::holds_alternative<Dynamic>(a->content)) {
+            append(marks.values, alt_get<Articulation>(a->content).kind);
+        } else if (a && alt_holds<Dynamic>(a->content)) {
             type = Target::dynamics;
-            if (property == P::same_kind) append(dynamics.values, std::get<Dynamic>(a->content).kind);
+            if (property == P::same_kind) append(dynamics.values, alt_get<Dynamic>(a->content).kind);
         } else if (event && id == l->event && event->variant == EventVariant::rest && property == P::similar)
             type = Target::rests;
         else return {};
@@ -239,7 +241,7 @@ std::optional<Query> Index::derive(const Selection& seeds, const Selection& curr
             append(q.scope.staves, l->staff);
         }
         if (scope == S::instrument && property != P::staff) {
-            const auto* staff = score_.find(l->staff);
+            ObjectRef staff = score_.find(l->staff);
             if (!staff || !real_staff(l->staff)) return {};
             for (Id st : score_.children(staff->parent, Slot::instrument_staves))
                 if (real_staff(st)) append(q.scope.staves, st);
@@ -400,7 +402,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
         (q.pitch_basis && *q.pitch_basis != PitchBasis::written && *q.pitch_basis != PitchBasis::sounding))
         result.errors.push_back("Pitch criteria require an explicit written or sounding pitch basis; other queries must omit it.");
     const auto check_ids = [&](const std::vector<Id>& ids, ObjectKind kind, const char* label) {
-        for (Id id : ids) if (const auto* o = score_.find(id); !o || o->kind() != kind)
+        for (Id id : ids) if (ObjectRef o = score_.find(id); !o || o->kind() != kind)
             result.errors.push_back(std::string("Unknown ") + label + " in query scope.");
     };
     check_ids(q.scope.flows, ObjectKind::flow, "flow");
@@ -484,7 +486,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
     if (need_dynamics) {
         for (Id id : ordered_) {
             const auto* a = data<AttachmentData>(score_, id);
-            const auto* d = a ? std::get_if<Dynamic>(&a->content) : nullptr;
+            const auto* d = a ? alt_if<Dynamic>(a->content) : nullptr;
             if (!d) continue;
             const auto& loc = locations_.at(id);
             if (loc.shown_in_layout)
@@ -511,12 +513,12 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
     while (first != last) {
         const Id id = ordered_[backwards ? --last : first++];
         const auto& l = locations_.at(id);
-        const auto& obj = *score_.find(id);
-        const auto* note = std::get_if<NoteData>(&obj.data);
+        const ObjectRef obj = score_.find(id);
+        const auto* note = obj.get_if<NoteData>();
         const auto* event = data<EventData>(score_, l.event);
-        const auto* a = std::get_if<AttachmentData>(&obj.data);
-        const auto* articulation = a ? std::get_if<Articulation>(&a->content) : nullptr;
-        const auto* dynamic = a ? std::get_if<Dynamic>(&a->content) : nullptr;
+        const auto* a = obj.get_if<AttachmentData>();
+        const auto* articulation = a ? alt_if<Articulation>(a->content) : nullptr;
+        const auto* dynamic = a ? alt_if<Dynamic>(a->content) : nullptr;
         bool target = false;
         switch (q.target) {
         case Target::notes: target = note != nullptr; break;
@@ -529,7 +531,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
         case Target::any: target = true; break;
         }
         const auto instrument_has_staff = [&](Id staff) {
-            const auto* o = score_.find(staff); return o && o->parent == l.instrument;
+            ObjectRef o = score_.find(staff); return o && o->parent == l.instrument;
         };
         const bool explicitly_scoped_staff = has(q.scope.staves, l.staff) ||
             (l.instrument.is_valid() && std::any_of(q.scope.staves.begin(), q.scope.staves.end(), instrument_has_staff));
@@ -618,7 +620,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     if (!event) return {};
                     for (Id marking : event->attachments) {
                         const auto* item = data<AttachmentData>(score_, marking);
-                        const auto* jazz = item ? std::get_if<JazzArticulation>(&item->content) : nullptr;
+                        const auto* jazz = item ? alt_if<JazzArticulation>(item->content) : nullptr;
                         if (jazz && has(c.values, jazz->kind)) return true;
                     }
                     return false;
@@ -632,7 +634,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     if (!event) return {};
                     for (Id marking : event->attachments)
                         if (auto* attachment = data<AttachmentData>(score_, marking))
-                            if (auto* m = std::get_if<Articulation>(&attachment->content); m && has(c.values, m->kind))
+                            if (auto* m = alt_if<Articulation>(attachment->content); m && has(c.values, m->kind))
                                 return true;
                     return false;
                 } else if constexpr (std::is_same_v<T, GraceCriterion>) {
@@ -672,14 +674,14 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     return false;
                 } else if constexpr (std::is_same_v<T, TupletCriterion>) {
                     if (!event) return {};
-                    for (auto* parent = score_.find(l.event); parent; parent = score_.find(parent->parent)) {
-                        if (const auto* t = std::get_if<TupletData>(&parent->data))
+                    for (ObjectRef parent = score_.find(l.event); parent; parent = score_.find(parent->parent)) {
+                        if (const auto* t = parent->get_if<TupletData>())
                             if (!c.ratio || *c.ratio == std::pair{t->actual, t->normal}) return true;
                         if (parent->kind() == ObjectKind::voice) break;
                     }
                     return false;
                 } else if constexpr (std::is_same_v<T, OutsideRangeCriterion>) {
-                    const auto* staff = score_.find(l.staff);
+                    ObjectRef staff = score_.find(l.staff);
                     if (!note || !staff || note->kind != PitchKind::pitched) return {};
                     const auto* inst = data<InstrumentData>(score_, staff->parent);
                     // Missing catalogue data is unknown, even for a negated query.

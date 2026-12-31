@@ -14,8 +14,8 @@ template<class R, class T> bool has(const R& items, const T& value) {
     return std::find(items.begin(), items.end(), value) != items.end();
 }
 template<class T> const T* data(const Score& score, Id id) {
-    const auto* obj = score.find(id);
-    return obj ? std::get_if<T>(&obj->data) : nullptr;
+    ObjectRef obj = score.find(id);
+    return obj ? obj->get_if<T>() : nullptr;
 }
 bool valid_voice(std::int64_t v) { return v >= 1 && v <= 8; }
 std::optional<Anchor> anchor_at(const BarMap& map, FlowInstant instant, End end) {
@@ -37,7 +37,7 @@ Category attachment_category(const AttachmentData& a) {
     case AttachmentKind::breath_mark: return Category::articulations;
     case AttachmentKind::dynamic: return Category::dynamics;
     case AttachmentKind::text:
-        return std::get<Text>(a.content).kind == TextKind::system_text
+        return alt_get<Text>(a.content).kind == TextKind::system_text
             ? Category::system_text : Category::staff_text;
     case AttachmentKind::playing_technique: case AttachmentKind::capo_change:
         return Category::staff_text;
@@ -96,8 +96,8 @@ bool Index::real_staff(Id staff) const {
     return s && !s->mirror_source.is_valid();
 }
 Id Index::player_of(Id staff) const {
-    const auto* s = score_.find(staff);
-    const auto* instrument = s ? score_.find(s->parent) : nullptr;
+    ObjectRef s = score_.find(staff);
+    ObjectRef instrument = s ? score_.find(s->parent) : nullptr;
     return instrument && instrument->kind() == ObjectKind::instrument ? instrument->parent : Id{};
 }
 bool Index::participates(Id staff, Id flow) const {
@@ -108,7 +108,7 @@ bool Index::visible(Id staff) const {
     return !staff.is_valid() || has(view_.visible_staves, staff);
 }
 
-std::optional<Index::Location> Index::locate(const Object& obj) const {
+std::optional<Index::Location> Index::locate(const ObjectRef& obj) const {
     Location loc;
     loc.id = obj.id;
     const auto set_event = [&](Id event) -> bool {
@@ -125,11 +125,11 @@ std::optional<Index::Location> Index::locate(const Object& obj) const {
     };
     // The owned chain leads to the flow and, for staff-position data, to its
     // staff timeline. Ossia events are never treated as ordinary score events.
-    for (auto* p = &obj; p; p = score_.find(p->parent)) {
+    for (ObjectRef p = obj; p; p = score_.find(p->parent)) {
         if (p->kind() == ObjectKind::flow) { loc.flow = p->id; break; }
         if (p->kind() == ObjectKind::layout) { loc.layout = p->id; break; }
-        if (p != &obj && p->kind() == ObjectKind::spanner) return {};
-        if (const auto* timeline = std::get_if<StaffTimelineData>(&p->data))
+        if (p->id != obj.id && p->kind() == ObjectKind::spanner) return {};
+        if (const auto* timeline = p->get_if<StaffTimelineData>())
             loc.staff = timeline->staff;
     }
     const auto position = [&](Anchor a) -> bool {
@@ -153,7 +153,7 @@ std::optional<Index::Location> Index::locate(const Object& obj) const {
     loc.range_selectable = true;
     switch (obj.kind()) {
     case ObjectKind::event: {
-        const auto& e = std::get<EventData>(obj.data);
+        const auto& e = obj.get<EventData>();
         if (e.variant == EventVariant::space || !set_event(obj.id)) return {};
         loc.category = loc.grace ? Category::grace : Category::notes_rests;
         break;
@@ -163,7 +163,7 @@ std::optional<Index::Location> Index::locate(const Object& obj) const {
         loc.category = loc.grace ? Category::grace : Category::notes_rests;
         break;
     case ObjectKind::attachment: {
-        const auto& a = std::get<AttachmentData>(obj.data);
+        const auto& a = obj.get<AttachmentData>();
         if (obj.slot == Slot::note_attachments || obj.slot == Slot::event_attachments) {
             if (!set_event(obj.slot == Slot::note_attachments ?
                 content_.event_of_note(obj.parent) : obj.parent)) return {};
@@ -176,7 +176,7 @@ std::optional<Index::Location> Index::locate(const Object& obj) const {
         break;
     }
     case ObjectKind::spanner: {
-        const auto& s = std::get<SpannerData>(obj.data);
+        const auto& s = obj.get<SpannerData>();
         if (s.ends.kind == AnchorKind::time) {
             loc.staff = s.staff; loc.voice = s.voice;
             if (!position(s.ends.start.position)) return {};
@@ -192,25 +192,25 @@ std::optional<Index::Location> Index::locate(const Object& obj) const {
         loc.category = spanner_category(s); break;
     }
     case ObjectKind::clef_change:
-        if (!position(std::get<ClefChangeData>(obj.data).position)) return {};
+        if (!position(obj.get<ClefChangeData>().position)) return {};
         loc.category = Category::local_changes; break;
     case ObjectKind::local_meter_change:
-        if (!position(std::get<LocalMeterChangeData>(obj.data).position)) return {};
+        if (!position(obj.get<LocalMeterChangeData>().position)) return {};
         loc.category = Category::local_changes; break;
     case ObjectKind::local_key_change:
-        if (!position(std::get<LocalKeyChangeData>(obj.data).position)) return {};
+        if (!position(obj.get<LocalKeyChangeData>().position)) return {};
         loc.category = Category::local_changes; break;
     case ObjectKind::tempo_mark:
-        if (!position(std::get<TempoMarkData>(obj.data).position)) return {};
+        if (!position(obj.get<TempoMarkData>().position)) return {};
         loc.category = Category::system_text; break;
     case ObjectKind::marker:
-        if (!position(std::get<MarkerData>(obj.data).position)) return {};
+        if (!position(obj.get<MarkerData>().position)) return {};
         loc.category = Category::system_text; break;
     case ObjectKind::jump:
-        if (!position(std::get<JumpData>(obj.data).position)) return {};
+        if (!position(obj.get<JumpData>().position)) return {};
         loc.category = Category::system_text; break;
     case ObjectKind::swing_marking:
-        if (!position(std::get<SwingMarkingData>(obj.data).position)) return {};
+        if (!position(obj.get<SwingMarkingData>().position)) return {};
         loc.category = Category::system_text; break;
     case ObjectKind::link_passage: {
         const auto& p = jubelle_get<LinkPassageData>(obj.data);
@@ -224,16 +224,16 @@ std::optional<Index::Location> Index::locate(const Object& obj) const {
         if (!position(jubelle_get<TimelineMarkerData>(obj.data).position)) return {};
         loc.range_selectable = false; break;
     case ObjectKind::tempo_point:
-        if (!position(std::get<TempoPointData>(obj.data).position)) return {};
+        if (!position(obj.get<TempoPointData>().position)) return {};
         loc.range_selectable = false; break;
     case ObjectKind::layout_mark: {
-        const auto& mark = std::get<LayoutMarkData>(obj.data).content;
+        const auto& mark = obj.get<LayoutMarkData>().content;
         Anchor a, end;
         if (const auto* b = std::get_if<LayoutBreak>(&mark)) a.bar = b->bar;
         else if (const auto* l = std::get_if<SystemLock>(&mark)) { a.bar = l->start; end.bar = l->end; }
         else if (const auto* s = std::get_if<StaffSpacer>(&mark)) { a.bar = s->bar; loc.staff = s->staff; }
         else { loc.range_selectable = false; break; }
-        const auto* bar = score_.find(a.bar);
+        ObjectRef bar = score_.find(a.bar);
         if (!bar || bar->kind() != ObjectKind::bar) return {};
         loc.flow = bar->parent;
         if (!position(a)) return {};
@@ -254,7 +254,7 @@ std::optional<Index::Location> Index::locate(const Object& obj) const {
     if (loc.staff.is_valid() && !real_staff(loc.staff)) return {};
     loc.player = player_of(loc.staff);
     if (loc.instrument.is_valid()) {
-        const auto* inst = score_.find(loc.instrument);
+        ObjectRef inst = score_.find(loc.instrument);
         if (!inst || inst->kind() != ObjectKind::instrument) return {};
         loc.player = inst->parent;
     }
@@ -280,7 +280,7 @@ bool Index::prepare() {
         for (Id i : score_.children(p, Slot::player_instruments))
             for (Id s : score_.children(i, Slot::instrument_staves))
                 if (real_staff(s) && !staff_rank.contains(s)) staff_rank.emplace(s, staff_rank.size());
-    score_.for_each_object([&](const Object& obj) {
+    score_.for_each_object([&](const ObjectRef& obj) {
         if (auto loc = locate(obj)) locations_.emplace(obj.id, *loc);
     });
     // Containers take the extent of their descendant events. The union is
@@ -289,7 +289,7 @@ bool Index::prepare() {
         auto loc = location(p.event);
         if (!loc) continue;
         Location interval = *loc;
-        for (const auto* event = score_.find(p.event), *parent = event ? score_.find(event->parent) : nullptr;
+        for (ObjectRef event = score_.find(p.event), parent = event ? score_.find(event->parent) : nullptr;
              parent; parent = score_.find(parent->parent)) {
             const auto k = parent->kind();
             if (k != ObjectKind::tuplet && k != ObjectKind::tremolo && k != ObjectKind::grace_group) break;
@@ -308,7 +308,7 @@ bool Index::prepare() {
     // independently of entry order. Keep ID as a deterministic tie-break.
     std::map<Id, Rational> pitches;
     for (Id id : ordered_) {
-        const auto* n = std::get_if<NoteData>(&score_.find(id)->data);
+        const auto* n = score_.find(id)->get_if<NoteData>();
         if (n && n->kind == PitchKind::pitched) {
             const auto pitch = n->pitch.semitone();
             if (!pitch) return false;
@@ -449,7 +449,7 @@ std::optional<std::vector<Id>> Index::enumerate(const Selection& s) const {
         const auto& l = locations_.at(id);
         const bool instrument_selected = !l.instrument.is_valid() ||
             std::any_of(r.staves.begin(), r.staves.end(), [&](Id staff) {
-                const auto* o = score_.find(staff); return o && o->parent == l.instrument;
+                ObjectRef o = score_.find(staff); return o && o->parent == l.instrument;
             });
         if (l.flow != r.flow || !l.shown_in_layout || !instrument_selected ||
             (l.staff.is_valid() && !has(r.staves, l.staff)) ||
@@ -617,7 +617,7 @@ std::optional<Selection> Index::remap(const Index& old, const Selection& s,
             // A layout switch hides this live item; do not replace it.
             if (score_.find(id)) return clear();
             if (const Id next = successor(id); next.is_valid()) return single(next);
-            const auto* obj = old.score_.find(id);
+            ObjectRef obj = old.score_.find(id);
             const auto* prev = old.location(id);
             if (obj && prev && (obj->kind() == ObjectKind::event || obj->kind() == ObjectKind::note)) {
                 if (obj->kind() == ObjectKind::note && live(prev->event)) return single(prev->event);

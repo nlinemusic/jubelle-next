@@ -14,7 +14,7 @@ template<class T> inline constexpr bool positive_grace_criterion =
 // false so a negated query never captures a different kind of object.
 struct FilterContext {
     const model::Score& score;
-    const model::Object& object;
+    const model::ObjectRef& object;
     const model::NoteData* note;
     Id event, staff;
 };
