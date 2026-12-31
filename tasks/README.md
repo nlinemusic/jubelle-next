@@ -47,6 +47,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-12 | Model performance: compact storage (memory budget), allocation-free snapshot acquire, ReplaceItems skips unchanged objects, scoped validation for cell-creating edits | c4cfcbd | `impl/m01-t12-model-perf` | **reviewed and accepted 28 Dec** (3c29579) |
 | T-M01-13 | Model memory to budget (typed object access, per-kind storage, slimmer data); TSan/single-thread CI fix | 3c29579 | `impl/m01-t13-model-memory` | **accepted 29 Dec (Linux); Win/mac pending** |
 | T-M01-14 | Integration into the M01 candidate; Windows, Debug-CI, grace-undo and voice.move fixes | bef4a39 + cand/m01 ef076ae | `impl/m01-t14-integrate` | **accepted 30 Dec, all platforms** (f9084a2; now cand/m01) |
+| T-M01-15 | Model commit cost: scoped validation for deletions, bar map per snapshot, cache bug hunt | 3363895 | `impl/m01-t15-commit-cost` | **authorised 30 Dec** (OD-919, OD-922) |
 | T-M01-04i | Filter standards, R-143, span/type-1; CAL-003 | a9c3c99 | `impl/m01-t04i-tooling` | **reviewed and accepted 23 Dec** (845c6b1) |
 | T-M01-04j | Split-file edited recall (seed 4, 75 % vs 90 %) | 845c6b1 | `impl/m01-t04j-split-recall` | **reviewed and accepted 23 Dec** (0ec7911) |
 | T-M01-04k | Report validator leak (T-VAL) and seed-7 localisation; CAL-005 | 0ec7911 | `impl/m01-t04k-validator` | **reviewed and accepted 23 Dec** (10cb6fd) |
@@ -56,15 +57,32 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-04o | v0.7 blind set BS-001 and sealed regression set | 3a143be | `impl/m01-t04o-blind-set` | **reviewed and accepted 24 Dec** (efc83a6) |
 | T-M01-04p | v0.8 blind set BS-002 with REF-001 | efc83a6 | `impl/m01-t04p-blind-set-v08` | **accepted 29 Dec** |
 | T-M01-04q | v0.9 blind set BS-003 with REF-002 | 38cfef6 | `impl/m01-t04q-blind-set-v09` | **accepted 30 Dec** (f4e4ea1) |
+| T-M01-04r | Calibration record CAL-008, D2/D3 check, ceiling facts, D4 dry-run kit | f4e4ea1 | `impl/m01-t04r-cal008` | **accepted 30 Dec** (50d2bb4) |
+| T-M01-04s | New GPT controls into the calibration; CAL-009; dry-run kit moved | 50d2bb4 + gpt2 controls | `impl/m01-t04s-d2-dryrun` | **accepted 30 Dec** (608b706) |
+| T-M01-04t | Fix D4 rehearsal findings P1–P17; mini blind set BS-004m for the 7 new candidates | 608b706 + rehearsal records | `impl/m01-t04t-d4-fixes` | **accepted 31 Dec** (bbf7ce4) |
 | T-M02-01 | Editing engine A1: undo/redo history, command pipeline | cand/m01 3ca6395 | `impl/m02-t01-history` | **reviewed and accepted 23 Dec** (cf0a9b4) |
 | T-M02-02 | Editing engine A2: the rhythm notation engine (SPEC-021 §8) | cf0a9b4 | `impl/m02-t02-rhythm` | **reviewed and accepted 24 Dec** (4c8bd3c) |
 | T-M02-03 | Editing engine A3: note input (SPEC-021 §7) | 4c8bd3c | `impl/m02-t03-note-input` | **reviewed and accepted 24 Dec** (82c1b27) |
 | T-M02-04 | Incremental model validation (edit latency ≤ 2 ms) | 82c1b27 | `impl/m02-t04-incremental-validation` | **reviewed and accepted 27 Dec** (c4cfcbd) |
 | T-M02-05 | Editing engine A4: editing existing music (SPEC-021 §9) | 2ed5cfb | `impl/m02-t05-edit-existing` | **accepted 29 Dec (Linux)** (bef4a39) |
-| T-M02-06 | Editing engine A5: copy, cut and paste (SPEC-021 §10) | cand/m01 f9084a2 | `impl/m02-t06-copy-paste` | **authorised 30 Dec** (OD-922, OD-919) |
+| T-M02-06 | Editing engine A5: copy, cut and paste (SPEC-021 §10) | cand/m01 f9084a2 | `impl/m02-t06-copy-paste` | **accepted 30 Dec (Linux)** (3363895) |
+| T-M02-07 | Integrate Astra's and Dot's selection, M03 and test branches; adapt to the current model | 3363895 + six outside branches | `integ/m02-m03-outside` | **authorised 31 Dec** (OD-948) |
 | T-M02-03-selection | Selection and Find & Select (SPEC-023), **by Astra** | cf0a9b4 | `impl/m02-t03-selection` | **reviewed and accepted 27 Dec** (9e8496e; OD-929) |
 | T-M01-06d | Model A3: attachments and spanners | 03f5366 | `impl/m01-t06d-model-attach` | **reviewed and accepted 16 Dec** (2829483) |
 | T-M01-06e | Model A4: structure, navigation, tempo, swing, keys | 2829483 | `impl/m01-t06e-model-structure` | **reviewed and accepted 16 Dec** (6291300) |
 | T-M01-06f | Model A5: layouts and condensing data | 6291300 | `impl/m01-t06f-model-layouts` | **reviewed and accepted 17 Dec** (2b4b3ea) |
 | T-M01-06g | Model A6: Jubelle-specific data; R-064 layout sets | 2b4b3ea | `impl/m01-t06g-model-jubelle` | **authorised 17 Dec** (OD-917) |
 | later | logging, scheduler, settings (SPEC-002); the model (SPEC-001) in several tasks; invariant checker; snapshots; score generator | — | — | written after phase 1 is reviewed |
+
+
+## Outside agents' work (OD-946, OD-947, OD-948)
+| Requirement | Agent | Branch | Base | Status |
+|---|---|---|---|---|
+| SPEC-010-R-63, R-67 (backup naming/location; storage warning) | Dot | `impl/m03-dot-backup-organization` 29a86f3 | `ed705ba` (Astra's T-M03-13) | done by Dot; awaiting review/integration (T-M02-07) |
+| M03 T01–T14 native format, archives, verification, backups, save hardening | Astra | `impl/m03-t14-recovery-collisions` a88ee6a | `55ad6fa` | awaiting review/integration (T-M02-07) |
+| SPEC-023 selection: navigation, chord position, pitch class, ranges, tuplets, beats/ties, jazz markings, seeds | Astra | `impl/m02-selection-seeds` b3996ca | 9e8496e (accepted, OD-929) | awaiting review/integration (T-M02-07) |
+| SPEC-023 simple filters (noteheads, parentheses, visibility, grace, strings, percussion) | Dot | `impl/m02-dot-selection-filters` 59f1d3b | — | awaiting review/integration (T-M02-07) |
+| Independent regression tests (chord position; jazz turn and shake) | Dot | `test/m02-dot-chord-selection` abdfac7, `test/m02-dot-jazz-markings` 603eea2 | — | awaiting review/integration (T-M02-07) |
+| Owner-set ownership | Astra: complex/multi-movement selection, query parsing/serialisation, displayed-pitch search, selection restoration, background search, advanced navigation, Jazz Turn and Shake planning. Dot: simple filters, independent selection tests, backups R-63/R-67, marking/ornament/tremolo/spanner/text selection. | | | coordinator plans no agent of its own in these areas |
+
+Claude keeps review, integration and scan responsibility. (Correction, OD-948: the `impl/m03-t01`..`t14` chain is Astra's, not Dot's.) No other M03 task is reassigned until coordinated.
