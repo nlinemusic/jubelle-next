@@ -1,5 +1,5 @@
 # T-FS-00 First sound, step FS-0: shared types, interfaces and folders
-**Branch:** `impl/m09-fs0-interfaces` from `impl/m02-t08-base` `0212896` plus one coordinator commit (this task; SPEC-060 v0.2, SPEC-070 v0.2, SPEC-064 v0.3, SPEC-077 v0.2 and the first-sound plan in `specs/approved/`, all "Reviewed (agent)" or Draft: provisional; pins). **Authorised** by OD-919 and OD-949. Read `tasks/README.md`, `specs/approved/FIRST-SOUND-PLAN.md` §3, SPEC-060 §4, R-41 and R-57, SPEC-070 R-02, R-24, R-36 and R-51 first.
+**Branch:** `impl/m09-fs0-interfaces` from `impl/m02-t08-base` `0212896` plus one coordinator commit (this task; SPEC-060 v0.2, SPEC-070 v0.2, SPEC-064 v0.3, SPEC-077 v0.2 in `specs/approved/`, and the plan beside this file, all "Reviewed (agent)" or Draft: provisional; pins). **Authorised** by OD-919 and OD-949. Read `tasks/README.md`, `tasks/M09/FIRST-SOUND-PLAN.md` §3, SPEC-060 §4, R-41 and R-57, SPEC-070 R-02, R-24, R-36 and R-51 first.
 
 **Do (step FS-0 only):**
 1. The visit, tempo and attack types (SPEC-060); the event, block and attack-ID types as plain values in `core` or a new `audio` module, never in `perform` (SPEC-070-R-02); the source and device interfaces (SPEC-070-R-36, R-51). Interfaces and value types with their invariants, no behaviour of later steps.
