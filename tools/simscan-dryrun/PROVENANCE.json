@@ -135,7 +135,7 @@
         "last": "2026-12-31"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "OD-949, scanner engineering only. Claude S1 and S2. Isolated negative tests and plain record validation errors. No scanner core changes.",
+      "human_contribution": "OD-949, scanner engineering only. Claude S1 and S2. Isolated negative tests and plain record validation errors. No scanner core changes. Preserve insertion order of scanner unit sessions for R-145 history comparison.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]

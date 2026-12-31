@@ -8,6 +8,13 @@ import cal010 as C
 
 
 class Builder(unittest.TestCase):
+    def test_tool_history_preserves_first_occurrence(self):
+        import cal008
+        from unittest.mock import patch
+        record = dict(unit="fixture", history=[dict(session=s) for s in ("Z", "A", "Z")])
+        with patch.object(cal008, "_load", return_value=record):
+            self.assertEqual(cal008._histories(next(iter(cal008.TOOL_UNITS))), ("fixture", ["Z", "A"]))
+
     def test_boundaries(self):
         self.assertTrue(all(C.scored([1, 1, 19], [1, 1, 20], 9, 10).values()))
         for hits in ([0, 1, 20], [1, 0, 20], [1, 1, 18]):

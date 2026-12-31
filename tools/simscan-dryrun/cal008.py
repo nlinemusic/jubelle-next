@@ -234,7 +234,10 @@ def _histories(path):
     rec = _load(os.path.join(ROOT, path)) if os.path.isfile(os.path.join(ROOT, path)) else None
     if rec is None:
         return None, []
-    return rec["unit"], sorted({h["session"] for h in rec.get("history", [])})
+    # Earlier calibration records retain the prefix of an append-only tool
+    # history even if a later session has a lexically earlier identifier.
+    sessions = dict.fromkeys(h["session"] for h in rec.get("history", []))
+    return rec["unit"], list(sessions) if path in TOOL_UNITS else sorted(sessions)
 
 
 def d2_check(record, earlier):
