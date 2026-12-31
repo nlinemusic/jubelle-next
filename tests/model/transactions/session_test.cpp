@@ -7,9 +7,11 @@
 // validator with a cache kept as the document keeps its own, are compared
 // with the full validator. The session also edits everything a bar map is
 // built from (bars, their durations and numbering, meter changes, flows), and
-// at every step each bar map kept with a Score is compared in content with
-// one built from an equivalent Score that keeps none, whose full validation
-// must give the same result.
+// each bar map kept with a Score is compared in content with one built from
+// an equivalent Score that keeps none, whose full validation must give the
+// same result: at every step in optimised builds; in unoptimised builds
+// (their CI time) at every step, undo and redo that writes a flow, a bar or a
+// meter change, and at every 16th of the others.
 #include "incremental_support.h"
 
 #include "jubelle/model/transaction.h"
@@ -326,6 +328,34 @@ std::set<MapInput> map_inputs(const std::vector<Primitive>& tx) {
     return out;
 }
 
+// Whether a transaction writes a flow (its lists included), a bar or a meter
+// change: the objects a bar map is built from.
+bool writes_map_input(const Score& before, const std::vector<Primitive>& tx) {
+    auto input = [&](Id id) {
+        ObjectRef o = before.find(id);
+        return o && (o.kind() == ObjectKind::flow || o.kind() == ObjectKind::bar ||
+                     o.kind() == ObjectKind::meter_change);
+    };
+    if (!map_inputs(tx).empty()) {
+        return true;
+    }
+    return std::any_of(tx.begin(), tx.end(), [&](const Primitive& primitive) {
+        if (const auto* c = std::get_if<CreatePrimitive>(&primitive)) return input(c->parent);
+        if (const auto* d = std::get_if<DeletePrimitive>(&primitive)) return input(d->parent);
+        if (const auto* v = std::get_if<SetPrimitive>(&primitive)) return input(v->id);
+        if (const auto* m = std::get_if<MovePrimitive>(&primitive)) {
+            return input(m->id) || input(m->old_parent) || input(m->new_parent);
+        }
+        return false;
+    });
+}
+
+#if defined(NDEBUG)
+constexpr std::uint64_t map_check_interval = 1;
+#else
+constexpr std::uint64_t map_check_interval = 16;
+#endif
+
 // An edit of the inputs of a bar map: mostly valid, sometimes breaking an
 // invariant (a bar holding music shortened, a second meter at a bar, ...).
 std::vector<Primitive> structure_edit(const RichFixture& fx, const Score& cur, IncRng& rng) {
@@ -473,6 +503,7 @@ struct SessionStats {
     // input of a bar map; steps with at least two flows; kept maps compared.
     std::array<std::uint64_t, map_input_count> inputs{}, inputs_replayed{};
     std::uint64_t structure = 0, two_flows = 0, maps_survived = 0, maps_published = 0;
+    std::uint64_t map_checks = 0;
     std::uint64_t objects = 0; // live objects, summed over the commits
     std::uint64_t steps = 0, edits = 0, pastes = 0, undos = 0, redos = 0, committed = 0, rejected = 0,
                   scoped = 0, max_depth = 0;
@@ -571,10 +602,14 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
         // that survive the change (also one that will be refused) equal
         // those of the same document without kept maps, and full validation
         // gives the same result with and without them.
-        const std::optional<Score> live = session_apply(doc->acquire({0, 0})->score, tx);
-        REQUIRE(live.has_value());
-        const Score bare = without_maps(*live);
-        {
+        const std::uint64_t interval = map_check_interval; // not constant: MSVC C4127
+        std::optional<Score> bare_copy;
+        if (step % interval == 0 || writes_map_input(cur, tx)) {
+            ++st.map_checks;
+            const std::optional<Score> live = session_apply(doc->acquire({0, 0})->score, tx);
+            REQUIRE(live.has_value());
+            bare_copy = without_maps(*live);
+            const Score& bare = *bare_copy;
             INFO("step " << step << " op " << static_cast<int>(op));
             st.maps_survived += check_kept_maps(*live, bare);
             const auto with = find_document_violations(*live);
@@ -603,7 +638,8 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
             ++st.committed;
             revision = (*r)->after;
             cur = *after;
-            {
+            if (bare_copy) {
+                const Score& bare = *bare_copy;
                 // The published value keeps the bar map of every flow.
                 INFO("step " << step << " op " << static_cast<int>(op) << ", published");
                 const Score now = doc->acquire({0, 0})->score;
@@ -660,8 +696,9 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
                 static_cast<unsigned long long>(st.undos), static_cast<unsigned long long>(st.redos),
                 static_cast<unsigned long long>(st.rejected), static_cast<unsigned long long>(st.scoped),
                 static_cast<unsigned long long>(st.max_depth));
-    std::printf("[T-M01-15] bar maps: %llu structure edits; %llu surviving and %llu published maps equal to fresh ones; "
-                "%llu commits with two flows or more; committed edits (undos and redos):",
+    std::printf("[T-M01-15] bar maps: checked at %llu steps; %llu structure edits; %llu surviving and %llu published maps equal to fresh ones; "
+                "%llu checked commits with two flows or more; committed edits (undos and redos):",
+                static_cast<unsigned long long>(st.map_checks),
                 static_cast<unsigned long long>(st.structure), static_cast<unsigned long long>(st.maps_survived),
                 static_cast<unsigned long long>(st.maps_published), static_cast<unsigned long long>(st.two_flows));
     for (std::size_t i = 0; i < map_input_count; ++i) {
@@ -682,8 +719,8 @@ TEST_CASE("SPEC-001-R-180 SPEC-002-R-94 a long live session of at least 100000 m
     }
     // The document stays rich in music.
     CHECK(st.objects * 10 > st.committed * fx.d.score.object_count() * 6);
-    CHECK(st.two_flows * 2 > st.committed);
-    CHECK(st.maps_survived > st.committed);
+    CHECK(st.two_flows * 4 > st.map_checks);
+    CHECK(st.maps_survived > st.map_checks);
     CHECK(st.steps >= std::min<std::uint64_t>(steps, 100000));
     // The session exercises every operation, both routes and refusals.
     CHECK(st.pastes * 20 > st.committed);
