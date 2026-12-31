@@ -268,6 +268,7 @@ std::optional<Query> Index::derive(const Selection& seeds, const Selection& curr
     VoiceCriterion voices;
     PitchCriterion pitches{Relation::equal, {}};
     PitchClassCriterion classes;
+    std::set<std::pair<Letter, Rational>> distinct_classes;
     ArticulationCriterion marks;
     DynamicCriterion dynamics;
     const auto locals = property == P::beat ? local_meters(score_, bars_) : LocalMeters{};
@@ -323,7 +324,8 @@ std::optional<Query> Index::derive(const Selection& seeds, const Selection& curr
             const auto pitch = pitch_for(score_, *note, l->staff, *basis);
             if (!pitch) return {};
             if (property == P::pitch) append(pitches.values, *pitch);
-            else classes.values.push_back({pitch->letter(), pitch->alteration()});
+            else if (distinct_classes.emplace(pitch->letter(), pitch->alteration()).second)
+                classes.values.push_back({pitch->letter(), pitch->alteration()});
         } else if (property == P::measure || property == P::beat) {
             const auto& bars = bars_.at(l->flow);
             const auto pos = bars.position_at(l->start.flow_time);

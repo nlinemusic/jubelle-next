@@ -720,6 +720,32 @@ void query_tests() {
 } // namespace
 int main() {
     {
+        Fixture f;
+        std::vector<Id> notes;
+        for (int i = 0; i < 256; ++i) {
+            const auto bar = f.add(f.flow, Slot::flow_bars, BarData{});
+            const auto voice = f.make_voice(f.timeline1, bar, 1);
+            const auto chord = f.event(voice, Slot::voice_items, core::BaseValue::whole);
+            const auto spelling = i % 2 ? pitch(Letter::C, 4 + i % 3, frac(1, 1))
+                                        : pitch(Letter::D, 4 + i % 3, frac(-1, 1));
+            notes.push_back(f.note(chord, spelling));
+        }
+        const auto idx = f.index();
+        const auto seed = must(idx.list(notes, notes.front()));
+        const auto query = must(idx.derive(seed, idx.clear(), SeedProperty::pitch_class,
+                                           SeedScope::score, PitchBasis::written));
+        bool found = false;
+        for (const auto& criterion : query.criteria) {
+            if (const auto* pc = std::get_if<PitchClassCriterion>(&criterion.value)) {
+                CHECK(pc->values.size() == 2);
+                CHECK(pc->values[0].letter != pc->values[1].letter);
+                found = true;
+            }
+        }
+        CHECK(found);
+        CHECK(idx.evaluate(query, idx.clear()).count() >= notes.size());
+    }
+    {
         using jubelle::selection::detail::cycle_shift;
         constexpr std::int64_t max_beat = std::numeric_limits<std::int32_t>::max();
         CHECK(cycle_shift(frac(1, 2), max_beat - 1, 1) == frac(max_beat - 1, 2));
