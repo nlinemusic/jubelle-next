@@ -20,3 +20,7 @@ Reject observed links without disturbing the previous score or linked data.
 Follow-up on impl/m03-t14-save-paths from 987b96c. Test malformed
 save destinations and prevent native path truncation before staging.
 Cover direct file operations that share the platform path check.
+
+Follow-up from 44ac56f on impl/m03-t14-recovery-collisions.
+Protect occupied Windows recovery names and avoid using the requested
+destination itself as the staging path. Test retry with another nonce.

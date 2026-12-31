@@ -4,6 +4,7 @@
 #include "file_internal.h"
 #include "jubelle/platform/thread.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 
@@ -68,6 +69,14 @@ IoResult<FlushStrength> save_file_atomically(const std::filesystem::path& target
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
     if (auto n = detail::check_name_lengths(target); !n) return n.error();
     const auto temp = temp_name_for(target, random);
+    // A first save must never expose the staging write at the final
+    // name. Include ASCII case variants on case-insensitive volumes.
+    const auto fold = [](auto c) { return c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c; };
+    const auto a = target.filename();
+    const auto b = temp.filename();
+    if (std::equal(a.native().begin(), a.native().end(), b.native().begin(), b.native().end(),
+                   [&](auto left, auto right) { return fold(left) == fold(right); }))
+        return IoError{IoErrc::already_exists, 0};
     bool created = false;
     auto written = detail::write_temp_with_faults(temp, data, created);
     if (!written) {

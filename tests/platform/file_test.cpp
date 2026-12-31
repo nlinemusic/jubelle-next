@@ -266,3 +266,39 @@ TEST_CASE("SPEC-010-R-41 embedded nulls cannot redirect a save to a shorter path
     REQUIRE(save_file_atomically(score, bytes_of("retry"), 55));
     CHECK(read_string(score) == "retry");
 }
+
+TEST_CASE("SPEC-010-R-41 a first save cannot stage at the destination itself", "[platform][file]") {
+    TempDir d;
+    const auto target = temp_name_for(d.path() / "Draft.tmp", 19);
+    REQUIRE(temp_name_for(target, 19) == target);
+    const auto variant = d.path() / ".~00000013.TMP.TMP";
+    CHECK_FALSE(save_file_atomically(variant, bytes_of("draft"), 19));
+    CHECK_FALSE(std::filesystem::exists(variant));
+    const auto result = save_file_atomically(target, bytes_of("draft"), 19);
+    REQUIRE_FALSE(result);
+    CHECK(result.error().code == IoErrc::already_exists);
+    CHECK_FALSE(std::filesystem::exists(target));
+    REQUIRE(save_file_atomically(target, bytes_of("draft"), 20));
+    CHECK(read_string(target) == "draft");
+}
+
+TEST_CASE("SPEC-010-R-43 existing recovery data survives first save and replacement", "[platform][file]") {
+    TempDir d;
+    const auto target = d.path() / "Song.jnx";
+    const auto recovery = backup_name_for(target, 19);
+    REQUIRE(write_file(recovery, bytes_of("recover me"), true));
+    REQUIRE(save_file_atomically(target, bytes_of("first"), 19));
+    REQUIRE(read_string(recovery) == "recover me");
+    const auto result = save_file_atomically(target, bytes_of("second"), 19);
+#ifdef _WIN32
+    REQUIRE_FALSE(result);
+    CHECK(result.error().code == IoErrc::already_exists);
+    CHECK(read_string(target) == "first");
+    CHECK_FALSE(std::filesystem::exists(temp_name_for(target, 19)));
+    REQUIRE(save_file_atomically(target, bytes_of("second"), 20));
+#else
+    REQUIRE(result);
+#endif
+    CHECK(read_string(target) == "second");
+    CHECK(read_string(recovery) == "recover me");
+}

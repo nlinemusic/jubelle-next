@@ -155,10 +155,10 @@
       "commits": [],
       "dates": {
         "first": "2026-12-30",
-        "last": "2026-12-30"
+        "last": "2026-12-31"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Owner directed continued coding. GPT selected temporary save collision and readback fixes on provisional ed705bab9a4f7c147c86833a7800dccff29864c7. Owner requested further work. GPT reproduced link substitution on e5a87de and added regular-file and single-link checks with POSIX regression coverage. GPT reproduced truncated save paths on 987b96c and added validation and regression tests under continued owner authorization.",
+      "human_contribution": "Owner directed continued coding. GPT selected temporary save collision and readback fixes on provisional ed705bab9a4f7c147c86833a7800dccff29864c7. Owner requested further work. GPT reproduced link substitution on e5a87de and added regular-file and single-link checks with POSIX regression coverage. GPT reproduced truncated save paths on 987b96c and added validation and regression tests under continued owner authorization. GPT selected staging self-collisions and Windows recovery-name preservation on 44ac56f under owner direction. Windows testing pending.",
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]

@@ -170,6 +170,7 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
     if (auto n = detail::check_name_lengths(target); !n) return n.error();
     if (auto n = detail::check_name_lengths(options.backup); !n) return n.error();
     bool replaced = false;
+    bool made_backup = false;
     if (windows_path_exists(target)) {
         // ReplaceFileW with a backup name, same folder
         // (https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew).
@@ -179,8 +180,15 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
         // ERROR_UNABLE_TO_MOVE_REPLACEMENT_2 (1177: the old content is under the backup name, the
         // source keeps its name).
         const wchar_t* backup = options.backup.empty() ? nullptr : options.backup.c_str();
+        // Never reuse a recovery name left by an earlier interrupted save.
+        if (backup) {
+            if (::GetFileAttributesW(backup) != INVALID_FILE_ATTRIBUTES) return map_win(ERROR_ALREADY_EXISTS);
+            const DWORD status = ::GetLastError();
+            if (status != ERROR_FILE_NOT_FOUND) return map_win(status);
+        }
         if (::ReplaceFileW(target.c_str(), source.c_str(), backup, 0, nullptr, nullptr)) {
             replaced = true;
+            made_backup = backup != nullptr;
         } else {
             const DWORD err = ::GetLastError();
             // Whatever happened, afterwards P must hold the old or the new content.
@@ -210,7 +218,7 @@ IoResult<FlushStrength> replace_file_durable(const std::filesystem::path& source
     if (parent.empty()) parent = L".";
     auto fd = flush_directory(parent);
     if (!fd) return fd.error();
-    if (options.delete_backup && !options.backup.empty()) (void)remove_file(options.backup);
+    if (options.delete_backup && made_backup) (void)remove_file(options.backup);
     if (auto f = detail::fault(FaultPoint::after_dir_flush); !f) return f.error();
     return fd.value();
 }
