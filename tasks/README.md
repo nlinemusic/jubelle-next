@@ -99,3 +99,4 @@ Astra: scanner engineering (`WP-SCANNER-COMPLETION-001`), complex implementation
 | FIX-2026-12-31 D1, D2 (backups) | Dot | `impl/m03-dot-review-fixes` from `29a86f3` | issued 31 Dec |
 | WP-M06-ACCIDENTALS-001 | Dot | `impl/m06-dot-accidentals` | issued 31 Dec |
 | Selection filters and musical markings | Dot | 59f1d3b, 5a1a2c6 | accepted for integration; 5a1a2c6 follows T-M02-07 |
+| T-FS-00 first sound: interfaces and folders | Claude agent | `impl/m09-fs0-interfaces` from `0212896` | authorised 31 Dec (OD-919, OD-949) |

@@ -54,3 +54,4 @@ Each implementation agent received `tasks/LAUNCH-PREAMBLE.md` verbatim, then the
 | T-M01-04t | 30 Dec 2026 | `/home/claude/jn-t04r` (reused clone, new branch), `impl/m01-t04t-d4-fixes` | T-M01-04s `608b706` + coordinator commits | Fresh Claude agent; key only under /home/claude/scan-ve/keys. |
 | BS-004m operator A | 31 Dec 2026 | reads only `/home/claude/bs-004m-A`, writes only `/home/claude/bs-004m-A-out` | BS-004m at `bbf7ce4` | Fresh Claude operator, provisional. |
 | T-M02-07 | 31 Dec 2026 | `/home/claude/jn-m02-07` (single-branch clone + six local outside branches), `integ/m02-m03-outside` | T-M02-06 `3363895` + coordinator commit | Fresh Claude agent; only merges allowed are the six listed. |
+| T-FS-00 | 31 Dec 2026 | `/home/claude/jn-m02-07` (reused clone, new branch), `impl/m09-fs0-interfaces` | `impl/m02-t08-base` `0212896` + coordinator commits | Fresh Claude agent. |
