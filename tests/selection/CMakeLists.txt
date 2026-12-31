@@ -26,3 +26,8 @@ add_test(NAME "SPEC-023 R-65 C18 independent chord-position regression"
     COMMAND jubelle_chord_position_regression_tests)
 add_test(NAME "SPEC-023 R-81 R-87 inner-note pitch order"
     COMMAND jubelle_chord_position_regression_tests spec-order)
+
+add_executable(jubelle_jazz_marking_regression_tests jazz_marking_regression_test.cpp)
+target_link_libraries(jubelle_jazz_marking_regression_tests PRIVATE jubelle::selection)
+jubelle_target_settings(jubelle_jazz_marking_regression_tests)
+add_test(NAME "SPEC-023 independent jazz marking selection" COMMAND jubelle_jazz_marking_regression_tests)
