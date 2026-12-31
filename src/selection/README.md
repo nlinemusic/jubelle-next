@@ -56,6 +56,11 @@ remap before publishing a value against a different revision.
   top and bottom. Equal pitches keep event order from bottom to top
   [confirm]. Mixed or unpitched events have no rank.
 
+- SPEC-023-R-65 C4 and R-66: pitch classes ignore octave and use
+  the explicit written or sounding basis. Exact spelling is the default.
+  Optional enharmonic matching compares fractional semitones modulo 12.
+  Displayed pitch and UI input remain pending.
+
 ## Deliberately incomplete
 
 - Compound ranges, alias resolution and cycling, view notification and

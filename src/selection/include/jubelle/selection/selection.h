@@ -91,6 +91,8 @@ enum class PitchBasis { written, sounding };
 struct VoiceCriterion { std::vector<std::int64_t> values; };
 struct ValueCriterion { std::vector<model::NoteValue> values; };
 struct LengthCriterion { Relation relation; std::vector<Rational> values; };
+struct PitchClass { model::Letter letter; core::Rational alteration{}; };
+struct PitchClassCriterion { std::vector<PitchClass> values; bool enharmonic{}; };
 struct PitchCriterion { Relation relation; std::vector<model::SpelledPitch> values; };
 struct MarkingCriterion { std::vector<model::ArticulationKind> values; };
 struct GraceCriterion { bool grace; };
@@ -105,7 +107,7 @@ struct ChordPositionCriterion {
 struct ChordSizeCriterion { Relation relation; std::vector<std::int64_t> values; };
 using CriterionValue = std::variant<VoiceCriterion, ValueCriterion, LengthCriterion,
     PitchCriterion, MarkingCriterion, GraceCriterion, ArticulationCriterion,
-    DynamicCriterion, CueCriterion, ChordSizeCriterion, ChordPositionCriterion>;
+    DynamicCriterion, CueCriterion, ChordSizeCriterion, ChordPositionCriterion, PitchClassCriterion>;
 struct Criterion { CriterionValue value; bool negated{}; };
 
 // Structured document-local scope: IDs are resolved by the caller. Names

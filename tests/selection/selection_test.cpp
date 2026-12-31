@@ -301,6 +301,38 @@ void chord_position_tests() {
     CHECK(!search(ChordEdge::top).valid());
 }
 
+void pitch_class_tests() {
+    // SPEC-023-R-65 C4, R-66. Concert F4 and F5 on a B-flat trumpet.
+    Fixture f;
+    const auto micro = f.note(f.chord, pitch(Letter::C, 5, frac(-1, 2)));
+    const auto idx = f.index();
+    const auto none = idx.clear();
+    Query q;
+    q.scope.names = {"Trumpet 1"};
+    auto find = [&](PitchClassCriterion c) {
+        q.criteria = {{c}};
+        return idx.evaluate(q, none);
+    };
+    CHECK(!find({{{Letter::F}}}).valid());
+    q.pitch_basis = PitchBasis::sounding;
+    const auto fs = find({{{Letter::F}}});
+    CHECK(fs.count() == 2 && has(fs.matches, f.n1) && has(fs.matches, f.v2note));
+    CHECK(idx.find_next(q, none, Direction::previous).matches.front() == fs.matches.back());
+    CHECK(find({{{Letter::E, Rational::integer(1)}}}).count() == 0);
+    CHECK(find({{{Letter::E, Rational::integer(1)}}, true}).matches == fs.matches);
+    CHECK(find({{{Letter::B, Rational::integer(1)}}, true}).matches == std::vector<Id>{f.bar2note});
+    CHECK(find({{{Letter::B, frac(1, 2)}}, true}).matches == std::vector<Id>{micro});
+    CHECK(find({{{Letter::B, frac(1, 2)}}}).count() == 0);
+    CHECK(find({{{Letter::F}, {Letter::D}}}).count() == 3);
+    q.pitch_basis = PitchBasis::written;
+    CHECK(find({{{Letter::G}}}).matches == fs.matches);
+    CHECK(!find({{}}).valid());
+    CHECK(!find({{{Letter::A, Rational::integer(4)}}}).valid());
+    CHECK(!find({{{static_cast<Letter>(99)}}}).valid());
+    q.target = Target::rests;
+    CHECK(!find({{{Letter::F}}}).valid());
+}
+
 void query_tests() {
     Fixture f; auto idx = f.index(); const auto none = idx.clear();
     const auto before = f.score();
@@ -415,6 +447,7 @@ void query_tests() {
 int main() {
     selection_tests();
     remap_tests();
+    pitch_class_tests();
     chord_position_tests();
     query_tests();
     std::cout << "Selection and structured query tests passed (" << checks << " checks)\n";

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <set>
 #include <type_traits>
+#include <tuple>
 
 namespace jubelle::selection {
 namespace {
@@ -13,6 +14,15 @@ template<class R, class T> bool has(const R& items, const T& value) {
 template<class T> const T* data(const Score& score, Id id) {
     const auto* object = score.find(id);
     return object ? std::get_if<T>(&object->data) : nullptr;
+}
+// Compare exact classes without multiplying a large denominator by 12.
+// Rational is reduced, so the fractional remainder stays reduced too.
+auto chromatic_class(PitchClass p) {
+    const auto n = p.alteration.num(), d = p.alteration.den();
+    auto whole = letter_semitone(p.letter) + n / d;
+    auto remainder = n % d;
+    if (remainder < 0) { remainder += d; --whole; }
+    return std::tuple{(whole + 12) % 12, remainder, d};
 }
 bool note_target(Target t) { return t == Target::notes || t == Target::pitched_notes; }
 bool musical_target(Target t) {
@@ -107,6 +117,12 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 if (!musical_target(q.target) || !valid_relation(c.relation, c.values.size()) ||
                     !valid_order(c.relation, c.values) || std::any_of(c.values.begin(), c.values.end(),
                     [](Rational v){ return v.sign() <= 0; })) invalid("length");
+            } else if constexpr (std::is_same_v<T, PitchClassCriterion>) {
+                pitch_criterion = true;
+                if (!note_target(q.target) || c.values.empty() ||
+                    std::any_of(c.values.begin(), c.values.end(), [](PitchClass v) {
+                        return v.letter > Letter::B || !SpelledPitch::make(v.letter, v.alteration, 4);
+                    })) invalid("pitch class");
             } else if constexpr (std::is_same_v<T, PitchCriterion>) {
                 pitch_criterion = true;
                 std::vector<Rational> semitones;
@@ -262,6 +278,15 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     const auto* p = content_.find(l.event);
                     if (!p) return {};
                     return relation_matches(c.relation, p->duration, c.values);
+                } else if constexpr (std::is_same_v<T, PitchClassCriterion>) {
+                    if (!note) return {};
+                    const auto p = pitch_for(score_, *note, l.staff, *q.pitch_basis);
+                    if (!p) return {};
+                    const PitchClass actual{p->letter(), p->alteration()};
+                    return std::any_of(c.values.begin(), c.values.end(), [&](PitchClass wanted) {
+                        if (c.enharmonic) return chromatic_class(actual) == chromatic_class(wanted);
+                        return actual.letter == wanted.letter && actual.alteration == wanted.alteration;
+                    });
                 } else if constexpr (std::is_same_v<T, PitchCriterion>) {
                     if (!note) return {};
                     const auto p = pitch_for(score_, *note, l.staff, *q.pitch_basis);
