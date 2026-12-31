@@ -61,6 +61,17 @@ remap before publishing a value against a different revision.
   Optional enharmonic matching compares fractional semitones modulo 12.
   Displayed pitch and UI input remain pending.
 
+- R-65 C8 finds dynamics at the same staff and onset, respecting
+  optional voice restrictions. An empty kind set means any dynamic.
+  C16 checks enclosing tuplets, optionally requiring exact written
+  counts. Negation finds events outside tuplets.
+- C23 and R-66 compare written or sounding notes with inclusive
+  score-defined instrument ranges. Comfortable stands for amateur
+  [confirm]. Missing ranges are unknown even under negation. Catalogue
+  defaults and displayed pitch are still pending.
+- R-81 and R-87 enumerate notes of a chord low to high for search
+  and navigation. Equal sounding pitches use ID as a stable tie-break.
+
 ## Deliberately incomplete
 
 - Compound ranges, alias resolution and cycling, view notification and
@@ -69,7 +80,7 @@ remap before publishing a value against a different revision.
 - No beat/system/page units, arbitrary target interval navigation or
   complete whole/similar selection operations. List-to-range refuses
   multi-flow or unplaced/zero-duration seeds rather than guessing.
-- Enumeration uses deterministic flow/time/staff/voice/ID ordering and
+- Enumeration uses deterministic flow/time/staff/voice/event/pitch/ID ordering and
   stored range-selectable kinds; exact complete command enumeration and
   all SPEC-021 ownership/overlap policies await integration. Other stored
   selectable kinds, per-position hidden staff state and full layout

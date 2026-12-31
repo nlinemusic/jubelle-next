@@ -99,6 +99,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
     if (q.format_version != 1) result.errors.push_back("This query needs a newer query format.");
     if (static_cast<unsigned>(q.target) > static_cast<unsigned>(Target::any))
         result.errors.push_back("Unknown query target.");
+    bool need_dynamics = false;
     bool pitch_criterion = false, positive_grace = false;
     for (const auto& criterion : q.criteria) {
         std::visit([&](const auto& c) {
@@ -143,6 +144,17 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     invalid("dynamic kind");
             } else if constexpr (std::is_same_v<T, CueCriterion>) {
                 if (!musical_target(q.target)) invalid("cue size");
+            } else if constexpr (std::is_same_v<T, OnsetDynamicCriterion>) {
+                need_dynamics = true;
+                if (!musical_target(q.target) || (!c.values.empty() && !enum_values(c.values, DynamicKind::custom)))
+                    invalid("onset dynamic");
+            } else if constexpr (std::is_same_v<T, TupletCriterion>) {
+                if (!musical_target(q.target) || (c.ratio && (c.ratio->first < 1 || c.ratio->second < 1)))
+                    invalid("tuplet");
+            } else if constexpr (std::is_same_v<T, OutsideRangeCriterion>) {
+                pitch_criterion = true;
+                if (!note_target(q.target) || (c.range != PlayingRange::comfortable &&
+                    c.range != PlayingRange::professional)) invalid("instrument range");
             } else if constexpr (std::is_same_v<T, ChordPositionCriterion>) {
                 if (!note_target(q.target) || !c.rank ||
                     (c.edge != ChordEdge::top && c.edge != ChordEdge::bottom &&
@@ -202,6 +214,18 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                             in_selection.insert(n->attachments.begin(), n->attachments.end());
                 }
             }
+    }
+    using Onset = std::tuple<Id, Id, core::FlowInstant>;
+    std::multimap<Onset, std::pair<std::optional<std::int64_t>, DynamicKind>> dynamics;
+    if (need_dynamics) {
+        for (Id id : ordered_) {
+            const auto* a = data<AttachmentData>(score_, id);
+            const auto* d = a ? std::get_if<Dynamic>(&a->content) : nullptr;
+            if (!d) continue;
+            const auto& loc = locations_.at(id);
+            if (loc.shown_in_layout)
+                dynamics.emplace(Onset{loc.flow, loc.staff, loc.start}, std::pair{loc.voice, d->kind});
+        }
     }
     // Walk the same score order in either direction, including distinct
     // notes at the same onset. The cursor need not satisfy the query.
@@ -319,6 +343,43 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 } else if constexpr (std::is_same_v<T, CueCriterion>) {
                     if (!event) return {};
                     return (event->cue || (note && note->cue)) == c.cue;
+                } else if constexpr (std::is_same_v<T, OnsetDynamicCriterion>) {
+                    if (!event) return {};
+                    const auto [begin, end] = dynamics.equal_range({l.flow, l.staff, l.start});
+                    for (auto it = begin; it != end; ++it) {
+                        const auto& [voice, kind] = it->second;
+                        if ((!voice || voice == l.voice) && (c.values.empty() || has(c.values, kind))) return true;
+                    }
+                    return false;
+                } else if constexpr (std::is_same_v<T, TupletCriterion>) {
+                    if (!event) return {};
+                    for (auto* parent = score_.find(l.event); parent; parent = score_.find(parent->parent)) {
+                        if (const auto* t = std::get_if<TupletData>(&parent->data))
+                            if (!c.ratio || *c.ratio == std::pair{t->actual, t->normal}) return true;
+                        if (parent->kind() == ObjectKind::voice) break;
+                    }
+                    return false;
+                } else if constexpr (std::is_same_v<T, OutsideRangeCriterion>) {
+                    const auto* staff = score_.find(l.staff);
+                    if (!note || !staff || note->kind != PitchKind::pitched) return {};
+                    const auto* inst = data<InstrumentData>(score_, staff->parent);
+                    // Missing catalogue data is unknown, even for a negated query.
+                    if (!inst || !inst->ranges) return {};
+                    const auto& r = *inst->ranges;
+                    const bool pro = c.range == PlayingRange::professional;
+                    auto low = (pro ? r.professional_low : r.comfortable_low).semitone();
+                    auto high = (pro ? r.professional_high : r.comfortable_high).semitone();
+                    const auto p = pitch_for(score_, *note, l.staff, *q.pitch_basis);
+                    if (!p || !low || !high) return {};
+                    // Convert the resolved pitch back to the concert range basis.
+                    auto concert = p->semitone();
+                    if (*q.pitch_basis == PitchBasis::written) {
+                        const auto sounding = transpose(*p, inst->transposition);
+                        if (!sounding) return {};
+                        concert = sounding->semitone();
+                    }
+                    if (!concert) return {};
+                    return *concert < *low || *concert > *high;
                 } else if constexpr (std::is_same_v<T, ChordPositionCriterion>) {
                     if (!note || !event) return {};
                     if (ranked != event) {

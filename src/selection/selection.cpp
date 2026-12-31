@@ -304,12 +304,25 @@ bool Index::prepare() {
     }
     for (auto& [id, loc] : locations_)
         if (loc.flow.is_valid() && loc.range_selectable) ordered_.push_back(id);
+    // SPEC-023-R-81: order simultaneous chord notes low to high,
+    // independently of entry order. Keep ID as a deterministic tie-break.
+    std::map<Id, Rational> pitches;
+    for (Id id : ordered_) {
+        const auto* n = std::get_if<NoteData>(&score_.find(id)->data);
+        if (n && n->kind == PitchKind::pitched) {
+            const auto pitch = n->pitch.semitone();
+            if (!pitch) return false;
+            pitches.emplace(id, *pitch);
+        }
+    }
     const auto key = [&](Id id) {
         const auto& l = locations_.at(id);
         const auto flow = flow_rank.find(l.flow), staff = staff_rank.find(l.staff);
+        const auto pitch = pitches.find(id);
+        const auto height = pitch == pitches.end() ? std::optional<Rational>{} : pitch->second;
         return std::tuple{flow == flow_rank.end() ? flow_rank.size() : flow->second,
             l.start, staff == staff_rank.end() ? staff_rank.size() : staff->second,
-            l.voice.value_or(0), l.event, id};
+            l.voice.value_or(0), l.event, height, id};
     };
     std::sort(ordered_.begin(), ordered_.end(), [&](Id a, Id b){ return key(a) < key(b); });
     for (std::size_t i = 0; i < ordered_.size(); ++i)

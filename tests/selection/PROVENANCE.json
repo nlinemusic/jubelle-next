@@ -159,6 +159,22 @@
         "SPEC-023@0.4",
         "SPEC-001@0.5"
       ]
+    },
+    {
+      "session": "T-M02-03-arranging",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner assigned harder selection features to Astra. GPT implemented C8/C16/C23 and corrected R-81/R-87 navigation order reported by Dot abdfac7. Base c2bc77c.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5"
+      ]
     }
   ],
   "notes": "Provisional partial implementation and targeted tests, not full satisfaction of all cited requirement IDs. See src/selection/README.md for the supported subsets, explicit omissions, and unqualified performance requirements. Pinned implementation base cf0a9b4d27232328b6662bd299974b7afe7701b7."

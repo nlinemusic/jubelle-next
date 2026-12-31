@@ -290,7 +290,7 @@ void chord_position_tests() {
     CHECK(search(ChordEdge::bottom).matches == std::vector<Id>{f.n2});
     CHECK(search(ChordEdge::bottom, 2).matches == std::vector<Id>{second});
     CHECK(search(ChordEdge::top, 2).matches == std::vector<Id>{f.n1});
-    CHECK(search(ChordEdge::inner).matches == std::vector<Id>({f.n1, second}));
+    CHECK(search(ChordEdge::inner).matches == std::vector<Id>({second, f.n1}));
     q.criteria.front().negated = true;
     CHECK(idx.evaluate(q, chord).matches == std::vector<Id>({f.n2, lead}));
     const auto missing = search(ChordEdge::top, 5);
@@ -333,6 +333,47 @@ void pitch_class_tests() {
     CHECK(!find({{{Letter::F}}}).valid());
 }
 
+void arranging_tests() {
+    // SPEC-023-R-65 C8, C16, C23 and R-66.
+    Fixture f;
+    f.value<InstrumentData>(f.i1).ranges = InstrumentRanges{
+        pitch(Letter::C, 4), pitch(Letter::A, 5), pitch(Letter::C, 5), pitch(Letter::F, 5)};
+    auto idx = f.index();
+    const auto none = idx.clear();
+    Query q;
+    auto run = [&](CriterionValue value, bool negate = false) {
+        q.criteria = {{value, negate}};
+        return idx.evaluate(q, none);
+    };
+    auto mf = run(OnsetDynamicCriterion{{DynamicKind::mf}});
+    CHECK(mf.valid() && mf.count() == 3 && has(mf.matches, f.v2note) && has(mf.matches, f.n1));
+    CHECK(run(OnsetDynamicCriterion{}).matches == mf.matches);
+    CHECK(!has(run(OnsetDynamicCriterion{}, true).matches, f.n2));
+    CHECK(run(TupletCriterion{}).count() == 3);
+    CHECK(run(TupletCriterion{std::pair{3, 2}}).count() == 3);
+    CHECK(idx.find_next(q, none, Direction::next).matches == std::vector<Id>{f.triplet_note});
+    CHECK(run(TupletCriterion{std::pair{5, 4}}).count() == 0);
+    CHECK(!run(TupletCriterion{std::pair{0, 2}}).valid());
+    CHECK(!has(run(TupletCriterion{}, true).matches, f.triplet_note));
+    const OutsideRangeCriterion comfortable{PlayingRange::comfortable};
+    CHECK(!run(comfortable).valid());
+    q.pitch_basis = PitchBasis::sounding;
+    const auto outside = run(comfortable);
+    CHECK(outside.valid() && outside.count() == 4 && has(outside.matches, f.v2note));
+    CHECK(!has(outside.matches, f.n1) && !has(outside.matches, f.bar2note));
+    CHECK(!has(run(comfortable, true).matches, f.third_note));
+    q.pitch_basis = PitchBasis::written;
+    CHECK(run(comfortable).matches == outside.matches);
+    CHECK(run(OutsideRangeCriterion{PlayingRange::professional}).count() == 1);
+    q.criteria.push_back({TupletCriterion{}});
+    CHECK(idx.evaluate(q, none).count() == 1);
+    f.value<AttachmentData>(f.dynamic).voice = 2;
+    auto scoped = f.index();
+    q.pitch_basis.reset();
+    q.criteria = {{OnsetDynamicCriterion{}}};
+    CHECK(scoped.evaluate(q, scoped.clear()).matches == std::vector<Id>{f.v2note});
+}
+
 void query_tests() {
     Fixture f; auto idx = f.index(); const auto none = idx.clear();
     const auto before = f.score();
@@ -340,24 +381,24 @@ void query_tests() {
     q.scope.names = {"trumpet 1"};
     q.criteria = {{MarkingCriterion{{ArticulationKind::staccato}}}, {ValueCriterion{{{core::BaseValue::eighth, 0}}}}};
     auto e = idx.evaluate(q, none);
-    CHECK(e.valid() && e.matches == std::vector<Id>({f.n1, f.n2}) && e.count() == 2);
+    CHECK(e.valid() && e.matches == std::vector<Id>({f.n2, f.n1}) && e.count() == 2);
     CHECK(e.per_player.at(f.p1) == 2 && e.hidden == 0);
     // SPEC-023-R-87: two matching notes in a single trumpet chord.
     const auto forward = Direction::next, back = Direction::previous;
     const auto first_hit = idx.find_next(q, none, forward);
-    CHECK(first_hit.valid() && first_hit.matches == std::vector<Id>{f.n1});
+    CHECK(first_hit.valid() && first_hit.matches == std::vector<Id>{f.n2});
     CHECK(first_hit.per_player.at(f.p1) == 1);
-    CHECK(idx.find_next(q, none, back).matches == std::vector<Id>{f.n2});
-    CHECK(idx.find_next(q, none, forward, f.n1).matches == std::vector<Id>{f.n2});
-    CHECK(idx.find_next(q, none, back, f.n2).matches == std::vector<Id>{f.n1});
+    CHECK(idx.find_next(q, none, back).matches == std::vector<Id>{f.n1});
+    CHECK(idx.find_next(q, none, forward, f.n2).matches == std::vector<Id>{f.n1});
+    CHECK(idx.find_next(q, none, back, f.n1).matches == std::vector<Id>{f.n2});
     CHECK(idx.find_next(q, none, forward, f.chord).matches == first_hit.matches);
-    const auto end = idx.find_next(q, none, forward, f.n2);
+    const auto end = idx.find_next(q, none, forward, f.n1);
     CHECK(end.valid() && end.count() == 0);
-    CHECK(idx.find_next(q, none, back, f.n1).count() == 0);
+    CHECK(idx.find_next(q, none, back, f.n2).count() == 0);
     CHECK(!idx.find_next(q, none, forward, Id{}).valid());
     CHECK(!idx.find_next(q, none, static_cast<Direction>(99)).valid());
     auto selected = idx.apply(q, none, Combination::replace);
-    CHECK(selected.selection.kind() == Kind::list && selected.selection.anchor() == f.n1);
+    CHECK(selected.selection.kind() == Kind::list && selected.selection.anchor() == f.n2);
     CHECK(idx.evaluate(q, none).matches == e.matches);
     q.criteria.clear(); q.target = Target::articulations;
     q.criteria = {{ArticulationCriterion{{ArticulationKind::staccato}}}};
@@ -411,7 +452,7 @@ void query_tests() {
     CHECK(idx.find_next(q, range, back).matches == std::vector<Id>{f.v2note});
     CHECK(idx.find_next(q, range, forward, f.v2note).count() == 0);
     auto elt = must(idx.single(f.chord));
-    CHECK(idx.evaluate(q, elt).matches == std::vector<Id>({f.n1, f.n2}));
+    CHECK(idx.evaluate(q, elt).matches == std::vector<Id>({f.n2, f.n1}));
     q.scope = {}; q.scope.names = {"Trumpet 1"};
     q.criteria = {{ValueCriterion{{{core::BaseValue::eighth, 0}}}}};
     auto base = must(idx.list(std::vector<Id>{f.bar2note, f.n1}, f.bar2note));
@@ -427,7 +468,7 @@ void query_tests() {
         CHECK(idx.find_next(q, base, direction, cursor).count() == 0);
     }
     auto a = idx.apply(q, base, Combination::add);
-    CHECK(a.selection.ids().front() == f.bar2note && a.selection.anchor() == f.n1 &&
+    CHECK(a.selection.ids().front() == f.bar2note && a.selection.anchor() == f.n2 &&
           a.selection.ids().size() == 6);
     CHECK(idx.apply(q, base, Combination::intersect).selection.ids().size() == 1);
     CHECK(idx.apply(q, base, Combination::subtract).selection.anchor() == f.bar2note);
@@ -447,6 +488,7 @@ void query_tests() {
 int main() {
     selection_tests();
     remap_tests();
+    arranging_tests();
     pitch_class_tests();
     chord_position_tests();
     query_tests();
