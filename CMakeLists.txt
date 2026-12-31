@@ -35,6 +35,7 @@ add_subdirectory(src/io_lanes)
 add_subdirectory(src/settings)
 add_subdirectory(src/model)
 add_subdirectory(src/editing)
+add_subdirectory(src/selection)
 add_subdirectory(src/cli)
 
 if(JUBELLE_BUILD_TESTS)
