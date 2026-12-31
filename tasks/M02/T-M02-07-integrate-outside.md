@@ -1,0 +1,15 @@
+# T-M02-07 Integrate and review-prepare Astra's and Dot's branches (OD-948)
+**Branch:** `integ/m02-m03-outside` from the reviewed T-M02-06 commit `3363895` (contains cand/m01 f9084a2 and T-M02-01..06) plus one coordinator commit. **Authorised** by OD-919, OD-922, OD-948. Read `tasks/README.md` (section "Outside agents' work"), `tasks/REVIEWED.md` (T-M02-03 selection row, OD-929 Astra selection, T-M01-13, T-M02-05, T-M02-06) and `inputs/user/2026-12-31 Owner coordination update - Astra and Dot.md` first.
+
+Local branches in your clone (fetched by the coordinator; the only refs you may use): `astra-sel` = impl/m02-selection-seeds b3996ca; `dot-filters` = impl/m02-dot-selection-filters 59f1d3b; `dot-test-chord` = test/m02-dot-chord-selection abdfac7; `dot-test-jazz` = test/m02-dot-jazz-markings 603eea2; `astra-m03` = impl/m03-t14-recovery-collisions a88ee6a; `dot-backup` = impl/m03-dot-backup-organization 29a86f3.
+
+**Do:**
+1. **Merge each local branch into your branch** with normal merge commits, in this order: astra-sel, dot-filters, dot-test-chord, dot-test-jazz, astra-m03, dot-backup. These are the only merges you may make. Resolve conflicts keeping both sides' meaning and both agents' PROVENANCE histories; record every non-trivial resolution in the merge message. Known conflicts: `src/selection/include/jubelle/selection/selection.h`, `src/selection/PROVENANCE.json`, `tests/selection/PROVENANCE.json`, `tests/persistence/PROVENANCE.json`, root `CMakeLists.txt` (keep editing, selection and persistence subdirectories).
+2. **Adapt to the current model.** The outside branches start from older candidates (55ad6fa / 9e8496e), before T-M01-13 replaced `Score::find`'s `const Object*` with `ObjectRef`. Migrate their call sites mechanically (no meaning change, no test expectation or case count change), as T-M01-13 did.
+3. **Two selection implementations.** T-M02-03 added the SPEC-021 §6 selection state in `src/editing`; Astra's SPEC-023 engine is `src/selection`. Do not delete either. Write `reviews-in/T-M02-07-selection-reconciliation.md`: how they overlap, which requirement each covers, and a proposed reconciliation for a later task.
+4. **Review notes for the coordinator** in `reviews-in/T-M02-07-review-notes.md`, per merged branch: files touched, requirement IDs claimed vs tests present, `[confirm]` items, any code outside the requirement's scope, any platform-specific code not yet built on Windows/macOS, test counts after integration. Report; do not judge provenance.
+5. Get **Linux CI 9/9 green** on your branch. Never skip, disable or reduce a test.
+
+**Never:** change `tools/simscan*`, `tools/provenance`, `specs/`, `tasks/`, or any test expectation; push to `main` or `cand/*`; force-push.
+
+**Acceptance:** all merges done; every test from all branches passes; guard and `provenance.py check --tier pr` before each commit; push in stages. Trailers in the final paragraph of your own commits (merge commits too): `Implements: …` (for adaptations), `Authored-In: ENV-I`, `Jubelle-Session: T-M02-07`, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Report ≤ 25 lines.
