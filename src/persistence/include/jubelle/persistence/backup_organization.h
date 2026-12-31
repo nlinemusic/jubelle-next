@@ -16,7 +16,8 @@ namespace jubelle::persistence {
 
 enum class BackupOrganizationError {
     invalid_path, invalid_document, invalid_name, invalid_timestamp,
-    unsupported_name, collision_exhausted, inaccessible_folder, out_of_memory
+    unsupported_name, collision_exhausted, inaccessible_folder, out_of_memory,
+    path_too_long
 };
 
 template<class T>
@@ -44,15 +45,20 @@ BackupOrganizationResult<void> ensure_backup_directory(const BackupLocation& loc
 // R-107/R-110 cross-platform name policy boundary. The application supplies
 // its shared Unicode service when available: fit_derived normalizes, sanitizes
 // and fits text at grapheme boundaries by UTF-16 units and NFD UTF-8 bytes;
-// name_key returns NFC + Unicode default case folding. Errors fail closed.
+// name_key returns NFC + Unicode default case folding. nfd_size measures
+// the returned NFC prefix after canonical decomposition; required for
+// a non-ASCII prefix so the composed name is independently bounded.
+// Errors fail closed.
 // The built-in ASCII policy is provisional and explicitly refuses non-ASCII
 // rather than generating a potentially colliding or invalid name.
 using BackupFitName = BackupOrganizationResult<std::string> (*)(
     std::string_view, std::size_t max_utf16, std::size_t max_nfd_bytes);
 using BackupNameKey = BackupOrganizationResult<std::string> (*)(std::string_view);
+using BackupNfdSize = BackupOrganizationResult<std::size_t> (*)(std::string_view);
 struct BackupNameRules {
     BackupFitName fit_derived;
     BackupNameKey name_key;
+    BackupNfdSize nfd_size = nullptr; // optional for ASCII-only callers
 };
 BackupNameRules ascii_backup_name_rules() noexcept;
 
@@ -78,6 +84,7 @@ BackupOrganizationResult<std::string> make_backup_filename(
 // I/O worker only. Inspect all entry names, never overwrite. This is a
 // snapshot, not a reservation: the existing exclusive backup writer must
 // still retry a publish collision with a fresh nonce and next number.
+// Windows long destinations are returned in extended-length path form.
 BackupOrganizationResult<BackupDestination> choose_backup_destination(
     const BackupLocation& location, const BackupNameRequest& request,
     BackupNameRules rules = ascii_backup_name_rules());

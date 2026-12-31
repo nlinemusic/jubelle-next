@@ -46,3 +46,13 @@ add_executable(jubelle_backup_organization_tests backup_organization_test.cpp)
 target_link_libraries(jubelle_backup_organization_tests PRIVATE jubelle::persistence)
 jubelle_target_settings(jubelle_backup_organization_tests)
 add_test(NAME "SPEC-010 R-63 R-67 backup organization" COMMAND jubelle_backup_organization_tests)
+
+add_executable(jubelle_backup_organization_stress_tests backup_organization_stress_test.cpp)
+target_link_libraries(jubelle_backup_organization_stress_tests PRIVATE jubelle::persistence)
+jubelle_target_settings(jubelle_backup_organization_stress_tests)
+add_test(NAME "SPEC-010 R-63 R-67 backup organization stress" COMMAND jubelle_backup_organization_stress_tests)
+
+add_executable(jubelle_backup_retention_stress_tests backup_retention_stress_test.cpp)
+target_link_libraries(jubelle_backup_retention_stress_tests PRIVATE jubelle::persistence)
+jubelle_target_settings(jubelle_backup_retention_stress_tests)
+add_test(NAME "SPEC-010 T-26 large backup history stress" COMMAND jubelle_backup_retention_stress_tests)

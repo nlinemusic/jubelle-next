@@ -1,5 +1,6 @@
 #include "jubelle/persistence/backup_organization.h"
 #include "manifest_internal.h"
+#include "backup_path_internal.h"
 
 #include <algorithm>
 #include <array>
@@ -36,9 +37,12 @@ bool reserved(std::string_view text) {
     std::string base(text.substr(0, text.find('.')));
     std::transform(base.begin(), base.end(), base.begin(), lower);
     while (!base.empty() && base.back() == ' ') base.pop_back();
-    return base == "con" || base == "prn" || base == "aux" || base == "nul" ||
-           (base.size() == 4 && (base.starts_with("com") || base.starts_with("lpt")) &&
-            base[3] >= '1' && base[3] <= '9');
+    if (base == "con" || base == "prn" || base == "aux" || base == "nul" ||
+        base == "conin$" || base == "conout$") return true;
+    if (!base.starts_with("com") && !base.starts_with("lpt")) return false;
+    const std::string_view digit = std::string_view(base).substr(3);
+    return (digit.size() == 1 && digit[0] >= '1' && digit[0] <= '9') ||
+           digit == "\xC2\xB9" || digit == "\xC2\xB2" || digit == "\xC2\xB3";
 }
 
 BackupOrganizationResult<std::string> ascii_fit(
@@ -66,8 +70,9 @@ BackupOrganizationResult<std::string> ascii_fit(
     if (reserved(result)) {
         const auto dot = result.find('.');
         const auto pos = dot == std::string::npos ? result.size() : dot;
-        if (result.size() + 2 > limit) result.resize(limit - 2);
-        result.insert(std::min(pos, result.size()), " -");
+        result.insert(pos, " -");
+        if (result.size() > limit) result.resize(limit);
+        while (!result.empty() && (result.back() == ' ' || result.back() == '.')) result.pop_back();
     }
     return result;
 }
@@ -105,12 +110,87 @@ bool safe_component(std::string_view value) noexcept {
            value.back() != ' ' && value.back() != '.' && detail::valid_utf8(value);
 }
 
+// UTF-8 has already been validated by the manifest helper. Count UTF-16
+// units without depending on wchar_t width (Windows 16, POSIX usually 32).
+std::size_t utf16_units(std::string_view text) noexcept {
+    std::size_t units = 0;
+    for (char c : text) {
+        const auto lead = static_cast<unsigned char>(c);
+        if ((lead & 0xc0u) == 0x80u) continue;
+        units += lead >= 0xf0u ? 2u : 1u;
+    }
+    return units;
+}
+
 bool normalized_absolute(const fs::path& path) {
-    if (!path.is_absolute() || path != path.lexically_normal()) return false;
+    if (!path.is_absolute() ||
+        path.native().find(fs::path::value_type{}) != fs::path::string_type::npos ||
+        path != path.lexically_normal()) return false;
     for (const auto& segment : path.relative_path()) {
         if (segment == "." || segment == "..") return false;
     }
     return true;
+}
+
+bool path_component_equal(const fs::path& a, const fs::path& b) {
+#if defined(_WIN32)
+    // Reject case aliases of the source path as a conservative extra check.
+    // App-data root resolution still belongs to the platform/caller.
+    const auto fold = [](wchar_t c) {
+        return c >= L'A' && c <= L'Z' ? static_cast<wchar_t>(c + (L'a' - L'A')) : c;
+    };
+    auto ax = a, by = b;
+    ax.make_preferred();
+    by.make_preferred();
+    auto x = ax.native(), y = by.native();
+    std::transform(x.begin(), x.end(), x.begin(), fold);
+    std::transform(y.begin(), y.end(), y.begin(), fold);
+    return x == y;
+#else
+    return a == b;
+#endif
+}
+
+bool path_prefix(const fs::path& prefix, const fs::path& full) {
+    auto a = prefix.begin(), b = full.begin();
+    for (; a != prefix.end(); ++a, ++b) {
+        if (b == full.end() || !path_component_equal(*a, *b)) return false;
+    }
+    return true;
+}
+
+bool same_path(const fs::path& a, const fs::path& b) {
+    return path_prefix(a, b) && path_prefix(b, a);
+}
+
+// A trailing separator can cause symlink_status("link/") to inspect the
+// target directory instead of the symlink; never accept such a backup path.
+// Volume roots are not writable backup directories either.
+bool valid_backup_directory(const fs::path& directory) {
+    return normalized_absolute(directory) && !directory.filename().empty();
+}
+
+Error folder_error(const std::error_code& ec) noexcept {
+    return ec == std::errc::filename_too_long ? Error::path_too_long : Error::inaccessible_folder;
+}
+
+// Keep short return paths unchanged for callers. For long Windows I/O paths,
+// use fully qualified extended DOS/UNC syntax, never a device namespace or
+// a relative path. No OS-specific header or additional dependency is needed.
+BackupOrganizationResult<fs::path> io_path(const fs::path& path) {
+    if (!normalized_absolute(path) || path.filename().empty()) return fail(Error::invalid_path);
+#if defined(_WIN32)
+    auto preferred = path;
+    preferred.make_preferred();
+    auto converted = detail::windows_backup_io_name(preferred.native());
+    if (!converted) return fail(converted.error());
+    return fs::path(std::move(converted).value());
+#else
+#if defined(__APPLE__)
+    if (path.native().size() >= 1024) return fail(Error::path_too_long);
+#endif
+    return fs::path(path);
+#endif
 }
 
 // Local date/time formatting independent of the process locale and time zone.
@@ -142,7 +222,63 @@ bool missing(const std::error_code& ec) noexcept {
     return ec == std::errc::no_such_file_or_directory;
 }
 
+bool usable_name_key(std::string_view key) noexcept {
+    return !key.empty() && key.find('\0') == std::string_view::npos && detail::valid_utf8(key);
+}
+
 } // namespace
+
+BackupOrganizationResult<std::wstring> detail::windows_backup_io_name(std::wstring_view value) {
+    try {
+        if (value.size() >= 32767) return fail(Error::path_too_long);
+        if (value.find(L'\0') != std::wstring_view::npos ||
+            value.find(L'/') != std::wstring_view::npos || value.empty() ||
+            value.back() == L'\\') return fail(Error::invalid_path);
+        // Disallow dot segments even for pre-prefixed paths. The Win32 extended
+        // namespace intentionally does not interpret them as normal relative syntax.
+        for (std::size_t start = 0; start < value.size();) {
+            const auto end = value.find(L'\\', start);
+            const auto part = value.substr(start, end == std::wstring_view::npos
+                                                     ? std::wstring_view::npos : end - start);
+            if (part == L"." || part == L"..") return fail(Error::invalid_path);
+            if (end == std::wstring_view::npos) break;
+            start = end + 1;
+        }
+        const auto drive = [](std::wstring_view value) {
+            return value.size() >= 3 &&
+                   ((value[0] >= L'A' && value[0] <= L'Z') || (value[0] >= L'a' && value[0] <= L'z')) &&
+                   value[1] == L':' && value[2] == L'\\';
+        };
+        const auto unc = [](std::wstring_view value) {
+            const auto split = value.find(L'\\');
+            return split != std::wstring_view::npos && split != 0 &&
+                   split + 1 < value.size() && value[split + 1] != L'\\';
+        };
+        std::wstring extended;
+        if (value.starts_with(LR"(\\?\)")) {
+            const auto tail = value.substr(4);
+            if (!drive(tail) && !(tail.starts_with(L"UNC\\") && unc(tail.substr(4))))
+                return fail(Error::invalid_path);
+            return std::wstring(value);
+        }
+        if (value.starts_with(LR"(\\.\)")) return fail(Error::invalid_path);
+        if (drive(value)) {
+            extended = LR"(\\?\)";
+            extended += value;
+        } else if (value.starts_with(LR"(\\)") && unc(value.substr(2))) {
+            extended = LR"(\\?\UNC\)";
+            extended += value.substr(2);
+        } else {
+            return fail(Error::invalid_path);
+        }
+        if (extended.size() >= 32767) return fail(Error::path_too_long);
+        // Leave room for the temporary filename and directory operations.
+        if (value.size() >= 240) return extended;
+        return std::wstring(value);
+    } catch (const std::bad_alloc&) {
+        return fail(Error::out_of_memory);
+    }
+}
 
 BackupNameRules ascii_backup_name_rules() noexcept { return {ascii_fit, ascii_key}; }
 
@@ -165,22 +301,28 @@ BackupOrganizationResult<BackupLocation> locate_score_backups(
         } else {
             if (!normalized_absolute(app_data_backups)) return fail(Error::invalid_path);
             directory = app_data_backups / from_utf8(document_id);
-            if (directory == parent) return fail(Error::invalid_path);
+            // Never choose a sibling folder of the score or a descendant of
+            // the score FILE itself, even if the caller supplied a bad root.
+            if (same_path(directory, parent) || same_path(directory.parent_path(), parent) ||
+                path_prefix(score, directory)) return fail(Error::invalid_path);
         }
         return BackupLocation{std::move(directory), std::move(folder), std::move(extension), project_main_score};
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
-    } catch (const fs::filesystem_error&) {
+    } catch (const std::system_error&) {
         return fail(Error::invalid_path);
     }
 }
 
 BackupOrganizationResult<void> ensure_backup_directory(const BackupLocation& location) {
     try {
-        if (!normalized_absolute(location.directory)) return fail(Error::invalid_path);
+        if (!valid_backup_directory(location.directory)) return fail(Error::invalid_path);
+        auto prepared = io_path(location.directory);
+        if (!prepared) return fail(prepared.error());
+        const auto& directory = prepared.value();
         std::error_code ec;
-        auto status = fs::symlink_status(location.directory, ec);
-        if (ec && !missing(ec)) return fail(Error::inaccessible_folder);
+        auto status = fs::symlink_status(directory, ec);
+        if (ec && !missing(ec)) return fail(folder_error(ec));
         if (fs::exists(status)) {
             if (!fs::is_directory(status)) return fail(Error::inaccessible_folder);
             return {};
@@ -188,18 +330,19 @@ BackupOrganizationResult<void> ensure_backup_directory(const BackupLocation& loc
         ec.clear();
         if (location.within_project) {
             // A vanished project must not be silently re-created by a backup.
-            fs::create_directory(location.directory, ec);
+            fs::create_directory(directory, ec);
         } else {
-            fs::create_directories(location.directory, ec);
+            fs::create_directories(directory, ec);
         }
-        if (ec) return fail(Error::inaccessible_folder);
-        status = fs::symlink_status(location.directory, ec);
-        if (ec || !fs::is_directory(status)) return fail(Error::inaccessible_folder);
+        if (ec) return fail(folder_error(ec));
+        status = fs::symlink_status(directory, ec);
+        if (ec) return fail(folder_error(ec));
+        if (!fs::is_directory(status)) return fail(Error::inaccessible_folder);
         return {};
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
-    } catch (const fs::filesystem_error&) {
-        return fail(Error::inaccessible_folder);
+    } catch (const std::system_error& error) {
+        return fail(folder_error(error.code()));
     }
 }
 
@@ -232,46 +375,68 @@ BackupOrganizationResult<std::string> make_backup_filename(
         suffix += location.extension;
         if (suffix.size() > 247) return fail(Error::invalid_name);
         // The suffix is ASCII, so its UTF-16 and NFD UTF-8 costs are equal.
-        auto prefix = rules.fit_derived(location.folder_name,
-            std::min<std::size_t>(100, 255 - suffix.size()),
-            std::min<std::size_t>(150, 255 - suffix.size()));
+        const auto max_units = std::min<std::size_t>(100, 255 - suffix.size());
+        const auto max_bytes = std::min<std::size_t>(150, 255 - suffix.size());
+        auto prefix = rules.fit_derived(location.folder_name, max_units, max_bytes);
         if (!prefix) return fail(prefix.error());
-        if (!safe_component(prefix.value()) || prefix.value().size() > 255 - suffix.size())
+        const auto& fitted = prefix.value();
+        if (!safe_component(fitted) || fitted.front() == ' ' || fitted.front() == '.' ||
+            fitted.front() == '~' || reserved(fitted) ||
+            fitted.size() > max_bytes || utf16_units(fitted) > max_units)
             return fail(Error::invalid_name);
+        if (!ascii(fitted)) {
+            if (!rules.nfd_size) return fail(Error::unsupported_name);
+            const auto nfd = rules.nfd_size(fitted);
+            if (!nfd) return fail(nfd.error());
+            if (nfd.value() == 0 || nfd.value() > max_bytes) return fail(Error::invalid_name);
+        }
         auto name = std::move(prefix).value();
         name += suffix;
         return name;
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
+    } catch (const std::system_error&) {
+        return fail(Error::invalid_name);
     }
 }
 
 BackupOrganizationResult<BackupDestination> choose_backup_destination(
     const BackupLocation& location, const BackupNameRequest& request, BackupNameRules rules) {
     try {
-        if (!normalized_absolute(location.directory) || !rules.name_key || request.first_number == 0)
-            return fail(Error::invalid_path);
+        if (!valid_backup_directory(location.directory)) return fail(Error::invalid_path);
+        if (!rules.name_key || request.first_number == 0) return fail(Error::invalid_name);
+        auto prepared = io_path(location.directory);
+        if (!prepared) return fail(prepared.error());
+        const auto& directory = prepared.value();
         std::error_code ec;
-        const auto status = fs::symlink_status(location.directory, ec);
-        if (ec || !fs::is_directory(status)) return fail(Error::inaccessible_folder);
-        fs::directory_iterator it(location.directory, ec), end;
-        if (ec) return fail(Error::inaccessible_folder);
+        const auto status = fs::symlink_status(directory, ec);
+        if (ec) return fail(folder_error(ec));
+        if (!fs::is_directory(status)) return fail(Error::inaccessible_folder);
+        fs::directory_iterator it(directory, ec), end;
+        if (ec) return fail(folder_error(ec));
         std::unordered_set<std::string> occupied;
         for (; it != end; it.increment(ec)) {
-            if (ec) return fail(Error::inaccessible_folder);
-            auto key = rules.name_key(utf8(it->path().filename()));
+            if (ec) return fail(folder_error(ec));
+            const auto existing = utf8(it->path().filename());
+            if (!detail::valid_utf8(existing)) return fail(Error::unsupported_name);
+            auto key = rules.name_key(existing);
             if (!key) return fail(key.error());
+            if (!usable_name_key(key.value())) return fail(Error::invalid_name);
             occupied.emplace(std::move(key).value());
         }
-        if (ec) return fail(Error::inaccessible_folder);
+        if (ec) return fail(folder_error(ec));
         auto number = request.first_number;
         for (std::size_t attempt = 0; attempt <= occupied.size(); ++attempt) {
             auto name = make_backup_filename(location, request, number, rules);
             if (!name) return fail(name.error());
             auto key = rules.name_key(name.value());
             if (!key) return fail(key.error());
-            if (!occupied.contains(key.value()))
-                return BackupDestination{location.directory / from_utf8(name.value()), number};
+            if (!usable_name_key(key.value())) return fail(Error::invalid_name);
+            if (!occupied.contains(key.value())) {
+                auto destination = io_path(directory / from_utf8(name.value()));
+                if (!destination) return fail(destination.error());
+                return BackupDestination{std::move(destination).value(), number};
+            }
             if (number == std::numeric_limits<std::uint32_t>::max())
                 return fail(Error::collision_exhausted);
             ++number;
@@ -279,38 +444,42 @@ BackupOrganizationResult<BackupDestination> choose_backup_destination(
         return fail(Error::collision_exhausted);
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
-    } catch (const fs::filesystem_error&) {
-        return fail(Error::inaccessible_folder);
+    } catch (const std::system_error& error) {
+        return fail(folder_error(error.code()));
     }
 }
 
 BackupOrganizationResult<std::uintmax_t> measure_backup_storage(const fs::path& directory) {
     try {
-        if (!normalized_absolute(directory)) return fail(Error::invalid_path);
+        if (!valid_backup_directory(directory)) return fail(Error::invalid_path);
+        auto prepared = io_path(directory);
+        if (!prepared) return fail(prepared.error());
+        const auto& scan_dir = prepared.value();
         std::error_code ec;
-        const auto status = fs::symlink_status(directory, ec);
+        const auto status = fs::symlink_status(scan_dir, ec);
         if (missing(ec) || (!ec && status.type() == fs::file_type::not_found)) return std::uintmax_t{0};
-        if (ec || !fs::is_directory(status)) return fail(Error::inaccessible_folder);
-        fs::recursive_directory_iterator it(directory, ec), end;
-        if (ec) return fail(Error::inaccessible_folder);
+        if (ec) return fail(folder_error(ec));
+        if (!fs::is_directory(status)) return fail(Error::inaccessible_folder);
+        fs::recursive_directory_iterator it(scan_dir, ec), end;
+        if (ec) return fail(folder_error(ec));
         std::uintmax_t bytes = 0;
         for (; it != end; it.increment(ec)) {
-            if (ec) return fail(Error::inaccessible_folder);
+            if (ec) return fail(folder_error(ec));
             const auto entry_status = it->symlink_status(ec);
             if (ec || entry_status.type() == fs::file_type::not_found)
                 return fail(Error::inaccessible_folder);
             if (!fs::is_regular_file(entry_status)) continue;
             const auto size = it->file_size(ec);
-            if (ec) return fail(Error::inaccessible_folder);
+            if (ec) return fail(folder_error(ec));
             const auto max = std::numeric_limits<std::uintmax_t>::max();
             bytes = size > max - bytes ? max : bytes + size;
         }
-        if (ec) return fail(Error::inaccessible_folder);
+        if (ec) return fail(folder_error(ec));
         return bytes;
     } catch (const std::bad_alloc&) {
         return fail(Error::out_of_memory);
-    } catch (const fs::filesystem_error&) {
-        return fail(Error::inaccessible_folder);
+    } catch (const std::system_error& error) {
+        return fail(folder_error(error.code()));
     }
 }
 

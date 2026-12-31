@@ -135,7 +135,7 @@ void names(const fs::path& root) {
 }
 
 // Stand-in for the future common Unicode name service. The naming layer must
-// call both hooks; this narrow fixture is not a general Unicode implementation.
+// call the supplied hooks; this narrow fixture is not a general Unicode implementation.
 BackupOrganizationResult<std::string> fixture_fit(std::string_view name, std::size_t units,
                                                    std::size_t bytes) {
     CHECK(units <= 100 && bytes <= 150);
@@ -149,11 +149,15 @@ BackupOrganizationResult<std::string> fixture_key(std::string_view name) {
         return std::string("e-key") + std::string(name.substr(3));
     return ascii_backup_name_rules().name_key(name);
 }
+BackupOrganizationResult<std::size_t> fixture_nfd_size(std::string_view name) {
+    if (name == "\xc3\x89") return std::size_t{3};
+    return name.size();
+}
 void name_service(const fs::path& root) {
     const auto dir = root / "unicode";
     CHECK(fs::create_directory(dir));
     BackupLocation location{dir, "E\xcc\x81", ".jnx", true};
-    const BackupNameRules policy{fixture_fit, fixture_key};
+    const BackupNameRules policy{fixture_fit, fixture_key, fixture_nfd_size};
     const auto existing = dir / fs::path(u8"e\u0301 2026-12-30 17-04-05.jnx");
     write(existing, "keep");
     auto next = choose_backup_destination(location, {when, std::nullopt}, policy);
