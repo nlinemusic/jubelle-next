@@ -6,3 +6,8 @@ if(NOT JUBELLE_SINGLE_THREAD)
 endif()
 jubelle_target_settings(jubelle_selection_tests)
 add_test(NAME "SPEC-023 selection and structured Find and Select" COMMAND jubelle_selection_tests)
+
+add_executable(jubelle_jazz_marking_regression_tests jazz_marking_regression_test.cpp)
+target_link_libraries(jubelle_jazz_marking_regression_tests PRIVATE jubelle::selection)
+jubelle_target_settings(jubelle_jazz_marking_regression_tests)
+add_test(NAME "SPEC-023 independent jazz marking selection" COMMAND jubelle_jazz_marking_regression_tests)

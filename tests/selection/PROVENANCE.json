@@ -11,7 +11,8 @@
     "exclude": []
   },
   "build_targets": [
-    "jubelle_selection_tests"
+    "jubelle_selection_tests",
+    "jubelle_jazz_marking_regression_tests"
   ],
   "implements": [
     {
@@ -204,6 +205,22 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested selection feature development. GPT implemented SPEC-023 R-65 C7 jazz markings and C9 slurs and hairpins on bf744d5.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5"
+      ]
+    },
+    {
+      "session": "T-M02-DOT-jazz-regression",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner assigned independent Jazz Turn and Shake regression testing on Astra 8134f36. Fixture construction helpers reused from existing approved implementation repository; independently authored score and expectations.",
       "spec_pins_used": [
         "SPEC-023@0.4",
         "SPEC-001@0.5"
