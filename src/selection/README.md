@@ -50,6 +50,12 @@ remap before publishing a value against a different revision.
   Callers retain the original selection for scoped searches. Arbitrary
   time positions between items and UI controls remain open.
 
+- SPEC-023-R-65 C18 (provisional): select the nth note from either
+  edge of a pitched chord, or all inner notes. Rank the whole event by
+  sounding pitch, even within a partial selection. A lone note is both
+  top and bottom. Equal pitches keep event order from bottom to top
+  [confirm]. Mixed or unpitched events have no rank.
+
 ## Deliberately incomplete
 
 - Compound ranges, alias resolution and cycling, view notification and

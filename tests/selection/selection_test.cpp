@@ -270,6 +270,37 @@ void remap_tests() {
     CHECK(!now.evaluate(query, prior.clear()).valid());
     CHECK(!now.find_next(query, prior.clear(), Direction::next).valid());
 }
+void chord_position_tests() {
+    // SPEC-023-R-65 C18: F5, D5, A5, E5 in entry order.
+    Fixture f;
+    const auto lead = f.note(f.chord, pitch(Letter::A, 5));
+    const auto second = f.note(f.chord, pitch(Letter::E, 5));
+    const auto idx = f.index();
+    const auto chord = must(idx.single(f.chord));
+    Query q;
+    q.scope.current_selection = true;
+    auto search = [&](ChordEdge edge, std::size_t rank = 1) {
+        q.criteria = {{ChordPositionCriterion{edge, rank}}};
+        return idx.evaluate(q, chord);
+    };
+    CHECK(search(ChordEdge::top).matches == std::vector<Id>{lead});
+    CHECK(idx.find_next(q, chord, Direction::next).matches == std::vector<Id>{lead});
+    CHECK(idx.apply(q, chord, Combination::replace).selection.anchor() == lead);
+    CHECK(idx.evaluate(q, must(idx.single(f.n1))).count() == 0);
+    CHECK(search(ChordEdge::bottom).matches == std::vector<Id>{f.n2});
+    CHECK(search(ChordEdge::bottom, 2).matches == std::vector<Id>{second});
+    CHECK(search(ChordEdge::top, 2).matches == std::vector<Id>{f.n1});
+    CHECK(search(ChordEdge::inner).matches == std::vector<Id>({f.n1, second}));
+    q.criteria.front().negated = true;
+    CHECK(idx.evaluate(q, chord).matches == std::vector<Id>({f.n2, lead}));
+    const auto missing = search(ChordEdge::top, 5);
+    CHECK(missing.valid() && missing.count() == 0);
+    CHECK(!search(ChordEdge::bottom, 0).valid());
+    CHECK(!search(ChordEdge::inner, 2).valid());
+    q.target = Target::rests;
+    CHECK(!search(ChordEdge::top).valid());
+}
+
 void query_tests() {
     Fixture f; auto idx = f.index(); const auto none = idx.clear();
     const auto before = f.score();
@@ -384,6 +415,7 @@ void query_tests() {
 int main() {
     selection_tests();
     remap_tests();
+    chord_position_tests();
     query_tests();
     std::cout << "Selection and structured query tests passed (" << checks << " checks)\n";
 }

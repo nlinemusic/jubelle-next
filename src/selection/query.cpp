@@ -127,6 +127,10 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     invalid("dynamic kind");
             } else if constexpr (std::is_same_v<T, CueCriterion>) {
                 if (!musical_target(q.target)) invalid("cue size");
+            } else if constexpr (std::is_same_v<T, ChordPositionCriterion>) {
+                if (!note_target(q.target) || !c.rank ||
+                    (c.edge != ChordEdge::top && c.edge != ChordEdge::bottom &&
+                     (c.edge != ChordEdge::inner || c.rank != 1))) invalid("chord position");
             } else if constexpr (std::is_same_v<T, ChordSizeCriterion>) {
                 if ((!note_target(q.target) && q.target != Target::chords) ||
                     !valid_relation(c.relation, c.values.size()) || !valid_order(c.relation, c.values) ||
@@ -196,6 +200,10 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
         if (backwards) last = cursor->ordinal - 1;
         else first = cursor->ordinal;
     }
+    // R-65 C18. Rank the complete chord before any query filters.
+    // [confirm] Equal pitches retain their order in the event.
+    const EventData* ranked = nullptr;
+    std::map<Id, std::size_t> ranks;
     while (first != last) {
         const Id id = ordered_[backwards ? --last : first++];
         const auto& l = locations_.at(id);
@@ -286,6 +294,31 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 } else if constexpr (std::is_same_v<T, CueCriterion>) {
                     if (!event) return {};
                     return (event->cue || (note && note->cue)) == c.cue;
+                } else if constexpr (std::is_same_v<T, ChordPositionCriterion>) {
+                    if (!note || !event) return {};
+                    if (ranked != event) {
+                        ranked = event;
+                        ranks.clear();
+                        std::vector<std::pair<Rational, Id>> pitches;
+                        for (Id member : event->notes) {
+                            const auto* n = data<NoteData>(score_, member);
+                            if (!n || n->kind != PitchKind::pitched) break;
+                            const auto pitch = n->pitch.semitone();
+                            if (!pitch) break;
+                            pitches.emplace_back(*pitch, member);
+                        }
+                        if (pitches.size() != event->notes.size()) return {};
+                        std::stable_sort(pitches.begin(), pitches.end(),
+                            [](const auto& a, const auto& b){ return a.first < b.first; });
+                        for (std::size_t i = 0; i < pitches.size(); ++i)
+                            ranks.emplace(pitches[i].second, i + 1);
+                    }
+                    const auto pos = ranks.find(id);
+                    if (pos == ranks.end()) return {};
+                    const auto low = pos->second;
+                    const auto high = ranks.size() - low + 1;
+                    if (c.edge == ChordEdge::inner) return low > 1 && high > 1;
+                    return (c.edge == ChordEdge::top ? high : low) == c.rank;
                 } else if constexpr (std::is_same_v<T, ChordSizeCriterion>) {
                     if (!event) return {};
                     return relation_matches(c.relation, static_cast<std::int64_t>(event->notes.size()), c.values);

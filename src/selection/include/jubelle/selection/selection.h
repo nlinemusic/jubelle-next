@@ -97,10 +97,15 @@ struct GraceCriterion { bool grace; };
 struct ArticulationCriterion { std::vector<model::ArticulationKind> values; };
 struct DynamicCriterion { std::vector<model::DynamicKind> values; };
 struct CueCriterion { bool cue; };
+enum class ChordEdge { top, bottom, inner };
+struct ChordPositionCriterion {
+    ChordEdge edge;
+    std::size_t rank = 1; // one-based from the chosen edge, leave at one for inner
+};
 struct ChordSizeCriterion { Relation relation; std::vector<std::int64_t> values; };
 using CriterionValue = std::variant<VoiceCriterion, ValueCriterion, LengthCriterion,
     PitchCriterion, MarkingCriterion, GraceCriterion, ArticulationCriterion,
-    DynamicCriterion, CueCriterion, ChordSizeCriterion>;
+    DynamicCriterion, CueCriterion, ChordSizeCriterion, ChordPositionCriterion>;
 struct Criterion { CriterionValue value; bool negated{}; };
 
 // Structured document-local scope: IDs are resolved by the caller. Names
