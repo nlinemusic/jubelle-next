@@ -14,3 +14,15 @@ if(NOT JUBELLE_SINGLE_THREAD)
 endif()
 jubelle_target_settings(jubelle_simple_filter_tests)
 add_test(NAME "SPEC-023 R-65 C10 C11 C13 C19 C22 structured filters" COMMAND jubelle_simple_filter_tests)
+
+# Independent owner-requested arranging regression suite, test-only branch.
+add_executable(jubelle_chord_position_regression_tests chord_position_regression_test.cpp)
+target_link_libraries(jubelle_chord_position_regression_tests PRIVATE jubelle::selection)
+if(NOT JUBELLE_SINGLE_THREAD)
+    target_link_libraries(jubelle_chord_position_regression_tests PRIVATE Threads::Threads)
+endif()
+jubelle_target_settings(jubelle_chord_position_regression_tests)
+add_test(NAME "SPEC-023 R-65 C18 independent chord-position regression"
+    COMMAND jubelle_chord_position_regression_tests)
+add_test(NAME "SPEC-023 R-81 R-87 inner-note pitch order"
+    COMMAND jubelle_chord_position_regression_tests spec-order)
