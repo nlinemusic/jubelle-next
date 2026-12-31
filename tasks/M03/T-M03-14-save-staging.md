@@ -12,3 +12,7 @@ Run clean-room and provenance checks. No merge.
 Follow-up regression on impl/m03-t14-save-regression from 80920ce.
 Exercise late same-size damage across readback blocks with real archives.
 Check that the previous score remains readable and a retry succeeds.
+
+Follow-up on impl/m03-t14-staging-links from e5a87de. Exercise replacement
+of the temporary file with a link to identical bytes before readback.
+Reject observed links without disturbing the previous score or linked data.

@@ -199,3 +199,42 @@ TEST_CASE("SPEC-010-R-42 altered staged bytes never replace the score", "[platfo
         CHECK_FALSE(std::filesystem::exists(temp));
     }
 }
+
+#ifndef _WIN32
+TEST_CASE("SPEC-010-R-42 a staged link to matching bytes cannot become the score", "[platform][file]") {
+    TempDir d;
+    const auto score = d.path() / "Score.jnx";
+    static std::filesystem::path temp, other;
+    temp = temp_name_for(score, 31);
+    other = d.path() / "Other.jnx";
+    REQUIRE(write_file(other, bytes_of("new"), true));
+    REQUIRE(write_file(score, bytes_of("old"), true));
+    static bool symbolic;
+    static bool swapped;
+    for (const bool use_symlink : {true, false}) {
+        CAPTURE(use_symlink);
+        symbolic = use_symlink;
+        swapped = false;
+        set_fault_hook([](FaultPoint point) -> IoStatus {
+            if (point == FaultPoint::before_replace) {
+                std::error_code ec;
+                if (!std::filesystem::remove(temp, ec)) return IoError{IoErrc::io_error, 0};
+                if (symbolic) std::filesystem::create_symlink(other, temp, ec);
+                else std::filesystem::create_hard_link(other, temp, ec);
+                swapped = !ec;
+            }
+            return IoStatus::ok();
+        });
+        const auto result = save_file_atomically(score, bytes_of("new"), 31);
+        set_fault_hook(nullptr);
+        REQUIRE(swapped);
+        CHECK_FALSE(result);
+        CHECK_FALSE(std::filesystem::equivalent(score, other));
+        CHECK(read_string(score) == "old");
+        CHECK(read_string(other) == "new");
+        CHECK_FALSE(std::filesystem::exists(temp));
+    }
+    REQUIRE(save_file_atomically(score, bytes_of("retry"), 31));
+    CHECK(read_string(other) == "new");
+}
+#endif

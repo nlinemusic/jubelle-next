@@ -132,7 +132,7 @@
         "last": "2026-12-30"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Owner directed continued coding. GPT selected temporary save collision and readback fixes on provisional ed705bab9a4f7c147c86833a7800dccff29864c7.",
+      "human_contribution": "Owner directed continued coding. GPT selected temporary save collision and readback fixes on provisional ed705bab9a4f7c147c86833a7800dccff29864c7. Owner requested further work. GPT reproduced link substitution on e5a87de and added regular-file and single-link checks with POSIX regression coverage.",
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]

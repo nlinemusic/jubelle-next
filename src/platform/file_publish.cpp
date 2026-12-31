@@ -19,6 +19,15 @@ struct PendingFile {
 
 // Compare every byte of the staged file without allocating a second score.
 bool detail::staged_matches(const std::filesystem::path& path, std::span<const std::byte> expected) {
+    // Matching bytes alone do not identify an independent score file.
+    // Reject visible substitutions before opening (including pipes).
+    // This does not lock the directory against a later rename.
+    std::error_code ec;
+    const auto status = std::filesystem::symlink_status(path, ec);
+    if (ec || !std::filesystem::is_regular_file(status)) return false;
+    const auto links = std::filesystem::hard_link_count(path, ec);
+    if (ec || links != 1) return false;
+
     std::ifstream input(path, std::ios::binary);
     if (!input) return false;
     std::array<std::byte, 16384> block;
