@@ -86,3 +86,16 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | Owner-set ownership | Astra: complex/multi-movement selection, query parsing/serialisation, displayed-pitch search, selection restoration, background search, advanced navigation, Jazz Turn and Shake planning. Dot: simple filters, independent selection tests, backups R-63/R-67, marking/ornament/tremolo/spanner/text selection. | | | coordinator plans no agent of its own in these areas |
 
 Claude keeps review, integration and scan responsibility. (Correction, OD-948: the `impl/m03-t01`..`t14` chain is Astra's, not Dot's.) No other M03 task is reassigned until coordinated.
+
+## Team responsibilities (OD-949, 31 Dec 2026)
+Astra: scanner engineering (`WP-SCANNER-COMPLETION-001`), complex implementation, fixes. Dot: selection features and tests, M06 accidentals, isolated packages. Claude: independent review, scanner acceptance, integration, milestones, specifications. No one certifies their own work. Handoffs are in `jubelle-next-specs/handoff/astra/` and `handoff/dot/`.
+
+| Package | Agent | Branch | Status |
+|---|---|---|---|
+| WP-SCANNER-COMPLETION-001 | Astra | `impl/m01-t04u-gate-tooling` from `bbf7ce4` | issued 31 Dec |
+| FIX-2026-12-31 A1, A2 (selection) | Astra | `impl/m02-selection-beat-extension` | issued 31 Dec; **A1 critical** |
+| FIX-2026-12-31 A3 to A6 (fonts) | Astra | `impl/m05-astra-fonts` 544c115 | corrections needed |
+| FIX-2026-12-31 A7, A8 (saving) | Astra | `impl/m03-astra-review-fixes` from `a88ee6a` | issued 31 Dec |
+| FIX-2026-12-31 D1, D2 (backups) | Dot | `impl/m03-dot-review-fixes` from `29a86f3` | issued 31 Dec |
+| WP-M06-ACCIDENTALS-001 | Dot | `impl/m06-dot-accidentals` | issued 31 Dec |
+| Selection filters and musical markings | Dot | 59f1d3b, 5a1a2c6 | accepted for integration; 5a1a2c6 follows T-M02-07 |
