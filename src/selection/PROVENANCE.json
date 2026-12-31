@@ -95,7 +95,30 @@
         "SPEC-001-R-060",
         "SPEC-001-R-064",
         "SPEC-001-R-083",
-        "SPEC-001-R-107"
+        "SPEC-001-R-107",
+        "SPEC-001-R-061",
+        "SPEC-001-R-062",
+        "SPEC-001-R-066",
+        "SPEC-001-R-068",
+        "SPEC-001-R-069",
+        "SPEC-001-R-070",
+        "SPEC-001-R-074",
+        "SPEC-001-R-075",
+        "SPEC-001-R-077",
+        "SPEC-001-R-084",
+        "SPEC-001-R-085",
+        "SPEC-001-R-086",
+        "SPEC-001-R-087"
+      ]
+    },
+    {
+      "spec": "SPEC-021",
+      "version": "0.8",
+      "sha256": "02a57e340342818ae65e512741e841c2664facefc8a214cb4b74ada6cc047e58",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-021-R-018"
       ]
     }
   ],
@@ -202,7 +225,24 @@
         "SPEC-023@0.4",
         "SPEC-001@0.5"
       ]
+    },
+    {
+      "session": "T-M02-DOT-notation-filters",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner assigned musical marking, tremolo, line and text element filters and independent synthetic validation. No change to Astra branches, parsing, serialization, or dedicated jazz production. Branch based on Dot 59f1d3b.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5",
+        "SPEC-021@0.8"
+      ]
     }
   ],
-  "notes": "Provisional partial implementation and targeted tests, not full satisfaction of all cited requirement IDs. See src/selection/README.md for the supported subsets, explicit omissions, and unqualified performance requirements. Pinned implementation base cf0a9b4d27232328b6662bd299974b7afe7701b7. T-M02-DOT-selection-filters: structured C10 notehead kinds and parenthesized flag, C19 stored element visibility, C11 grace kind/before-after (positive grace gate, owning-bar scope across barlines), C13 explicit one-based assigned string in actual tuning, C22 unpitched percussion component literal name resolved through owning kit, no MIDI/variant conflation. Inapplicable properties never match negation. Exact SMuFL glyph or stable families; no rendering/layout-specific derived notehead, unassigned-string derivation or complete text/saved query registry. Unicode component names exact UTF-8, no new dependency. Existing query and independent chord-position runners checked. Owner authorized provisional implementation; Claude retains review/integration/copying scan."
+  "notes": "Provisional partial implementation and targeted tests, not full satisfaction of all cited requirement IDs. See src/selection/README.md for the supported subsets, explicit omissions, and unqualified performance requirements. Pinned implementation base cf0a9b4d27232328b6662bd299974b7afe7701b7. T-M02-DOT-selection-filters: structured C10 notehead kinds and parenthesized flag, C19 stored element visibility, C11 grace kind/before-after (positive grace gate, owning-bar scope across barlines), C13 explicit one-based assigned string in actual tuning, C22 unpitched percussion component literal name resolved through owning kit, no MIDI/variant conflation. Inapplicable properties never match negation. Exact SMuFL glyph or stable families; no rendering/layout-specific derived notehead, unassigned-string derivation or complete text/saved query registry. Unicode component names exact UTF-8, no new dependency. Existing query and independent chord-position runners checked. Owner authorized provisional implementation; Claude retains review/integration/copying scan. Notation filter task: see tasks/M02/T-M02-DOT-notation-filters.md."
 }

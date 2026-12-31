@@ -4,6 +4,7 @@
 #include "jubelle/model/events.h"
 #include "jubelle/model/time.h"
 #include "jubelle/selection/simple_filters.h"
+#include "jubelle/selection/notation_filters.h"
 
 #include <bitset>
 #include <cstdint>
@@ -86,7 +87,8 @@ private:
 };
 
 enum class Combination { replace, add, subtract, intersect };
-enum class Target { notes, pitched_notes, chords, rests, events, articulations, dynamics, any };
+enum class Target { notes, pitched_notes, chords, rests, events, articulations, dynamics, any, ornaments, fermatas, breath_marks, arpeggios, tremolos,
+    octave_lines, pedal_marks, trill_lines, lyrics, chord_symbols, rehearsal_marks };
 enum class Relation { equal, less, at_most, greater, at_least, between, enharmonic };
 enum class PitchBasis { written, sounding };
 struct VoiceCriterion { std::vector<std::int64_t> values; };
@@ -115,7 +117,9 @@ using CriterionValue = std::variant<VoiceCriterion, ValueCriterion, LengthCriter
     DynamicCriterion, CueCriterion, ChordSizeCriterion, ChordPositionCriterion, PitchClassCriterion,
     OnsetDynamicCriterion, TupletCriterion, OutsideRangeCriterion,
     NoteheadCriterion, ParenthesizedCriterion, VisibilityCriterion,
-    GraceKindCriterion, GracePositionCriterion, StringNumberCriterion, PercussionComponentCriterion>;
+    GraceKindCriterion, GracePositionCriterion, StringNumberCriterion, PercussionComponentCriterion,
+    OrnamentCriterion, FermataCriterion, BreathCriterion, ArpeggioCriterion, TremoloCriterion,
+    UnderLineCriterion, OctaveLineCriterion, PedalCriterion, ExplicitRehearsalLabelCriterion>;
 struct Criterion { CriterionValue value; bool negated{}; };
 
 // Structured document-local scope: IDs are resolved by the caller. Names

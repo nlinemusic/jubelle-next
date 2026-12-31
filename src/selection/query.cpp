@@ -1,5 +1,6 @@
 #include "jubelle/selection/selection.h"
 #include "simple_filter_internal.h"
+#include "notation_filter_internal.h"
 
 #include <algorithm>
 #include <set>
@@ -98,9 +99,9 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
     }
     if (!fresh(current)) { result.errors.push_back("The selection belongs to a different revision or view."); return result; }
     if (q.format_version != 1) result.errors.push_back("This query needs a newer query format.");
-    if (static_cast<unsigned>(q.target) > static_cast<unsigned>(Target::any))
+    if (static_cast<unsigned>(q.target) > static_cast<unsigned>(Target::rehearsal_marks))
         result.errors.push_back("Unknown query target.");
-    bool need_dynamics = false;
+    bool need_dynamics = false, need_lines = false, need_cross_tremolos = false;
     bool pitch_criterion = false, positive_grace = false;
     for (const auto& criterion : q.criteria) {
         std::visit([&](const auto& c) {
@@ -112,6 +113,13 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 if (const auto* error=detail::validate_simple(q.target,c)) invalid(error);
                 if constexpr (detail::positive_grace_criterion<T>)
                     if (!criterion.negated) positive_grace=true;
+            } else if constexpr (detail::notation_criterion<T>) {
+                if(const auto* error=detail::validate_notation(q.target,c)) invalid(error);
+                if constexpr (std::is_same_v<T,TremoloCriterion>)
+                    need_cross_tremolos=need_cross_tremolos||has(c.values,TremoloForm::cross_staff);
+            } else if constexpr (std::is_same_v<T, UnderLineCriterion>) {
+                if(const auto* error=detail::validate_notation(q.target,c)) invalid(error);
+                need_lines=true;
             } else if constexpr (std::is_same_v<T, VoiceCriterion>) {
                 if (c.values.empty() || std::any_of(c.values.begin(), c.values.end(),
                     [](auto v){ return v < 1 || v > 8; })) invalid("voice");
@@ -245,6 +253,26 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
         if (backwards) last = cursor->ordinal - 1;
         else first = cursor->ordinal;
     }
+    detail::LineCoverage lines;
+    if(need_lines) {
+        for(Id id:ordered_) {
+            const auto* span=data<SpannerData>(score_,id);
+            const auto& loc=locations_.at(id);
+            if(span&&loc.shown_in_layout) lines.add(loc.flow,loc.staff,span->voice,*span,loc.start,loc.end);
+        }
+        lines.finish();
+    }
+    std::map<Id,std::vector<std::int64_t>> cross_tremolos;
+    if(need_cross_tremolos && musical_target(q.target)) {
+        for(Id id:ordered_) {
+            const auto* span=data<SpannerData>(score_,id);
+            if(!span||!locations_.at(id).shown_in_layout||span->ends.kind!=AnchorKind::event)continue;
+            if(const auto* t=std::get_if<CrossStaffTremolo>(&span->content)) {
+                cross_tremolos[span->ends.start.element].push_back(t->strokes);
+                cross_tremolos[span->ends.end.element].push_back(t->strokes);
+            }
+        }
+    }
     // R-65 C18. Rank the complete chord before any query filters.
     // [confirm] Equal pitches retain their order in the event.
     const EventData* ranked = nullptr;
@@ -268,6 +296,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
         case Target::articulations: target = articulation != nullptr; break;
         case Target::dynamics: target = dynamic != nullptr; break;
         case Target::any: target = true; break;
+        default: target=detail::notation_target(q.target,obj); break;
         }
         const auto instrument_has_staff = [&](Id staff) {
             const auto* o = score_.find(staff); return o && o->parent == l.instrument;
@@ -306,6 +335,13 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 using T = std::decay_t<decltype(c)>;
                 if constexpr (detail::simple_criterion<T>) {
                     return detail::match_simple({score_,obj,note,l.event,l.staff},c);
+                } else if constexpr (detail::notation_criterion<T>) {
+                    std::span<const std::int64_t> cross;
+                    if constexpr (std::is_same_v<T,TremoloCriterion>)
+                        if(auto it=cross_tremolos.find(l.event);it!=cross_tremolos.end())cross=it->second;
+                    return detail::match_notation({score_,obj,l.event,q.target,cross},c);
+                } else if constexpr (std::is_same_v<T, UnderLineCriterion>) {
+                    return event ? std::optional{lines.matches(l.flow,l.staff,l.voice,l.start,c)} : std::nullopt;
                 } else if constexpr (std::is_same_v<T, VoiceCriterion>) {
                     if (!l.voice) return {};
                     return has(c.values, *l.voice);

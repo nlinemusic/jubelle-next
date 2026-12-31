@@ -1,6 +1,9 @@
 add_library(jubelle_selection STATIC
     selection.cpp
     query.cpp
+    notation_filters.cpp
+    notation_filter_internal.h
+    include/jubelle/selection/notation_filters.h
     simple_filters.cpp
     simple_filter_internal.h
     include/jubelle/selection/simple_filters.h

@@ -107,3 +107,36 @@ pitch relations, logical vs notated durations, scopes and combination
 modes, and unchanged score equality. These are targeted subsets of
 T-23-01, T-23-02, T-23-05, T-23-06, T-23-09, T-23-30 and T-23-32,
 not claims that all their required cases pass.
+
+### Structured notation filters (Dot, provisional)
+
+The notation_filters module extends existing target and criterion enums with
+separate attachment/spanner/rhythm predicates. Existing variant alternatives
+and target values retain their ordinal on this branch. Do not use raw ordinal
+values as persistent IDs; the registry/serialization belongs to Astra.
+
+- Ornaments and fermatas: select actual attachment IDs, or match the owning
+  event and all its notes (event-level only, R-71). FermataCriterion accepts
+  the six fermata kinds; empty means any fermata. Exact ArticulationCriterion
+  remains available for every model articulation kind.
+- Breath marks/caesuras: select actual staff-position marks, not nearby
+  notes. Arpeggios: select event attachments and cross-staff arpeggio
+  spanners; the event-level criterion applies to attachments only.
+- Tremolos: direct target selects the real event, two-note container or
+  cross-staff spanner, never a derived glyph. Musical targets can match an
+  event's single-stroke/buzz property, its two-note container or the two
+  actual anchored cross-staff endpoint chords. Optional strokes are 1–5.
+- Octave, pedal and trill line targets select their real spanner IDs.
+  UnderLineCriterion tests the onset against half-open spans on its own
+  staff and voice, independent of scope clipping; overlapping spans
+  coalesce and results remain duplicate-free. Direct bar scopes match starts. Current-range scope uses existing
+  filtered enumeration and requires full line containment; the end may
+  equal the range boundary.
+- Lyrics, chord symbols and rehearsal marks select actual attachments.
+  ExplicitRehearsalLabelCriterion supports only stored printable ASCII
+  labels (equal/contains/prefix; ASCII case fold unless match-case).
+  Automatic or non-ASCII marks are inapplicable, including under negation.
+  This is explicitly not full R-65 C20: the display-text resolver (automatic
+  rehearsal labels, rendered/transposed chord symbols, text runs) and
+  Unicode NFC/default folding are not yet supplied. Do not map the generic
+  C20 parser to the restricted criterion.

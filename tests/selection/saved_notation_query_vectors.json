@@ -1,0 +1,45 @@
+{
+  "purpose": "Independent SPEC-023 R-91/R-92/R-93 acceptance vectors for Astra's future serialization and parser. This is a test-vector manifest, not a serialization schema or a settings file.",
+  "cases": [
+    {
+      "name": "Lead ornaments",
+      "canonicalText": "notes in \"Lead Brass\" where has trill and top note",
+      "formatVersion": 1,
+      "combination": "replace",
+      "inSelectMenu": true,
+      "expected": "512 top notes on the large synthetic fixture in notation_filter_test.cpp; re-resolve the named player in each document."
+    },
+    {
+      "name": "Passage pedal",
+      "canonicalText": "notes in selection where under pedal",
+      "formatVersion": 1,
+      "combination": "intersect",
+      "inSelectMenu": false,
+      "expected": "Use the selection at execution; no stored document IDs or positions."
+    },
+    {
+      "name": "Jazz turn",
+      "canonicalText": "notes where has jazz-turn",
+      "formatVersion": 1,
+      "combination": "add",
+      "inSelectMenu": true,
+      "expected": "Does not match turn, shake or valve trill; separate Astra implementation."
+    },
+    {
+      "name": "Future unknown filter",
+      "canonicalText": "notes where kind is future-kind",
+      "formatVersion": 999,
+      "combination": "replace",
+      "inSelectMenu": false,
+      "expected": "Preserve the supplied record unchanged; refuse execution and report newer Jubelle needed."
+    },
+    {
+      "name": "Unicode display text",
+      "canonicalText": "rehearsal marks where text starts with \"Étude\"",
+      "formatVersion": 1,
+      "combination": "replace",
+      "inSelectMenu": false,
+      "expected": "Match equivalent composed and decomposed displayed labels after NFC and case folding; pending Unicode/display resolver."
+    }
+  ]
+}
