@@ -80,6 +80,13 @@ remap before publishing a value against a different revision.
   untied status. Neither ordinary ties nor laissez vibrer qualify as
   untied. The middle of a chain matches both ordinary directions.
 
+- R-65 C7 and C9: find notes and events by event-hosted jazz
+  articulation kinds or by onset under slurs and hairpins. Time spans
+  exclude the end boundary. Event spans cover the last event. Search
+  includes spans beginning outside the selected passage. Staff matching
+  uses the starting staff for cross-staff slurs [confirm]. An explicit
+  voice restriction applies only to that voice.
+
 ## Deliberately incomplete
 
 - Compound ranges, alias resolution and cycling, view notification and

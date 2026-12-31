@@ -402,6 +402,56 @@ void beat_tie_tests() {
     CHECK(has(grouped.evaluate(q, grouped.clear()).matches, pickup.n1));
 }
 
+void phrasing_tests() {
+    // SPEC-023-R-65 C7/C9. The slur covers its final event, while
+    // the hairpin stops exactly at the first triplet onset.
+    Fixture f;
+    AttachmentData mark;
+    mark.content = JazzArticulation{};
+    f.add(f.chord, Slot::event_attachments, mark);
+    SpannerData slur;
+    slur.content = Slur{};
+    slur.scope = SpannerScope::instrument;
+    slur.ends.kind = AnchorKind::event;
+    slur.ends.start.element = f.chord;
+    slur.ends.end.element = f.value<TupletData>(f.triplet).items.front();
+    f.add(f.flow, Slot::flow_spanners, slur);
+    SpannerData hairpin;
+    hairpin.content = Hairpin{};
+    hairpin.staff = f.s1;
+    hairpin.voice = 1;
+    hairpin.ends.start.position.bar = f.b1;
+    hairpin.ends.end.position.bar = f.b1;
+    hairpin.ends.end.position.offset = frac(1, 8);
+    f.add(f.flow, Slot::flow_spanners, hairpin);
+    const auto idx = f.index();
+    const auto none = idx.clear();
+    Query q;
+    q.criteria = {{JazzMarkingCriterion{{JazzKind::scoop, JazzKind::fall}}}};
+    const std::vector<Id> chord{f.n2, f.n1};
+    CHECK(idx.evaluate(q, none).matches == chord);
+    q.criteria.push_back({UnderPhraseCriterion{{PhraseKind::slur}}});
+    CHECK(idx.evaluate(q, none).matches == chord);
+    q.criteria = {{UnderPhraseCriterion{{PhraseKind::hairpin}}}};
+    CHECK(idx.evaluate(q, none).matches == chord);
+    CHECK(idx.find_next(q, none, Direction::previous).matches == std::vector<Id>{f.n1});
+    q.criteria.front().negated = true;
+    const auto outside = idx.evaluate(q, none);
+    CHECK(has(outside.matches, f.v2note) && has(outside.matches, f.triplet_note));
+    q.criteria = {{UnderPhraseCriterion{{PhraseKind::slur}}}};
+    const auto inside = idx.evaluate(q, none);
+    CHECK(inside.count() == 4 && has(inside.matches, f.triplet_note) && has(inside.matches, f.v2note));
+    CHECK(!has(inside.matches, f.third_note));
+    q.scope.current_selection = true;
+    CHECK(idx.evaluate(q, must(idx.single(f.triplet_note))).count() == 1);
+    q.criteria = {{JazzMarkingCriterion{{JazzKind::shake}}}};
+    CHECK(idx.evaluate(q, must(idx.single(f.n1))).count() == 0);
+    q.criteria = {{UnderPhraseCriterion{}}};
+    CHECK(!idx.evaluate(q, none).valid());
+    q.criteria = {{JazzMarkingCriterion{{static_cast<JazzKind>(255)}}}};
+    CHECK(!idx.evaluate(q, none).valid());
+}
+
 void arranging_tests() {
     // SPEC-023-R-65 C8, C16, C23 and R-66.
     Fixture f;
@@ -557,6 +607,7 @@ void query_tests() {
 int main() {
     selection_tests();
     remap_tests();
+    phrasing_tests();
     beat_tie_tests();
     arranging_tests();
     pitch_class_tests();

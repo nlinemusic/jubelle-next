@@ -117,10 +117,14 @@ struct BeatCriterion {
     std::vector<std::int64_t> numbers{};
     Rational offset{}; // whole-note units from the start of the beat
 };
+struct JazzMarkingCriterion { std::vector<model::JazzKind> values; };
+enum class PhraseKind { slur, hairpin };
+struct UnderPhraseCriterion { std::vector<PhraseKind> values; };
 using CriterionValue = std::variant<VoiceCriterion, ValueCriterion, LengthCriterion,
     PitchCriterion, MarkingCriterion, GraceCriterion, ArticulationCriterion,
     DynamicCriterion, CueCriterion, ChordSizeCriterion, ChordPositionCriterion, PitchClassCriterion,
-    OnsetDynamicCriterion, TupletCriterion, OutsideRangeCriterion, BeatCriterion, TieCriterion>;
+    OnsetDynamicCriterion, TupletCriterion, OutsideRangeCriterion, BeatCriterion, TieCriterion,
+    JazzMarkingCriterion, UnderPhraseCriterion>;
 struct Criterion { CriterionValue value; bool negated{}; };
 
 // Structured document-local scope: IDs are resolved by the caller. Names

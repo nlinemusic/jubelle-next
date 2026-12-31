@@ -161,6 +161,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
     if (q.format_version != 1) result.errors.push_back("This query needs a newer query format.");
     if (static_cast<unsigned>(q.target) > static_cast<unsigned>(Target::any))
         result.errors.push_back("Unknown query target.");
+    bool need_phrases = false;
     bool need_dynamics = false, need_beats = false, need_ties = false;
     bool pitch_criterion = false, positive_grace = false;
     for (const auto& criterion : q.criteria) {
@@ -192,6 +193,13 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 for (auto p : c.values) if (auto x = p.semitone()) semitones.push_back(*x);
                 if (!note_target(q.target) || !valid_relation(c.relation, c.values.size(), true) ||
                     semitones.size() != c.values.size() || !valid_order(c.relation, semitones)) invalid("pitch");
+            } else if constexpr (std::is_same_v<T, JazzMarkingCriterion>) {
+                if (!musical_target(q.target) || !enum_values(c.values, JazzKind::valve_trill))
+                    invalid("jazz marking");
+            } else if constexpr (std::is_same_v<T, UnderPhraseCriterion>) {
+                need_phrases = true;
+                if (!musical_target(q.target) || !enum_values(c.values, PhraseKind::hairpin))
+                    invalid("slur or hairpin");
             } else if constexpr (std::is_same_v<T, MarkingCriterion>) {
                 if (!musical_target(q.target) || !enum_values(c.values, ArticulationKind::left_hand_pizzicato))
                     invalid("event articulation");
@@ -288,6 +296,35 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 }
             }
     }
+    // C9: index complete spans before scope filtering, so searches
+    // inside a passage also see phrases starting outside it. Voice 0
+    // means all voices. Use the spanner's own restriction, not the
+    // voice inherited from its first anchor by the selection index.
+    using PhraseKey = std::tuple<Id, Id, PhraseKind, std::int64_t>;
+    using Interval = std::pair<core::FlowInstant, core::FlowInstant>;
+    std::map<PhraseKey, std::vector<Interval>> phrases;
+    if (need_phrases) for (Id id : ordered_) {
+        const auto* span = data<SpannerData>(score_, id);
+        if (!span) continue;
+        const auto& loc = locations_.at(id);
+        if (!loc.shown_in_layout || !loc.staff.is_valid()) continue;
+        PhraseKind kind;
+        if (std::holds_alternative<Slur>(span->content)) kind = PhraseKind::slur;
+        else if (std::holds_alternative<Hairpin>(span->content)) kind = PhraseKind::hairpin;
+        else continue;
+        auto& runs = phrases[{loc.flow, loc.staff, kind, span->voice.value_or(0)}];
+        // ordered_ visits starts chronologically, including nested spans.
+        if (runs.empty() || runs.back().second < loc.start) runs.emplace_back(loc.start, loc.end);
+        else runs.back().second = std::max(runs.back().second, loc.end);
+    }
+    const auto covered = [&](const Location& loc, PhraseKind kind, std::int64_t voice) {
+        const auto found = phrases.find({loc.flow, loc.staff, kind, voice});
+        if (found == phrases.end()) return false;
+        const auto& runs = found->second;
+        auto after = std::upper_bound(runs.begin(), runs.end(), loc.start,
+            [](const auto& onset, const Interval& run){ return onset < run.first; });
+        return after != runs.begin() && loc.start < (--after)->second;
+    };
     std::set<Id> tied;
     if (need_ties) for (Id id : ordered_) {
         const auto* n = data<NoteData>(score_, id);
@@ -415,6 +452,20 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                         limits.push_back(*x);
                     }
                     return relation_matches(c.relation, *semitone, limits);
+                } else if constexpr (std::is_same_v<T, JazzMarkingCriterion>) {
+                    if (!event) return {};
+                    for (Id marking : event->attachments) {
+                        const auto* item = data<AttachmentData>(score_, marking);
+                        const auto* jazz = item ? std::get_if<JazzArticulation>(&item->content) : nullptr;
+                        if (jazz && has(c.values, jazz->kind)) return true;
+                    }
+                    return false;
+                } else if constexpr (std::is_same_v<T, UnderPhraseCriterion>) {
+                    if (!event) return {};
+                    for (auto kind : c.values) {
+                        if (covered(l, kind, 0) || (l.voice && covered(l, kind, *l.voice))) return true;
+                    }
+                    return false;
                 } else if constexpr (std::is_same_v<T, MarkingCriterion>) {
                     if (!event) return {};
                     for (Id marking : event->attachments)
