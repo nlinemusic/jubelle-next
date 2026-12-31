@@ -238,3 +238,31 @@ TEST_CASE("SPEC-010-R-42 a staged link to matching bytes cannot become the score
     CHECK(read_string(other) == "new");
 }
 #endif
+
+TEST_CASE("SPEC-010-R-41 embedded nulls cannot redirect a save to a shorter path", "[platform][file]") {
+    TempDir d;
+    const auto score = d.path() / "Original.jnx";
+    REQUIRE(write_file(score, bytes_of("old"), true));
+    auto name = score.native();
+    name.push_back(std::filesystem::path::value_type{});
+    name += std::filesystem::path("Other.jnx").native();
+    const std::filesystem::path invalid(name);
+    static bool staged;
+    staged = false;
+    set_fault_hook([](FaultPoint point) -> IoStatus {
+        if (point == FaultPoint::temp_created) staged = true;
+        return IoStatus::ok();
+    });
+    const auto saved = save_file_atomically(invalid, bytes_of("new"), 55);
+    set_fault_hook(nullptr);
+    CHECK_FALSE(staged);
+    REQUIRE_FALSE(saved);
+    CHECK(saved.error().code == IoErrc::invalid_name);
+    CHECK_FALSE(std::filesystem::exists(temp_name_for(score, 55)));
+    CHECK_FALSE(read_file(invalid));
+    CHECK_FALSE(write_file(invalid, bytes_of("wrong"), true));
+    CHECK_FALSE(remove_file(invalid));
+    CHECK(read_string(score) == "old");
+    REQUIRE(save_file_atomically(score, bytes_of("retry"), 55));
+    CHECK(read_string(score) == "retry");
+}

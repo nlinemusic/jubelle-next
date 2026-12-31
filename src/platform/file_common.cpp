@@ -44,6 +44,10 @@ bool on_forbidden_context() noexcept {
 }
 
 IoStatus check_name_lengths(const std::filesystem::path& p) {
+    // Native file calls stop at the first null, even when the path
+    // object contains more characters. Never operate on that prefix.
+    if (p.native().find(std::filesystem::path::value_type{}) != std::filesystem::path::string_type::npos)
+        return IoError{IoErrc::invalid_name, 0};
     constexpr std::size_t kMaxName = 255; // wchar_t units on Windows, bytes elsewhere
     for (const auto& part : p.relative_path()) {
         if (part.native().size() > kMaxName) return IoError{IoErrc::path_too_long, 0};
@@ -62,6 +66,7 @@ std::filesystem::path temp_name_for(const std::filesystem::path& p, std::uint32_
 IoResult<FlushStrength> save_file_atomically(const std::filesystem::path& target,
                                              std::span<const std::byte> data, std::uint32_t random) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
+    if (auto n = detail::check_name_lengths(target); !n) return n.error();
     const auto temp = temp_name_for(target, random);
     bool created = false;
     auto written = detail::write_temp_with_faults(temp, data, created);

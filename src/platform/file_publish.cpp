@@ -45,8 +45,7 @@ bool detail::staged_matches(const std::filesystem::path& path, std::span<const s
 IoResult<FlushStrength> create_verified_file(const std::filesystem::path& target,
                                               std::span<const std::byte> data, std::uint32_t nonce) {
     if (detail::on_forbidden_context()) return IoError{IoErrc::contract_violation, 0};
-    if (target.filename().empty() || target.native().find(std::filesystem::path::value_type{}) !=
-        std::filesystem::path::string_type::npos) return IoError{IoErrc::invalid_name, 0};
+    if (target.filename().empty()) return IoError{IoErrc::invalid_name, 0};
     if (auto n = detail::check_name_lengths(target); !n) return n.error();
     auto parent = target.parent_path();
     if (parent.empty()) parent = ".";

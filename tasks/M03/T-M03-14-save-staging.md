@@ -16,3 +16,7 @@ Check that the previous score remains readable and a retry succeeds.
 Follow-up on impl/m03-t14-staging-links from e5a87de. Exercise replacement
 of the temporary file with a link to identical bytes before readback.
 Reject observed links without disturbing the previous score or linked data.
+
+Follow-up on impl/m03-t14-save-paths from 987b96c. Test malformed
+save destinations and prevent native path truncation before staging.
+Cover direct file operations that share the platform path check.
