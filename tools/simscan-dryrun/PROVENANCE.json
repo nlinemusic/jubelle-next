@@ -31,7 +31,9 @@
         "SPEC-906-R-144",
         "SPEC-906-R-145",
         "SPEC-906-R-146",
-        "SPEC-906-R-147"
+        "SPEC-906-R-147",
+        "SPEC-906-R-88",
+        "SPEC-906-R-94"
       ]
     }
   ],
@@ -92,6 +94,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner authorised task T-M01-04t (tasks/README.md; OD-940, OD-944). Fixes the D4 rehearsal's procedure problems P1 to P17 (tests/tools/simscan/dryrun-records/2026-12-30/FIXES.md). P5: the scanner's measurements were right; the packets showed whole lines without the region's token boundaries and hid preprocessor and namespace lines, and the old recount used the scanner's own lexer and token region; the kit now states the region to the token, shows our side's and the corpus side's enclosing function or block with marks, and recounts with the new recount.py (own lexer and longest-run routine, no scanner code). The rehearsal subject plants whole described corpus functions so that every item has both descriptions with description IDs; open writes one review per item with every trigger listed (R-147 item 4), fixtures in their own fields chosen so each case can occur, case 12 over the run's open flags with a deletion covering the flagged lines, and gate counters of work done only; new subcommands review (the reviewer's package, REVIEWER.md) and tally (checks the record forms and recomputes the gate state); rehearsal ledger IDs issued by the kit. No detection, parameter, filter, plant, control, target, earlier record, blind set or reference set changed; nothing classified; nothing run against a real corpus.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
+    },
+    {
+      "session": "WP-SCANNER-COMPLETION-001",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "OD-949, scanner engineering only. VE queue, review, recheck and remediation reducer with synthetic regression tests.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]
