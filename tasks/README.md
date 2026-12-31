@@ -47,7 +47,7 @@ Bases are the **reviewed commits** listed in `tasks/REVIEWED.md`, not moving bra
 | T-M01-12 | Model performance: compact storage (memory budget), allocation-free snapshot acquire, ReplaceItems skips unchanged objects, scoped validation for cell-creating edits | c4cfcbd | `impl/m01-t12-model-perf` | **reviewed and accepted 28 Dec** (3c29579) |
 | T-M01-13 | Model memory to budget (typed object access, per-kind storage, slimmer data); TSan/single-thread CI fix | 3c29579 | `impl/m01-t13-model-memory` | **accepted 29 Dec (Linux); Win/mac pending** |
 | T-M01-14 | Integration into the M01 candidate; Windows, Debug-CI, grace-undo and voice.move fixes | bef4a39 + cand/m01 ef076ae | `impl/m01-t14-integrate` | **accepted 30 Dec, all platforms** (f9084a2; now cand/m01) |
-| T-M01-15 | Model commit cost: scoped validation for deletions, bar map per snapshot, cache bug hunt | 3363895 | `impl/m01-t15-commit-cost` | **authorised 30 Dec** (OD-919, OD-922) |
+| T-M01-15 | Model commit cost: scoped validation for deletions, bar map per snapshot, cache bug hunt | 3363895 | `impl/m01-t15-commit-cost` | **accepted on condition 31 Dec** (2e92385; fresh-map test pending) |
 | T-M01-04i | Filter standards, R-143, span/type-1; CAL-003 | a9c3c99 | `impl/m01-t04i-tooling` | **reviewed and accepted 23 Dec** (845c6b1) |
 | T-M01-04j | Split-file edited recall (seed 4, 75 % vs 90 %) | 845c6b1 | `impl/m01-t04j-split-recall` | **reviewed and accepted 23 Dec** (0ec7911) |
 | T-M01-04k | Report validator leak (T-VAL) and seed-7 localisation; CAL-005 | 0ec7911 | `impl/m01-t04k-validator` | **reviewed and accepted 23 Dec** (10cb6fd) |
