@@ -72,6 +72,14 @@ remap before publishing a value against a different revision.
 - R-81 and R-87 enumerate notes of a chord low to high for search
   and navigation. Equal sounding pitches use ID as a stable tie-break.
 
+- R-65 C14 and R-70: search by beat number, exact offset in whole-note
+  units, on/off the beat, or downbeat (first beat boundary). Use the
+  latest staff meter when present, otherwise the model bar map.
+  Pickup numbering counts back from the end of the bar.
+- C15: search notes by incoming or outgoing ties, laissez vibrer, or
+  untied status. Neither ordinary ties nor laissez vibrer qualify as
+  untied. The middle of a chain matches both ordinary directions.
+
 ## Deliberately incomplete
 
 - Compound ranges, alias resolution and cycling, view notification and

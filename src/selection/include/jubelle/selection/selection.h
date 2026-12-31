@@ -109,10 +109,18 @@ struct OnsetDynamicCriterion { std::vector<model::DynamicKind> values; }; // emp
 struct TupletCriterion { std::optional<std::pair<std::int64_t, std::int64_t>> ratio; };
 enum class PlayingRange { comfortable, professional };
 struct OutsideRangeCriterion { PlayingRange range; };
+enum class TieState { forward, incoming, untied, laissez_vibrer };
+struct TieCriterion { TieState state; };
+enum class BeatMatch { on, off, downbeat, number, offset };
+struct BeatCriterion {
+    BeatMatch match;
+    std::vector<std::int64_t> numbers{};
+    Rational offset{}; // whole-note units from the start of the beat
+};
 using CriterionValue = std::variant<VoiceCriterion, ValueCriterion, LengthCriterion,
     PitchCriterion, MarkingCriterion, GraceCriterion, ArticulationCriterion,
     DynamicCriterion, CueCriterion, ChordSizeCriterion, ChordPositionCriterion, PitchClassCriterion,
-    OnsetDynamicCriterion, TupletCriterion, OutsideRangeCriterion>;
+    OnsetDynamicCriterion, TupletCriterion, OutsideRangeCriterion, BeatCriterion, TieCriterion>;
 struct Criterion { CriterionValue value; bool negated{}; };
 
 // Structured document-local scope: IDs are resolved by the caller. Names

@@ -333,6 +333,75 @@ void pitch_class_tests() {
     CHECK(!find({{{Letter::F}}}).valid());
 }
 
+void beat_tie_tests() {
+    // SPEC-023-R-65 C14/C15 and R-70.
+    Fixture f;
+    const auto items = f.value<TupletData>(f.triplet).items;
+    const auto middle = f.value<EventData>(items[1]).notes.front();
+    const auto end = f.value<EventData>(items[2]).notes.front();
+    for (auto id : {middle, end}) f.value<NoteData>(id).pitch = pitch(Letter::G, 5);
+    f.value<NoteData>(f.triplet_note).tie_target = middle;
+    f.value<NoteData>(middle).tie_target = end;
+    f.value<NoteData>(f.n1).laissez_vibrer = true;
+    const auto idx = f.index();
+    Query q;
+    q.scope.names = {"Trumpet 1"};
+    auto run = [&](CriterionValue value) {
+        q.criteria = {{value}};
+        return idx.evaluate(q, idx.clear());
+    };
+    CHECK(run(TieCriterion{TieState::forward}).matches == std::vector<Id>({f.triplet_note, middle}));
+    CHECK(run(TieCriterion{TieState::incoming}).matches == std::vector<Id>({middle, end}));
+    CHECK(idx.find_next(q, idx.clear(), Direction::previous).matches == std::vector<Id>{end});
+    CHECK(run(TieCriterion{TieState::laissez_vibrer}).matches == std::vector<Id>{f.n1});
+    const auto free = run(TieCriterion{TieState::untied});
+    CHECK(has(free.matches, f.n2) && !has(free.matches, f.n1) && !has(free.matches, end));
+    CHECK(run(BeatCriterion{BeatMatch::downbeat}).count() == 4);
+    CHECK(run(BeatCriterion{BeatMatch::on}).count() == 4);
+    CHECK(run(BeatCriterion{BeatMatch::off}).count() == 3);
+    CHECK(run(BeatCriterion{BeatMatch::number, {2}}).matches == std::vector<Id>{end});
+    CHECK(run(BeatCriterion{BeatMatch::offset, {}, frac(1, 8)}).matches == std::vector<Id>{f.triplet_note});
+    CHECK(!run(BeatCriterion{BeatMatch::number, {0}}).valid());
+    q.target = Target::dynamics;
+    CHECK(run(BeatCriterion{BeatMatch::downbeat}).matches == std::vector<Id>{f.dynamic});
+    CHECK(!run(TieCriterion{TieState::incoming}).valid());
+    q.target = Target::notes;
+    LocalMeterChangeData change;
+    change.position.bar = f.b1;
+    change.meter.groups = {MeterGroup{{8}, 8}};
+    f.add(f.timeline1, Slot::timeline_local_meters, change);
+    const auto local = f.index();
+    q.criteria = {{BeatCriterion{BeatMatch::on}}, {TupletCriterion{}}};
+    CHECK(local.evaluate(q, local.clear()).matches == std::vector<Id>{f.triplet_note});
+    CHECK(idx.evaluate(q, idx.clear()).count() == 0);
+
+    // A four-quarter pickup in 5/4 starts on beat two. On this staff
+    // the equivalent 10/8 grouping starts on beat three.
+    Fixture pickup;
+    auto& first = pickup.value<BarData>(pickup.b1);
+    first.irregular = true;
+    first.counts_for_numbering = false;
+    const auto initial = pickup.value<FlowData>(pickup.flow).meter_changes.front();
+    pickup.value<MeterChangeData>(initial).meter.groups = {MeterGroup{{5}, 4}};
+    MeterChangeData reset;
+    reset.position.bar = pickup.b2;
+    pickup.add(pickup.flow, Slot::flow_meter_changes, reset);
+    q.scope.bars = {pickup.b1};
+    q.criteria = {{BeatCriterion{BeatMatch::number, {2}}}};
+    auto global = pickup.index();
+    CHECK(has(global.evaluate(q, global.clear()).matches, pickup.n1));
+    change.position.bar = pickup.b1;
+    change.meter.groups = {MeterGroup{{10}, 8}};
+    pickup.add(pickup.timeline1, Slot::timeline_local_meters, change);
+    change.position.bar = pickup.b2;
+    change.meter = Meter{};
+    pickup.add(pickup.timeline1, Slot::timeline_local_meters, change);
+    auto grouped = pickup.index();
+    CHECK(grouped.evaluate(q, grouped.clear()).count() == 0);
+    q.criteria = {{BeatCriterion{BeatMatch::number, {3}}}};
+    CHECK(has(grouped.evaluate(q, grouped.clear()).matches, pickup.n1));
+}
+
 void arranging_tests() {
     // SPEC-023-R-65 C8, C16, C23 and R-66.
     Fixture f;
@@ -488,6 +557,7 @@ void query_tests() {
 int main() {
     selection_tests();
     remap_tests();
+    beat_tie_tests();
     arranging_tests();
     pitch_class_tests();
     chord_position_tests();

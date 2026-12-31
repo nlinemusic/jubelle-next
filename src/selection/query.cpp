@@ -1,6 +1,7 @@
 #include "jubelle/selection/selection.h"
 
 #include <algorithm>
+#include <limits>
 #include <set>
 #include <type_traits>
 #include <tuple>
@@ -24,6 +25,67 @@ auto chromatic_class(PitchClass p) {
     if (remainder < 0) { remainder += d; --whole; }
     return std::tuple{(whole + 12) % 12, remainder, d};
 }
+using LocalMeters = std::map<std::pair<Id, Id>, std::map<std::size_t, const Meter*>>;
+
+// R-70: global numbering is supplied by the model. Local meters share
+// bar boundaries but can group the same duration into different beats.
+std::optional<BarBeat> beat_at(const Score& score, const BarMap& bars, Id staff,
+                               Rational time, const LocalMeters& locals) {
+    const auto pos = bars.position_at(time);
+    if (!pos) return {};
+    const auto index = bars.index_of(pos->bar);
+    if (!index) return {};
+    const Meter* local = nullptr;
+    const auto found = locals.find({bars.flow(), staff});
+    if (found != locals.end()) {
+        auto change = found->second.upper_bound(*index);
+        if (change != found->second.begin()) local = (--change)->second;
+    }
+    if (!local) {
+        const auto global = bars.bar_and_beat(*pos);
+        if (!global) return {};
+        return *global;
+    }
+    BarBeat result;
+    result.beat_offset = pos->offset;
+    if (local->open) return result;
+    const auto beats = meter_beats(*local);
+    const auto total = meter_bar_duration(*local);
+    if (!beats || beats->empty() || !total || total->sign() <= 0) return {};
+    if (*index == 0) {
+        const auto pickup = has_pickup(score, bars.flow());
+        if (!pickup) return {};
+        if (*pickup) {
+            const auto remaining = bars.duration_of(0).subtract(pos->offset);
+            if (!remaining) return {};
+            const auto shifted = total->subtract(*remaining);
+            if (!shifted) return {};
+            result.beat_offset = *shifted;
+        }
+    }
+    if (result.beat_offset >= *total) {
+        const auto quotient = result.beat_offset.divide(*total);
+        if (!quotient) return {};
+        const auto cycles = quotient->num() / quotient->den();
+        const auto count = static_cast<std::int64_t>(beats->size());
+        if (cycles > (std::numeric_limits<std::int64_t>::max() - count) / count) return {};
+        result.beat += cycles * count;
+        const auto elapsed = total->multiply(Rational::integer(cycles));
+        if (!elapsed) return {};
+        const auto rest = result.beat_offset.subtract(*elapsed);
+        if (!rest) return {};
+        result.beat_offset = *rest;
+    }
+    for (const auto width : *beats) {
+        if (result.beat_offset < width) return result;
+        const auto rest = result.beat_offset.subtract(width);
+        if (!rest) return {};
+        result.beat_offset = *rest;
+        ++result.beat;
+    }
+    return {};
+}
+
 bool note_target(Target t) { return t == Target::notes || t == Target::pitched_notes; }
 bool musical_target(Target t) {
     return note_target(t) || t == Target::chords || t == Target::rests || t == Target::events;
@@ -99,7 +161,7 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
     if (q.format_version != 1) result.errors.push_back("This query needs a newer query format.");
     if (static_cast<unsigned>(q.target) > static_cast<unsigned>(Target::any))
         result.errors.push_back("Unknown query target.");
-    bool need_dynamics = false;
+    bool need_dynamics = false, need_beats = false, need_ties = false;
     bool pitch_criterion = false, positive_grace = false;
     for (const auto& criterion : q.criteria) {
         std::visit([&](const auto& c) {
@@ -144,6 +206,17 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                     invalid("dynamic kind");
             } else if constexpr (std::is_same_v<T, CueCriterion>) {
                 if (!musical_target(q.target)) invalid("cue size");
+            } else if constexpr (std::is_same_v<T, TieCriterion>) {
+                need_ties = true;
+                if (!note_target(q.target) || static_cast<unsigned>(c.state) >
+                    static_cast<unsigned>(TieState::laissez_vibrer)) invalid("tie");
+            } else if constexpr (std::is_same_v<T, BeatCriterion>) {
+                need_beats = true;
+                if ((!musical_target(q.target) && q.target != Target::dynamics && q.target != Target::any) ||
+                    static_cast<unsigned>(c.match) > static_cast<unsigned>(BeatMatch::offset) ||
+                    (c.match == BeatMatch::number) != !c.numbers.empty() ||
+                    std::any_of(c.numbers.begin(), c.numbers.end(), [](auto n){ return n < 1; }) ||
+                    c.offset.sign() < 0 || (c.match != BeatMatch::offset && c.offset.sign())) invalid("beat");
             } else if constexpr (std::is_same_v<T, OnsetDynamicCriterion>) {
                 need_dynamics = true;
                 if (!musical_target(q.target) || (!c.values.empty() && !enum_values(c.values, DynamicKind::custom)))
@@ -214,6 +287,23 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                             in_selection.insert(n->attachments.begin(), n->attachments.end());
                 }
             }
+    }
+    std::set<Id> tied;
+    if (need_ties) for (Id id : ordered_) {
+        const auto* n = data<NoteData>(score_, id);
+        if (n && n->tie_target.is_valid()) tied.insert(n->tie_target);
+    }
+    LocalMeters locals;
+    if (need_beats) for (const auto& [flow, bars] : bars_) {
+        for (Id timeline : score_.children(flow, Slot::flow_staff_timelines)) {
+            const auto* t = data<StaffTimelineData>(score_, timeline);
+            if (!t) continue;
+            for (Id change : t->local_meters) {
+                const auto* m = data<LocalMeterChangeData>(score_, change);
+                if (!m) continue;
+                if (auto i = bars.index_of(m->position.bar)) locals[{flow, t->staff}][*i] = &m->meter;
+            }
+        }
     }
     using Onset = std::tuple<Id, Id, core::FlowInstant>;
     std::multimap<Onset, std::pair<std::optional<std::int64_t>, DynamicKind>> dynamics;
@@ -343,6 +433,22 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 } else if constexpr (std::is_same_v<T, CueCriterion>) {
                     if (!event) return {};
                     return (event->cue || (note && note->cue)) == c.cue;
+                } else if constexpr (std::is_same_v<T, TieCriterion>) {
+                    if (!note) return {};
+                    const bool incoming = note->tie_from_elsewhere || tied.contains(id);
+                    if (c.state == TieState::incoming) return incoming;
+                    if (c.state == TieState::forward) return note->tie_target.is_valid();
+                    if (c.state == TieState::laissez_vibrer) return note->laissez_vibrer;
+                    return !incoming && !note->tie_target.is_valid() && !note->laissez_vibrer;
+                } else if constexpr (std::is_same_v<T, BeatCriterion>) {
+                    if (!note && obj.kind() != ObjectKind::event && obj.slot != Slot::timeline_attachments) return {};
+                    const auto beat = beat_at(score_, bars_.at(l.flow), l.staff, l.start.flow_time, locals);
+                    if (!beat) return {};
+                    if (c.match == BeatMatch::number) return has(c.numbers, beat->beat);
+                    if (c.match == BeatMatch::offset) return beat->beat_offset == c.offset;
+                    const bool on = beat->beat_offset.sign() == 0;
+                    if (c.match == BeatMatch::downbeat) return on && beat->beat == 1;
+                    return c.match == BeatMatch::on ? on : !on;
                 } else if constexpr (std::is_same_v<T, OnsetDynamicCriterion>) {
                     if (!event) return {};
                     const auto [begin, end] = dynamics.equal_range({l.flow, l.staff, l.start});

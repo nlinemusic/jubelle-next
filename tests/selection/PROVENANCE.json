@@ -58,6 +58,7 @@
         "SPEC-023-R-66",
         "SPEC-023-R-67",
         "SPEC-023-R-68",
+        "SPEC-023-R-70",
         "SPEC-023-R-71",
         "SPEC-023-R-72",
         "SPEC-023-R-73",
@@ -171,6 +172,22 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner assigned harder selection features to Astra. GPT implemented C8/C16/C23 and corrected R-81/R-87 navigation order reported by Dot abdfac7. Base c2bc77c.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5"
+      ]
+    },
+    {
+      "session": "T-M02-03-beats-ties",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested beat and tie selection work. GPT implemented SPEC-023 C14/C15 from cc9be75.",
       "spec_pins_used": [
         "SPEC-023@0.4",
         "SPEC-001@0.5"
