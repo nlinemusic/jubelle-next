@@ -1882,34 +1882,6 @@
       }
     },
     {
-      "id": "SPEC-064",
-      "version": "0.3",
-      "title": "SPEC-064: Third-party instrument integration and articulation mapping",
-      "file": "specs/approved/SPEC-064-articulation-playback-mapping.md",
-      "sha256": "c445ca2044c88c6f5e9959cd54b4c7513a29c45264296f4e45436bbe58ff37d4",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-31",
-          "record": "copied in 4ccd5d5"
-        }
-      ],
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "unknown",
-        "path": "specs/SPEC-064-articulation-playback-mapping.md"
-      },
-      "copied_in": "4ccd5d535d2e87fb147da77a223b61630b320d6a",
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.3",
-        "review": "no review session recorded in the change log",
-        "revisions_since": []
-      }
-    },
-    {
       "id": "SPEC-070",
       "version": "0.2",
       "title": "SPEC-070: Audio engine and real-time rules",
@@ -1934,34 +1906,6 @@
       "reviewed_version": {
         "version": "0.2",
         "review": "Review R-PLAY-001 (fresh agent, not the author)",
-        "revisions_since": []
-      }
-    },
-    {
-      "id": "SPEC-077",
-      "version": "0.2",
-      "title": "SPEC-077: Mixer routing and feedback prevention",
-      "file": "specs/approved/SPEC-077-mixer-routing-and-feedback-prevention.md",
-      "sha256": "5c2b0c305fd1b9e79540dc9ba8e0e54abadeb1d69a41b3d0419bca961d7ea15c",
-      "status": "Reviewed (agent)",
-      "status_history": [
-        {
-          "status": "Reviewed (agent)",
-          "date": "2026-12-31",
-          "record": "copied in 4ccd5d5"
-        }
-      ],
-      "source": {
-        "repository": "nlinemusic/jubelle-next-specs",
-        "commit": "unknown",
-        "path": "specs/SPEC-077-mixer-routing-and-feedback-prevention.md"
-      },
-      "copied_in": "4ccd5d535d2e87fb147da77a223b61630b320d6a",
-      "copied_by": "ENV-C (coordinator)",
-      "superseded_by": null,
-      "reviewed_version": {
-        "version": "0.2",
-        "review": "no review session recorded in the change log",
         "revisions_since": []
       }
     }
