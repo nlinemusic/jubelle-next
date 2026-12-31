@@ -101,9 +101,15 @@
   "uses_units": [
     "U-mod-selection",
     "U-mod-model",
-    "U-mod-core"
+    "U-mod-core",
+    "U-test-main"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "references": [],
   "history": [
@@ -279,6 +285,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Claude review A2. Deduplicate spelled pitch classes in encounter order, tested with 256 bars.",
+      "spec_pins_used": [
+        "SPEC-023@0.4"
+      ]
+    },
+    {
+      "session": "FIX-A12-20261231",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "A12 Convert selection assertions to requirement-labelled Catch2 cases.",
       "spec_pins_used": [
         "SPEC-023@0.4"
       ]
