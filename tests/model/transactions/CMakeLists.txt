@@ -10,10 +10,12 @@ add_test(NAME "SPEC-001-R-170 to R-186 transaction and snapshot integration" COM
 # T-M02-04: the incremental validator (SPEC-001-R-170, R-180; SPEC-002-R-91,
 # R-94): scoped checks against the full validator, the equivalence property
 # over seeded transaction sequences, and edit-latency measurements.
+# T-M01-15: one long live session through a ModelDocument (session_test.cpp).
 add_executable(jubelle_model_incremental_tests
     incremental_support.h
     incremental_test.cpp
-    incremental_bench_test.cpp)
+    incremental_bench_test.cpp
+    session_test.cpp)
 target_link_libraries(jubelle_model_incremental_tests PRIVATE jubelle::model Catch2::Catch2WithMain)
 if(NOT JUBELLE_SINGLE_THREAD)
     find_package(Threads REQUIRED)

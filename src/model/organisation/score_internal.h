@@ -5,6 +5,10 @@
 
 #include "errors.h"
 #include "jubelle/model/score.h"
+#include "jubelle/model/time.h"
+
+#include <utility>
+#include <vector>
 
 #define JM_TRY(expr)                                                                               \
     do {                                                                                           \
@@ -25,6 +29,11 @@
 #define JM_ASSIGN(lhs, expr) JM_ASSIGN_IMPL(JM_CONCAT(jm_assign_, __LINE__), lhs, expr)
 
 namespace jubelle::model::detail {
+
+// T-M01-15: the bar maps kept with a Score (Score::bar_maps_), by flow.
+struct BarMapCache {
+    std::vector<std::pair<Id, BarMap>> maps;
+};
 
 struct ScoreAccess {
     using Root = Score::Root;
@@ -55,6 +64,20 @@ struct ScoreAccess {
     static core::Result<ReverseIndex> recompute_reverse(const Score& s) noexcept;
     static core::Result<void> add_referrer(ReverseIndex& index, Id target, Id referrer,
                                            std::uint32_t count) noexcept;
+
+    // T-M01-15 (time/bar_map.cpp): the bar map kept with the Score for a
+    // flow, or nullptr; drops the kept maps that were built from object `id`
+    // (called by put and erase when the object, before or after, is a flow,
+    // a bar or a meter change: the only objects a bar map reads); builds and
+    // keeps the maps of the Score's flows that have none (the writer does
+    // this on its own value before publishing it). keep_bar_maps leaves a
+    // flow whose map cannot be built without one.
+    static const BarMap* kept_bar_map(const Score& s, Id flow) noexcept;
+    static void forget_bar_maps(Score& s, Id id) noexcept;
+    static void keep_bar_maps(Score& s) noexcept;
+    static bool bar_map_input(ObjectKind kind) noexcept {
+        return kind == ObjectKind::flow || kind == ObjectKind::bar || kind == ObjectKind::meter_change;
+    }
 };
 
 } // namespace jubelle::model::detail
