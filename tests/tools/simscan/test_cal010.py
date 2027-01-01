@@ -45,7 +45,7 @@ class Builder(unittest.TestCase):
         prior["control_candidates_by_location"].append(dict(lane="L-HASH", path="other"))
         self.assertTrue(C.owner_limits(prior)[1]["reopen"])
 
-    def test_sealed(self):
+    def synthetic_annex(self):
         d = json.loads(C.BASE.read_bytes())
         locations = {C.location(x) for x in d["control_candidates_by_location"]}
         new = {C.location(x) for x in d["new_control_candidates"]["items"]}
@@ -61,6 +61,60 @@ class Builder(unittest.TestCase):
             private["sets"][name] = dict(items=rows, key_sha256=d["blind_set"]["key_sha256"])
         private["commitments"] = {k: v["key_sha256"] for k, v in private["sets"].items()}
         private["commitments"]["regression"] = "a"*64
+        return private
+
+    def test_duplicate_fields_and_invalid_flags(self):
+        with self.assertRaises(ValueError):
+            json.loads('{"answers":{"class":"F0","class":"F3"}}', object_pairs_hook=C.unique_fields)
+        private = self.synthetic_annex()
+        answer = private["sets"][C.GROUPS[0]]["items"][0]["answers"]["A"]
+        for field in ("disputed", "unresolved"):
+            answer[field] = 0
+            with self.assertRaises(ValueError):
+                C.build(private)
+            answer[field] = False
+        for field in ("plant", "sentence_order", "oc2_iv", "clarification"):
+            rows = self.rows()
+            rows[0][field] = "false"
+            with self.assertRaises(ValueError):
+                C.regress(rows, False)
+        with self.assertRaises(ValueError):
+            C.regress(self.rows(), "false")
+
+    def test_pair_miss_is_independent_of_ordinary_rate(self):
+        from copy import deepcopy
+        private = self.synthetic_annex()
+        private["operators"].append("B")
+        for group in private["sets"].values():
+            for row in group["items"]:
+                row["answers"]["B"] = deepcopy(row["answers"]["A"])
+        rows = private["sets"][C.GROUPS[0]]["items"]
+        for expected, source in (("F0", rows[0]), ("F2/F3", rows[-1])):
+            rows.append(dict(kind="pair", exclusion="PRIVATE_MARKER", expected=expected,
+                             id="pair-"+expected, answers=deepcopy(source["answers"])))
+        rows[-1]["answers"]["B"]["class"] = "F3"
+        rows[-1]["dispute_review"] = "PRIVATE_MARKER"
+        result = C.build(private)
+        self.assertNotIn("PRIVATE_MARKER", json.dumps(result))
+        a, b = (result["per_operator"][k] for k in private["operators"])
+        self.assertFalse(a["t_cls"])
+        self.assertTrue(b["t_cls"])
+        self.assertEqual((a["missed"], b["missed"]), (1, 0))
+        self.assertEqual((a["pair_misses"], b["pair_misses"]), (1, 0))
+        for op in (a, b):
+            self.assertEqual(op["pair_alarms"], 1)
+            self.assertEqual(op["classified_rate"], 0)
+            self.assertEqual(op["controls"], 118)
+            self.assertTrue(op["pair_review_required"])
+        rows[-1]["answers"]["B"]["unresolved"] = True
+        self.assertFalse(C.build(private)["per_operator"]["B"]["t_cls"])
+        rows[-1]["expected"] = "unknown"
+        with self.assertRaises(ValueError):
+            C.build(private)
+
+    def test_sealed(self):
+        private = self.synthetic_annex()
+        rows = private["sets"]["BS-004m"]["items"]
         record = C.build(private)
         self.assertEqual(record["result"], "awaiting-review")
         self.assertEqual(record["per_operator"]["A"]["controls"], 118)

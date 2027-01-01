@@ -20,6 +20,13 @@ def require(condition):
         raise ValueError("incomplete or inconsistent private record")
 
 
+def unique_fields(pairs):
+    # json.load otherwise silently replaces earlier decisions with later ones.
+    obj = dict(pairs)
+    require(len(obj) == len(pairs))
+    return obj
+
+
 def scored(caught, total, accused, controls):
     require(len(caught) == len(total) == 3)
     require(all(type(v) is int and v >= 0 for v in [*caught, *total, accused, controls]))
@@ -39,8 +46,12 @@ def location(c):
 @boundary
 def regress(rows, release):
     """Never offset a lost detection with a gain in a different item."""
+    require(type(release) is bool)
+    require(all(type(row["plant"]) is bool for row in rows))
     copies = [r for r in rows if r["plant"] is True]
     require(copies and len(copies) < len(rows) and len({r["id"] for r in rows}) == len(rows))
+    require(all(type(row[k]) is bool for row in copies
+                for k in ("sentence_order", "oc2_iv", "clarification")))
     require({r["source"] for r in copies if r["sentence_order"]} >= {"BS-001", "BS-002", "BS-003"})
     out = {"copies": len(copies)}
     for version in ("old", "new"):
@@ -105,9 +116,13 @@ def build(private):
         summaries[name] = {"key_sha256": group["key_sha256"], "operators": {}}
         for op in operators:
             total, caught, accused, pairs, disputes = [0]*3, [0]*3, 0, 0, 0
+            pair_misses = pair_alarms = pair_copies = pair_unresolved = 0
             for row in rows:
                 a = row["answers"][op]
-                require(all(k in a for k in FIELDS) and a["evidence"] and a["class"] in CLASSES)
+                require(all(k in a for k in FIELDS) and a["evidence"])
+                require(a["class"] in CLASSES or (row["kind"] == "pair"
+                        and row["expected"] == "unsure" and a["class"] == "unsure"))
+                require(type(a["disputed"]) is bool and type(a.get("unresolved", False)) is bool)
                 if a["disputed"]:
                     disputes += 1
                     require(a.get("review") or a.get("unresolved"))
@@ -119,10 +134,23 @@ def build(private):
                 elif row["kind"] == "control":
                     accused += int(a["class"] in CLASSES[2:] or bool(a.get("unresolved")))
                 else:
-                    require(row["exclusion"] and row["expected"])
+                    # T-906-31: pair controls never enter the ordinary rate.
+                    # A missed pair copy fails T-CLS even at 95% overall.
+                    expected = row["expected"]
+                    require(row["exclusion"] and expected in ("F0", "F2", "F3", "F2/F3", "unsure"))
                     pairs += 1
+                    high = a["class"] in CLASSES[2:]
+                    unresolved = a.get("unresolved", False)
+                    pair_unresolved += int(unresolved)
+                    if expected in ("F2", "F3", "F2/F3"):
+                        pair_copies += 1
+                        pair_misses += int(not high or unresolved)
+                    elif expected == "F0":
+                        pair_alarms += int(high or unresolved)
             summaries[name]["operators"][op] = dict(total=total, caught=caught, accused=accused,
-                                                     controls=len(matched), pairs=pairs, disputes=disputes)
+                                                     controls=len(matched), pairs=pairs, disputes=disputes,
+                                                     pair_copies=pair_copies, pair_misses=pair_misses,
+                                                     pair_alarms=pair_alarms, pair_unresolved=pair_unresolved)
         if len(operators) == 2:
             require(all(r["answers"]["A"]["class"] == r["answers"]["B"]["class"]
                         or r.get("dispute_review") for r in rows))
@@ -136,6 +164,13 @@ def build(private):
         n = sum(x["accused"] for x in parts)
         checks[op] = dict(scored(hits, totals, n, len(controls)), accused=n, controls=len(controls),
                           classified_rate=n/len(controls), missed=sum(totals)-sum(hits))
+        pair_misses = sum(x["pair_misses"] for x in parts)
+        checks[op]["pair_misses"] = pair_misses
+        checks[op]["pair_alarms"] = sum(x["pair_alarms"] for x in parts)
+        checks[op]["pair_review_required"] = True
+        checks[op]["missed"] += pair_misses
+        if pair_misses:
+            checks[op]["t_cls"] = False
     regression = private["regression"]
     require(re.fullmatch("[0-9a-f]{64}", regression["key_sha256"]))
     require(regression["key_sha256"] == private["commitments"]["regression"])
@@ -160,7 +195,7 @@ def build(private):
 
 if __name__ == "__main__":
     try:
-        result = build(json.load(sys.stdin))
+        result = build(json.load(sys.stdin, object_pairs_hook=unique_fields))
         print(json.dumps(result, sort_keys=True, allow_nan=False, indent=2))
     except (KeyError, TypeError, ValueError, IndexError, OverflowError):
         sys.exit("CAL-010: invalid sealed input or baseline, no record produced")

@@ -61,6 +61,14 @@ on CAL-009 rows. The annex must include pair rows, disputes, independent
 operator evidence, earlier rates and the sealed 0.9 to 0.10 regression set.
 Keep that annex intact and private. The output records its digest and only
 aggregates. Retain the complete annex as part of the private R-110 record.
+Pair rows are separate from the ordinary totals. Supply an exclusion and an
+expected class of F0, F2, F3, F2/F3 or unsure. Supply each item once. A
+pair copy missed by an operator fails that operator's T-CLS check. Pair
+control alarms are separate from the 118-control rate. The private annex
+retains individual results. The draft always requires independent pair
+review, including coverage, expected unsure cases and reference citations.
+Never infer completeness from aggregate scores. Use JSON booleans for
+dispute, unresolved and regression flags. Duplicate JSON keys are rejected.
 After all operators finish, the coordinator can obtain the per-item regression
 lists via regress(rows, True) inside the VE. The draft is always awaiting-review.
 It cannot be used as a calibration by scan. Only the coordinator can complete
