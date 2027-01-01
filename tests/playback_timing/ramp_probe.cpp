@@ -8,11 +8,11 @@ int main() {
     using Q = jubelle::core::Rational;
     Tick start, length, enter, leave, initial, target, denominator;
     int shape;
-    unsigned power;
+    Tick power, divisor;
     while (std::cin >> start >> length >> enter >> leave >> initial >> target
-                    >> denominator >> shape >> power) {
+                    >> denominator >> shape >> power >> divisor) {
         Ramp ramp{*Q::make(length, 192), *Q::make(initial, denominator),
-                  *Q::make(target, denominator), static_cast<Curve>(shape), power};
+                  *Q::make(target, denominator), static_cast<Curve>(shape), *Q::make(power, divisor)};
         auto result = ramp_visit(start, ramp, *Q::make(enter, 192), *Q::make(leave, 192));
         std::array<TempoStep, 256> storage{};
         const auto first = *Q::make(enter, 192);
@@ -30,6 +30,13 @@ int main() {
                 const auto cached = index.at(offset);
                 assert(cached.failure == Failure::none && direct.failure == Failure::none);
                 assert(cached.time == direct.time);
+            }
+            if (!ramp.exponent.is_integer()) {
+                for (const auto& step : index.steps) {
+                    const auto units = step.quarter_bpm.multiply(Q::integer(1 << 20));
+                    assert(units && units->is_integer());
+                    std::cout << units->num() << ' ';
+                }
             }
             if (!index.steps.empty()) {
                 auto small = std::span(storage).first(index.steps.size() - 1);

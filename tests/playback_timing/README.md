@@ -3,7 +3,7 @@
 Run `python3 -m unittest discover -s tests/playback_timing` from the repository root.
 This standalone provisional test unit leaves FS-0 interfaces untouched.
 Use exact written distances and BPM values, including rational beat units.
-The ramp helper takes quarter BPM and positive integer powers only.
+The Python Fraction helper takes quarter BPM and positive integer powers only.
 Compare ordered (event ID, sample) pairs with check_frames after arranging
 simultaneous events in the same documented order. Compare planned events
 before humanization, plugin latency or device buffering. A one-frame difference,
@@ -21,7 +21,7 @@ Evaluate realism separately by blind listening at matched loudness.
 On a Linux checkout, run from the repository root
 
 ```sh
-g++ -std=c++20 -Isrc/core/include -Isrc/performance_clock -O2 -fsanitize=undefined -fno-sanitize-recover=all src/core/result.cpp src/core/rational.cpp src/performance_clock/clock.cpp tests/playback_timing/probe.cpp -o /tmp/clock-test
+g++ -std=c++20 -ffp-contract=off -fno-fast-math -Isrc/core/include -Isrc/performance_clock -O2 -fsanitize=undefined -fno-sanitize-recover=all src/core/result.cpp src/core/rational.cpp src/performance_clock/clock.cpp tests/playback_timing/probe.cpp -o /tmp/clock-test
 python3 tests/playback_timing/check_clock.py /tmp/clock-test
 ```
 
@@ -36,15 +36,18 @@ test runs separately from the normal project build.
 ## Written accelerandos and ritardandos
 
 ```sh
-g++ -std=c++20 -Isrc/core/include -Isrc/performance_clock -O2 -fsanitize=undefined -fno-sanitize-recover=all src/core/result.cpp src/core/rational.cpp src/performance_clock/clock.cpp src/performance_clock/tempo.cpp tests/playback_timing/ramp_probe.cpp -o /tmp/ramps
+g++ -std=c++20 -ffp-contract=off -fno-fast-math -Isrc/core/include -Isrc/performance_clock -O2 -fsanitize=undefined -fno-sanitize-recover=all src/core/result.cpp src/core/rational.cpp src/performance_clock/clock.cpp src/performance_clock/tempo.cpp tests/playback_timing/ramp_probe.cpp -o /tmp/ramps
 python3 tests/playback_timing/check_ramp.py /tmp/ramps
 ```
 
 The probe expresses offsets in 192nds of a whole note to test entries between
 64th-note boundaries. Each visit samples the original written curve, including
-the last partial step. Supply both rates in quarter BPM. Only positive integral
-powers are supported. Intermediate values outside core Rational range return
-overflow. Fractional powers still need the specified deterministic math.
+the last partial step. Supply both rates in quarter BPM. Positive integral
+powers use exact arithmetic. Intermediate values outside core Rational range return
+overflow. For positive fractional powers the clock uses successive square
+roots selected by the binary expansion of the exponent, then rounds to
+the BPM grid. Compile without contraction or fast math. check_ramp.py
+uses an independent 70-digit Decimal calculation for these cases.
 Use this evaluator offline on bounded score spans. Runtime grows with the
 number of steps visited. The planner should cache segment origins before
 real-time playback. Tap capture and the editor are separate features.
@@ -77,8 +80,8 @@ with strict warnings and undefined behavior checks, then runs all probes.
   assumes nonnegative event anchors and allows negative pickup queries.
   Construction is O(n log n) with caller-owned storage. Lookups are O(log n).
 - Outstanding work includes the shared score adapter, written-position
-  index, recorded tempo source, unstored breath shortening, fractional
-  powers and device tests. No listening defaults are certified here.
+  index, recorded tempo source, unstored breath shortening
+  and device tests. No listening defaults are certified here.
 
 ### Repeated queries in a gradual tempo change
 

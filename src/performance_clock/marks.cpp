@@ -31,7 +31,7 @@ Failure WrittenTempo::restore(std::optional<Rate> reference) noexcept {
 
 Failure WrittenTempo::absolute(Ramp& ramp, Rate target) noexcept {
     if (current_.is_zero() || target.sign() <= 0 || ramp.length.sign() <= 0 ||
-        ramp.curve < Curve::linear || ramp.curve > Curve::power || !ramp.exponent)
+        ramp.curve < Curve::linear || ramp.curve > Curve::power || ramp.exponent.sign() <= 0)
         return Failure::invalid;
     ramp.initial = current_;
     ramp.target = target;

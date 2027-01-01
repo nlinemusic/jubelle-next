@@ -1,10 +1,11 @@
 """Compare written tempo changes with the independent Fraction reference."""
+from decimal import Decimal, ROUND_HALF_UP, localcontext
 import random
 import subprocess
 import sys
 from fractions import Fraction as Q
 
-from timing_reference import GRID, visit
+from timing_reference import GRID, at, visit
 
 SHAPES = ("linear", "ease-in", "ease-out", "power")
 
@@ -46,12 +47,42 @@ def expected(start, length, begin, end, a, b, denominator, shape, power):
         return "overflow"
 
 
+def fractional(row):
+    start, length, begin, end, a, b, denominator, _, power, divisor = row
+    if power <= 0:
+        return "invalid"
+    units = []
+    with localcontext() as ctx:
+        ctx.prec = 70
+        exponent = Decimal(power) / divisor
+        for left in range(begin - begin % 3, end, 3):
+            right = min(left + 3, length)
+            u = Decimal(left + right) / (2 * length)
+            bpm = (a + (b - a) * u**exponent) / denominator
+            speed = int((bpm * GRID).to_integral_value(rounding=ROUND_HALF_UP))
+            units.append(str(speed))
+            span = Q(min(right, end) - max(begin, left), 192)
+            start = at(start, span, Q(speed, GRID))
+    return " ".join([*units, str(start)])
+
+
 def main(probe):
     rows = list(cases())
     answers = [expected(*row) for row in rows]
     # An exact integer power beyond the prototype's rational range must fail.
     rows.append((0, 192, 0, 3, 120, 60, 1, 3, 100))
     answers.append("overflow")
+    rows = [(*row, 1) for row in rows]
+    rng = random.Random(6020)
+    for power, divisor in [(1, 2), (1, 3), (2, 3), (3, 2), (13, 7), (17, 4),
+                           (101, 100), (1, 1000), (1001, 2), (-1, 2)]:
+        for _ in range(12):
+            length = rng.randint(3, 384)
+            begin = rng.randrange(length)
+            row = (-123, length, begin, rng.randint(begin + 1, length),
+                   rng.randint(40, 200), rng.randint(40, 200), 1, 3, power, divisor)
+            rows.append(row)
+            answers.append(fractional(row))
     data = "".join(" ".join(map(str, row)) + "\n" for row in rows)
     output = subprocess.run([probe], input=data, text=True, capture_output=True,
                             timeout=30, check=True).stdout.splitlines()

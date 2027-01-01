@@ -1,5 +1,7 @@
 #include "tempo.h"
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace jubelle::perform::clock {
 namespace {
@@ -8,7 +10,7 @@ constexpr auto one = Q::integer(1);
 constexpr Position invalid{0, Failure::invalid};
 constexpr Position overflow{0, Failure::overflow};
 
-std::optional<Q> weight(Q u, Curve curve, unsigned power) noexcept {
+std::optional<Q> weight(Q u, Curve curve, std::uint64_t power) noexcept {
     if (curve == Curve::linear) return u;
     if (curve == Curve::ease_out) {
         auto complement = one.subtract(u);
@@ -60,11 +62,61 @@ std::optional<Q> quantize(Q bpm) noexcept {
     return *Q::make(units, grid);
 }
 
+double decimal(Q value) noexcept {
+    return static_cast<double>(value.num()) / static_cast<double>(value.den());
+}
+
+// For non-integral p only. Expand the fractional part in binary. Bit k
+// selects the kth successive square root of u. 64 bits leave less than
+// 2^-64 of exponent unprocessed. Keep contraction and fast math disabled.
+std::optional<Q> fractional_speed(const Ramp& ramp, Q u, Q delta) noexcept {
+    static_assert(std::numeric_limits<double>::is_iec559 && sizeof(double) == 8);
+    const auto numerator = static_cast<std::uint64_t>(ramp.exponent.num());
+    const auto divisor = static_cast<std::uint64_t>(ramp.exponent.den());
+    auto whole = numerator / divisor;
+    auto remainder = numerator % divisor;
+    double root = decimal(u);
+    double factor = 1.0;
+    double base = root;
+    while (whole) {
+        if (whole & 1u) factor *= base;
+        whole >>= 1;
+        if (whole) base *= base;
+    }
+    for (int bit = 0; bit < 64 && remainder; ++bit) {
+        root = std::sqrt(root);
+        remainder *= 2;
+        if (remainder >= divisor) {
+            factor *= root;
+            remainder -= divisor;
+        }
+    }
+    constexpr Tick grid = 1 << 20;
+    const double change = decimal(delta) * factor;
+    const double scaled = (decimal(ramp.initial) + change) * grid;
+    if (!(scaled >= 0 && scaled < 0x1p63)) return {};
+    auto units = static_cast<Tick>(scaled);
+    if (scaled - static_cast<double>(units) >= 0.5) ++units;
+    return *Q::make(units, grid);
+}
+
+std::optional<Q> step_speed(const Ramp& ramp, Q u, Q delta) noexcept {
+    if (ramp.curve == Curve::power && !ramp.exponent.is_integer())
+        return fractional_speed(ramp, u, delta);
+    const auto w = weight(u, ramp.curve, static_cast<std::uint64_t>(ramp.exponent.num()));
+    if (!w) return {};
+    const auto offset = delta.multiply(*w);
+    if (!offset) return {};
+    const auto raw = ramp.initial.add(*offset);
+    if (!raw) return {};
+    return quantize(*raw);
+}
+
 Position evaluate(Tick start, const Ramp& ramp, Q enter, Q leave,
                   std::span<TempoStep>* buffer) noexcept {
     if (ramp.length.sign() <= 0 || ramp.initial.sign() <= 0 || ramp.target.sign() <= 0 ||
         enter.sign() < 0 || enter > leave || leave > ramp.length ||
-        ramp.curve < Curve::linear || ramp.curve > Curve::power || !ramp.exponent)
+        ramp.curve < Curve::linear || ramp.curve > Curve::power || ramp.exponent.sign() <= 0)
         return invalid;
     if (enter == leave) return {start, Failure::none};
 
@@ -86,13 +138,7 @@ Position evaluate(Tick start, const Ramp& ramp, Q enter, Q leave,
         if (!middle) return overflow;
         const auto u = middle->divide(ramp.length);
         if (!u) return overflow;
-        const auto w = weight(*u, ramp.curve, ramp.exponent);
-        if (!w) return overflow;
-        const auto offset = delta->multiply(*w);
-        if (!offset) return overflow;
-        const auto raw = ramp.initial.add(*offset);
-        if (!raw) return overflow;
-        const auto speed = quantize(*raw);
+        const auto speed = step_speed(ramp, *u, *delta);
         const auto span = std::min(right, leave).subtract(std::max(left, enter));
         if (!speed || !span) return overflow;
         const auto end = position(start, *span, *speed, quarter);
