@@ -22,6 +22,11 @@
         "SPEC-060-R-06",
         "SPEC-060-R-07",
         "SPEC-060-R-08",
+        "SPEC-060-R-10",
+        "SPEC-060-R-11",
+        "SPEC-060-R-12",
+        "SPEC-060-R-13",
+        "SPEC-060-R-15",
         "SPEC-060-R-17",
         "SPEC-060-R-18",
         "SPEC-060-R-19",
@@ -262,6 +267,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested continuous development. Astra added checked inverse fallback and large-offset regression coverage.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-PASSES-015",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested feature development. Astra added repeat section pass resolution, ending selection and timeline checks.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]

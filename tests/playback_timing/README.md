@@ -213,3 +213,19 @@ and successful GitHub runs. These are review evidence, not certification.
   remained at 23b7776 with the specification pins. Shared visit and attack
   types and their review are still needed for score-level wiring. Coordinate
   with the existing repeat, tone and WAV owners before end-to-end work.
+
+### Resolving repeat passes
+
+Use resolve_passes on one resolved section. For plain repeats pass the
+written count and switch. For endings, supply each ending's own repeat
+switch separately. A repeat inside an ending is handled as another section.
+Pass labels survive disabled endings. Entry carries the jump policy and
+whether that section was previously visited. Track those facts per flow.
+
+expand_section emits played ranges with pass numbers for sections with
+no internal jumps. At an ending landing, the first emitted ending still
+needs clipping to the actual target by the navigation caller. That caller
+must also enforce the flow-wide visit budget, map signs to sections, track
+one-shot jumps and handle active Fine and Coda markers. Feed the ranges
+into Timeline::append_visit and retain the original pass for note planning.
+These calculations do not implement instrument-level muting (PLY-184).
