@@ -43,7 +43,7 @@ void twice(Wide& n, Word carry) noexcept {
     }
 }
 
-std::optional<U> duration(const Wide& numerator, const Wide& denominator) noexcept {
+std::optional<U> duration(const Wide& numerator, const Wide& denominator, bool round = true) noexcept {
     // Most ordinary tuplets and metronome marks fit in two words.
     bool compact = true;
     for (std::size_t i = 0; i < numerator.size()-2; ++i) {
@@ -53,7 +53,7 @@ std::optional<U> duration(const Wide& numerator, const Wide& denominator) noexce
         const U n = (U{numerator[6]} << 32) | numerator[7];
         const U d = (U{denominator[6]} << 32) | denominator[7];
         const U remainder = n % d;
-        return n / d + (remainder >= d - remainder ? 1U : 0U);
+        return n / d + (round && remainder >= d - remainder ? 1U : 0U);
     }
     Wide rest{};
     U result = 0;
@@ -74,7 +74,7 @@ std::optional<U> duration(const Wide& numerator, const Wide& denominator) noexce
         }
     }
     twice(rest, 0);
-    if (rest >= denominator) {
+    if (round && rest >= denominator) {
         if (result == std::numeric_limits<U>::max()) return {};
         ++result;
     }
@@ -118,14 +118,14 @@ double seconds(Tick time) noexcept {
     return std::bit_cast<double>(sign | ((static_cast<U>(exponent + 1023) << 52) + fraction));
 }
 
-Position scaled_ticks(Tick ticks, core::Rational factor) noexcept {
+Position scaled_ticks(Tick ticks, core::Rational factor, Rounding mode) noexcept {
     if (ticks < 0 || factor.sign() < 0) return {0, Failure::invalid};
     Wide n{}, d{};
     n.back() = d.back() = 1;
     multiply(n, static_cast<U>(ticks));
     multiply(n, static_cast<U>(factor.num()));
     multiply(d, static_cast<U>(factor.den()));
-    const auto value = duration(n, d);
+    const auto value = duration(n, d, mode == Rounding::half_up);
     if (!value || *value > static_cast<U>(maximum)) return {0, Failure::overflow};
     return {static_cast<Tick>(*value), Failure::none};
 }

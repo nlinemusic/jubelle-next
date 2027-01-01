@@ -28,7 +28,9 @@
         "SPEC-060-R-22",
         "SPEC-060-R-23",
         "SPEC-060-R-24",
-        "SPEC-060-R-25"
+        "SPEC-060-R-25",
+        "SPEC-060-R-34",
+        "SPEC-060-R-35"
       ]
     },
     {
@@ -198,6 +200,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested continued development. Astra added automatic segment splitting at wait offsets and exact rounding regressions.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-GRACE-011",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested autonomous development. Astra added provisional grace timing arithmetic and regression tests.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]

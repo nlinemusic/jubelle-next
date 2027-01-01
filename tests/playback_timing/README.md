@@ -145,3 +145,28 @@ inverse results and out-of-range queries return an empty optional.
 
 These are provisional offline types pending FS-0. The score reader, stored
 tap data, repeat traversal and audio device are outside this unit.
+
+### Grace timing and remaining work
+
+Pass logical values in whole notes, one per rhythmic event. The group uses
+the local quarter BPM. Supply the previous same-voice attack gap for a
+before-beat group, omitting it at scope start. Returned shifts and limits
+are relative to the principal's nominal start. Apply the principal's feel
+offset to the group and its limits together. Discard scratch on failure.
+A group too short to give every event a positive tick returns invalid.
+The provisional after-note cap is half the principal duration. The
+40–90 ms defaults still need listening review.
+
+Work queue for the next clean-room pass, subject to checking branch ownership
+
+1. Compare grace scheduling to an independent exact reference, including
+   nested tuplets, tempo changes and very short principal notes.
+2. Exercise timeline lookup at large rational offsets and across multiple
+   flows. Verify rounding, wait boundaries and pause behavior together.
+3. Once FS-0 is reviewed, adapt visit and tempo types to the score reader.
+   Verify partial bars and the release of tied notes at jumps.
+4. After FS-1 types are fixed, connect these provisional calculations to
+   FS-2 attack records. Cover pitch bounds, percussion, chords, ties,
+   instrument changes, dynamics and length overrides against SPEC-060.
+5. Coordinate plan dumps and WAV comparisons with the tone and export
+   owners. Keep recorded tempo capture pending SPEC-061.
