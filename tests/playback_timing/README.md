@@ -230,12 +230,22 @@ one-shot jumps and handle active Fine and Coda markers. Feed the ranges
 into Timeline::append_visit and retain the original pass for note planning.
 These calculations do not implement instrument-level muting (PLY-184).
 
-### Navigation over simple repeat sections
+### Navigation and playback ranges
 
 navigate takes one flow of chronological SignBars plus resolved, ordered
 Jump positions. It uses the actual duration of pickups, keeps each jump
 single-use, and reports unused starts and the largest repeat on overflow.
 Only consume visits on success. The caller owns output, flags and scratch.
-An active stop wins a simultaneous jump. Volta groups still use resolve_passes
-separately. Integrated navigation through alternate endings and nested
-sections needs the corresponding sign-to-section adapter.
+An active stop wins a simultaneous jump. For alternate endings supply
+nonoverlapping groups in written order, with contiguous half-open bar
+ranges per group. Provide scratch for the largest group's ending count
+and its number of labels plus one pass. An inner section keeps the outer
+pass separately. The owner of the sign and group arrays retains them
+through diagnostics. SectionState flags unused start signs, ignored ends
+and counts superseded by volta labels.
+
+PlaybackRange::select clips in performed order, retaining the original
+visit number and local passes. Keep the successful route alive. Supply
+the same full timeline and wait index to duration. The provisional range
+runs from the first departure through the final release. It includes
+internal pauses but excludes any silence following that release.

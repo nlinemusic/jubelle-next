@@ -19,6 +19,7 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
+        "SPEC-060-R-04",
         "SPEC-060-R-06",
         "SPEC-060-R-07",
         "SPEC-060-R-08",
@@ -300,6 +301,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested checklist implementation. Astra implemented sign navigation for simple repeats and tested one-shot jumps, pickup boundaries and visit limits.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-VOLTAS-017",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist implementation. Astra integrated volta and inner-repeat navigation, jump landings and range timing with tests.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]

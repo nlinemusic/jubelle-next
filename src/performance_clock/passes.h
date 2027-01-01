@@ -33,6 +33,7 @@ struct PassPlan {
 struct PlayedBar {
     PlayedRange range;
     Number pass;
+    std::optional<Number> outer_pass{}; // set while inside a nested repeat
 };
 struct SectionOrder {
     std::span<const PlayedBar> bars;

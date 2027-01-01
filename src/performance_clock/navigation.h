@@ -24,9 +24,26 @@ struct Jump {
     bool enabled = true;
     bool replay = false;
 };
+struct Volta {
+    std::size_t begin, end; // written bar indices, end excluded
+    std::span<const Number> numbers;
+    bool play = true;
+};
+struct VoltaGroup { std::span<const Volta> endings; };
+struct NavigationScratch {
+    std::span<Ending> endings;
+    std::span<Pass> passes;
+};
 struct SectionState {
     std::size_t first, last;
     bool heard, unused_start;
+    const VoltaGroup* group = nullptr;
+    std::optional<std::size_t> ending{};
+    bool inner = false;
+    bool unused_end = false;
+    bool ignored_count = false;
+    bool group_heard = false;
+    std::size_t group_start = 0;
 };
 enum class NavigationError { none, invalid, capacity, too_long };
 struct Route {
@@ -34,8 +51,9 @@ struct Route {
     NavigationError error;
     std::optional<std::size_t> largest_repeat_end{};
 };
-// One flow without voltas. Jumps are in strict written order.
+// One flow with sorted nonoverlapping groups. Jumps are in strict written order.
 // Caller supplies one state per bar and one taken flag per jump.
 [[nodiscard]] Route navigate(std::span<const SignBar> bars, std::span<const Jump> jumps,
-    std::span<SectionState> state, std::span<bool> taken, std::span<PlayedBar> output) noexcept;
+    std::span<SectionState> state, std::span<bool> taken, std::span<PlayedBar> output,
+    std::span<const VoltaGroup> groups = {}, NavigationScratch scratch = {}) noexcept;
 } // namespace jubelle::perform::clock
