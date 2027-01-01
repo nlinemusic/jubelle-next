@@ -24,10 +24,17 @@
         "SPEC-070-R-05",
         "SPEC-070-R-06",
         "SPEC-070-R-07",
+        "SPEC-070-R-08",
+        "SPEC-070-R-09",
+        "SPEC-070-R-10",
+        "SPEC-070-R-11",
+        "SPEC-070-R-12",
+        "SPEC-070-R-15",
         "SPEC-070-R-16",
         "SPEC-070-R-17",
         "SPEC-070-R-18",
         "SPEC-070-R-19",
+        "SPEC-070-R-20",
         "SPEC-070-R-22",
         "SPEC-070-R-29",
         "SPEC-070-R-30",
@@ -37,6 +44,7 @@
         "SPEC-070-R-46",
         "SPEC-070-R-47",
         "SPEC-070-R-48",
+        "SPEC-070-R-49",
         "SPEC-070-R-50",
         "SPEC-070-R-54",
         "SPEC-070-R-55",
@@ -80,6 +88,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested checklist implementation. Astra implemented fixed-quantum scheduling, transport requests and diagnostics with synthetic event probes.",
+      "spec_pins_used": [
+        "SPEC-070@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-ROUTES-024",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist implementation. Astra added worker-side routing validation, solo masks, sends and aligned summing with exhaustive small graph tests.",
       "spec_pins_used": [
         "SPEC-070@0.2"
       ]

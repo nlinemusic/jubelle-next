@@ -17,3 +17,13 @@ guards ordinary C++ new/delete and checks the floating-point environment.
 The injected clock models a 50 microsecond callback, not measured CPU speed.
 Source release tails, locate fades, rolling plan replacement, epoch reclamation
 and actual device notifications still need shared interface integration.
+
+Routing tests cover every directed four-channel send graph (65,536),
+including muted sends at negative infinity. An independent transitive
+closure checks the verdict. Each witness is checked against the input edges.
+The graph is worker-prepared for a stopped stream. Main is implicit at
+index N. Incoming feeds retain list order. Only leaves can declare source
+latency, already incurred before entry. The caller supplies zeroes on buses
+and runs the final sum through Master. Keep a Router on one stream and
+document. Never run prepare concurrently with process. Live graph exchange,
+node reclamation, plug-in paths and full SPEC-077 policy await integration.
