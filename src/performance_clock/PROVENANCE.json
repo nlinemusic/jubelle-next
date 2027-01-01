@@ -19,6 +19,7 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
+        "SPEC-060-R-07",
         "SPEC-060-R-17",
         "SPEC-060-R-18",
         "SPEC-060-R-19",
@@ -137,6 +138,21 @@
       "spec_pins_used": [
         "SPEC-060@0.2",
         "SPEC-002@0.4"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-OCCURRENCES-008",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continued development. Astra implemented written beat lookup across partial visits and differential and stress tests.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
       ]
     }
   ],

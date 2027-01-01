@@ -81,8 +81,8 @@ with strict warnings and undefined behavior checks, then runs all probes.
   next attack. Use bare_time before inverse segment lookup. The index
   assumes nonnegative event anchors and allows negative pickup queries.
   Construction is O(n log n) with caller-owned storage. Lookups are O(log n).
-- Outstanding work includes the shared score adapter, written-position
-  index, recorded tempo source and device tests. No listening defaults are certified here.
+- Outstanding work includes the shared score adapter,
+  recorded tempo source and device tests. No listening defaults are certified here.
 
 ### Repeated queries in a gradual tempo change
 
@@ -100,3 +100,25 @@ The benchmark compares 4,096 shuffled lookups across an eight-bar slowdown
 against repeated direct evaluation. Indexed timing includes building the
 512-step index and comparing every result. It measures one offline operation
 only, with no device, renderer or plug-in.
+
+### From a written beat to every occurrence
+
+Supply Occurrences::build with the bar ID and exact half-open interval of
+each S1 visit in performance order. Bar IDs are document-unique. No repeat
+interpretation or score mutation happens here. For a written offset, find
+returns matching visit indices in playback order. Pair each index with
+the same offset to get a playing position. An exit excludes its beat and
+a landing includes it. This distinguishes different passes through a pickup.
+
+Build offline with two VisitChange slots per visit and a separate VisitNode
+pool. Keep both buffers alive and immutable until all queries finish. Start
+with a modest pool and retry on overflow, or size for the conservative
+node_bound. A failed rebuild invalidates the index. An empty output span
+can be used to obtain the required count before allocating output. No
+indices are written on overflow.
+
+Each group of simultaneous changes creates one searchable anchor. Unchanged
+branches are shared. Queries binary-search the anchors and skip single-child
+paths, taking O(log n + k) for k matches. Each visit played in a distinct
+bar requires only endpoint storage. The tests compare against a linear scan
+and exercise 200,000 distinct bars and 200,000 visits to the same bar.
