@@ -149,9 +149,35 @@ std::optional<Beat> Timeline::locate(Tick playback, WaitIndex waits) const noexc
     // rational offsets may map to that tick, so only anchors are unique.
     const auto fraction = Q::make(*bare - s.start, 240 * frequency);
     const auto distance = fraction->multiply(s.quarter_bpm);
-    if (!distance) return {};
-    const auto offset = s.begin.offset.add(*distance);
-    if (!offset) return {};
-    return Beat{s.begin.visit, *offset};
+    if (distance) {
+        const auto offset = s.begin.offset.add(*distance);
+        if (offset) return Beat{s.begin.visit, *offset};
+    }
+
+    // A fractional BPM can make the exact tick center exceed Rational's
+    // component range. Search a grid aligned to the segment origin. Return
+    // only a representable position that maps back to this exact tick.
+    const Tick ceiling = s.limit.num() / s.limit.den() +
+                         (s.limit.num() % s.limit.den() != 0);
+    const Tick scale = Q::max_component / ceiling / s.begin.offset.den();
+    if (!scale) return {};
+    const Tick denominator = scale * s.begin.offset.den();
+    const Tick base = scale * s.begin.offset.num();
+    Tick lo = 0, hi = ceiling * denominator - base;
+    while (lo <= hi) {
+        const Tick mid = lo + (hi - lo) / 2;
+        const auto candidate = *Q::make(base + mid, denominator);
+        if (candidate >= s.limit) {
+            hi = mid - 1;
+            continue;
+        }
+        const auto tick = position(s.start, *Q::make(mid, denominator),
+                                   s.quarter_bpm, *Q::make(1, 4));
+        if (tick.failure != Failure::none) return {};
+        if (tick.time == *bare) return Beat{s.begin.visit, candidate};
+        if (tick.time > *bare) hi = mid - 1;
+        else lo = mid + 1;
+    }
+    return {};
 }
 } // namespace jubelle::perform::clock

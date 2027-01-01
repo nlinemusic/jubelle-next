@@ -181,12 +181,35 @@ Each group uses a local tempo. Changes within a group are outside this test.
 
 - [x] Index nonempty flow timelines in score order with checked global times.
 - [x] Test pickup repeats, per-visit section pauses and no final gap.
-- [ ] Check inverse timing at large offsets, including fractional BPM.
-- [ ] Verify the earlier review fixes against current editing, persistence
+- [x] Check inverse timing at large offsets, including fractional BPM.
+- [x] Verify the earlier review fixes against current editing, persistence
       and font branches. Address any outstanding independent defects.
-- [ ] Recheck shared interface availability and document remaining dependencies.
+- [x] Recheck shared interface availability and document remaining dependencies.
 
 FlowMap takes one frozen Timeline and WaitIndex per flow. Its two-second
 gap is provisional. Cursor queries inside that gap return no position.
 The caller supplies section pauses at every applicable visit. Bare times
 stay local while arrival, release and departure are global.
+
+### Checklist verification and handoff
+
+The local suite passed with multi-flow gaps, repeated section pauses and
+large-offset inverse lookups. If the exact tick center overflows, the
+inverse searches an origin-aligned rational grid and verifies the tick.
+An empty result remains possible when that grid cannot represent a match.
+
+The earlier review handoff was checked against the following branch heads
+and successful GitHub runs. These are review evidence, not certification.
+
+- A1, A2, selection Catch2 registration — [c3497a8](https://github.com/nlinemusic/jubelle-next/actions/runs/53041096321).
+- A3 through A6 and font follow-ups — [eeb5960](https://github.com/nlinemusic/jubelle-next/actions/runs/53070878892).
+  The font branch records partial coverage. Production text validation,
+  last-resolved records and font reporting remain integration work.
+- A7 and A8 — [399b564](https://github.com/nlinemusic/jubelle-next/actions/runs/53041237159).
+  Existing tests cover permission preservation and exclusive rename failure.
+  The fallback requires hard links. Volumes lacking both operations need
+  a reviewed crash-safe publication strategy before claiming support.
+- [FS-0](https://github.com/nlinemusic/jubelle-next/tree/impl/m09-fs0-interfaces)
+  remained at 23b7776 with the specification pins. Shared visit and attack
+  types and their review are still needed for score-level wiring. Coordinate
+  with the existing repeat, tone and WAV owners before end-to-end work.

@@ -110,6 +110,19 @@ int main() {
     assert(short_plan.append_visit(plan[0], source, breaks) == Failure::overflow);
     assert(short_plan.segments().empty());
 
+    // SPEC-060-R-25. Large origins and grid BPM overflow the exact center
+    // even though nearby representable offsets round to the requested tick.
+    Segment large_row{};
+    Timeline large({&large_row, 1});
+    const auto origin = Q::integer(100000);
+    const auto fractional = *Q::make(123456789, 1048576);
+    assert(large.append({0, origin}, Q::integer(100200), fractional) == ok);
+    assert(!Q::make(1, 240 * frequency)->multiply(fractional)->add(origin));
+    for (Tick t : {Tick{1}, Tick{123456789123}, large_row.end - 1}) {
+        const auto found = large.locate(t, straight);
+        assert(found && large.times(*found, straight)->departure == t);
+    }
+
     // T-15. Random tempo maps and exact tick round trips.
     std::mt19937_64 random(6025);
     std::vector<Segment> rows(1000);
