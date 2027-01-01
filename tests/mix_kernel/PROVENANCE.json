@@ -1,0 +1,60 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-mix-kernel",
+  "kind": "test",
+  "title": "Standalone audio processing and scheduling checks",
+  "scope": {
+    "dir": "tests/mix_kernel",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-070",
+      "version": "0.2",
+      "sha256": "eb2f1f06dc7ef55a6ad776ef7dec54e6548dd6e3c4dccbc3ace5ab559737fd89",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-070-R-07",
+        "SPEC-070-R-16",
+        "SPEC-070-R-17",
+        "SPEC-070-R-18",
+        "SPEC-070-R-19",
+        "SPEC-070-R-35",
+        "SPEC-070-R-46",
+        "SPEC-070-R-47",
+        "SPEC-070-R-48",
+        "SPEC-070-R-50",
+        "SPEC-070-R-66"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-mix-kernel"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M09-ASTRA-MIX-022",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist implementation. Astra wrote channel and master signal processing with synthetic tests.",
+      "spec_pins_used": [
+        "SPEC-070@0.2"
+      ]
+    }
+  ],
+  "notes": "Provisional independent calculations pending shared FS-0 interfaces. Synthetic inputs only."
+}
