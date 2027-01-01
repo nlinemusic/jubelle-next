@@ -1,0 +1,16 @@
+# First-sound listening fixtures (original synthetic music)
+
+These hand-derived **future** performance expectations are not claims about FS-1–7. The accompanying Catch2 suite validates the *source model* only. All studies are 4/4, quarter = 120 unless marked, and are intentionally plain test material. No protected music or third-party recordings. The source fixture builder is `make_demo(Study, repeats_enabled)`; a future FS-7 owner can adapt this test-only builder to the CLI fixture entry without a dependency on Catch2 in production.
+
+| Study | Model bars/staves | Hand-derived performance expectation | Listening cue |
+|---|---:|---|---|
+| endings | 5 / 1 | On: 1,2,3,1,2,4,5 (14 s); off: 1,2,4,5 (8 s). C4,F4,D4,C4,F4,A4,E4 vs C4,F4,A4,E4. | First ending's D then repeat the opening; with repeats off skip directly to A. |
+| coda | 8 / 1 | 1,2,3,4,5,6,3,4,7,8 (20 s); no extra visit after Coda. | The second D/A pair jumps straight to G/C. |
+| tempo_hold | 3 / 2 | First 4/4 bar 120→60; midpoint-step sum per R-20 is near 2.7726 s, then 4 s/bar. Final whole-note hold adds exactly 0.5 s, then 0.25 s pause. Total near 11.5226 s. | Listen for the gradual slowing, then the entire ensemble extending the last beat and the pause. |
+| ties_tuplets | 2 / 1 | G starts at 1 s and continues across barline to nominal end 3 s as one attack. Inner triplet duration 1/18 whole each (2/9 s at 120); the outer two quarter notes each take 1/6 whole (1/3 s). | No G retrigger at the barline; three quicker notes inside the triplet. |
+| graces | 2 / 1 | Slash grace C at 0.4375 s, principal D at 0.5000 s. Plain E at 1.0000 s, principal F at 1.2500 s. Two after-graces G and F at 1.8750, 1.9375 s; following C starts at 2.0000 s. | The slash leads the beat; the plain grace takes the beat; after-graces finish A without moving the next note. |
+| dynamics | 3 / 1 | p=-10 dB, f=+4 dB relative to mf. Linear ramp over first 8 quarters (+1.75 dB per quarter); levels −10, −8.25, −6.5, −4.75, −3, −1.25, +0.5, +2.25, then +4 held. | The same pitch gradually gets louder rather than changing pitch. |
+| articulations | 2 / 1 | First four quarter notes: staccato 250 ms; tenuto 500 ms; accent ordinary note length 475 ms/+4 dB; marcato 375 ms/+6 dB. Slurred first half note of bar 2 sustains full 1000 ms, second unconnected 970 ms. | Short, sustained, louder, short-and-louder, then connected notes. |
+| big_band | 4 / 18 | 5 saxes, 4 trumpets, 4 trombones, guitar, piano, bass, auxiliary percussion, drums. 144 stored notes, 144 attacks if all selected/drum keys available; Pitched attacks are beats 1/3, percussion 2/4; expect 16 pitched attacks on beats 1/3 and 2 percussion on beats 2/4. | Alternating pitched ensemble hits and two percussion instruments; transposing parts must sound their stored concert pitches. |
+
+Times refer to nominal performance or stated grace/length limits, not filesystem WAV length (preroll, release tails, and any device latency are not assumed). Use exact plan-unit comparison for FS-1–3 and independent WAV/event checks for FS-7. Provisional length and dynamic values are SPEC-060's, not owner-approved preferences. The tests do not claim rendered audio, timbre, waveform, playback performance, or legal acceptance.

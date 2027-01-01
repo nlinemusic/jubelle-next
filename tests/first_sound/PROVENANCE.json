@@ -1,0 +1,101 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-first-sound-fixtures",
+  "kind": "test",
+  "title": "Original synthetic first-sound listening fixtures and model prerequisite checks",
+  "scope": {
+    "dir": "tests/first_sound",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_first_sound_fixture_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-015",
+        "SPEC-001-R-041",
+        "SPEC-001-R-052",
+        "SPEC-001-R-057",
+        "SPEC-001-R-066",
+        "SPEC-001-R-071",
+        "SPEC-001-R-090",
+        "SPEC-001-R-091",
+        "SPEC-001-R-092",
+        "SPEC-001-R-093",
+        "SPEC-001-R-097",
+        "SPEC-001-R-098",
+        "SPEC-001-R-099"
+      ]
+    },
+    {
+      "spec": "SPEC-060",
+      "version": "0.2",
+      "sha256": "6a6536b87a64f22afddeca5906cf5e53bf455d55ec5a37655774d8ae9cca6157",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-060-R-02",
+        "SPEC-060-R-11",
+        "SPEC-060-R-12",
+        "SPEC-060-R-14",
+        "SPEC-060-R-23",
+        "SPEC-060-R-26",
+        "SPEC-060-R-27",
+        "SPEC-060-R-28",
+        "SPEC-060-R-29",
+        "SPEC-060-R-31",
+        "SPEC-060-R-34",
+        "SPEC-060-R-35",
+        "SPEC-060-R-46",
+        "SPEC-060-R-50",
+        "SPEC-060-R-52"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-core",
+    "U-mod-model-structure",
+    "U-mod-model-tempo",
+    "U-test-model-structure",
+    "U-test-model-attachments",
+    "U-test-model-time",
+    "U-test-model-organisation"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M09-DOT-first-sound-fixtures",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorized independent first playable build support on 31 Dec 2026 local time. All pitches and rhythms are independently synthesized for testing.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-060@0.2"
+      ]
+    }
+  ],
+  "notes": "Model fixture pack and prepared future performance assertions only. FS-0 through FS-7 implementation not changed; no audio generated or renderer behavior certified."
+}
