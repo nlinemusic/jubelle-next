@@ -41,3 +41,8 @@ add_executable(jubelle_backup_write_tests backup_write_test.cpp)
 target_link_libraries(jubelle_backup_write_tests PRIVATE jubelle::persistence)
 jubelle_target_settings(jubelle_backup_write_tests)
 add_test(NAME "SPEC-010 verified backup publication" COMMAND jubelle_backup_write_tests)
+
+add_executable(jubelle_save_recovery_regression_tests save_recovery_regression_test.cpp)
+target_link_libraries(jubelle_save_recovery_regression_tests PRIVATE jubelle::persistence Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_save_recovery_regression_tests)
+catch_discover_tests(jubelle_save_recovery_regression_tests DISCOVERY_MODE PRE_TEST)
