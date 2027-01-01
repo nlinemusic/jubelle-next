@@ -14,7 +14,8 @@
     "jubelle_selection_tests",
     "jubelle_simple_filter_tests",
     "jubelle_chord_position_regression_tests",
-    "jubelle_jazz_marking_regression_tests"
+    "jubelle_jazz_marking_regression_tests",
+    "jubelle_rhythm_jazz_regression_tests"
   ],
   "implements": [
     {
@@ -108,7 +109,10 @@
         "SPEC-001-R-064",
         "SPEC-001-R-083",
         "SPEC-001-R-107",
-        "SPEC-001-INV-018"
+        "SPEC-001-INV-018",
+        "SPEC-001-R-041",
+        "SPEC-001-R-067",
+        "SPEC-001-R-042"
       ]
     },
     {
@@ -127,7 +131,12 @@
     "U-mod-model",
     "U-mod-core"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "references": [],
   "history": [
@@ -319,6 +328,22 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Integration of the outside agents' branches per tasks/M02/T-M02-07-integrate-outside.md, authorised by the owner (OD-919, OD-922, OD-948): mechanical migration to the current model API and build fixes only.",
+      "spec_pins_used": [
+        "SPEC-023@0.4",
+        "SPEC-001@0.5"
+      ]
+    },
+    {
+      "session": "T-M02-DOT-rhythm-jazz-regression",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner explicitly assigned expanded independent jazz, grace and rhythm testing; fixture helper reused from prior Dot test, expectations handwritten from the approved specifications.",
       "spec_pins_used": [
         "SPEC-023@0.4",
         "SPEC-001@0.5"

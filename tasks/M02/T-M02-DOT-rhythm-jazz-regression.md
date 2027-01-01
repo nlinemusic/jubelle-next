@@ -1,0 +1,14 @@
+# T-M02-DOT-rhythm-jazz-regression — independent Jazz Turn/Shake and rhythmic search coverage
+
+- Owner assignment: Nick Waskom, 31 Dec 2026, priorities 3–4 of the autonomous follow-up while Claude is unavailable. Tests only, no certification.
+- Branch: `test/m02-dot-rhythm-jazz-regression`; base: `impl/m02-t08-base` at `021289637ff63c33ab18b80129a9af13bfa3433e` (combined candidate, Linux CI 53017552134 passed; not a scan acceptance).
+- Environment: ENV-I, GPT Dot. Sources: CLEANROOM.md, pinned SPEC-001 v0.5 R-041/R-042/R-052/R-067 and SPEC-023 v0.4 R-65 C5/C6/C7/C11/C16, R-68/R-166, current clean-room public headers and test helpers. No legacy, other notation source, or scanner material accessed. No new dependencies, proprietary licence unchanged. Existing approved Catch2 D-03 used.
+- Owned changes: one new test file, existing test CMake registration and its provenance, and this record. No production changes and no merge.
+- Existing independent Jazz and chord-position suites already cover ordinary event/chord/note markings, scope by instrument and voice, classical ornament/trill/valve/tremolo distinction, transposing instruments, graces, simple tuplets and ties. This work intentionally tests combinations not present there: a 5:4 nested inside a 3:2 with jazz modifiers, jazz markings on grace events, positive grace gate with negated length, after/before grace slots sharing a boundary, owning-bar scope, and exact rational durations through four levels of nesting.
+- Authored test score uses short synthetic isolated note sequences and hand-derived ratios, no copyrighted score or recording. Fixture builder adapted from prior Dot independent test. Exact length examples: lead triplet eighth 1/12, nested quintuplet sixteenth 1/30, four-deep eighth 2/81. No layout, rendering or playback claims.
+
+## Results and limitations
+
+- Real approved Catch2 v3.16.1 archive SHA-256 verified (d16bd1b8b2364918bd472cb216394acb93bde6784890df0d91bccfb3f28d777d). Unmodified Catch2 amalgamation compiled locally. Strict GNU C++20 `-O0 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Werror -DJUBELLE_SINGLE_THREAD=0` for selection, tests and all model/core/snapshots objects; shared objects from concurrent FS0 checkout with byte-identical module sources. Linked with pthread. `build-dot/rhythm_jazz_tests --reporter compact`: 629 assertions, 3 cases, all passed.
+- Required clean-room guard and PR provenance checks pass (9 passed; 9 expected skipped). Local CMake/Clang unavailable; registered conventional project Catch2 target, full project CI pending on publication. Windows/macOS not run locally. No newly reproduced defect in this coverage.
+- Further playback timing/engraving tests need the respective assigned production modules; this is not playback or integration certification.

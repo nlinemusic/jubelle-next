@@ -31,3 +31,9 @@ add_executable(jubelle_jazz_marking_regression_tests jazz_marking_regression_tes
 target_link_libraries(jubelle_jazz_marking_regression_tests PRIVATE jubelle::selection)
 jubelle_target_settings(jubelle_jazz_marking_regression_tests)
 add_test(NAME "SPEC-023 independent jazz marking selection" COMMAND jubelle_jazz_marking_regression_tests)
+
+add_executable(jubelle_rhythm_jazz_regression_tests rhythm_jazz_regression_test.cpp)
+target_link_libraries(jubelle_rhythm_jazz_regression_tests PRIVATE jubelle::selection Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_rhythm_jazz_regression_tests)
+add_test(NAME "SPEC-001 R-041 R-052 R-067 SPEC-023 R-65 R-68 R-166 jazz and rhythm regression"
+    COMMAND jubelle_rhythm_jazz_regression_tests)
