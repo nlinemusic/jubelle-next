@@ -13,7 +13,7 @@ python3 -B -m unittest discover -s "$tests"
 for src in src/core/{result,rational}.cpp src/performance_clock/{clock,tempo,waits,marks,occurrences,timeline,grace}.cpp; do
     "${CXX:-g++}" "${flags[@]}" -c "$src" -o "$work/$(basename "$src").o"
 done
-for name in probe ramp_probe wait_probe test_marks test_occurrences test_timeline test_grace; do
+for name in probe ramp_probe wait_probe test_marks test_occurrences test_timeline test_grace grace_probe; do
     "${CXX:-g++}" "${flags[@]}" "$tests/$name.cpp" "$work"/*.o -o "$work/$name"
 done
 "$work/test_marks"
@@ -24,3 +24,4 @@ echo "Tempo marks and integrated hold checks passed"
 python3 -B "$tests/check_clock.py" "$work/probe"
 python3 -B "$tests/check_ramp.py" "$work/ramp_probe"
 python3 -B "$tests/check_waits.py" "$work/wait_probe"
+python3 -B "$tests/check_grace.py" "$work/grace_probe"

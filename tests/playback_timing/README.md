@@ -159,7 +159,7 @@ The provisional after-note cap is half the principal duration. The
 
 Work queue for the next clean-room pass, subject to checking branch ownership
 
-1. Compare grace scheduling to an independent exact reference, including
+1. Extend the exact grace scheduling checks to score-level fixtures with
    nested tuplets, tempo changes and very short principal notes.
 2. Exercise timeline lookup at large rational offsets and across multiple
    flows. Verify rounding, wait boundaries and pause behavior together.
@@ -170,3 +170,9 @@ Work queue for the next clean-room pass, subject to checking branch ownership
    instrument changes, dynamics and length overrides against SPEC-060.
 5. Coordinate plan dumps and WAV comparisons with the tone and export
    owners. Keep recorded tempo capture pending SPEC-061.
+
+The standalone grace probe compares every shift, duration and release limit
+against Python Fraction arithmetic for 4,096 deterministic groups. Cases
+include fractional BPM around both duration clamps, mixed tuplet values,
+stored durations, automatic placement and gaps too short to represent.
+Each group uses a local tempo. Changes within a group are outside this test.
