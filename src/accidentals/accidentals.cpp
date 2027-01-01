@@ -295,7 +295,13 @@ std::optional<std::vector<StaffResult>> run(std::span<const StaffBar> staff_bars
             r.last[u.slot]=seen;
             auto letter=r.last_letter.find(u.slot.letter);
             if(letter==r.last_letter.end()||letter->second.instant<seen.instant)r.last_letter[u.slot.letter]=seen;
-            else if(letter->second.instant==seen.instant&&different(letter->second.value,seen.value.alteration))letter->second.value.conflicted=true;
+            else if (letter->second.instant == seen.instant &&
+                     (seen.value.conflicted || different(letter->second.value, seen.value.alteration))) {
+                // A simultaneous clash on another octave remains ambiguous,
+                // even when its representative alteration equals this one.
+                // R-81.2 carries the conflict into the letter deviation.
+                letter->second.value.conflicted = true;
+            }
             if(seen.shown){
                 r.last_sign[u.slot]=seen;r.last_letter_signs[u.slot.letter][u.slot.octave]=seen;
             }

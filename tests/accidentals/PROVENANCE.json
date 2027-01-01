@@ -12,7 +12,8 @@
   },
   "build_targets": [
     "jubelle_accidental_golden_tests",
-    "jubelle_accidental_property_tests"
+    "jubelle_accidental_property_tests",
+    "jubelle_accidental_regression_tests"
   ],
   "implements": [
     {
@@ -110,7 +111,12 @@
     "U-mod-model",
     "U-mod-core"
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
   "licence": "LicenseRef-JubelleNext-Proprietary",
   "references": [],
   "history": [
@@ -125,6 +131,24 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner Nick Waskom assigned the isolated M06 work package (OD-948), base cand/m01 f9084a2. GPT authored exact arithmetic implementation and independently computed synthetic rule fixtures. No external implementation or data sources.",
+      "spec_pins_used": [
+        "SPEC-040@0.3",
+        "SPEC-001@0.5",
+        "SPEC-900@0.6",
+        "SPEC-901@0.5"
+      ]
+    },
+    {
+      "session": "WP-M06-ACCIDENTALS-REGRESSION-002",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick Waskom authorized continued M06 corrections and independent regression testing on 31 December 2026. GPT used only approved pins and self-authored synthetic tests.",
       "spec_pins_used": [
         "SPEC-040@0.3",
         "SPEC-001@0.5",

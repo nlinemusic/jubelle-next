@@ -8,3 +8,8 @@ target_link_libraries(jubelle_accidental_property_tests PRIVATE jubelle::acciden
 jubelle_target_settings(jubelle_accidental_property_tests)
 add_test(NAME "SPEC-040 seeded accidental reader and transposition properties"
     COMMAND jubelle_accidental_property_tests)
+
+add_executable(jubelle_accidental_regression_tests regression_test.cpp)
+target_link_libraries(jubelle_accidental_regression_tests PRIVATE jubelle::accidentals Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_accidental_regression_tests)
+catch_discover_tests(jubelle_accidental_regression_tests DISCOVERY_MODE PRE_TEST)

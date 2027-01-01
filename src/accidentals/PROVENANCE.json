@@ -114,6 +114,24 @@
         "SPEC-900@0.6",
         "SPEC-901@0.5"
       ]
+    },
+    {
+      "session": "WP-M06-ACCIDENTALS-REGRESSION-002",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner Nick Waskom authorized continued M06 corrections and independent regression testing on 31 December 2026. GPT used only approved pins and self-authored synthetic tests.",
+      "spec_pins_used": [
+        "SPEC-040@0.3",
+        "SPEC-001@0.5",
+        "SPEC-900@0.6",
+        "SPEC-901@0.5"
+      ]
     }
   ],
   "notes": "Provisional subset of the cited requirements, not blanket completion. Public model interface only. No layout geometry, registry, editing, imports, serialization, performance qualification or scheduler changes. See tasks/M06/WP-M06-ACCIDENTALS-001.md."
