@@ -213,7 +213,7 @@ def prepare(run, ix, subject, probes, packet_for, previous, seed):
     for item in list(real.values()) + [p for _, p in mixed]:
         if (set(item) != {"fields", "ours", "counterpart", "pins", "standards", "commons",
                          "ground", "reference"} or set(item["fields"]) != set(gate.FIELDS)
-                or item["reference"] != "REF-002"):
+                or item["ground"] is not None or item["reference"] != "REF-002"):
             raise ValueError("non-neutral packet")
     view, key = gate.queue(real, mixed, previous, seed)
     run.queue_digest = gate.digest([view, key])
@@ -227,6 +227,7 @@ def tally(run, view, key, answers, reviews, rewrites, *, operator, run_id, reche
         raise ValueError("changed queue or key")
     result = gate.reduce_gate(view, key, answers, reviews, rewrites, operator=operator,
                               run_id=run_id, seed=recheck_seed, first=run.context["kind"] == "first",
-                              provisional=run.calibration["result"] == "provisional", history=history)
+                              provisional=run.calibration["result"] == "provisional", history=history,
+                              blind_rules=run.calibration.get("blind_rules", "0.9"))
     run.tally_digest = gate.digest(result)
     return result

@@ -28,7 +28,7 @@ does not run this procedure or authorize a merge.
    R-142 sample. Give the independent reviewer only the relevant packet.
    Persist the blind answer and its packet digest before `gate.disclose`.
    Record the final evidence with both bindings and any individual owner
-   decision. Repeat tally after reviews. An unresolved Q-P6 stays pending.
+   decision. Repeat tally after reviews. Keep control alarm totals private.
    A prior rewrite needs a deletion, fresh historyless ENV-I session, R-92
    template, untainted review and a different successful all-lane scan. Never
    treat the deleted commit as the clean replacement.
@@ -91,8 +91,7 @@ See T-SCAN-1.md for workload limitations, measurements and output digests.
 
 Confirm the coordinator record mapping, VE packet callback, ledger independence
 and redaction on rehearsal data before use. The Python boundary trusts coordinator
-attestations and does not authenticate human identities. Q-P6 and the other W6
-questions await approved wording. Do not take this branch as a calibration result
+attestations and does not authenticate human identities. Do not take this branch as a calibration result
 or authorization to run against the real corpus.
 
 ### OD-950 update
@@ -103,10 +102,14 @@ L-HASH matches have an exception to the zero ceiling. Other historical
 rate tables remain historical. The coordinator supplies BS-004m results.
 A second GPT operator requires a fresh context with no Jubelle history.
 
-### Proposed SPEC-906 v0.11 changes for review (W6)
+### W6 implementation decisions for SPEC-906 v0.11
 
-The approved v0.10 pin remains in force. These are draft acceptance criteria.
-Only the sampled F0 escalation fix implements an existing rule, R-142(4).
+On 31 December 2026 the owner delegated the choice to Astra after receiving
+the proposal at 417afd3. Astra adopted all eight clarifications for this
+branch. The approved baseline remains SPEC-906 v0.10. This record does
+not repin the specification, record independent acceptance or authorize a
+real scan. Incorporate these decisions into the next specification revision
+and verify the wording changes under R-139(5) before relying on them.
 
 * Q-P6, R-139(2). Count an operator F2/F3 on a negative control once in
   the numerator and all F0 through F3 control answers in the denominator.
@@ -116,17 +119,22 @@ Only the sampled F0 escalation fix implements an existing rule, R-142(4).
   Require an investigation reference and independent confirmation of the
   copy before closing that discrepancy. A second low decision leaves it open.
   No calibration item becomes a real finding. Unfinished answers stay open.
-  Only synthetic calls to reduce_gate with preview_p6=True exercise this
-  option. The production tally cannot select it. The preview checks presence
-  of a record reference only. The coordinator must verify its contents.
+  The tally returns control_false_alarms with accused and classified counts.
+  The coordinator must verify the private investigation reference in the
+  review record. The tool checks its presence only.
 * Q-P15. Store the fixed ground for (b)/(c) and stable referral codes for
   other triggers privately. Compare reviewer packets for identical input
   with different automatic triggers. They must be indistinguishable.
+  Use gate_rules.reviewer_packet and bind the blind digest to that packet.
+  Record trigger and ground for explicit b/c disputes. Never pass the
+  coordinator's list of reasons to the reviewer.
 * Q-P16. When exclusions apply, record both the chosen class and the class
   with all excluded features counted. A missing comparison blocks completion.
   Test a class change routes to (l). Pin the OC rule version to the calibration
-  classification rules and record both version identifiers.
-* Q-P17. Proposed CT-4(a) requires the shared comment itself to qualify
+  classification rules and record both version identifiers. Set blind_rules
+  in the calibration to 0.9 (existing default) or 0.10. Record oc_exclusions
+  as a list, empty if none. Supply class_with_all_features when nonempty.
+* Q-P17. CT-4(a) requires the shared comment itself to qualify
   under R-73. Test one below, exactly at and one above the threshold with
   matching code. Preserve CT-3(a) consideration even below the threshold.
 * Q-T1 and Q-T2. Require scanner and independent recount to agree on one

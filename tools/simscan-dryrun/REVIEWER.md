@@ -46,3 +46,20 @@ You do not decide the outcome. `tally` applies the rule: where the operator's cl
 1. Hand in the completed `REVIEW-ANSWERS-TEMPLATE.json` to the conductor; keep no other copy outside the VE.
 2. The conductor copies your answers into `reviews.json` and runs `tally`, which checks every record (your ledger ID in each, a blind class before every final class, two provisional alternative classes where you remained unsure) and recomputes the gate state from the work recorded as done.
 3. Report, in plain language and without corpus content, every place where a packet, this sheet or a record form did not let you apply the rules as written.
+
+### W6 classification instructions
+
+Use the smallest complete enclosing function or block for CT-3 and CT-5.
+Keep the original matched span for token measurements. If a fragment or
+crossing makes the boundary uncertain, flag it for review. Do not alter
+the deletion unit. A shared comment with matching code contributes the
+CT-4(a) sign only when the non-commons run itself reaches eight words or
+50 characters after lowercasing and collapsing whitespace. Keep shorter
+matches for CT-3(a). Apply other signs independently.
+
+Record class_with_all_features when using ordinary convergence. Recompute
+with all such features counted. A higher class triggers independent review.
+The rehearsal retains the 0.9 classification baseline, so OC-2(iv) is
+unavailable. Count an include header name as one token. In plain comments
+read numbers as pp-numbers, use longest punctuation and treat quotes as
+punctuation. Stop and report any disagreement with the independent recount.

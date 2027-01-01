@@ -603,7 +603,7 @@ def answers_template(qids):
             "how": "one entry per item; leave nothing out; see OPERATOR.md section 3",
             "answers": [{"id": q, "class": None, "decisive_test": None, "unsure_tests": [], "ct3_count": None,
                          "ct3_by_kind": {k: None for k in "abcdefg"}, "exclusions": [],
-                         "ct5_needs_exclusion": None, "description_id": None, "reason_code": None}
+                         "class_with_all_features": None, "ct5_needs_exclusion": None, "description_id": None, "reason_code": None}
                         for q in qids]}
 
 
@@ -1145,8 +1145,20 @@ def open_cases(pkg_dir, key_dir, answers, seed=DEFAULT_SEED):
     # 09: an unresolved review
     q9 = first_free("09-unresolved-review")
     used.add(q9)
+    # Use original answers for the comparison, never a fixture replacement.
+    import gate_rules
+    convergence = set()
+    for q in items:
+        answer = ans_of(q)
+        oc = [entry["type"] for entry in answer.get("exclusions", [])
+              if entry.get("type", "").startswith("OC-")]
+        reasons = gate_rules.referrals(dict(answer, oc_exclusions=oc), "0.9")
+        if "missing" in reasons or (oc and items[q]["type1_at_least_t"]):
+            raise ValueError("incomplete or inapplicable ordinary convergence exclusion")
+        if "l" in reasons:
+            convergence.add(q)
     # 12: the R-146 cycle (open flags of the effective state)
-    pending_auto = set()
+    pending_auto = set(convergence)
     for q in items:
         e = items[q]
         if effective[q] in ("F0", "F1") and e["type1_at_least_t"]:
@@ -1180,6 +1192,8 @@ def open_cases(pkg_dir, key_dir, answers, seed=DEFAULT_SEED):
             add(q, "R-140 item 1 (e)", "type-1 stretch of at least t proposed F0 or F1")
         if q in g_which:
             add(q, "R-140 item 1 (g)", f"F0 through CT-5 only because {g_which[q]} removed the last choice")
+        if q in convergence:
+            add(q, "R-140 item 1 (l)", "ordinary convergence lowered the class")
         if not e["mixed_in"] and (c in ("F2", "F3") or q in flags):
             add(q, "R-140 item 1 (m)", "open flag (R-146)")
         if not e["mixed_in"]:
@@ -1217,6 +1231,8 @@ def open_cases(pkg_dir, key_dir, answers, seed=DEFAULT_SEED):
             ground = REFERRALS["e"]
         elif "R-140 item 1 (g)" in codes:
             ground = REFERRALS["g"]
+        elif "R-140 item 1 (l)" in codes:
+            ground = REFERRALS["l"]
         elif "R-140 item 1 (m)" in codes:
             ground = REFERRALS["m"]
         elif "R-142" in codes:
@@ -1623,6 +1639,16 @@ def tally(cases_dir):
 
 # ---------------------------------------------------------------- CLI
 def _write_tree(base, files):
+    # A rehearsal must never become a PV-16 input. Check the complete
+    # output set first, including symlinks and relative path components.
+    from pathlib import Path
+    root = Path(base).resolve()
+    for rel in files:
+        target = (root / rel).resolve()
+        parts = [part.casefold() for part in target.parts]
+        if (root not in target.parents or any(x == "provenance" and y == "scan"
+                                              for x, y in zip(parts, parts[1:]))):
+            raise ValueError("invalid rehearsal destination")
     for rel, data in sorted(files.items()):
         path = os.path.join(base, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)

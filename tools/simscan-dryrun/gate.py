@@ -8,6 +8,7 @@ import random
 import re
 
 import dryrun as kit
+import gate_rules as rules
 
 LOW = ("F0", "F1")
 HIGH = ("F2", "F3", "pending", "unsure")
@@ -29,8 +30,9 @@ def block(text, first, last, lang):
     lines = text.split("\n")
     if not 1 <= first <= last <= len(lines):
         raise ValueError("invalid packet region")
-    a, b = kit.enclosing_unit(text, first, last, lang)
-    return {"text": "\n".join(lines[a-1:b]), "region": [first-a+1, last-a+1]}
+    a, b, uncertain = rules.boundary_lines(text, first, last, lang, kit.enclosing_unit)
+    return {"text": "\n".join(lines[a-1:b]), "region": [first-a+1, last-a+1],
+            "classification_region": [1, b-a+1], "boundary_review": uncertain}
 
 
 @boundary
@@ -42,7 +44,7 @@ def packet(candidate, ours, counterpart, pins, standards, commons, ground):
         raise ValueError("missing specification")
     return dict(fields={k: candidate[k] for k in FIELDS}, ours=block(*ours),
                 counterpart=block(*counterpart), pins=deepcopy(pins), standards=standards,
-                commons=commons, ground=ground, reference="REF-002")
+                commons=commons, ground=None, reference="REF-002")
 
 
 def inject(ix, subject, hasher, commons, probes, seed):
@@ -126,6 +128,8 @@ def evidence(row):
 
 def complete(packet, operator, answer, review):
     blind, final = review.get("blind", {}), review.get("final", {})
+    if review.get("trigger") in ("b", "c"):
+        packet = rules.reviewer_packet(packet, review["trigger"], review.get("ground"))
     return (eligible(review.get("person", {}), operator) and evidence(blind) and evidence(final)
             and blind.get("packet") == digest(packet) and review.get("blind_sha256") == digest(blind)
             and review.get("answer_sha256") == digest(answer))
@@ -164,10 +168,9 @@ def rewritten(record, run_id, finding):
 
 @boundary
 def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed, first,
-                provisional, history, preview_p6=False):
-    # Synthetic rehearsal only. Production tally never enables this draft.
-    if type(preview_p6) is not bool:
-        raise ValueError("invalid rehearsal mode")
+                provisional, history, blind_rules="0.9"):
+    if blind_rules not in ("0.9", "0.10"):
+        raise ValueError("unknown calibration classification rules")
     accused = classified = 0
     if not operator or set(view) != set(key) or set(answers) - set(view):
         raise ValueError("invalid queue")
@@ -191,6 +194,11 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
         if not evidence(a) or set(flags) != set(TRIGGERS) or any(type(v) != bool for v in flags.values()):
             reasons.add("missing")
         reasons.update(k for k in TRIGGERS if flags.get(k))
+        reasons.update(rules.referrals(a, blind_rules))
+        if a.get("oc_exclusions") and view[q]["fields"]["type1_at_least_t"]:
+            reasons.add("missing")
+        if any(view[q].get(side, {}).get("boundary_review") for side in ("ours", "counterpart")):
+            reasons.add("a")
         if "unsure" in a.get("tests", {}).values():
             reasons.add("a")
         if c in HIGH or "a" in reasons:
@@ -205,13 +213,9 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
             if kind == "control" and c in ("F0", "F1", "F2", "F3"):
                 classified += 1
                 accused += int(c in ("F2", "F3"))
-            if kind == "control" and c in ("F2", "F3"):
-                # Q-P6 has no approved answer. Neither score nor dismiss this case.
-                if not preview_p6:
-                    reasons.add("Q-P6")
-            elif (c == old if repeat else c in (LOW if kind == "control" else ("F2", "F3"))):
+            if (c == old if repeat else c in (LOW if kind == "control" else ("F2", "F3"))):
                 counts["represented_same" if repeat else "calibration_items_correct"] += 1
-            else:
+            elif not (kind == "control" and c in ("F2", "F3")):
                 discrepancies.add(q)
                 reasons.add("d")
         needed[q] = reasons
@@ -250,7 +254,7 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
         if kind != "real" and final in ("F2", "F3"):
             # A resolved calibration discrepancy never becomes a real finding.
             good = done and "missing" not in reasons
-        if preview_p6 and kind in ("plant", "control"):
+        if kind in ("plant", "control"):
             if classes[q] in ("pending", "unsure"):
                 good = None
             if kind == "plant" and classes[q] in LOW:
@@ -267,10 +271,8 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
                                    ("reference_entry", "k"), ("ordinary_convergence", "l"),
                                    ("provisional", "n"), ("f2f3", "m")):
                 counts[name+"_reviews"] += int(not reasons.isdisjoint(triggers) and kind == "real")
-        if "Q-P6" in reasons:
-            pending.append(q)
-        elif kind == "real" and i in rewrites:
-            if (rewritten(rewrites[i], run_id, i) and (not provisional or done)
+        if kind == "real" and i in rewrites:
+            if ("missing" not in reasons and rewritten(rewrites[i], run_id, i) and (not provisional or done)
                     and ("m" in reasons or done and final in HIGH)):
                 routes[i] = "rewritten"
                 counts["f2f3_rewritten"] += 1
@@ -288,6 +290,6 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
                 consistency=counts, reviews={q: sorted(r) for q, r in needed.items() if r},
                 pending=sorted(pending), decisions=decisions, routes=routes, history=history,
                 discrepancies=len(discrepancies), notify_owner=drift)
-    if preview_p6:
-        result["control_false_alarms"] = dict(accused=accused, classified=classified)
+    result["blind_rules"] = blind_rules
+    result["control_false_alarms"] = dict(accused=accused, classified=classified)
     return result

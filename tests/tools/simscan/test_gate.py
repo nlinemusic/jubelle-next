@@ -8,7 +8,7 @@ import gate as G
 
 
 def evidence(c):
-    return {"class": c, "reason": "fixture", "tests": {"CT-1": "fixture"},
+    return {"class": c, "reason": "fixture", "oc_exclusions": [], "tests": {"CT-1": "fixture"},
             "triggers": dict.fromkeys(G.TRIGGERS, False)}
 
 
@@ -113,12 +113,14 @@ class DecisionTests(unittest.TestCase):
                 G.disclose(self.p, "A", {**reviewer(), **bad}, b, {})
         self.assertEqual(G.disclose(self.p, "A", reviewer(), b, {})["blind_sha256"], G.digest(b))
 
-    def test_unsettled_control_case_cannot_be_auto_decided(self):
+    def test_control_still_requires_review_without_cascade(self):
         q = next(q for q, k in self.key.items() if k[0] == "control")
         self.answers[q] = evidence("F2")
-        self.review(q, "F2")
-        self.assertIn("Q-P6", self.result()["reviews"][q])
+        self.assertIn("m", self.result()["reviews"][q])
         self.assertIn(q, self.result()["pending"])
+        self.assertNotIn(self.real, self.result()["reviews"])
+        self.review(q, "F2")
+        self.assertNotIn(q, self.result()["pending"])
         self.assertEqual(self.result()["discrepancies"], 0)
 
     def test_changed_final_recheck_escalates_even_after_blind_f0(self):
@@ -137,49 +139,127 @@ class DecisionTests(unittest.TestCase):
         self.review(self.real, "F0")
         self.assertIn("cascade", self.result()["reviews"][self.real])
 
-    def test_rehearsal_control_rate_keeps_review_and_real_flags(self):
+    def test_gate_control_rate_keeps_review_and_real_flags(self):
         self.answers[self.real] = evidence("F2")
         controls = [q for q, k in self.key.items() if k[0] == "control"]
         for q, c in zip(controls, ("F2", "F3")):
             self.answers[q] = evidence(c)
-            self.assertIn(q, self.result(preview_p6=True)["pending"])
+            self.assertIn(q, self.result()["pending"])
             self.review(q, c)
         for provisional in (True, False):
-            r = self.result(provisional, preview_p6=True)
+            r = self.result(provisional)
             self.assertEqual(r["control_false_alarms"], dict(accused=2, classified=2))
             self.assertEqual(r["discrepancies"], 0)
             self.assertEqual(r["consistency"]["calibration_items_correct"], 2)
             self.assertTrue(set(controls).isdisjoint(r["pending"]))
             self.assertIn(self.real, r["pending"])
             self.assertFalse(r["routes"])
-        self.assertNotIn("control_false_alarms", self.result())
+        self.assertNotIn("control_false_alarms", self.result()["consistency"])
         self.reviews[controls[0]]["person"]["isolated"] = False
-        self.assertIn(controls[0], self.result(preview_p6=True)["pending"])
+        self.assertIn(controls[0], self.result()["pending"])
 
-    def test_rehearsal_unfinished_control_is_not_a_negative(self):
+    def test_gate_unfinished_control_is_not_a_negative(self):
         q = next(q for q, k in self.key.items() if k[0] == "control")
         for c in ("pending", "unsure"):
             self.answers[q] = evidence(c)
             self.review(q, "F2")
-            r = self.result(preview_p6=True)
+            r = self.result()
             self.assertEqual(r["control_false_alarms"], dict(accused=0, classified=1))
             self.assertIn(q, r["pending"])
 
-    def test_rehearsal_missed_copy_requires_investigation(self):
+    def test_gate_missed_copy_requires_investigation(self):
         q = next(q for q, k in self.key.items() if k[0] == "plant")
         for c in ("F0", "F1"):
             self.answers[q] = evidence(c)
             self.review(q, c)
-            r = self.result(preview_p6=True)
+            r = self.result()
             self.assertIn(q, r["pending"])
             self.assertIn("cascade", r["reviews"][self.real])
             self.review(q, "F3")
-            self.assertIn(q, self.result(preview_p6=True)["pending"])
+            self.assertIn(q, self.result()["pending"])
             self.reviews[q]["investigation"] = "fixture record"
-            r = self.result(preview_p6=True)
+            r = self.result()
             self.assertNotIn(q, r["pending"])
             self.assertIn(self.real, r["pending"])
             self.assertNotIn(q, r["decisions"])
+
+    def test_automatic_review_packets_hide_trigger(self):
+        packet = dict(self.p, ground=None)
+        for trigger in "adefghijklmn":
+            self.assertEqual(G.rules.reviewer_packet(packet, trigger, "private"), packet)
+        for trigger in "bc":
+            with self.assertRaises(ValueError):
+                G.rules.reviewer_packet(packet, trigger, "private")
+            self.assertEqual(G.rules.reviewer_packet(packet, trigger, "other-evidence")["ground"],
+                             "other-evidence")
+        self.assertIsNone(packet["ground"])
+
+    def test_ordinary_convergence_requires_counterfactual(self):
+        q = self.real
+        answer = self.answers[q]
+        answer["oc_exclusions"] = ["OC-1"]
+        self.review(q, "F1")
+        self.assertIn(q, self.result()["pending"])
+        answer["class_with_all_features"] = "F2"
+        self.assertIn("l", self.result()["reviews"][q])
+        self.review(q, "F1")
+        self.assertEqual(self.result()["consistency"]["ordinary_convergence_reviews"], 1)
+        self.assertNotIn(q, self.result()["pending"])
+        answer["oc_exclusions"] = ["OC-2(iv)"]
+        self.review(q, "F1")
+        self.assertIn(q, self.result()["pending"])
+        self.assertNotIn(q, self.result(blind_rules="0.10")["pending"])
+        with self.assertRaises(ValueError):
+            self.result(blind_rules="unknown")
+
+    def test_comment_threshold_is_inclusive(self):
+        sign = G.rules.comment_sign
+        for words, chars, expected in ((7, 49, False), (8, 49, True), (7, 50, True), (7, 51, True)):
+            body = "a "*(words-1) + "b"*(chars-2*(words-1))
+            body = "  " + body.replace(" ", "  \n")
+            self.assertEqual(sign(body, matching_code=True, commons=False), expected)
+            self.assertFalse(sign(body, matching_code=False, commons=False))
+            self.assertFalse(sign(body, matching_code=True, commons=True))
+
+    def test_independent_token_counts(self):
+        import sstok
+        import recount
+        for source, expected in (("#include <n/x.h>", ["#", "include", "<n/x.h>"]),
+                                 ("x < n > y", ["x", "<", "n", ">", "y"])):
+            self.assertEqual([t.text for t in sstok.lex_cpp(source).tokens], expected)
+            self.assertEqual([t.text for t in recount.lex_cpp(source)[0]], expected)
+        body = 'one 7. ... "two words"'
+        expected = ["one", "7.", "...", '"', "two", "words", '"']
+        tokens = sstok.lex_generic(body, line_comments=(), block=None, quotes=()).tokens
+        self.assertEqual([t.text for t in tokens], expected)
+        self.assertEqual(recount.plain_words(body), expected)
+
+    def test_rehearsal_destinations_checked_before_writing(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as temp:
+            base = Path(temp)
+            for dest in (base / "provenance/scan", base / "provenance/a/../scan"):
+                with self.assertRaises(ValueError):
+                    G.kit._write_tree(dest, {"record.json": "{}"})
+            with self.assertRaises(ValueError):
+                G.kit._write_tree(base, {"a": "a", "provenance/scan/b": "b"})
+            self.assertFalse((base / "a").exists())
+            G.kit._write_tree(base, {"dryrun-records/record.json": "{}"})
+            self.assertTrue((base / "dryrun-records/record.json").exists())
+
+    def test_nested_classification_and_fragment_review(self):
+        text = 'void f() {\n if (x) {\n  emit("}");\n }\n finish();\n}'
+        block = G.block(text, 3, 3, "cpp")
+        self.assertEqual(block["classification_region"], [1, 3])
+        self.assertEqual(block["region"], [2, 2])
+        self.assertFalse(block["boundary_review"])
+        self.assertEqual(G.block(text, 3, 5, "cpp")["text"], text)
+        py = "def f():\n    if x:\n        emit()\n    finish()"
+        self.assertEqual(G.block(py, 3, 3, "python")["classification_region"], [1, 2])
+        broken = G.block("void f() {\n  emit();", 2, 2, "cpp")
+        self.assertTrue(broken["boundary_review"])
+        self.view[self.real]["ours"] = broken
+        self.assertIn(self.real, self.result()["pending"])
 
     def test_automatic(self):
         self.view[self.real]["fields"]["type1_at_least_t"] = True
