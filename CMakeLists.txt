@@ -38,6 +38,7 @@ add_subdirectory(src/accidentals)
 add_subdirectory(src/editing)
 add_subdirectory(src/selection)
 add_subdirectory(src/persistence)
+add_subdirectory(src/wav_pcm)
 add_subdirectory(src/cli)
 
 if(JUBELLE_BUILD_TESTS)

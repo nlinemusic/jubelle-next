@@ -1,0 +1,50 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-wav-pcm",
+  "kind": "module",
+  "title": "Bounded first-sound stereo PCM24 RIFF encoder",
+  "scope": {
+    "dir": "src/wav_pcm",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_wav_pcm"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-070",
+      "version": "0.2",
+      "sha256": "eb2f1f06dc7ef55a6ad776ef7dec54e6548dd6e3c4dccbc3ace5ab559737fd89",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-070-R-62"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-FS-DOT-WAV-primitive",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested straightforward independent playback components, while Claude unavailable. Dot GPT authored from pinned SPEC-070 v0.2 and first-sound plan on exact provisional FS0 spec-pin base 23b77762370690f36fce8530e219990f56e20e27. No other branch edits or integration.",
+      "spec_pins_used": [
+        "SPEC-070@0.2"
+      ]
+    }
+  ],
+  "notes": "R-62 partial: allocation-free header and bounded stereo PCM chunk encoder, exact finite round-nearest ties-even saturation, declared frame count, size/error checks before changes. [confirm] 4 GiB classic RIFF total file limit, reject nonfinite input. No file publication, cancellation, render/CLI, live/device, metadata or real audio. Independent literal byte vectors and separate verified oracle comparison. No new dependency."
+}
