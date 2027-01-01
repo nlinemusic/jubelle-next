@@ -328,6 +328,22 @@
         "SPEC-001@0.5",
         "SPEC-021@0.8"
       ]
+    },
+    {
+      "session": "T-M02-DOT-PASTE-PERFORMANCE",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Nick Waskom asked for independent paste performance optimization and regression testing while the scanner assignment is owned elsewhere; exact integration base 0212896. GPT profiled the existing synthetic benchmark and authored targeted editing-only changes with new tests.",
+      "spec_pins_used": [
+        "SPEC-001@0.5",
+        "SPEC-021@0.8"
+      ]
     }
   ],
   "notes": "Claude (Opus 5.5) implementation agent, AI-authored. Journal records (SPEC-020 section 6) are M03; their places are marked in editor.cpp. Out of scope: SPEC-020-R-13 note (interface), R-116 plug-in state (SPEC-07x). SPEC-020-R-36: the panel's data (panel_entries) only; the panel itself is interface work. T-M02-02: the rhythm notation engine (SPEC-021 section 8): voice streams, metrical hierarchy, notate, options, rhythm tidy stage, identity, Regroup rhythms (command rhythm.regroup); plan_write covers the overwrite core that SPEC-021-R-029 items 2-4 and 6 describe for the note-input task (section 7, not claimed here). DN-30 is not in specs/approved: allowDottedAcrossHalfBar keeps the SPEC-021-R-073 proposed default (off), [confirm]. T-M02-05: editing existing music (SPEC-021 section 9): durations, delete, insert and delete time with the ripple boundary, voices, chords and notes, ties, tuplets, grace notes, beams and markings, written through the rhythm engine with Move before ReplaceItems for kept objects that change cell (R-231). Not done: the large-edit path for markings (R-095), linked passages, the selection filter (the selection value has none yet). T-M02-06: copy, cut and paste (SPEC-021 section 10): fragments (clip::copy), Cut (edit.cut and clip::cut), Paste and Paste special (edit.paste, edit.pasteSpecial: overwrite, mergeChords, insert, written pitch, times, appendBars, categories, voiceMap), Repeat selection (edit.repeatSelection), list fragments of markings (R-104), and the fragment serialisation (clip_serial.cpp, clip_codec.h: deterministic, versioned, round-trip exact). Out of scope: linked passages (R-106), the operating system's clipboard and MusicXML on it (R-105 SHOULD/MAY), the user interface, reconciliation with the SPEC-023 selection module."

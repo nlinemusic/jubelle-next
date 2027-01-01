@@ -125,12 +125,21 @@ Pipeline::run(const std::string& id, const Selection& selection, const InputStat
     // Step 0 (music class): the link pre-step, before the core runs.
     std::vector<Primitive> primitives;
     const bool music = info->edit_class == EditClass::music;
+    std::optional<model::Score> stage_after;
     auto run_stage = [&](const Stage& stage) -> core::Result<void, CommandFailure> {
         if (!stage) return {};
-        auto after = model::apply_all(before, primitives);
-        if (!after) return Fail(failure_of(after.error().code()));
-        StageContext sc{before, *after, ctx};
-        return stage(sc, primitives);
+        if (!stage_after) {
+            auto applied = model::apply_all(before, primitives);
+            if (!applied) return Fail(failure_of(applied.error().code()));
+            stage_after.emplace(std::move(applied).value());
+        }
+        std::optional<model::Score> computed;
+        StageContext sc{before, *stage_after, ctx, &computed};
+        auto result = stage(sc, primitives);
+        // Never infer equality from the list's length: a stage can rewrite
+        // existing primitives. Only a stage's explicit exact replay is reused.
+        stage_after = std::move(computed);
+        return result;
     };
     if (music) {
         auto r = run_stage(stages_.link_prestep);
@@ -141,6 +150,8 @@ Pipeline::run(const std::string& id, const Selection& selection, const InputStat
     // the command (R-002 makes it a function of that snapshot).
     auto proposal = info->core(ctx);
     if (!proposal) return Fail(proposal.error());
+    // The core changes the primitive list independently of the link step.
+    stage_after.reset();
     primitives.insert(primitives.end(), std::make_move_iterator(proposal->primitives.begin()),
                       std::make_move_iterator(proposal->primitives.end()));
     if (info->edit_class == EditClass::view && changes_document(primitives))

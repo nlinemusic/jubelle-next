@@ -125,6 +125,12 @@ struct StageContext {
     const model::Score& before;
     const model::Score& after;
     const CommandContext& command;
+    // Optional internal pipeline handoff. A stage that has already applied
+    // its final primitive list in order to `before` may supply that exact
+    // snapshot here. Leave empty for any stage that has not done so. The
+    // pipeline will replay its primitives as before. The final commit still
+    // applies, validates and records the complete transaction independently.
+    std::optional<model::Score>* computed_after = nullptr;
 };
 using Stage = std::function<core::Result<void, CommandFailure>(
     const StageContext&, std::vector<model::Primitive>& primitives)>;

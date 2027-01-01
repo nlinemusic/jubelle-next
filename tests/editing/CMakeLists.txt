@@ -54,3 +54,7 @@ target_sources(jubelle_editing_tests PRIVATE
     clip_property_test.cpp
     clip_session_test.cpp
     clip_bench_test.cpp)
+
+# Dot's R-210 follow-up: preserve the pipeline and tie semantics while
+# avoiding duplicate materialization of the immutable score/cell data.
+target_sources(jubelle_editing_tests PRIVATE paste_perf_regression_test.cpp)

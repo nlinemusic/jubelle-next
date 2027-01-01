@@ -42,15 +42,14 @@ bool same_cell(const CellContent& a, const CellContent& b) {
     return true;
 }
 
-} // namespace
-
-core::Result<void, CommandFailure> tidy(const model::Score& before, std::vector<Primitive>& primitives,
-                                        const Options& o, const std::set<Id>& explicit_rests,
-                                        bool all_explicit) {
+// The pipeline has already replayed the preceding primitives to obtain
+// StageContext::after. Use that snapshot instead of rebuilding the same
+// document. Standalone callers still replay and check the primitives below.
+core::Result<void, CommandFailure> tidy_applied(const Score& before, const Score& after,
+                                                std::vector<Primitive>& primitives, const Options& o,
+                                                const std::set<Id>& explicit_rests, bool all_explicit,
+                                                std::optional<Score>* computed_after = nullptr) {
     return guarded<void>([&]() -> core::Result<void, CommandFailure> {
-        auto applied = model::apply_all(before, primitives);
-        if (!applied) return core::Unexpected<CommandFailure>(failure(applied.error().code()));
-        const Score& after = *applied;
         // The voices and cells the core touched.
         std::set<Id> voices;
         for (const Primitive& p : primitives) {
@@ -62,7 +61,10 @@ core::Result<void, CommandFailure> tidy(const model::Score& before, std::vector<
         std::set<Id> cells;
         for (Id v : voices)
             if (model::ObjectRef vo = after.find(v)) cells.insert(vo->parent);
-        if (cells.empty()) return {};
+        if (cells.empty()) {
+            if (computed_after) computed_after->emplace(after);
+            return {};
+        }
 
         IdSource ids{after.allocator().next_value(), 0};
         std::map<Id, model::BarMap> maps;
@@ -177,7 +179,10 @@ core::Result<void, CommandFailure> tidy(const model::Score& before, std::vector<
             changed = changed || !same_cell(cc, original);
             targets.push_back(std::move(cc));
         }
-        if (!changed) return {};
+        if (!changed) {
+            if (computed_after) computed_after->emplace(after);
+            return {};
+        }
 
         // Rewrite the transaction: the core's structural primitives on these
         // cells give way to one diff from the state without them (R-202).
@@ -202,15 +207,29 @@ core::Result<void, CommandFailure> tidy(const model::Score& before, std::vector<
             for (const Primitive& p : rest) push(cur, p, out);
             auto copy = targets;
             emit(cur, copy, out);
+            if (computed_after) computed_after->emplace(std::move(cur));
         } catch (const ArithmeticError&) {
             // Fallback: the tidy's diff after the core's primitives.
             out = primitives;
             Score cur = after;
             if (ids.used) push(cur, model::AllocateIdsPrimitive{ids.used}, out);
             emit(cur, targets, out);
+            if (computed_after) computed_after->emplace(std::move(cur));
         }
         primitives = std::move(out);
         return {};
+    });
+}
+
+} // namespace
+
+core::Result<void, CommandFailure> tidy(const model::Score& before, std::vector<Primitive>& primitives,
+                                        const Options& o, const std::set<Id>& explicit_rests,
+                                        bool all_explicit) {
+    return guarded<void>([&]() -> core::Result<void, CommandFailure> {
+        auto applied = model::apply_all(before, primitives);
+        if (!applied) return core::Unexpected<CommandFailure>(failure(applied.error().code()));
+        return tidy_applied(before, *applied, primitives, o, explicit_rests, all_explicit);
     });
 }
 
@@ -221,7 +240,8 @@ Stage tidy_stage(ExplicitRests explicit_rests) {
         const std::set<Id> rests = rests_of ? rests_of(sc) : std::set<Id>{};
         auto all = sc.command.parameters.find(rests_explicit_parameter);
         const bool every = all != sc.command.parameters.end() && all->second == "all";
-        return tidy(sc.before, primitives, Options::from_preferences(sc.command.preferences), rests, every);
+        return tidy_applied(sc.before, sc.after, primitives, Options::from_preferences(sc.command.preferences),
+                            rests, every, sc.computed_after);
     };
 }
 

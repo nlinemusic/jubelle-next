@@ -381,10 +381,30 @@ void each_note(std::vector<CellContent>& targets, F&& f) {
 
 void emit(Score& cur, std::vector<CellContent>& targets, std::vector<Primitive>& out) {
     // Ties to notes that the targets delete are removed (R-049).
-    std::vector<CellContent> current;
-    for (const CellContent& t : targets) current.push_back(read_cell(cur, t.timeline, t.bar));
+    // Only the identities of old notes are needed for the tie sweep;
+    // avoid constructing deep copies of every existing CellContent (and
+    // its attachments, grace groups and event subtrees) just to discard
+    // them. Walk the immutable model's owned children instead.
     std::set<Id> old_notes, new_notes;
-    each_note(current, [&](Id id, NoteData&) { old_notes.insert(id); });
+    std::vector<Id> pending;
+    for (const CellContent& t : targets) {
+        const Id cell = find_cell(cur, t.timeline, t.bar);
+        if (cell.is_valid()) pending.push_back(cell);
+    }
+    while (!pending.empty()) {
+        const Id id = pending.back();
+        pending.pop_back();
+        const auto object = cur.find(id);
+        if (!object) broken();
+        if (object->get_if<NoteData>()) {
+            old_notes.insert(id);
+            continue;
+        }
+        for (Slot slot : model::slots_of(object->kind())) {
+            const auto children = cur.children(id, slot);
+            pending.insert(pending.end(), children.begin(), children.end());
+        }
+    }
     each_note(targets, [&](Id id, NoteData&) { new_notes.insert(id); });
     each_note(targets, [&](Id, NoteData& n) {
         if (n.tie_target.is_valid() && old_notes.count(n.tie_target) && !new_notes.count(n.tie_target))
