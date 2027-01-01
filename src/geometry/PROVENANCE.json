@@ -1,0 +1,102 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-geometry",
+  "kind": "module",
+  "title": "Synthetic layout calculations",
+  "scope": {
+    "dir": "src/geometry",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-033",
+      "version": "0.3",
+      "sha256": "b24ae52d8e06de1c313a9867e62c920f64718ef4bb1b3dc1dd2e8cfbf33bf53d",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-033-R-10",
+        "SPEC-033-R-14",
+        "SPEC-033-R-16",
+        "SPEC-033-R-20",
+        "SPEC-033-R-22",
+        "SPEC-033-R-23",
+        "SPEC-033-R-25",
+        "SPEC-033-R-31",
+        "SPEC-033-R-32",
+        "SPEC-033-R-34",
+        "SPEC-033-R-35",
+        "SPEC-033-R-40",
+        "SPEC-033-R-41",
+        "SPEC-033-R-45",
+        "SPEC-033-R-46",
+        "SPEC-033-R-61",
+        "SPEC-033-R-63",
+        "SPEC-033-R-80"
+      ]
+    },
+    {
+      "spec": "SPEC-034",
+      "version": "0.3",
+      "sha256": "8b9cc2bf35df60ba7ac58a55b6bbd78ee2949f4655e95c8b733c36c6e9a0c57a",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-034-R-05",
+        "SPEC-034-R-18",
+        "SPEC-034-R-20",
+        "SPEC-034-R-21",
+        "SPEC-034-R-30",
+        "SPEC-034-R-31",
+        "SPEC-034-R-35",
+        "SPEC-034-R-46",
+        "SPEC-034-R-50",
+        "SPEC-034-R-51",
+        "SPEC-034-R-52",
+        "SPEC-034-R-62"
+      ]
+    },
+    {
+      "spec": "SPEC-035",
+      "version": "0.4",
+      "sha256": "760a8d5111c24ab76d20bce5318d95e174399a7923171cd0de8071870c70d1be",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-035-R-11",
+        "SPEC-035-R-23",
+        "SPEC-035-R-42",
+        "SPEC-035-R-75",
+        "SPEC-035-R-83"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M06-ASTRA-GEOMETRY-001",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra wrote the standalone layout calculations and synthetic checks.",
+      "spec_pins_used": [
+        "SPEC-033@0.3",
+        "SPEC-034@0.3",
+        "SPEC-035@0.4"
+      ]
+    }
+  ],
+  "notes": "Provisional standalone calculations with synthetic metrics only."
+}
