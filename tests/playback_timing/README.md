@@ -272,3 +272,16 @@ ticks. The builder orders notes by instrument, time, pitch and attack ID.
 Each chain starts at a non-continuation and retains all its note IDs via
 next. Explicit links take priority over tie-from-elsewhere. The caller
 still owns the score projection and the later shared attack record.
+
+### Dynamics
+
+Query dynamics in written coordinates so repeated bars and direct seeks
+share the same mark resolution. Supply a per-instrument mark list, with
+numeric overrides in millibels. Apply explicit velocity last in the
+adapter, bypassing both level and accent. attack_level evaluates an
+accented attack and the fp-family transition, not a general envelope.
+For hairpins supply the first applicable following level and the actual
+duration of the ending bar. Pass clipped temporal boundaries in increasing
+time order, repeating the same written coordinate on either side of a hold.
+Discard output on curve failure. The controller stream, model translation
+and listening review are separate from these offline calculations.

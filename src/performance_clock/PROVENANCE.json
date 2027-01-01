@@ -57,6 +57,13 @@
         "SPEC-060-R-43",
         "SPEC-060-R-45",
         "SPEC-060-R-46",
+        "SPEC-060-R-47",
+        "SPEC-060-R-48",
+        "SPEC-060-R-49",
+        "SPEC-060-R-50",
+        "SPEC-060-R-51",
+        "SPEC-060-R-52",
+        "SPEC-060-R-53",
         "SPEC-060-R-54",
         "SPEC-060-R-66"
       ]
@@ -332,6 +339,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested checklist implementation. Astra implemented chord timing, tie chains, instrument limits and tests driven by resolved alternate endings.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-DYNAMICS-020",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist implementation. Astra implemented written dynamics, accented levels and hairpin curve calculations with synthetic regressions.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]
