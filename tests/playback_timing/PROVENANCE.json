@@ -43,16 +43,22 @@
         "SPEC-060-R-26",
         "SPEC-060-R-27",
         "SPEC-060-R-28",
+        "SPEC-060-R-29",
+        "SPEC-060-R-30",
+        "SPEC-060-R-31",
         "SPEC-060-R-32",
+        "SPEC-060-R-33",
         "SPEC-060-R-34",
         "SPEC-060-R-35",
         "SPEC-060-R-37",
         "SPEC-060-R-38",
         "SPEC-060-R-39",
         "SPEC-060-R-40",
+        "SPEC-060-R-43",
         "SPEC-060-R-45",
         "SPEC-060-R-46",
-        "SPEC-060-R-54"
+        "SPEC-060-R-54",
+        "SPEC-060-R-66"
       ]
     },
     {
@@ -342,6 +348,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested checklist implementation. Astra implemented provisional note timing, pitch, interpretation, articulation and velocity calculations with regression tests.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-CHAINS-019",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist implementation. Astra implemented chord timing, tie chains, instrument limits and tests driven by resolved alternate endings.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]

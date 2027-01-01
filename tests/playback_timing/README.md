@@ -261,3 +261,14 @@ Resolve sparse overrides per parameter before combining marks. Keep
 nominal and sounding ends separate, passing any grace or instrument
 limit as a hard stop. These helpers do not yet read score objects or
 produce the shared FS-2 record. Listening defaults remain provisional.
+
+### Chords and tie chains
+
+Supply one Chord per played event, with its written logical duration,
+active instrument, occurrence and projected source notes. Resolve bar
+repeat signs before calling assemble. Assign the same nonzero copy_run
+only to bars copied in sequence. Instrument change limits are local plan
+ticks. The builder orders notes by instrument, time, pitch and attack ID.
+Each chain starts at a non-continuation and retains all its note IDs via
+next. Explicit links take priority over tie-from-elsewhere. The caller
+still owns the score projection and the later shared attack record.
