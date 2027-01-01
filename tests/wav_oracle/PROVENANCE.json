@@ -1,0 +1,55 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-wav-oracle",
+  "kind": "test",
+  "title": "Independent minimal PCM24 RIFF/WAVE reader and arithmetic oracle for first sound",
+  "scope": {
+    "dir": "tests/wav_oracle",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_wav_oracle_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-070",
+      "version": "0.2",
+      "sha256": "eb2f1f06dc7ef55a6ad776ef7dec54e6548dd6e3c4dccbc3ace5ab559737fd89",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-070-R-62"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-FS-DOT-WAV-oracle",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorized independent first-playable test support while Claude is unavailable. Dot GPT authored test-only oracle from pinned SPEC-070 and first-sound plan on 23b77762370690f36fce8530e219990f56e20e27. No external code, audio generation, production writer, integration or certification.",
+      "spec_pins_used": [
+        "SPEC-070@0.2"
+      ]
+    }
+  ],
+  "notes": "T-20 preparatory support only: independent bounded borrowed RIFF/WAVE PCM reader, expected finite-sample ties-to-even arithmetic and minimal-header size bound; literal byte fixtures. [confirm] Provisional classic RIFF 4 GiB total-file boundary, minimal PCM fmt size 16. Does not assert actual renderer, output cancellation, disk full, runtime equality or device behavior. Unknown chunk count exposed for tests on writer metadata. No newly adopted dependency."
+}

@@ -1,0 +1,4 @@
+add_executable(jubelle_wav_oracle_tests wav_oracle_test.cpp wav_oracle.h)
+target_link_libraries(jubelle_wav_oracle_tests PRIVATE Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_wav_oracle_tests)
+catch_discover_tests(jubelle_wav_oracle_tests DISCOVERY_MODE PRE_TEST)
