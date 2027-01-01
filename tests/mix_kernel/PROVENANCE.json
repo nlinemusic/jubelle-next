@@ -19,22 +19,37 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
+        "SPEC-070-R-01",
+        "SPEC-070-R-04",
+        "SPEC-070-R-05",
+        "SPEC-070-R-06",
         "SPEC-070-R-07",
         "SPEC-070-R-16",
         "SPEC-070-R-17",
         "SPEC-070-R-18",
         "SPEC-070-R-19",
+        "SPEC-070-R-22",
+        "SPEC-070-R-29",
+        "SPEC-070-R-30",
+        "SPEC-070-R-32",
+        "SPEC-070-R-33",
         "SPEC-070-R-35",
         "SPEC-070-R-46",
         "SPEC-070-R-47",
         "SPEC-070-R-48",
         "SPEC-070-R-50",
+        "SPEC-070-R-54",
+        "SPEC-070-R-55",
+        "SPEC-070-R-57",
+        "SPEC-070-R-58",
+        "SPEC-070-R-63",
         "SPEC-070-R-66"
       ]
     }
   ],
   "uses_units": [
-    "U-mod-mix-kernel"
+    "U-mod-mix-kernel",
+    "U-mod-audio-boundary"
   ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
@@ -51,6 +66,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested checklist implementation. Astra wrote channel and master signal processing with synthetic tests.",
+      "spec_pins_used": [
+        "SPEC-070@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-QUANTUM-023",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist implementation. Astra implemented fixed-quantum scheduling, transport requests and diagnostics with synthetic event probes.",
       "spec_pins_used": [
         "SPEC-070@0.2"
       ]

@@ -6,3 +6,14 @@ rate / 100 frames per live change at standard rates. The master accepts
 ordered post-fader stereo contributions. Reset off-thread before every start.
 The limiter reports linear gain reduction. Ballistics and user-facing
 meter display remain separate. No shipping dependency or build change.
+
+The quantum scheduler consumes one pinned, preordered synthetic timeline.
+The worker submits a range with a start index computed outside RT. For the
+test stream the command burst limit is eight, and the reader can miss eight
+callback reports before overflow. Production capacity depends on device
+period and message rate. A full incoming ring returns false for later retry.
+Compare 8192 frames across fixed and irregular callback sizes. The test
+guards ordinary C++ new/delete and checks the floating-point environment.
+The injected clock models a 50 microsecond callback, not measured CPU speed.
+Source release tails, locate fades, rolling plan replacement, epoch reclamation
+and actual device notifications still need shared interface integration.
