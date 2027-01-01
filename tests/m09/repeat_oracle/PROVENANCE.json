@@ -1,0 +1,77 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-first-sound-repeat-oracle",
+  "kind": "test",
+  "title": "Independent bounded FS-1 repeat-order oracle and goldens",
+  "scope": {
+    "dir": "tests/m09/repeat_oracle",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_repeat_oracle_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-060",
+      "version": "0.2",
+      "sha256": "6a6536b87a64f22afddeca5906cf5e53bf455d55ec5a37655774d8ae9cca6157",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-060-R-06",
+        "SPEC-060-R-08",
+        "SPEC-060-R-09",
+        "SPEC-060-R-10",
+        "SPEC-060-R-11",
+        "SPEC-060-R-12",
+        "SPEC-060-R-16"
+      ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-090",
+        "SPEC-001-R-096"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-core",
+    "U-test-model-structure"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-FS-DOT-repeat-oracle",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Nick authorized unassigned independent tasks supporting the first playable build while Claude is unavailable. The first-sound plan explicitly calls for a separate FS-1 simulator. Independent oracle, hand-derived goldens, deterministic generated fixture grammar and narrowly comparable model checks; no source changes.",
+      "spec_pins_used": [
+        "SPEC-060@0.2",
+        "SPEC-001@0.5"
+      ]
+    }
+  ],
+  "notes": "Test-only independent oracle, no FS-1 interface currently available on base. Whole bars, bounded sequential repeat sections and consecutive endings only; no partial bars, jumps, inner sections, or playback notes. No external source or comparison material; no certification."
+}

@@ -57,3 +57,4 @@ add_subdirectory(settings)
 
 add_subdirectory(jg1)
 add_subdirectory(persistence)
+add_subdirectory(m09/repeat_oracle)

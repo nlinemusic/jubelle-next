@@ -1,0 +1,4 @@
+add_executable(jubelle_repeat_oracle_tests repeat_oracle_test.cpp repeat_oracle.h)
+target_link_libraries(jubelle_repeat_oracle_tests PRIVATE jubelle::model Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_repeat_oracle_tests)
+catch_discover_tests(jubelle_repeat_oracle_tests DISCOVERY_MODE PRE_TEST)
