@@ -176,3 +176,17 @@ against Python Fraction arithmetic for 4,096 deterministic groups. Cases
 include fractional BPM around both duration clamps, mixed tuplet values,
 stored durations, automatic placement and gaps too short to represent.
 Each group uses a local tempo. Changes within a group are outside this test.
+
+### Continuous development checklist
+
+- [x] Index nonempty flow timelines in score order with checked global times.
+- [x] Test pickup repeats, per-visit section pauses and no final gap.
+- [ ] Check inverse timing at large offsets, including fractional BPM.
+- [ ] Verify the earlier review fixes against current editing, persistence
+      and font branches. Address any outstanding independent defects.
+- [ ] Recheck shared interface availability and document remaining dependencies.
+
+FlowMap takes one frozen Timeline and WaitIndex per flow. Its two-second
+gap is provisional. Cursor queries inside that gap return no position.
+The caller supplies section pauses at every applicable visit. Bare times
+stay local while arrival, release and departure are global.

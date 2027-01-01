@@ -19,7 +19,9 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
+        "SPEC-060-R-06",
         "SPEC-060-R-07",
+        "SPEC-060-R-08",
         "SPEC-060-R-17",
         "SPEC-060-R-18",
         "SPEC-060-R-19",
@@ -230,6 +232,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested continued development. Astra authored exact differential tests for grace groups.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-FLOWS-013",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continuous development. Astra added multi-flow timing and repeat pause tests.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]

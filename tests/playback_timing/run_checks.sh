@@ -10,16 +10,17 @@ flags=(-std=c++20 -O2 -Wall -Wextra -Wconversion -Wsign-conversion -Werror
        -Isrc/core/include -Isrc/performance_clock)
 tests=tests/playback_timing
 python3 -B -m unittest discover -s "$tests"
-for src in src/core/{result,rational}.cpp src/performance_clock/{clock,tempo,waits,marks,occurrences,timeline,grace}.cpp; do
+for src in src/core/{result,rational}.cpp src/performance_clock/{clock,tempo,waits,marks,occurrences,timeline,grace,flows}.cpp; do
     "${CXX:-g++}" "${flags[@]}" -c "$src" -o "$work/$(basename "$src").o"
 done
-for name in probe ramp_probe wait_probe test_marks test_occurrences test_timeline test_grace grace_probe; do
+for name in probe ramp_probe wait_probe test_marks test_occurrences test_timeline test_grace grace_probe test_flows; do
     "${CXX:-g++}" "${flags[@]}" "$tests/$name.cpp" "$work"/*.o -o "$work/$name"
 done
 "$work/test_marks"
 "$work/test_occurrences"
 "$work/test_timeline"
 "$work/test_grace"
+"$work/test_flows"
 echo "Tempo marks and integrated hold checks passed"
 python3 -B "$tests/check_clock.py" "$work/probe"
 python3 -B "$tests/check_ramp.py" "$work/ramp_probe"
