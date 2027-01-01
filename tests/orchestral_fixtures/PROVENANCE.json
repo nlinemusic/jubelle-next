@@ -1,0 +1,77 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-dot-orchestral-fixtures",
+  "kind": "test",
+  "title": "Supplementary deterministic orchestral scale fixtures",
+  "scope": {
+    "dir": "tests/orchestral_fixtures",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_dot_orchestral_fixture_tests"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-900",
+      "version": "0.6",
+      "sha256": "0cdef1f3c98d03e433fb54ca4224aecb0f18b23445a40ce1199459302154370e",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-900-R-22",
+        "SPEC-900-R-23",
+        "SPEC-900-R-24"
+      ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-181",
+        "SPEC-001-R-208"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-model-time",
+    "U-mod-model-events",
+    "U-mod-core",
+    "U-test-model-time",
+    "U-test-model-organisation",
+    "U-test-jg1"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M01-DOT-orchestral-fixtures",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested independent synthetic orchestral performance fixtures while coordinator is unavailable (31 Dec 2026).",
+      "spec_pins_used": [
+        "SPEC-900@0.6",
+        "SPEC-001@0.5"
+      ]
+    }
+  ],
+  "notes": "Supplementary independently authored fixture, not an official JG1 corpus document. Reuses existing model test helpers and JG1 coordinate streams. No new dependencies."
+}

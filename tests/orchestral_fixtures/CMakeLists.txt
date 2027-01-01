@@ -1,0 +1,5 @@
+add_executable(jubelle_dot_orchestral_fixture_tests fixture_test.cpp)
+target_link_libraries(jubelle_dot_orchestral_fixture_tests PRIVATE jubelle::model Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_dot_orchestral_fixture_tests)
+catch_discover_tests(jubelle_dot_orchestral_fixture_tests DISCOVERY_MODE PRE_TEST)
+# Full-scale workload is opt-in, rather than multiplying every sanitizer CI run.
