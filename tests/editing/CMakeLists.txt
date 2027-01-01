@@ -54,3 +54,6 @@ target_sources(jubelle_editing_tests PRIVATE
     clip_property_test.cpp
     clip_session_test.cpp
     clip_bench_test.cpp)
+
+# Independent note-input reference-repair locality oracle and phase timing.
+target_sources(jubelle_editing_tests PRIVATE input_tie_locality_test.cpp)

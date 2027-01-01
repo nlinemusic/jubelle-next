@@ -29,6 +29,7 @@
 //   rest.turnInto / rest.resetPosition / rest.move (steps = +-n)
 //   percussion.cycle
 #include "input_context.h"
+#include "edit_internal.h"
 
 #include "jubelle/model/keys.h"
 
@@ -1992,6 +1993,49 @@ rhythm::ExplicitRests explicit_rests() {
     };
 }
 
+namespace {
+
+// The existing edit-local placement routine is equivalent to ContentIndex
+// for direct, positive-length events in a voice of ordinary items. It does
+// not have identical semantics for all complex rhythmic structures (notably
+// the individual members of a two-note tremolo); preserve the original
+// index path for such cases rather than guessing their placement.
+std::optional<edit::detail::BarPlace> direct_tie_place(const Score& score, Id note) {
+    const auto n = score.find(note);
+    const auto e = n ? score.find(n->parent) : model::ObjectRef{};
+    const auto* data = e ? e->get_if<EventData>() : nullptr;
+    if (!data || std::find(data->notes.begin(), data->notes.end(), note) == data->notes.end())
+        return std::nullopt;
+    const auto v = score.find(e->parent);
+    if (!v || !v->get_if<model::VoiceData>()) return std::nullopt; // grace or nested event
+    for (Id item : v->get<model::VoiceData>().items) {
+        const auto* ordinary = rd::data_of<EventData>(score, item);
+        if (!ordinary || ordinary->explicit_duration || ordinary->bar_rest) return std::nullopt;
+    }
+    try {
+        auto place = edit::detail::bar_place(score, e.id);
+        if (!place || place->length.sign() <= 0 || place->offset.sign() < 0) return std::nullopt;
+        const auto* bar = rd::data_of<model::BarData>(score, place->bar);
+        if (!bar || add(place->offset, place->length) > bar->actual_duration) return std::nullopt;
+        return place;
+    } catch (const rd::ArithmeticError&) {
+        // Let the established whole-index path decide damaged placements.
+        return std::nullopt;
+    }
+}
+
+std::optional<bool> direct_tie_adjacent(const Score& score, Id source, Id target) {
+    const auto from = direct_tie_place(score, source);
+    const auto to = direct_tie_place(score, target);
+    if (!from || !to) return std::nullopt;
+    const auto fs = score.find(from->staff), ts = score.find(to->staff);
+    if (!fs || !ts) return std::nullopt;
+    if (fs->parent != ts->parent || score.find(source)->parent == score.find(target)->parent) return false;
+    return edit::detail::adjacent(score, *from, *to);
+}
+
+} // namespace
+
 Stage tie_repair_stage() {
     // R-049 (R-005 step 3): ties whose ends no longer meet INV-026/INV-027
     // are removed. Notes touched by the command's primitives, and the notes
@@ -2034,23 +2078,34 @@ Stage tie_repair_stage() {
                 });
             }
             if (check.empty()) return {};
-            auto index = model::ContentIndex::build(after);
-            if (!index) return core::Unexpected<CommandFailure>(failure(index.error().code()));
+            // Most note-entry edits only touch direct events in one or two
+            // bars. Build the original index lazily, only for a tie whose
+            // placement the conservative local path cannot establish.
+            std::optional<model::ContentIndex> index;
             Score cur = after;
             for (Id n : check) {
                 const auto* nd = rd::data_of<NoteData>(cur, n);
                 const auto* td = nd ? rd::data_of<NoteData>(cur, nd->tie_target) : nullptr;
                 if (!nd || !td) continue;
                 bool ok = same_sound(*nd, *td);
-                const model::EventPlace* from = index->find(index->event_of_note(n));
-                const model::EventPlace* to = index->find(index->event_of_note(nd->tie_target));
                 if (ok) {
-                    ok = from && to && from->flow == to->flow && from->event != to->event &&
-                         add(from->flow_start, from->duration) == to->flow_start;
-                    if (ok) {
-                        model::ObjectRef fs = cur.find(from->staff);
-                        model::ObjectRef ts = cur.find(to->staff);
-                        ok = fs && ts && fs->parent == ts->parent;
+                    if (auto local = direct_tie_adjacent(after, n, nd->tie_target)) {
+                        ok = *local;
+                    } else {
+                        if (!index) {
+                            auto built = model::ContentIndex::build(after);
+                            if (!built) return core::Unexpected<CommandFailure>(failure(built.error().code()));
+                            index.emplace(std::move(*built));
+                        }
+                        const model::EventPlace* from = index->find(index->event_of_note(n));
+                        const model::EventPlace* to = index->find(index->event_of_note(nd->tie_target));
+                        ok = from && to && from->flow == to->flow && from->event != to->event &&
+                             add(from->flow_start, from->duration) == to->flow_start;
+                        if (ok) {
+                            model::ObjectRef fs = cur.find(from->staff);
+                            model::ObjectRef ts = cur.find(to->staff);
+                            ok = fs && ts && fs->parent == ts->parent;
+                        }
                     }
                 }
                 if (!ok) push_set(cur, primitives, n, model::Property::note_tie_target, Id());

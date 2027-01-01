@@ -201,6 +201,17 @@
         "SPEC-021-R-107",
         "SPEC-021-R-210"
       ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-INV-026",
+        "SPEC-001-INV-027"
+      ]
     }
   ],
   "uses_units": [
@@ -327,6 +338,23 @@
       "spec_pins_used": [
         "SPEC-001@0.5",
         "SPEC-021@0.8"
+      ]
+    },
+    {
+      "session": "T-M02-DOT-input-tie-locality",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested independently implementable efficiency corrections; measured input reference-repair locality on an original deterministic orchestral fixture. Conservative direct event fast path reuses the existing clean-room editing position helper, exact previous index fallback for complex timing, independent model-index oracle and actual pipeline tests. No shared edit, paste or rhythm implementation changes.",
+      "spec_pins_used": [
+        "SPEC-021@0.8",
+        "SPEC-001@0.5",
+        "SPEC-020@0.7"
       ]
     }
   ],
