@@ -202,7 +202,13 @@ struct Parser {
 
     NoteValue value(const std::string& tok, std::size_t& at) {
         std::size_t start = at;
-        while (at < tok.size() && (std::isdigit(static_cast<unsigned char>(tok[at])) || tok[at] == 'B')) ++at;
+        // The breve token is exactly one B; numeric durations end before
+        // the pitch letter, which may itself be B.
+        if (at < tok.size() && tok[at] == 'B') {
+            ++at;
+        } else {
+            while (at < tok.size() && std::isdigit(static_cast<unsigned char>(tok[at]))) ++at;
+        }
         BaseValue b = base_of_text(tok.substr(start, at - start));
         std::int64_t dots = 0;
         while (at < tok.size() && tok[at] == '.') ++at, ++dots;

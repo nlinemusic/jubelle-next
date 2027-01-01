@@ -211,6 +211,19 @@
         "SPEC-021-R-107",
         "SPEC-021-R-210"
       ]
+    },
+    {
+      "spec": "SPEC-001",
+      "version": "0.5",
+      "sha256": "c35906fdab66e1f575ec3f1a9c8b4b16fe3d4efcad2f5e41701d4bff3d42a089",
+      "status_at_implementation": "Approved (owner)",
+      "dn03_provisional": false,
+      "requirements": [
+        "SPEC-001-R-035",
+        "SPEC-001-R-041",
+        "SPEC-001-R-054",
+        "SPEC-001-R-057"
+      ]
     }
   ],
   "uses_units": [
@@ -339,6 +352,21 @@
       "spec_pins_used": [
         "SPEC-001@0.5",
         "SPEC-021@0.8"
+      ]
+    },
+    {
+      "session": "T-M02-DOT-fixture-b-pitch",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested simple independently scoped development. Corrected a known test-only compact fixture lexer ambiguity reported by independent clipboard testing. Failing-first tests of B notes, accidentals, breve, dots, tied chords, and tuplets; no production source or previous expectation changes.",
+      "spec_pins_used": [
+        "SPEC-001@0.5"
       ]
     }
   ],

@@ -54,3 +54,6 @@ target_sources(jubelle_editing_tests PRIVATE
     clip_property_test.cpp
     clip_session_test.cpp
     clip_bench_test.cpp)
+
+# Independent fixture text-lexer regression (test tooling only).
+target_sources(jubelle_editing_tests PRIVATE rhythm_fixture_b_pitch_test.cpp)
