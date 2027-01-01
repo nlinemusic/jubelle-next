@@ -39,7 +39,7 @@ text faces and shipping permissions remain open.
   measurement, catalogue diagnostics and actual font acceptance goldens
   remain future work. Synthetic faces are generated directly in memory.
 
-## Open work after review
+## Prior scope before the resolution extension
 
 R-08 last-resolved records and production text validation under R-73 are
 open. The test double is only a fixture. Lookup and metrics are partial
@@ -51,3 +51,19 @@ section types and conflicting alternates now produce bounded issue labels.
 Decimal versions ignore trailing fractional zeroes. Only the standard
 tables are shared immutable data. Test with the linux-clang-debug preset
 and set JUBELLE_SMUFL14_DIR to enable the separate offline table test.
+
+## Resolution extension
+
+Run `sh tests/fonts/check_resolution.sh` for synthetic standalone checks.
+The same cases register under Catch2 in the normal build. Catalogue captures
+one immutable lookup result per requested name for a fixed face chain, style
+and set of geometry inputs. Rebuild it when any input changes. A report uses
+the caller's locations. A null report means an unprepared request. Missing
+symbols and fallback draws have distinct entries. Metadata validation issues
+remain on Metadata. Record construction preserves an unresolved reference's
+prior stamp and does not persist the substitute identity.
+
+Text helpers reject invalid scalars for editing, repair imports with offsets,
+measure mandatory lines via a supplied service, and distribute space in
+already ordered lines. Full shaping, bidi reordering, catalogue discovery,
+storage of stamps, user-facing reports and real fonts remain external.

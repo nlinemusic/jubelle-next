@@ -23,7 +23,12 @@
       "dn03_provisional": true,
       "requirements": [
         "SPEC-031-R-07",
+        "SPEC-031-R-08",
+        "SPEC-031-R-107",
         "SPEC-031-R-11",
+        "SPEC-031-R-116",
+        "SPEC-031-R-117",
+        "SPEC-031-R-118",
         "SPEC-031-R-12",
         "SPEC-031-R-13",
         "SPEC-031-R-16",
@@ -32,11 +37,15 @@
         "SPEC-031-R-19",
         "SPEC-031-R-20",
         "SPEC-031-R-21",
+        "SPEC-031-R-24",
+        "SPEC-031-R-26",
+        "SPEC-031-R-28",
         "SPEC-031-R-31",
         "SPEC-031-R-38",
         "SPEC-031-R-51",
-        "SPEC-031-R-97",
-        "SPEC-031-R-24"
+        "SPEC-031-R-73",
+        "SPEC-031-R-96",
+        "SPEC-031-R-97"
       ]
     }
   ],
@@ -101,6 +110,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested continued work. Review A4, explicit same-face placement with synthetic metrics only.",
+      "spec_pins_used": [
+        "SPEC-031@0.4"
+      ]
+    },
+    {
+      "session": "M05-ASTRA-RESOLUTION-002",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist implementation. Astra added synthetic catalogue, records, diagnostics and text calculations.",
       "spec_pins_used": [
         "SPEC-031@0.4"
       ]

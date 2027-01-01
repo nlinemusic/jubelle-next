@@ -1,4 +1,4 @@
-add_executable(jubelle_fonts_tests test.cpp)
+add_executable(jubelle_fonts_tests test.cpp resolution.cpp)
 target_link_libraries(jubelle_fonts_tests PRIVATE jubelle::fonts Catch2::Catch2WithMain)
 jubelle_target_settings(jubelle_fonts_tests)
 catch_discover_tests(jubelle_fonts_tests DISCOVERY_MODE PRE_TEST)

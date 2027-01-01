@@ -1,4 +1,4 @@
-add_library(jubelle_fonts STATIC registry.cpp metadata.cpp include/jubelle/fonts/fonts.h)
+add_library(jubelle_fonts STATIC registry.cpp metadata.cpp resolution.cpp include/jubelle/fonts/resolution.h include/jubelle/fonts/fonts.h)
 add_library(jubelle::fonts ALIAS jubelle_fonts)
 target_include_directories(jubelle_fonts PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(jubelle_fonts PUBLIC jubelle::core)
