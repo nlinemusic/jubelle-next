@@ -57,3 +57,5 @@ add_subdirectory(settings)
 
 add_subdirectory(jg1)
 add_subdirectory(persistence)
+
+add_subdirectory(large_edit_bench)

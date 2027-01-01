@@ -1,0 +1,4 @@
+add_executable(jubelle_dot_large_edit_bench large_edit_test.cpp)
+target_link_libraries(jubelle_dot_large_edit_bench PRIVATE jubelle::editing jubelle::selection Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_dot_large_edit_bench)
+catch_discover_tests(jubelle_dot_large_edit_bench DISCOVERY_MODE PRE_TEST)

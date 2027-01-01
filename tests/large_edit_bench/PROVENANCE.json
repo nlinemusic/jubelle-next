@@ -1,0 +1,98 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-dot-large-edit-bench",
+  "kind": "test",
+  "title": "Independent synthetic large-score editing and selection benchmark",
+  "scope": {
+    "dir": "tests/large_edit_bench",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [
+    "jubelle_dot_large_edit_bench"
+  ],
+  "implements": [
+    {
+      "spec": "SPEC-021",
+      "version": "0.8",
+      "sha256": "02a57e340342818ae65e512741e841c2664facefc8a214cb4b74ada6cc047e58",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-021-R-205",
+        "SPEC-021-R-214"
+      ]
+    },
+    {
+      "spec": "SPEC-020",
+      "version": "0.7",
+      "sha256": "23c83c3ca5d125d0f5a55e392670a42538294f692cabfdaef06f45eed814a13a",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-020-R-08",
+        "SPEC-020-R-87"
+      ]
+    },
+    {
+      "spec": "SPEC-023",
+      "version": "0.4",
+      "sha256": "d8ffaa90c1327b0ff656dfc27bee1c4463b1b8ec2ae06948fdf275cb2587295d",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-023-R-151",
+        "SPEC-023-R-153"
+      ]
+    },
+    {
+      "spec": "SPEC-900",
+      "version": "0.6",
+      "sha256": "0cdef1f3c98d03e433fb54ca4224aecb0f18b23445a40ce1199459302154370e",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-900-R-52"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-model",
+    "U-mod-core",
+    "U-mod-editing",
+    "U-mod-selection",
+    "U-test-model-transactions",
+    "U-test-editing"
+  ],
+  "dependencies": [
+    {
+      "register_id": "D-03",
+      "lock_entry": "catch2"
+    }
+  ],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M02-DOT-large-edit-bench",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner authorised independent editing benchmark while the coordinator is unavailable.",
+      "spec_pins_used": [
+        "SPEC-021@0.8",
+        "SPEC-020@0.7",
+        "SPEC-023@0.4",
+        "SPEC-900@0.6"
+      ]
+    }
+  ],
+  "notes": "Descriptive benchmark; reuses existing model performance fixtures (not official JG1), editing and selection public APIs. No production change or new dependency."
+}
