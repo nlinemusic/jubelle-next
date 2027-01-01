@@ -63,8 +63,12 @@ std::string random_bar(Rng& rng, Rational bar, bool sparse) {
     while (t < bar) {
         const Rational left = minus(bar, t);
         if (tie_pitch.empty() && pick(rng, 8) == 0 && left >= R(1, 4) && over(t, R(1, 8)).is_integer()) {
-            out += std::string(" 3:2/8[ 8") + pitches[pick(rng, 12)] + (pick(rng, 3) ? std::string(" 8") + pitches[pick(rng, 12)] : std::string(" 8r")) +
-                   " 8" + pitches[pick(rng, 12)] + " ]";
+            // Explicit draw order: preserve the established GNU test
+            // stream, independent of overloaded operator+ evaluation order.
+            const auto last = pitches[pick(rng, 12)];
+            const std::string middle = pick(rng, 3) ? std::string(" 8") + pitches[pick(rng, 12)] : std::string(" 8r");
+            const auto first = pitches[pick(rng, 12)];
+            out += std::string(" 3:2/8[ 8") + first + middle + " 8" + last + " ]";
             t = plus(t, R(1, 4));
             continue;
         }
@@ -86,6 +90,15 @@ std::string random_bar(Rng& rng, Rational bar, bool sparse) {
         t = plus(t, v.len);
     }
     return out;
+}
+
+std::pair<Rational, AttachmentContent> random_staff_mark(Rng& rng) {
+    // Function argument evaluation order must not select a different
+    // random fixture on another compiler. Preserve the established draw
+    // order: marking choice first, then offset.
+    auto marking = pick(rng, 2) ? staff_text("dolce") : dynamic(DynamicKind::mf);
+    const auto offset = R(static_cast<std::int64_t>(pick(rng, 2)), 4);
+    return {offset, std::move(marking)};
 }
 
 struct World {
@@ -184,7 +197,10 @@ World random_world(Rng& rng, const std::string& meter_text, bool change) {
                 auto v = find_document_violations(trial.score);
                 if (v && v->empty()) d = std::move(trial);
             }
-            if (pick(rng, 5) == 0) add_staff_item(d, st, b, R(static_cast<std::int64_t>(pick(rng, 2)), 4), pick(rng, 2) ? staff_text("dolce") : dynamic(DynamicKind::mf));
+            if (pick(rng, 5) == 0) {
+                auto [offset, marking] = random_staff_mark(rng);
+                add_staff_item(d, st, b, offset, std::move(marking));
+            }
         }
     }
     must_be_valid(d.score);
@@ -324,6 +340,28 @@ bool live(const Score& s, const Selection& sel) {
 const char* const special_keys[] = {"mergeChords", "insert", "written", "times", "voiceMap", "categories", "appendBars"};
 
 } // namespace
+
+TEST_CASE("SPEC-021-R-222 clipboard synthetic fixture RNG draw order is stable") {
+    // Explicit small goldens from the std::mt19937_64 seed and draw order;
+    // they check both the resulting fixture and how far the stream advanced.
+    Rng sounded_triplet(38);
+    CHECK(random_bar(sounded_triplet, R(1, 4), false) == " 3:2/8[ 8D5 8Eb4 8G5 ]");
+    CHECK(sounded_triplet() == 4352909757313782270ULL);
+    Rng rest_triplet(1);
+    CHECK(random_bar(rest_triplet, R(1, 4), false) == " 3:2/8[ 8C5 8r 8C5 ]");
+    CHECK(rest_triplet() == 6472927700900931384ULL);
+
+    Rng dynamic_seed(0);
+    auto [dynamic_offset, dynamic_mark] = random_staff_mark(dynamic_seed);
+    CHECK(dynamic_offset == R(1, 4));
+    CHECK(dynamic_mark == dynamic(DynamicKind::mf));
+    CHECK(dynamic_seed() == 729919693006235833ULL);
+    Rng text_seed(4);
+    auto [text_offset, text_mark] = random_staff_mark(text_seed);
+    CHECK(text_offset == R(0));
+    CHECK(text_mark == staff_text("dolce"));
+    CHECK(text_seed() == 10961989281185213082ULL);
+}
 
 TEST_CASE("SPEC-021-R-222 seeded copy, cut and paste actions keep every invariant; undo and redo restore exactly") {
     const char* meters[] = {"4/4", "3/4", "6/8", "2/4", "12/8", "5/4", "2+2+3/8", "2/2", "9/8", "3/8"};
