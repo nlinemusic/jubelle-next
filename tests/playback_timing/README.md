@@ -285,3 +285,19 @@ duration of the ending bar. Pass clipped temporal boundaries in increasing
 time order, repeating the same written coordinate on either side of a hold.
 Discard output on curve failure. The controller stream, model translation
 and listening review are separate from these offline calculations.
+
+### Per-staff event projection
+
+resolve_sources takes ordered, nonoverlapping signs on one staff and one
+output slot per written bar in the flow. project takes that mapping and
+resolved visits. Each projected chord retains borrowed source tones but
+uses the played bar's occurrence, timeline and active instrument. Keep
+input and output arrays disjoint. Repeat the projection for each staff.
+The caller still supplies score-model bindings, including event marks.
+
+place_graces translates relative slices to absolute plan ticks after tie
+assembly. Supply the principal's feel offset once. Apply the resulting
+previous and principal limits to sounding ends. Discard scratch on failure.
+apply_passage chooses a matching override per instrument and articulation
+at the played written coordinate. Equal starts use the larger ID as a
+provisional tie break. The passage layer can be disabled independently.
