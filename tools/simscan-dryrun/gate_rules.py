@@ -61,9 +61,10 @@ def boundary_lines(text, first, last, lang, fallback):
         stack = []
         start = None
         depth = 0
-        for index, token in enumerate(tokens):
+        lines = text.split("\n")
+        for token in tokens:
             if start is None:
-                start = token.line
+                start = token
             if token.text == "(":
                 depth += 1
             elif token.text == ")":
@@ -76,13 +77,14 @@ def boundary_lines(text, first, last, lang, fallback):
                     candidates.clear()
                     break
                 opening = stack.pop()
-                if opening <= first and last <= token.line:
-                    # A line slice cannot safely expose adjacent functions.
-                    before = any(t.text == "}" and t.line == opening for t in tokens[:index])
-                    after = any(t.line == token.line and t.text != ";" for t in tokens[index+1:])
-                    if before or after:
+                if opening.line <= first and last <= token.line:
+                    # Token columns are one-based. Inspect raw margins too,
+                    # since the lexer omits comments from the token stream.
+                    before = lines[opening.line-1][:opening.col-1].strip()
+                    after = lines[token.line-1][token.col:].strip()
+                    if before or after not in ("", ";"):
                         raise ValueError("shared boundary line needs isolated packet")
-                    candidates.append((opening, token.line))
+                    candidates.append((opening.line, token.line))
                 start = None
             elif token.text == ";" and depth == 0:
                 start = None

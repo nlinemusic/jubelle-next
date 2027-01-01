@@ -2,7 +2,7 @@
 from datetime import date
 from gate_input import boundary
 from dryrun import ssreport as R
-from gate import LOW, HIGH, complete, rewritten, reviewed
+from gate import LOW, HIGH, complete, rewritten, reviewed, uncertain
 
 GROUNDS = set("""independently-written-from-spec required-by-spec-or-standard registered-dependency
 class-too-low other-evidence unsure discrepancy type1-review recheck-differs last-choice-excluded
@@ -53,7 +53,7 @@ def finding(candidate, report, number, answer, actor, review, rewrite, packet, l
         exclusion = review.get("exclusion_changed")
         check(exclusion in (None, "X2", "X3", "OC"))
         decision = reviewed(packet, actor, answer, review)
-        if proposal in HIGH and decision:
+        if (proposal in HIGH or uncertain(packet, answer)) and decision:
             check(decider == "owner")
             row["route"] = "cleared"
         row["decider"] = decider

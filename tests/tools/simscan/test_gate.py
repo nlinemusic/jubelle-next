@@ -314,6 +314,10 @@ class DecisionTests(unittest.TestCase):
     def test_restrict_cpp_packet(self):
         with self.assertRaisesRegex(ValueError, "shared boundary"):
             G.block("void a() {} void f() {\n use();\n} void b() {}", 2, 2, "cpp")
+        for text in ("int private_data; void f() {\n bar();\n}",
+                     "void f() {\n bar();\n} // unrelated private comment"):
+            with self.assertRaisesRegex(ValueError, "shared boundary"):
+                G.block(text, 2, 2, "cpp")
         loop = "void f() {\n for (int i=0;\n i<n;\n ++i) {\n use(i);\n }\n}"
         self.assertTrue(G.block(loop, 5, 5, "cpp")["text"].lstrip().startswith("for"))
 
@@ -571,5 +575,19 @@ class FindingTests(unittest.TestCase):
             make()
         review["ground"] = "f2f3-review"
         review.pop("owner")
+        with self.assertRaises(ValueError):
+            make()
+
+        answer["class"] = "F1"
+        review["owner"] = {"class": "F1", "reason": "idiom", "record": "OD"}
+        for boundary in (True, False):
+            packet["ours"] = {"boundary_review": boundary}
+            answer["triggers"]["a"] = not boundary
+            review["answer_sha256"] = G.digest(answer)
+            blind["packet"] = G.digest(packet)
+            review["blind_sha256"] = G.digest(blind)
+            self.assertEqual(make()["route"], "cleared")
+        answer["triggers"]["a"] = False
+        review["answer_sha256"] = G.digest(answer)
         with self.assertRaises(ValueError):
             make()

@@ -144,6 +144,11 @@ def complete(packet, operator, answer, review):
             and review.get("answer_sha256") == digest(answer))
 
 
+def uncertain(packet, answer):
+    return (answer.get("triggers", {}).get("a") or "unsure" in answer.get("tests", {}).values()
+            or any(packet.get(k, {}).get("boundary_review") for k in ("ours", "counterpart")))
+
+
 def reviewed(packet, operator, answer, review):
     final = review.get("final", {})
     if not complete(packet, operator, answer, review):
@@ -156,9 +161,7 @@ def reviewed(packet, operator, answer, review):
         if owner.get("class") not in LOW or not owner.get("reason") or not owner.get("record"):
             return None
         return owner["class"]
-    uncertain = any(packet.get(k, {}).get("boundary_review") for k in ("ours", "counterpart"))
-    if (proposed in LOW and not uncertain and not answer.get("triggers", {}).get("a")
-            and "unsure" not in answer.get("tests", {}).values()):
+    if proposed in LOW and not uncertain(packet, answer):
         return max(proposed, decision)
     return None
 
@@ -207,9 +210,7 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
         reasons.update(rules.referrals(a, blind_rules))
         if a.get("oc_exclusions") and view[q]["fields"]["type1_at_least_t"]:
             reasons.add("missing")
-        if any(view[q].get(side, {}).get("boundary_review") for side in ("ours", "counterpart")):
-            reasons.add("a")
-        if "unsure" in a.get("tests", {}).values():
+        if uncertain(view[q], a):
             reasons.add("a")
         if c in HIGH or "a" in reasons:
             reasons.add("m")
