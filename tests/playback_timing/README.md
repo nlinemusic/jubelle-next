@@ -249,3 +249,15 @@ visit number and local passes. Keep the successful route alive. Supply
 the same full timeline and wait index to duration. The provisional range
 runs from the first departure through the final release. It includes
 internal pauses but excludes any silence following that release.
+
+### Provisional note interpretation
+
+Use already resolved concert pitch and the model's logical duration.
+Filter ineligible notes before planning. Keep a separate attack per
+eligible note even for equal pitches. Use the played range and source
+note ID separately under bar repeats. The caller resolves drum mappings,
+reports absent keys and provides the applicable passage per mark.
+Resolve sparse overrides per parameter before combining marks. Keep
+nominal and sounding ends separate, passing any grace or instrument
+limit as a hard stop. These helpers do not yet read score objects or
+produce the shared FS-2 record. Listening defaults remain provisional.
