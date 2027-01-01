@@ -60,10 +60,15 @@ def boundary_lines(text, first, last, lang, fallback):
         tokens, _ = recount.lex_cpp(text)
         stack = []
         start = None
-        for token in tokens:
+        depth = 0
+        for index, token in enumerate(tokens):
             if start is None:
                 start = token.line
-            if token.text == "{":
+            if token.text == "(":
+                depth += 1
+            elif token.text == ")":
+                depth -= 1
+            elif token.text == "{":
                 stack.append(start)
                 start = None
             elif token.text == "}":
@@ -72,9 +77,14 @@ def boundary_lines(text, first, last, lang, fallback):
                     break
                 opening = stack.pop()
                 if opening <= first and last <= token.line:
+                    # A line slice cannot safely expose adjacent functions.
+                    before = any(t.text == "}" and t.line == opening for t in tokens[:index])
+                    after = any(t.line == token.line and t.text != ";" for t in tokens[index+1:])
+                    if before or after:
+                        raise ValueError("shared boundary line needs isolated packet")
                     candidates.append((opening, token.line))
                 start = None
-            elif token.text == ";":
+            elif token.text == ";" and depth == 0:
                 start = None
         if stack:
             candidates.clear()

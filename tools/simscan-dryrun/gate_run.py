@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from gate_input import boundary
 from copy import deepcopy
 import json
+import hashlib
 
 import gate
 from cal010 import scored
@@ -58,11 +59,26 @@ def preflight(cal, context, ix, today):
         raise ValueError("unknown gate")
 
 
+def _inputs(subject, cal, context):
+    # Archive hashes and the in-scope file set are distinct. Bind both so
+    # editing loaded bytes cannot retain an earlier archive's clean result.
+    files = [(p, hashlib.sha256(data).hexdigest()) for p, data in sorted(subject.files.items())]
+    scope = {k: context.get(k) for k in ("kind", "prior_gates", "first_run", "finding",
+                                         "first_flags", "first_calibration")}
+    return gate.digest([subject.snapshot_sha256, files, cal, scope])
+
+
+def _check_inputs(run, subject):
+    if run.input_digest != _inputs(subject, run.calibration, run.context):
+        raise ValueError("scan subject, calibration or scope changed")
+
+
 @boundary
 def scan(ix, subject, digests, pool, seed, cal, context, today=None):
     today = today or datetime.now(timezone.utc).date()
     preflight(cal, context, ix, today)
     hasher = E.Hasher(ix.params.hash_seed)
+    binding = _inputs(subject, cal, context)
     run = ssrun.run_scan(ix, hasher, ix.commons, subject, digests, pool, seed, seed,
                          cal, today, check_calibration=False)
     run.split_canary, _ = sscalib.split_canary(ix, hasher, ix.commons, subject, pool, seed)
@@ -71,13 +87,16 @@ def scan(ix, subject, digests, pool, seed, cal, context, today=None):
     run.calibration = deepcopy(cal)
     run.queue_digest = run.tally_digest = run.report_digest = None
     run.context = deepcopy(context)
+    run.input_digest = binding
     run.date = today
     return run
 
 
-def package_b(previous, caught, total, accused, controls):
+def package_b(previous, caught, total, accused, controls, *, pair_misses):
     """Return coordinator obligations. This function never promotes a calibration."""
-    failed = not all(scored(caught, total, accused, controls).values())
+    if type(pair_misses) is not int or pair_misses < 0:
+        raise ValueError("invalid pair misses")
+    failed = not all(scored(caught, total, accused, controls).values()) or pair_misses > 0
     return {"notify_owner": failed, "invalidated": failed,
             "reclassify": sorted(k for k, v in previous.items() if v in gate.LOW) if failed else []}
 
@@ -88,12 +107,14 @@ def finish(run, ix, subject, reduction, *, run_id, gate_id, commit, manifest, ma
     run.report_digest = None
     if run.tally_digest != gate.digest(reduction):
         raise ValueError("unbound review tally")
+    _check_inputs(run, subject)
     cal, context = run.calibration, run.context
     preflight(cal, context, ix, run.date)
     if context["kind"] == "remediation" and context.get("first_run") == run_id:
         raise ValueError("remediation requires a distinct run")
     provisional = cal["result"] == "provisional"
-    real = {c["id"] for c in ssrun.candidates_record(run, ix)}
+    lanes = {c["id"]: c["lane"] for c in ssrun.candidates_record(run, ix)}
+    real = set(lanes)
     if (reduction["run_id"] != run_id or reduction["first"] != (context["kind"] == "first")
             or reduction["provisional"] != provisional or reduction["real_ids"] != sorted(real)):
         raise ValueError("triage not bound to this run and population")
@@ -123,13 +144,27 @@ def finish(run, ix, subject, reduction, *, run_id, gate_id, commit, manifest, ma
     line = f'{run_id} {report["status"]}' + (" — " + LABEL if provisional else "")
     expected = ssreport.expected_values(subject, ix.params, manifest_sha256, ix.filter_version)
     validate(report, cal, counts, subject.line_counts(), manifest["projects"], expected)
+    # Only aggregate ordinary dismissals leave the verification environment.
+    run.private_counts = {lane: dict(F0=0, F1=0) for lane in report["counts"]}
+    for candidate, decision in decisions.items():
+        if candidate not in reduction["routes"]:
+            run.private_counts[lanes[candidate]][decision] += 1
+    run.closure = None
+    if (rewritten and not reduction["pending"] and not outstanding and context["owner_batch"]
+            and not context["other_open_flags"] and not run.errors
+            and report["status"] == "matches under review"
+            and rewritten == real - set(decisions)
+            and len(report["findings"]) == len(rewritten)
+            and len(reduction.get("rescans", [])) == 1
+            and (not provisional or counts["provisional_reviews"] == len(real))):
+        run.closure = reduction["rescans"][0]
     run.report_digest = _report_binding(run, report)
     return report, line
 
 
 def _report_binding(run, report):
     """VE-only link to the latest successful validation, never part of the export."""
-    return gate.digest([report, run.calibration, run.context, run.tally_digest])
+    return gate.digest([report, run.calibration, run.context, run.tally_digest, run.private_counts, run.closure])
 
 
 @boundary
@@ -189,6 +224,11 @@ def committed_record(run, report, *, merge_decision=None):
         evidence["first_finding"] = bool(context.get("finding"))
         if merge_decision == "OD-940":
             evidence["merge_decision"] = merge_decision
+    evidence["private_counts"] = deepcopy(run.private_counts)
+    if run.closure:
+        if not ssreport.RE_RUN.fullmatch(run.closure) or run.closure == report["run_id"]:
+            raise ValueError("invalid replacement run")
+        evidence.update(closed_by=run.closure, open_flags=[])
     return dict(report, gate_evidence=evidence)
 
 
@@ -201,6 +241,7 @@ def prepare(run, ix, subject, probes, packet_for, previous, seed):
     run.queue_digest = run.tally_digest = run.report_digest = None
     if run.errors or run.split_canary != "detected":
         raise ValueError("cannot triage a failed run")
+    _check_inputs(run, subject)
     real = {}
     records = ssrun.candidates_record(run, ix)
     for row, candidate in zip(records, sorted(run.candidates, key=lambda c: c.key()), strict=True):

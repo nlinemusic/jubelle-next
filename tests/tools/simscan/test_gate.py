@@ -8,7 +8,8 @@ import gate as G
 
 
 def evidence(c):
-    return {"class": c, "reason": "fixture", "oc_exclusions": [], "tests": {"CT-1": "fixture"},
+    return {"class": c, "reason": "idiom", "oc_exclusions": [],
+            "tests": dict.fromkeys((*G.kit.ssreport.TEST_IDS, "CT5A"), "no"),
             "triggers": dict.fromkeys(G.TRIGGERS, False)}
 
 
@@ -233,6 +234,11 @@ class DecisionTests(unittest.TestCase):
         tokens = sstok.lex_generic(body, line_comments=(), block=None, quotes=()).tokens
         self.assertEqual([t.text for t in tokens], expected)
         self.assertEqual(recount.plain_words(body), expected)
+        body = 'word_2 1e+3 >>= "a b"'
+        expected = ["word_2", "1e", "+", "3", ">>=", '"', "a", "b", '"']
+        tokens = sstok.lex_generic(body, line_comments=(), block=None, quotes=()).tokens
+        self.assertEqual([t.text for t in tokens], expected)
+        self.assertEqual(recount.plain_words(body), expected)
 
     def test_rehearsal_destinations_checked_before_writing(self):
         from tempfile import TemporaryDirectory
@@ -260,6 +266,56 @@ class DecisionTests(unittest.TestCase):
         self.assertTrue(broken["boundary_review"])
         self.view[self.real]["ours"] = broken
         self.assertIn(self.real, self.result()["pending"])
+
+    def test_missed_sample_closes_only_after_complete_investigation(self):
+        q = next(k for k, v in self.key.items() if v[0] == "plant")
+        self.answers[q] = evidence("F0")
+        for item, answer in self.answers.items():
+            self.review(item, "F2" if item == q else answer["class"])
+        self.assertEqual(self.result(True)["consistency"]["f0_rechecked"], 0)
+        self.reviews[q]["investigation"] = "fixture"
+        r = self.result(True)
+        self.assertFalse(r["pending"])
+        for k in ("f0_population", "f0_rechecked", "f0_recheck_changed"):
+            self.assertEqual(r["consistency"][k], 1)
+
+    def test_evidence_vocabulary_and_uncertainty(self):
+        for tests in ({"junk": "yes"}, dict.fromkeys(evidence("F1")["tests"], "not-applied"),
+                      dict(evidence("F1")["tests"], CT1="junk")):
+            self.assertFalse(G.evidence(dict(evidence("F1"), tests=tests)))
+        self.assertFalse(G.evidence(dict(evidence("F1"), reason="junk")))
+        self.review(self.real, "F1")
+        self.reviews[self.real]["final"]["tests"]["CT1"] = "unsure"
+        self.assertIn(self.real, self.result(True)["pending"])
+
+    def test_explicit_dispute_requires_matching_ground_packet(self):
+        q = self.real
+        for trigger in ("b", "c"):
+            self.answers[q] = evidence("F1")
+            self.answers[q]["triggers"][trigger] = True
+            self.review(q, "F1")
+            review = self.reviews[q]
+            self.assertIn(q, self.result()["pending"])
+            review.update(trigger=trigger, ground="other-evidence")
+            self.assertIn(q, self.result()["pending"])
+            packet = G.rules.reviewer_packet(self.view[q], trigger, review["ground"])
+            review["blind"]["packet"] = G.digest(packet)
+            review["blind_sha256"] = G.digest(review["blind"])
+            self.assertNotIn(q, self.result()["pending"])
+
+    def test_uncertain_region_needs_individual_decision(self):
+        q = self.real
+        self.view[q]["ours"] = {"boundary_review": True}
+        self.review(q, "F1")
+        self.assertIn(q, self.result()["pending"])
+        self.reviews[q]["owner"] = {"class": "F1", "reason": "fixture", "record": "OD"}
+        self.assertNotIn(q, self.result()["pending"])
+
+    def test_restrict_cpp_packet(self):
+        with self.assertRaisesRegex(ValueError, "shared boundary"):
+            G.block("void a() {} void f() {\n use();\n} void b() {}", 2, 2, "cpp")
+        loop = "void f() {\n for (int i=0;\n i<n;\n ++i) {\n use(i);\n }\n}"
+        self.assertTrue(G.block(loop, 5, 5, "cpp")["text"].lstrip().startswith("for"))
 
     def test_automatic(self):
         self.view[self.real]["fields"]["type1_at_least_t"] = True
@@ -330,9 +386,11 @@ class GateRunTests(unittest.TestCase):
 
     def test_second_operator(self):
         previous = {"x": "F1", "y": "F2"}
-        self.assertEqual(self.r.package_b(previous, [9, 1, 1], [10, 1, 1], 1, 10)["reclassify"], ["x"])
-        self.assertFalse(self.r.package_b(previous, [10, 1, 19], [10, 1, 20], 9, 10)["invalidated"])
-        self.assertTrue(self.r.package_b(previous, [10, 1, 19], [10, 1, 20], 10, 10)["invalidated"])
+        self.assertTrue(self.r.package_b(previous, [10, 1, 19], [10, 1, 20], 9, 10,
+                                         pair_misses=1)["invalidated"])
+        self.assertEqual(self.r.package_b(previous, [9, 1, 1], [10, 1, 1], 1, 10, pair_misses=0)["reclassify"], ["x"])
+        self.assertFalse(self.r.package_b(previous, [10, 1, 19], [10, 1, 20], 9, 10, pair_misses=0)["invalidated"])
+        self.assertTrue(self.r.package_b(previous, [10, 1, 19], [10, 1, 20], 10, 10, pair_misses=0)["invalidated"])
 
     def test_report_round_trip(self):
         R = self.r
@@ -342,6 +400,7 @@ class GateRunTests(unittest.TestCase):
         run.self_recall = dict(found=1, sampled=1)
         run.index_check = "pass"
         run.calibration, run.context, run.date = self.cal, self.ctx.copy(), self.date
+        run.input_digest = R._inputs(subject, self.cal, self.ctx)
         for row in run.coverage.values():
             row["files_examined"] = 1
         counts = dict.fromkeys(G.COUNTS, 0)
@@ -354,6 +413,14 @@ class GateRunTests(unittest.TestCase):
         def finish():
             return R.finish(run, self.ix, subject, result, run_id="S-20261231-001", gate_id="M01",
                             commit="a"*40, manifest=self.manifest, manifest_sha256="b"*64)
+        subject.files["src/u.cpp"] = b"x"
+        with self.assertRaisesRegex(ValueError, "subject"):
+            finish()
+        subject.files["src/u.cpp"] = b"\n"
+        run.calibration = dict(self.cal, version="CAL-998")
+        with self.assertRaisesRegex(ValueError, "calibration"):
+            finish()
+        run.calibration = self.cal
         report, line = finish()
         self.assertIn(R.LABEL, line)
         self.assertEqual(report["status"], "no match")
@@ -428,11 +495,14 @@ class GateRunTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             R.finish(run, self.ix, subject, {}, run_id="S-20261231-001", gate_id="M01",
                      commit="a"*40, manifest=self.manifest, manifest_sha256="b"*64)
+        changed = G.kit._subject_of(dict(files, **{"src/table0.cpp": b"different"}))
+        with self.assertRaisesRegex(ValueError, "subject"):
+            R.prepare(run, self.ix, changed, {}, None, {}, 42)
         rows = R.ssrun.candidates_record(run, self.ix)
         fake = [(k, rows[i], b"", b"") for i, k in enumerate(("control", "plant")*2)]
 
         def fixture(row, data, others):
-            region = ("", 1, 1, "cpp")
+            region = ("void fixture() {}", 1, 1, "cpp")
             return G.packet(row, region, region, {"text": "pin", "requirements": ["SPEC-906-R-97"]},
                             [], [], None)
 
@@ -485,8 +555,13 @@ class FindingTests(unittest.TestCase):
         dates = dict.fromkeys(("classified", "raised", "decided"), "2026-12-31")
 
         def make():
-            return records.finding(row, report, 1, answer, "A", review, None, packet, {"A", "B"}, dates)
+            return records.finding(row, report, 1, answer, "A", review, None, packet, {"A", "B"}, dates,
+                                   subject_lines={"src/example.cpp": 2})
 
+        row["lines"] = [1, 3]
+        with self.assertRaises(ValueError):
+            make()
+        row["lines"] = [1, 2]
         result = make()
         self.assertNotIn("PRIVATE_MARKER", str(result))
         self.assertEqual(result["route"], "cleared")

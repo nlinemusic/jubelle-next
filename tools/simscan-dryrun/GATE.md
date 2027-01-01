@@ -38,7 +38,7 @@ does not run this procedure or authorize a merge.
    report and one-line status. `gate_records.finding` builds the restricted
    decision fields from the trusted run, original measured candidate, dates,
    ledger IDs and evidence. Never export packets, free text, or the private tally.
-   Keep decisions in provenance/scan/findings.json (schema 1.0, findings array)
+   Keep only cleared or rewritten findings in provenance/scan/findings.json (schema 1.0, findings array)
    and validated reports with `gate_run.committed_record(run, report)` evidence
    under their gate. Use the same in-memory run and the report returned by
    its latest successful finish. Changing coordinator evidence requires a new
@@ -46,7 +46,8 @@ does not run this procedure or authorize a merge.
    old export, even when the new attempt fails. Record OD-940 explicitly for provisional merge eligibility.
    Run PV-16 at milestone or release tier. A green PR tier alone is insufficient.
 5. When B finishes, `gate_run.package_b` expects caught and total vectors
-   ordered by copy type, plus accused and control counts. On failure invalidate
+   ordered by copy type, accused and control counts, and the separate
+   pair_misses count. On failure invalidate
    the calibration, notify the owner and carry all returned decisions into
    the next independent reclassification. Never reuse a failed calibration.
 
@@ -148,3 +149,20 @@ and verify the wording changes under R-139(5) before relying on them.
   Validate independently before adoption.
 * Q-LOC. Keep rehearsals under tests/tools/simscan/dryrun-records.
   Check that a rehearsal for the same subject cannot satisfy PV-16.
+
+
+### Independent review corrections
+
+Pass subject_lines from the scanned subject to gate_records.finding.
+Keep routine low decisions inside the VE. The bound export derives their
+counts by lane and class from the private tally. PV-16 reconciles those
+counts and each cleared flag with the report. A historical run can link
+to one successful replacement run when every rewritten location is covered.
+The original report remains under review and cannot authorize its own commit.
+PV-16 checks the replacement and ledger before accepting the later commit.
+
+The coordinator must rerun detection after a change to the subject, scope
+or calibration. Recheck after supplying a missing investigation record.
+Use a complete CT1 through CT7 and CT5A answer vector. A reviewer final
+answer with outstanding uncertainty does not close a flag. When unrelated
+functions share a boundary line, withhold the packet for isolated handling.

@@ -18,11 +18,14 @@ def check(ok):
 
 
 @boundary
-def finding(candidate, report, number, answer, actor, review, rewrite, packet, ledger, dates):
+def finding(candidate, report, number, answer, actor, review, rewrite, packet, ledger, dates, *, subject_lines):
     """IDs, dates, actor and remediation metadata come from coordinator records.
     Ground and raised_by must be supplied explicitly. Do not infer Q-P15.
     """
     run = report["run_id"]
+    lines = candidate["lines"]
+    check(len(lines) == 2 and all(type(v) is int for v in lines)
+          and 1 <= lines[0] <= lines[1] <= subject_lines.get(candidate["path"], 0))
     check(R.RE_RUN.fullmatch(run) and type(number) is int and 1 <= number <= 999)
     check(actor in ledger and answer["class"] in LOW+HIGH)
     check(answer["reason"] in R.REASONS + ("unrelated-job", "convergent-required-shape"))
@@ -71,5 +74,7 @@ def finding(candidate, report, number, answer, actor, review, rewrite, packet, l
                    closure_date=dates["closed"])
     else:
         check(decision in LOW)
+    # Ordinary F0/F1 decisions stay in the VE, including routine rechecks.
+    check(row["route"] in ("cleared", "rewritten"))
     row["class"] = decision
     return row

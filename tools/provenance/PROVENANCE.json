@@ -228,6 +228,21 @@
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]
+    },
+    {
+      "session": "WP-SCANNER-REVIEW-002",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested completion. Fresh engineering review corrections to private counts, binding and review closure. Synthetic tests only.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
     }
   ],
   "notes": "Pre-baseline state: until provenance/specs.json records baseline_commit (SPEC-906-R-24), checks whose coordinator-written inputs (R-17) are absent report 'skipped' naming the file, pins are read from PROVENANCE.md (C-906-05), and files in no unit that only unattributed coordinator commits touched are reported 'pending' (C-906-08); every check whose inputs exist runs in full. [confirm] items: lock format (C-906-03, cmake/JubelleDependencies.cmake), test register path (tests/register.json), corpus manifest and golden metadata names, hand-back format, PV-17 code-likeness heuristic (C-906-20), shipped = dependencies of module units (R-39), owner's notice from LICENSE until provenance/licences.json exists (Q-906-08). The register DEPENDENCIES.md is not in this repository, so R-36 and R-38 are not checked. generator_commit is filled in by the commit that records this unit's first commit. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."

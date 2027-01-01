@@ -153,6 +153,21 @@
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]
+    },
+    {
+      "session": "WP-SCANNER-REVIEW-002",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested completion. Fresh engineering review corrections to private counts, binding and review closure. Synthetic tests only.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
     }
   ],
   "notes": "Run with: python3 -m unittest discover -s tests/tools/provenance -v. Each test builds its own fixture git repository in a temporary directory; licence and claim phrases are assembled at run time so that this unit's sources do not contain them. Not a CMake target. Commits after the last one listed are recorded with 'provenance.py record-commit' (R-25)."

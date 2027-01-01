@@ -122,15 +122,24 @@ def disclose(packet, operator, person, blind, answer):
 
 
 def evidence(row):
-    return (row.get("class") in LOW + HIGH and row.get("reason") and
-            isinstance(row.get("tests"), dict) and bool(row["tests"]))
+    tests = row.get("tests")
+    reasons = kit.ssreport.REASONS + ("unrelated-job", "convergent-required-shape")
+    return (row.get("class") in LOW + HIGH and row.get("reason") in reasons
+            and isinstance(tests, dict) and set(tests) == {*kit.ssreport.TEST_IDS, "CT5A"}
+            and all(v in kit.ssreport.TEST_ANSWERS for v in tests.values())
+            and any(v != "not-applied" for v in tests.values()))
 
 
 def complete(packet, operator, answer, review):
     blind, final = review.get("blind", {}), review.get("final", {})
-    if review.get("trigger") in ("b", "c"):
+    explicit = {t for t in ("b", "c") if answer.get("triggers", {}).get(t)}
+    if explicit or review.get("trigger") in ("b", "c"):
+        if explicit != {review.get("trigger")} or review.get("ground") not in kit.GROUNDS:
+            return False
         packet = rules.reviewer_packet(packet, review["trigger"], review.get("ground"))
-    return (eligible(review.get("person", {}), operator) and evidence(blind) and evidence(final)
+    return (eligible(review.get("person", {}), operator) and evidence(answer)
+            and evidence(blind) and evidence(final)
+            and "unsure" not in final["tests"].values()
             and blind.get("packet") == digest(packet) and review.get("blind_sha256") == digest(blind)
             and review.get("answer_sha256") == digest(answer))
 
@@ -147,7 +156,8 @@ def reviewed(packet, operator, answer, review):
         if owner.get("class") not in LOW or not owner.get("reason") or not owner.get("record"):
             return None
         return owner["class"]
-    if (proposed in LOW and not answer.get("triggers", {}).get("a")
+    uncertain = any(packet.get(k, {}).get("boundary_review") for k in ("ours", "counterpart"))
+    if (proposed in LOW and not uncertain and not answer.get("triggers", {}).get("a")
             and "unsure" not in answer.get("tests", {}).values()):
         return max(proposed, decision)
     return None
@@ -224,6 +234,7 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
     sample = kit.recheck_sample(population, seed, first)
     counts["f0_population"] = len(population)
     cascade = any(key[q][0] != "repeat" for q in discrepancies)
+    sampled = set(sample)
     for q in sample:
         needed[q].add("recheck")
         review = reviews.get(q, {})
@@ -237,9 +248,6 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
             cascade |= not cleared[q]
         if (needed[q] - {"recheck"} and (not cleared[q] or "missing" in needed[q])):
             cascade = True
-        if cleared[q]:
-            counts["f0_rechecked"] += 1
-            counts["f0_recheck_changed"] += int(cleared[q] != "F0")
     decisions, pending, routes = {}, [], {}
     for q, reasons in needed.items():
         kind, i, old = key[q]
@@ -262,6 +270,9 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
                 record = rv.get("investigation")
                 if final not in ("F2", "F3") or not isinstance(record, str) or not record.strip():
                     good = None
+        if q in sampled and good:
+            counts["f0_rechecked"] += 1
+            counts["f0_recheck_changed"] += int(good != "F0")
         counts["disputes_opened"] += int(bool(reasons - {"recheck"}))
         counts["unsure_referrals"] += int("a" in reasons or classes[q] == "unsure")
         counts["reviewer_unsure"] += int(final == "unsure")
@@ -290,6 +301,8 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
                 consistency=counts, reviews={q: sorted(r) for q, r in needed.items() if r},
                 pending=sorted(pending), decisions=decisions, routes=routes, history=history,
                 discrepancies=len(discrepancies), notify_owner=drift)
+    result["rescans"] = sorted({rewrites[i]["rescan"]["run_id"]
+                                for i, route in routes.items() if route == "rewritten"})
     result["blind_rules"] = blind_rules
     result["control_false_alarms"] = dict(accused=accused, classified=classified)
     return result

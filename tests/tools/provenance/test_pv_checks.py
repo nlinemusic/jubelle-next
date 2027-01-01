@@ -578,6 +578,15 @@ class PV16ScanStatus(Base):
         self.fx.write(path, record)
         self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
 
+    def test_T906_40_rehearsal_not_a_real_gate(self):
+        head = self.fx.git("rev-parse", "HEAD")
+        record = scan_record(head)
+        record["package"] = "rehearsal"
+        self.fx.write("tests/tools/simscan/dryrun-records/example.json", json.dumps(record))
+        self.assertFails("PV-16", "provenance/scan", "SPEC-906-R-97", tier="milestone")
+        self.fx.write("provenance/scan/example.json", record)
+        self.assertFails("PV-16", "provenance/scan", "SPEC-906-R-97", tier="milestone")
+
     def test_T906_32_prior_open_flag_blocks_clean_commit(self):
         old = scan_record(self.fx.commits["A"])
         old["gate_evidence"]["open_flags"] = ["earlier"]
@@ -599,6 +608,18 @@ class PV16ScanStatus(Base):
                    classified_on="2026-12-10", date="2026-12-10", reason="idiom", decider="owner",
                    tests=dict.fromkeys("CT1 CT2 CT3 CT4 CT5 CT5A CT6 CT7".split(), "yes"),
                    dispute=None, route=None)
+        record["gate_evidence"]["private_counts"] = {"L-TOK": {"F0": 0, "F1": 1}}
+        self.fx.write(path, record)
+        self.assertPasses("PV-16", tier="milestone")
+        for bad in ({"F0": 1, "F1": 0}, {"F0": 0, "F1": True}, {"F0": -1, "F1": 2}):
+            record["gate_evidence"]["private_counts"]["L-TOK"] = bad
+            self.fx.write(path, record)
+            self.assertFails("PV-16", path, "SPEC-906-R-97", tier="milestone")
+        record["gate_evidence"]["private_counts"] = {}
+        record["consistency"].update(f2f3_cleared=1, f2f3_reviews=1)
+        self.fx.write(path, record)
+        row.update(route="cleared", dispute=dict(reviewer="B", reviewer_final_class="F1",
+                   reviewer_blind_class="F1", resolved_on="2026-12-10", outcome_class="F1", decider="owner"))
         for c in ("F1", "F2"):
             row["class"] = c
             self.fx.write("provenance/scan/findings.json", dict(schema="1.0", findings=[row]))

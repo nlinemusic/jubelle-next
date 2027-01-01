@@ -1276,6 +1276,11 @@ def pv16(ctx, res):
         if not isinstance(data, dict):
             problems.append(f"invalid record {path}")
             continue
+        if ("rehearsal" in data or data.get("kind") == "rehearsal"
+                or data.get("package") == "rehearsal"
+                or data.get("gate_evidence", {}).get("kind") == "rehearsal"):
+            problems.append("rehearsal cannot satisfy a real gate")
+            continue
         if path == R.SCAN_DIR + "/findings.json":
             rows = data["findings"]
             continue
@@ -1304,18 +1309,37 @@ def pv16(ctx, res):
     problems.extend(findings_problems(rows, reports))
     for record in reports.values():
         closed_by = record.get("gate_evidence", {}).get("closed_by")
-        if closed_by and (closed_by not in reports or scan_problems(reports[closed_by])
-                          or not any(r.get("rescan") == closed_by and r["run_id"] == record["run_id"]
-                                     for r in rows)):
-            problems.append("unverified historical closure")
+        if closed_by:
+            flags = record.get("findings", [])
+            resolved = [r for r in rows if r["run_id"] == record["run_id"]
+                        and r.get("route") == "rewritten" and r.get("rescan") == closed_by]
+            def location(row):
+                return row["path"], tuple(row["lines"]), row["lane"]
+            if (not flags or closed_by not in reports or scan_problems(reports[closed_by])
+                    or sorted(map(location, resolved)) != sorted(map(location, flags))):
+                problems.append("unverified historical closure")
     for _, data in records:
         total = sum(v["candidates"] for v in data.get("counts", {}).values())
         own = [r for r in rows if r["run_id"] == data["run_id"]]
-        if len(own) != total:
+        # Ordinary dismissals are counted in the VE. A cleared flag still
+        # needs its individual finding and owner decision under R-146.
+        private = data.get("gate_evidence", {}).get("private_counts", {})
+        if (not isinstance(private, dict) or set(private) - set(data["counts"])
+                or any(not isinstance(pair, dict) or set(pair) != {"F0", "F1"}
+                       or any(type(n) is not int or n < 0 for n in pair.values())
+                       for pair in private.values())):
+            problems.append("invalid private decision counts")
+            continue
+        if any(r.get("route") != "cleared" for r in own):
+            problems.append("unexpected individual dismissal")
+        if len(own) != data["consistency"].get("f2f3_cleared", 0):
+            problems.append("cleared flag missing from ledger")
+        if len(own) + sum(sum(pair.values()) for pair in private.values()) != total:
             problems.append("decision ledger does not cover the population")
         for lane, counts in data.get("counts", {}).items():
             for decision in ("F0", "F1"):
-                if sum(r["lane"] == lane and r["class"] == decision for r in own) != counts[decision]:
+                cleared = sum(r["lane"] == lane and r["class"] == decision for r in own)
+                if cleared + private.get(lane, {}).get(decision, 0) != counts[decision]:
                     problems.append("decision ledger disagrees with lane counts")
         problems.extend(scan_problems(data))
     if problems:
