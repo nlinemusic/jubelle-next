@@ -32,3 +32,19 @@ score dependencies. The planner should map overflow to E-OVERFLOW with
 the bar location and use a fresh segment origin at every visit, tempo
 change and pause. Interface integration awaits FS-0 review. This standalone
 test runs separately from the normal project build.
+
+## Written accelerandos and ritardandos
+
+```sh
+g++ -std=c++20 -Isrc/core/include -Isrc/performance_clock -O2 -fsanitize=undefined -fno-sanitize-recover=all src/core/result.cpp src/core/rational.cpp src/performance_clock/clock.cpp src/performance_clock/tempo.cpp tests/playback_timing/ramp_probe.cpp -o /tmp/ramps
+python3 tests/playback_timing/check_ramp.py /tmp/ramps
+```
+
+The probe expresses offsets in 192nds of a whole note to test entries between
+64th-note boundaries. Each visit samples the original written curve, including
+the last partial step. Supply both rates in quarter BPM. Only positive integral
+powers are supported. Intermediate values outside core Rational range return
+overflow. Fractional powers still need the specified deterministic math.
+Use this evaluator offline on bounded score spans. Runtime grows with the
+number of steps visited. The planner should cache segment origins before
+real-time playback. Tap capture and the editor are separate features.
