@@ -14,7 +14,7 @@ constexpr U magnitude(Tick t) noexcept {
     return t < 0 ? static_cast<U>(-(t + 1)) + 1 : static_cast<U>(t);
 }
 
-// Only the exact segment conversion needs wide division. Three rational
+// Exact segment and hold conversions share wide division. Three rational
 // factors of at most 63 bits and a 36-bit scale fit in 225 bits.
 using Wide = std::array<Word, 8>; // most significant first for comparisons
 
@@ -116,6 +116,18 @@ double seconds(Tick time) noexcept {
     if (rest > d-rest || (rest == d-rest && (fraction & 1U))) ++fraction;
     const U sign = time < 0 ? U{1} << 63 : 0;
     return std::bit_cast<double>(sign | ((static_cast<U>(exponent + 1023) << 52) + fraction));
+}
+
+Position scaled_ticks(Tick ticks, core::Rational factor) noexcept {
+    if (ticks < 0 || factor.sign() < 0) return {0, Failure::invalid};
+    Wide n{}, d{};
+    n.back() = d.back() = 1;
+    multiply(n, static_cast<U>(ticks));
+    multiply(n, static_cast<U>(factor.num()));
+    multiply(d, static_cast<U>(factor.den()));
+    const auto value = duration(n, d);
+    if (!value || *value > static_cast<U>(maximum)) return {0, Failure::overflow};
+    return {static_cast<Tick>(*value), Failure::none};
 }
 
 Position position(Tick start, core::Rational distance, core::Rational bpm,

@@ -48,3 +48,34 @@ overflow. Fractional powers still need the specified deterministic math.
 Use this evaluator offline on bounded score spans. Runtime grows with the
 number of steps visited. The planner should cache segment origins before
 real-time playback. Tap capture and the editor are separate features.
+
+## Run the complete offline suite
+
+From the repository root run `bash tests/playback_timing/run_checks.sh` on
+Linux with GCC and Python 3.10+. The script builds in a temporary directory
+with strict warnings and undefined behavior checks, then runs all probes.
+
+### Integration checklist for FS-1
+
+- In written order, feed each flow's numeric marks (including hidden marks)
+  to WrittenTempo. Skip text alone. Resolve explicit references by ID before
+  calling restore. Supply the next numeric mark in quarter BPM for until_mark.
+  The 3/4 and 4/3 fallbacks are provisional listening defaults.
+- Store resolved ramps and rates by written position. On each visit, clip
+  the original curve to the played range. Compute note boundaries and event
+  durations in plan ticks before introducing any waits.
+- Gather fermatas from notes and rests, omitting graces. Use extra_hold
+  for a total factor, or scaled_ticks(frequency, seconds) for an absolute
+  addition. A stored zero is distinct from a missing override. Supply
+  section, caesura and explicit breath pauses as point waits.
+- Build one WaitIndex over the performance. Touching events stay separate.
+  Overlap chains use the latest end, longest hold and longest attached
+  pause. This last convention treats attached pauses as following the
+  combined hold. Independent point pauses remain at their own anchors.
+- Query at(t) for arrival, release of a held note, and departure of the
+  next attack. Use bare_time before inverse segment lookup. The index
+  assumes nonnegative event anchors and allows negative pickup queries.
+  Construction is O(n log n) with caller-owned storage. Lookups are O(log n).
+- Outstanding work includes the shared score adapter, written-position
+  index, recorded tempo source, unstored breath shortening, fractional
+  powers and device tests. No listening defaults are certified here.

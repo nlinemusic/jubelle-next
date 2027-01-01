@@ -22,7 +22,11 @@
         "SPEC-060-R-17",
         "SPEC-060-R-18",
         "SPEC-060-R-19",
-        "SPEC-060-R-20"
+        "SPEC-060-R-20",
+        "SPEC-060-R-21",
+        "SPEC-060-R-23",
+        "SPEC-060-R-24",
+        "SPEC-060-R-25"
       ]
     }
   ],
@@ -75,6 +79,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested continued playback development. Astra added written gradual tempo evaluation and differential coverage for clipped visits.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-WAITS-004",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continued playback development. Astra implemented tempo mark calculations, ensemble wait indexing and independent overlap tests.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]

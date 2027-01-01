@@ -18,6 +18,9 @@ struct Position {
     Failure failure;
 };
 
+// Nonnegative duration times a nonnegative ratio, rounded half up.
+[[nodiscard]] Position scaled_ticks(Tick ticks, core::Rational factor) noexcept;
+
 // Always measure from the current visit/tempo boundary, not the last note.
 // Distance and metronome beat are fractions of a whole note.
 [[nodiscard]] Position position(Tick start, core::Rational distance,

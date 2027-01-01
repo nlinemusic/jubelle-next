@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Standalone offline checks while FS-0 interfaces are under review.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+flags=(-std=c++20 -O2 -Wall -Wextra -Wconversion -Wsign-conversion -Werror
+       -ffp-contract=off -fno-fast-math -D_GLIBCXX_ASSERTIONS
+       -fsanitize=undefined -fno-sanitize-recover=all
+       -Isrc/core/include -Isrc/performance_clock)
+tests=tests/playback_timing
+python3 -B -m unittest discover -s "$tests"
+for src in src/core/{result,rational}.cpp src/performance_clock/{clock,tempo,waits,marks}.cpp; do
+    "${CXX:-g++}" "${flags[@]}" -c "$src" -o "$work/$(basename "$src").o"
+done
+for name in probe ramp_probe wait_probe test_marks; do
+    "${CXX:-g++}" "${flags[@]}" "$tests/$name.cpp" "$work"/*.o -o "$work/$name"
+done
+"$work/test_marks"
+echo "Tempo marks and integrated hold checks passed"
+python3 -B "$tests/check_clock.py" "$work/probe"
+python3 -B "$tests/check_ramp.py" "$work/ramp_probe"
+python3 -B "$tests/check_waits.py" "$work/wait_probe"
