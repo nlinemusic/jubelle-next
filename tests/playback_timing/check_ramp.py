@@ -48,6 +48,7 @@ def expected(start, length, begin, end, a, b, denominator, shape, power):
 
 
 def fractional(row):
+    # SPEC-060-R-20, SPEC-002-R-118: compare quantized non-integral powers.
     start, length, begin, end, a, b, denominator, _, power, divisor = row
     if power <= 0:
         return "invalid"

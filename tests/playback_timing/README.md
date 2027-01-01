@@ -70,7 +70,9 @@ with strict warnings and undefined behavior checks, then runs all probes.
 - Gather fermatas from notes and rests, omitting graces. Use extra_hold
   for a total factor, or scaled_ticks(frequency, seconds) for an absolute
   addition. A stored zero is distinct from a missing override. Supply
-  section, caesura and explicit breath pauses as point waits.
+  section, caesura and explicit breath pauses as point waits. For a breath
+  without a stored pause, subtract breath_shortening from the release on
+  the affected staff only. The provisional cap is 150 ms.
 - Build one WaitIndex over the performance. Touching events stay separate.
   Overlap chains use the latest end, longest hold and longest attached
   pause. This last convention treats attached pauses as following the
@@ -80,8 +82,7 @@ with strict warnings and undefined behavior checks, then runs all probes.
   assumes nonnegative event anchors and allows negative pickup queries.
   Construction is O(n log n) with caller-owned storage. Lookups are O(log n).
 - Outstanding work includes the shared score adapter, written-position
-  index, recorded tempo source, unstored breath shortening
-  and device tests. No listening defaults are certified here.
+  index, recorded tempo source and device tests. No listening defaults are certified here.
 
 ### Repeated queries in a gradual tempo change
 

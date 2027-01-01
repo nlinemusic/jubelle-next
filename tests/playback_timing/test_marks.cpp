@@ -11,6 +11,7 @@ int main() {
     const auto dotted = *Q::make(3, 8);
     const auto half = *Q::make(1, 2);
     constexpr auto initial = Q::integer(120);
+    // SPEC-060-R-21: written tempo, metric modulation and restoration.
     WrittenTempo state;
     Ramp ramp{bar, {}, {}};
     assert(state.restore() == Failure::invalid);

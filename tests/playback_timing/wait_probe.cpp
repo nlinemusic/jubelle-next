@@ -9,6 +9,15 @@ using Q = jubelle::core::Rational;
 
 int main() {
     const auto max = std::numeric_limits<Tick>::max();
+    // SPEC-060-R-24: staff-local breath gap, with no ensemble wait.
+    assert(breath_shortening(-1).failure == Failure::invalid);
+    assert(breath_shortening(0).time == 0);
+    assert(breath_shortening(1).time == 0);
+    assert(breath_shortening(2).time == 1);
+    assert(breath_shortening(frequency / 5).time == frequency / 20);
+    assert(breath_shortening(3 * frequency / 5).time == 105840000);
+    assert(breath_shortening(max).time == 105840000);
+    // SPEC-060-R-23: added time, including fractional factors and overflow.
     assert(extra_hold(3, default_factor(Fermata::short_hold)).time == 2);
     assert(extra_hold(3, default_factor(Fermata::normal)).time == 3);
     assert(extra_hold(3, default_factor(Fermata::long_hold)).time == 6);
@@ -48,6 +57,7 @@ int main() {
                       << ' ' << p.departure;
         }
         std::cout << '\n';
+        // SPEC-060-R-25: inverse queries at every tick inside the wait.
         Tick delay = 0;
         const Tick last = index.points.empty() ? 0 : index.points.back().departure;
         for (Tick t = -2; t <= last + 2; ++t) {

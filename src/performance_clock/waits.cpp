@@ -14,6 +14,7 @@ bool advance(Tick& value, Tick amount) noexcept {
 }
 } // namespace
 
+// [confirm] SPEC-060-R-23: initial factors pending listening review.
 Q default_factor(Fermata type) noexcept {
     switch (type) {
     case Fermata::short_hold: return *Q::make(3, 2);
@@ -27,6 +28,14 @@ Q default_factor(Fermata type) noexcept {
 Position extra_hold(Tick duration, Q factor) noexcept {
     if (factor < Q::integer(1)) return {0, Failure::invalid};
     return scaled_ticks(duration, *factor.subtract(Q::integer(1)));
+}
+
+Position breath_shortening(Tick duration) noexcept {
+    if (duration < 0) return {0, Failure::invalid};
+    // [confirm] SPEC-060-R-24: use half-up plan ticks for a quarter duration.
+    constexpr Tick cap = frequency * 150 / 1000;
+    if (duration >= 4 * cap) return {cap, Failure::none};
+    return scaled_ticks(duration, *Q::make(1, 4));
 }
 
 WaitIndex index_waits(std::span<Wait> input, std::span<Boundary> storage) noexcept {
@@ -51,6 +60,7 @@ WaitIndex index_waits(std::span<Wait> input, std::span<Boundary> storage) noexce
         auto& group = *(out - 1);
         group.end = std::max(group.end, it->end);
         group.hold = std::max(group.hold, it->hold);
+        // [confirm] SPEC-060-R-23: attached pauses follow the merged hold.
         group.pause = std::max(group.pause, it->pause);
     }
     for (auto it = split; it != input.end(); ++it) *out++ = *it;

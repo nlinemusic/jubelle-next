@@ -57,6 +57,7 @@ Failure WrittenTempo::until_mark(Ramp& ramp, Direction direction,
     const bool slowing = direction == Direction::slowing;
     if (next && (slowing ? *next < current_ : *next > current_))
         return absolute(ramp, *next);
+    // [confirm] SPEC-060-R-21: audition fallback rates with no matching mark.
     const auto ratio = slowing ? Rate::make(3, 4) : Rate::make(4, 3);
     const auto target = current_.multiply(*ratio);
     if (!target) return Failure::overflow;

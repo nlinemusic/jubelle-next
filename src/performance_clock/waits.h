@@ -15,6 +15,9 @@ struct Wait {
 enum class Fermata { short_hold, normal, long_hold, very_long };
 [[nodiscard]] core::Rational default_factor(Fermata type) noexcept;
 [[nodiscard]] Position extra_hold(Tick duration, core::Rational factor) noexcept;
+// [confirm] SPEC-060-R-24: audition the default caesura and breath cap.
+// For a breath without a stored pause, apply only to the affected staff.
+[[nodiscard]] Position breath_shortening(Tick sounding_duration) noexcept;
 inline constexpr Tick default_caesura = frequency / 2;
 
 struct Boundary {

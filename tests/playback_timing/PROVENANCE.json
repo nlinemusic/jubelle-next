@@ -138,6 +138,22 @@
         "SPEC-060@0.2",
         "SPEC-002@0.4"
       ]
+    },
+    {
+      "session": "T-M09-ASTRA-BREATH-007",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continued playback development. Astra added staff-local breath shortening, marked listening defaults and tested timing boundaries.",
+      "spec_pins_used": [
+        "SPEC-060@0.2",
+        "SPEC-002@0.4"
+      ]
     }
   ],
   "notes": "Provisional synthetic timing reference for FS-1. Python standard library. No audio assets."
