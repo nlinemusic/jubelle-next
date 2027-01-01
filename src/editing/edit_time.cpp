@@ -126,6 +126,15 @@ bool whole_staff(const std::vector<ScopeVoice>& scope, Id staff) {
            std::count_if(scope.begin(), scope.end(), [&](const ScopeVoice& v) { return v.staff == staff; }) > 1;
 }
 
+// A voice-scoped anchor follows that voice; an all-voices anchor follows
+// the existing whole-staff ripple policy.
+bool anchor_voice_in(const std::vector<ScopeVoice>& scope, Id staff, std::optional<std::int64_t> voice) {
+    if (!voice) return whole_staff(scope, staff);
+    return std::any_of(scope.begin(), scope.end(), [&](const ScopeVoice& v) {
+        return v.staff == staff && v.voice == *voice;
+    });
+}
+
 bool silent_segment(const Segment& g) {
     return g.absent || ((g.kind == SegmentKind::rest || g.kind == SegmentKind::space) && !g.keep);
 }
@@ -210,11 +219,7 @@ void move_anchors(Score& cur, const model::BarMap& bm, Id flow, Id staff, const 
         a.grace_slot = grace;
         return a;
     };
-    const bool all = whole_staff(scope, staff);
-    auto voice_in = [&](std::optional<std::int64_t> v) {
-        if (!v) return all;
-        return std::any_of(scope.begin(), scope.end(), [&](const ScopeVoice& x) { return x.staff == staff && x.voice == *v; });
-    };
+    auto voice_in = [&](std::optional<std::int64_t> v) { return anchor_voice_in(scope, staff, v); };
     const Id timeline = rd::find_timeline(cur, flow, staff);
     if (timeline.is_valid()) {
         const auto list = cur.children(timeline, Slot::timeline_attachments);
@@ -250,9 +255,19 @@ void move_anchors(Score& cur, const model::BarMap& bm, Id flow, Id staff, const 
             push_delete(cur, out, sp); // a range that collapses (M INV-030)
             continue;
         }
+        // A spanner end can legally be the end of the final bar (M R-038).
+        // The input caret helper instead clamps that time to the start of
+        // the last bar. Preserve unshifted anchors as written and map moved
+        // positions exactly, including the end-of-flow boundary.
+        auto spanner_anchor = [&](Rational t, std::int32_t grace) {
+            auto pos = bm.position_at(t);
+            if (!pos) throw rd::ArithmeticError{pos.error().code()};
+            pos->grace_slot = grace;
+            return *pos;
+        };
         model::SpannerEnds ends = sd->ends;
-        ends.start.position = anchor(na, sd->ends.start.position.grace_slot);
-        ends.end.position = anchor(nb, sd->ends.end.position.grace_slot);
+        if (na != *a) ends.start.position = spanner_anchor(na, sd->ends.start.position.grace_slot);
+        if (nb != *b) ends.end.position = spanner_anchor(nb, sd->ends.end.position.grace_slot);
         push_set(cur, out, sp, model::Property::spanner_ends, ends);
     }
 }
@@ -377,8 +392,21 @@ Out insert_time(const CommandContext& c) {
             built.push_back(std::move(b));
         }
         if (built.empty()) return Fail(precondition(Reason::no_target));
+        // A shifted time-spanner may extend past the last sounding event,
+        // including across trailing rests. At endOfFlow it too must survive
+        // the ripple (R-084); append the bars needed for its moved end.
+        if (to_end) {
+            for (Id sp : s.children(w->flow, Slot::flow_spanners)) {
+                const auto* sd = rd::data_of<model::SpannerData>(s, sp);
+                if (!sd || sd->ends.kind != model::AnchorKind::time ||
+                    !anchor_voice_in(scope, sd->staff, sd->voice)) continue;
+                const auto end = bm.flow_time(sd->ends.end.position);
+                if (end && *end > w->t && *end <= boundary)
+                    needed = std::max(needed, add(*end, d));
+            }
+        }
         // End of the flow (R-032, R-083 endOfFlow): bars are appended for
-        // sounding content pushed past the end; nothing is lost.
+        // sounding content or anchors pushed past the end; nothing is lost.
         if (needed > bm.length()) {
             const std::size_t last = bm.size() - 1;
             const Rational last_dur = bm.duration_of(last);

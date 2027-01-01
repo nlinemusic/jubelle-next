@@ -54,3 +54,6 @@ target_sources(jubelle_editing_tests PRIVATE
     clip_property_test.cpp
     clip_session_test.cpp
     clip_bench_test.cpp)
+
+# Independent time.insert end-of-flow spanner regression.
+target_sources(jubelle_editing_tests PRIVATE time_insert_spanner_test.cpp)
