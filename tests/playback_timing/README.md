@@ -122,3 +122,25 @@ branches are shared. Queries binary-search the anchors and skip single-child
 paths, taking O(log n + k) for k matches. Each visit played in a distinct
 bar requires only endpoint storage. The tests compare against a linear scan
 and exercise 200,000 distinct bars and 200,000 visits to the same bar.
+
+### Visit timeline and tempo sources
+
+Bind PrintedTempo to resolved quarter-BPM intervals sorted by document bar ID
+and offset. Keep storage alive and unchanged while bound. Feed S1 visits to
+Timeline::append_visit in playing order. Each visit clips the source again,
+including on a return to a partial bar. Missing coverage or a capacity error
+rolls back that visit. The timeline stores numeric segments only. An adapter
+can later supply recorded intervals through TempoSource.
+
+Split source intervals at all wait anchors before building the timeline.
+Compute wait durations from the resulting unheld times, then pass the same
+WaitIndex to times and locate. Use an empty successful index for no waits.
+The inverse chooses the next visit at a shared boundary, preserving the
+previous visit's endpoint for explicit release queries. The final endpoint
+is included. Segment anchors round-trip exactly. Interior ticks map to the
+center of the tick in score time. Multiple rational positions can round to
+one tick, so retain original written offsets for editing. Unrepresentable
+inverse results and out-of-range queries return an empty optional.
+
+These are provisional offline types pending FS-0. The score reader, stored
+tap data, repeat traversal and audio device are outside this unit.

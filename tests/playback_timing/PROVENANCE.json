@@ -25,6 +25,7 @@
         "SPEC-060-R-19",
         "SPEC-060-R-20",
         "SPEC-060-R-21",
+        "SPEC-060-R-22",
         "SPEC-060-R-23",
         "SPEC-060-R-24",
         "SPEC-060-R-25"
@@ -167,6 +168,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested continued development. Astra implemented written beat lookup across partial visits and differential and stress tests.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-TIMELINE-009",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continued development. Astra implemented a tempo source interface, visit timeline, inverse playback lookup and integration tests.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]
