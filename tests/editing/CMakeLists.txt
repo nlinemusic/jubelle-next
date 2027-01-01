@@ -54,3 +54,5 @@ target_sources(jubelle_editing_tests PRIVATE
     clip_property_test.cpp
     clip_session_test.cpp
     clip_bench_test.cpp)
+
+target_sources(jubelle_editing_tests PRIVATE clip_dot_regression_test.cpp)
