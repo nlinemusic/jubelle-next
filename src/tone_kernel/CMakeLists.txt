@@ -1,0 +1,5 @@
+add_library(jubelle_tone_kernel STATIC tone.cpp include/jubelle/tone_kernel/tone.h)
+add_library(jubelle::tone_kernel ALIAS jubelle_tone_kernel)
+target_include_directories(jubelle_tone_kernel PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(jubelle_tone_kernel PRIVATE jubelle::core)
+jubelle_target_settings(jubelle_tone_kernel)

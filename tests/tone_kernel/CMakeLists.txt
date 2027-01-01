@@ -1,0 +1,4 @@
+add_executable(jubelle_tone_kernel_tests tone_test.cpp)
+target_link_libraries(jubelle_tone_kernel_tests PRIVATE jubelle::tone_kernel Catch2::Catch2WithMain)
+jubelle_target_settings(jubelle_tone_kernel_tests)
+catch_discover_tests(jubelle_tone_kernel_tests DISCOVERY_MODE PRE_TEST)
