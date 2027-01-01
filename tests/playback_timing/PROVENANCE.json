@@ -1,0 +1,51 @@
+{
+  "schema": "1.0",
+  "unit": "U-test-playback-timing",
+  "kind": "test",
+  "title": "Exact playback timing reference",
+  "scope": {
+    "dir": "tests/playback_timing",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-060",
+      "version": "0.2",
+      "sha256": "6a6536b87a64f22afddeca5906cf5e53bf455d55ec5a37655774d8ae9cca6157",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-060-R-17",
+        "SPEC-060-R-18",
+        "SPEC-060-R-19",
+        "SPEC-060-R-20"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M09-ASTRA-TIMING-001",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested playback quality work. Astra wrote independent timing tests from SPEC-060.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    }
+  ],
+  "notes": "Provisional synthetic timing reference for FS-1. Python standard library. No audio assets."
+}
