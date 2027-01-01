@@ -229,3 +229,13 @@ must also enforce the flow-wide visit budget, map signs to sections, track
 one-shot jumps and handle active Fine and Coda markers. Feed the ranges
 into Timeline::append_visit and retain the original pass for note planning.
 These calculations do not implement instrument-level muting (PLY-184).
+
+### Navigation over simple repeat sections
+
+navigate takes one flow of chronological SignBars plus resolved, ordered
+Jump positions. It uses the actual duration of pickups, keeps each jump
+single-use, and reports unused starts and the largest repeat on overflow.
+Only consume visits on success. The caller owns output, flags and scratch.
+An active stop wins a simultaneous jump. Volta groups still use resolve_passes
+separately. Integrated navigation through alternate endings and nested
+sections needs the corresponding sign-to-section adapter.
