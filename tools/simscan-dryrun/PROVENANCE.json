@@ -229,6 +229,21 @@
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]
+    },
+    {
+      "session": "WP-SCANNER-COMPARISON-004",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested completion. R-139 version comparison support using synthetic records only. Draft 215892de option is separate from the approved baseline.",
+      "spec_pins_used": [
+        "SPEC-906@0.10"
+      ]
     }
   ],
   "notes": "Run 'python3 tools/simscan-dryrun/cal009.py --out tests/tools/simscan/calibration/records/CAL-009.json --facts provenance/scan/calibration/CAL-009-ceiling-facts.md' (about 4 minutes) and 'python3 tools/simscan-dryrun/dryrun.py --help' (build, recheck, open, review, tally); cal008.py is kept as the builder of CAL-008. Since T-M01-04s the kit is outside tools/simscan, so ssengine.tool_sha256 is the scanner's own hash again (equal to CAL-007's). [confirm] cal009.py: sscalib reads only the control sets of its CONTROL_KEYS table, so a set the manifest lists beyond it is read only through cal009.control_sets_of_the_manifest (sscalib.py unchanged, so the tool hash is unchanged); a later scanner task may move the set into the table. [confirm] T-CLS: copied line runs (R-103 item 4) held to the type-1/2 target. [confirm] R-139 item 2: a mixed-in negative-control item has no 'wrong' class under v0.10, so only a mixed-in planted copy classed F0 or F1 is scored a discrepancy. [confirm] R-144: the rehearsal plants exclude the calibration records' draws but not the blind sets' own plants (their seeds are sealed). [confirm] T-M01-04t: referral codes of the kit (dryrun.REFERRALS) stand in the dispute record's ground field for reviews not raised under R-140 item 1 (b) or (c), and the reviewer's packet shows no trigger for them; rehearsal records go to tests/tools/simscan/dryrun-records/<date>/, not provenance/scan/ (FIXES.md, Q-P15 and Q-LOC)."

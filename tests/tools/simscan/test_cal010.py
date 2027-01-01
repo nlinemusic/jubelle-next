@@ -112,6 +112,61 @@ class Builder(unittest.TestCase):
         with self.assertRaises(ValueError):
             C.build(private)
 
+    def combined_annex(self):
+        private = self.synthetic_annex()
+        private["specification"] = "0.11"
+        private["regression"].update(coverage_gaps=[], prior_pairs=True)
+        for row in private["regression"]["items"]:
+            row.update(rules=["Q-P16"], disputed=True)
+            if row["source"] == "BS-004":
+                row["source"] = "BS-004m"
+            row["columns"] = {v: {"class": "F2", "baseline": v, "blind": True,
+                                 "evidence": "PRIVATE_MARKER", "reference": "REF-002"}
+                              for v in C.VERSIONS}
+        return private
+
+    def test_T906_42_middle_loss_survives_recovery(self):
+        private = self.combined_annex()
+        row = private["regression"]["items"][0]
+        row["columns"]["0.10"]["class"] = "F1"
+        result = C.build(private)
+        self.assertEqual(result["result"], "awaiting-review")
+        self.assertNotIn("PRIVATE_MARKER", json.dumps(result))
+        self.assertNotIn("lost_ids", json.dumps(result))
+        summary = result["regression"]
+        self.assertFalse(summary["resolved"])
+        pairs = summary["comparisons"]
+        self.assertEqual(pairs["0.9-0.10"]["lost"], 1)
+        self.assertEqual(pairs["0.10-0.11"]["changes"]["Q-P16"], 1)
+        self.assertEqual(pairs["0.9-0.11"]["lost"], 0)
+        resolution = dict(investigation="fixture", owner_decision="fixture")
+        row["resolutions"] = {"0.9-0.11": resolution}
+        self.assertFalse(C.combined(private["regression"])["resolved"])
+        row["resolutions"]["0.9-0.10"] = resolution
+        self.assertTrue(C.combined(private["regression"])["resolved"])
+
+    def test_T906_42_refuse_incomplete_comparison(self):
+        for field in ("0.9", "0.10", "0.11"):
+            private = self.combined_annex()
+            del private["regression"]["items"][0]["columns"][field]
+            with self.assertRaises(ValueError):
+                C.build(private)
+        for change in (dict(coverage_gaps=["missing"]), dict(prior_pairs=False)):
+            private = self.combined_annex()
+            private["regression"].update(change)
+            with self.assertRaises(ValueError):
+                C.build(private)
+        private = self.combined_annex()
+        private["regression"]["items"][0]["columns"]["0.10"]["blind"] = False
+        with self.assertRaises(ValueError):
+            C.build(private)
+
+    def test_T906_41_rate_boundary(self):
+        prior = json.loads(C.BASE.read_bytes())
+        for n in (32, 33):
+            prior["false_alarms"]["per_lane"]["L-TOK"]["a"].update(lines=2000, candidates=n)
+            self.assertEqual(C.owner_limits(prior)[0]["L-TOK"]["a"]["exceeded"], n == 33)
+
     def test_sealed(self):
         private = self.synthetic_annex()
         rows = private["sets"]["BS-004m"]["items"]

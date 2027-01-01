@@ -166,3 +166,23 @@ or calibration. Recheck after supplying a missing investigation record.
 Use a complete CT1 through CT7 and CT5A answer vector. A reviewer final
 answer with outstanding uncertainty does not close a flag. When unrelated
 functions share a boundary line, withhold the packet for isolated handling.
+
+### Combined classification comparison
+
+For the draft at 215892de only, supply specification "0.11" to the private
+builder. The default remains "0.10". Do not send three-column rows to the
+old path. The example in Builder.combined_annex uses synthetic inputs.
+
+Keep a single row per item with columns keyed by 0.9, 0.10 and 0.11,
+including the version, reference, evidence and blind classification. Tag
+changes with rules from cal010.RULES. The coordinator verifies cohort
+coverage, prior pairs, evidence, the sealed population and identity of
+reused items. Record prior_pairs, disputed sources and coverage_gaps.
+The builder rejects declared gaps. It cannot verify those attestations.
+Each lost copy needs its own investigation and owner decision for each
+comparison. Store these under resolutions using keys such as 0.9-0.10.
+
+Only aggregate results leave the builder. Individual lists from combined
+with release enabled stay private until all operators finish. An empty
+loss list does not establish acceptance or replace fresh plants, the
+independent run, or the D4 rehearsal.

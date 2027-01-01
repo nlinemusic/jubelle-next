@@ -69,6 +69,44 @@ def regress(rows, release):
     return out
 
 
+VERSIONS = ("0.9", "0.10", "0.11")
+RULES = ("Q-P6", "Q-P15", "Q-P16", "Q-P17", "Q-T1", "Q-T2", "Q-906-23",
+         "OC-2(iv)", "OD-941", "OD-950")
+
+
+@boundary
+def combined(regression, release=False):
+    """Compare the same private population across all three rule versions."""
+    rows = regression["items"]
+    require(type(release) is bool and rows)
+    require(regression["coverage_gaps"] == [])
+    require(regression["prior_pairs"] is True)
+    for row in rows:
+        require(set(row["columns"]) == set(VERSIONS))
+        require(isinstance(row["rules"], list) and all(k in RULES for k in row["rules"]))
+        for version, cell in row["columns"].items():
+            require(cell["baseline"] == version and cell["class"] in CLASSES)
+            require(cell["evidence"] and cell["reference"] and cell["blind"] is True)
+    require({"BS-003", "BS-004m"} <= {r["source"] for r in rows if r.get("disputed") is True})
+    result = {}
+    for left, right in (("0.9", "0.10"), ("0.10", "0.11"), ("0.9", "0.11")):
+        key = left + "-" + right
+        projected = []
+        changes = dict.fromkeys(RULES, 0)
+        for row in rows:
+            old, new = (row["columns"][v]["class"] for v in (left, right))
+            resolution = row.get("resolutions", {}).get(key, {})
+            if old != new:
+                require(row["rules"])
+                for rule in set(row["rules"]):
+                    changes[rule] += 1
+            projected.append(dict(row, old=old, new=new,
+                                  investigation=resolution.get("investigation"),
+                                  owner_decision=resolution.get("owner_decision")))
+        result[key] = dict(regress(projected, release), changes=changes)
+    return dict(comparisons=result, resolved=all(v["resolved"] for v in result.values()))
+
+
 def owner_limits(prior):
     """OD-950 applies only to the pinned CAL-009 population and those two matches."""
     from copy import deepcopy
@@ -174,7 +212,13 @@ def build(private):
     regression = private["regression"]
     require(re.fullmatch("[0-9a-f]{64}", regression["key_sha256"]))
     require(regression["key_sha256"] == private["commitments"]["regression"])
-    comparison = regress(regression["items"], False)
+    version = private.get("specification", "0.10")
+    require(version in ("0.10", "0.11"))
+    if version == "0.11":
+        comparison = combined(regression)
+    else:
+        require(all("columns" not in row for row in regression["items"]))
+        comparison = regress(regression["items"], False)
     comparison["key_sha256"] = regression["key_sha256"]
     # Construct an allow-list, never copy the earlier blind metadata, old status or seeds of blind sets.
     record = {k: prior[k] for k in (
@@ -182,7 +226,7 @@ def build(private):
         "seeds", "per_seed", "pooled", "new_plants", "targets_v0_10", "false_alarm_comparison",
         "d2_negative_controls", "d3_plants", "r135_comparison", "earlier_calibrations")}
     lanes, limits = owner_limits(prior)
-    record.update(version="CAL-010", detection_source_sha256=PIN, specification="SPEC-906 v0.10",
+    record.update(version="CAL-010", detection_source_sha256=PIN, specification="SPEC-906 v" + version,
                   detection={k: v for k, v in prior["summary"].items() if k != "status"},
                   raw_per_lane=lanes, owner_limits=limits, sets=summaries, per_operator=checks,
                   regression=comparison, annex_sha256=fingerprint(private), result="awaiting-review",
