@@ -223,6 +223,19 @@ class GateRunTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.r.preflight(self.cal, dict(self.ctx, kind=k), self.ix, self.date)
 
+    def test_remediation_requires_exact_first_run_finding(self):
+        first = "S-20261231-001"
+        finding = f"F-{first}-001"
+        linked = dict(self.ctx, kind="remediation", first_run=first,
+                      first_flags=[finding], finding=finding, first_calibration=self.cal["version"])
+        self.r.preflight(self.cal, linked, self.ix, self.date)
+        for change in (dict(first_run="S-20261231-002"), dict(first_flags=finding),
+                       dict(first_flags=[]), dict(first_calibration="CAL-998"),
+                       dict(finding=None, first_flags=[None]),
+                       dict(finding=f"F-{first}-000", first_flags=[f"F-{first}-000"])):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "unlinked"):
+                self.r.preflight(self.cal, dict(linked, **change), self.ix, self.date)
+
     def test_prior_gate_count_and_input_refusals(self):
         with self.assertRaisesRegex(ValueError, "provisional scope"):
             self.r.preflight(self.cal, dict(self.ctx, prior_gates=1), self.ix, self.date)
@@ -264,7 +277,23 @@ class GateRunTests(unittest.TestCase):
         report, line = finish()
         self.assertIn(R.LABEL, line)
         self.assertEqual(report["status"], "no match")
+        record = R.committed_record(run, report, merge_decision="OD-940")
+        self.assertTrue(record["gate_evidence"]["validated"])
+        self.assertEqual(record["gate_evidence"]["merge_decision"], "OD-940")
+        for change in (dict(status="not run"), dict(private_note="fixture"),
+                       dict(subject=dict(report["subject"], commit="c"*40))):
+            with self.assertRaisesRegex(ValueError, "since validation"):
+                R.committed_record(run, dict(report, **change))
+        run.context["other_open_flags"] = ["new"]
+        with self.assertRaisesRegex(ValueError, "since validation"):
+            R.committed_record(run, report)
+        run.context["other_open_flags"] = []
+        run.calibration = dict(self.cal, version="CAL-998")
+        with self.assertRaisesRegex(ValueError, "since validation"):
+            R.committed_record(run, report)
+        run.calibration = self.cal
         report["calibration"]["result"] = "pass"
+        self.assertEqual(record["calibration"]["result"], "provisional")
         with self.assertRaises(ValueError):
             R.validate(report, self.cal, counts, {}, [], {})
         for field, value in (("other_open_flags", ["open"]), ("owner_batch", False)):
@@ -281,6 +310,12 @@ class GateRunTests(unittest.TestCase):
         run.context["reclassify"] = []
         self.assertEqual(finish()[0]["status"], "no match")
         clean, _ = finish()
+        run.tally_digest = None
+        with self.assertRaisesRegex(ValueError, "unbound"):
+            finish()
+        with self.assertRaisesRegex(ValueError, "since validation"):
+            R.committed_record(run, clean)
+        run.tally_digest = G.digest(result)
         clean["split_canary"] = "missed"
         with self.assertRaisesRegex(ValueError, "split canary"):
             R.validate(clean, self.cal, counts, subject.line_counts(), self.manifest["projects"], {})
@@ -336,7 +371,15 @@ class GateRunTests(unittest.TestCase):
                                 recheck_seed=1, history=[])
             return R.finish(run, self.ix, subject, reduction, run_id=run_id, gate_id="M01",
                             commit="a"*40, manifest=self.manifest, manifest_sha256="b"*64)[0]
-        self.assertEqual(report()["status"], "no match")
+        clean = report()
+        self.assertEqual(clean["status"], "no match")
+        self.assertTrue(R.committed_record(run, clean)["gate_evidence"]["validated"])
+        with self.assertRaisesRegex(ValueError, "changed queue"):
+            R.tally(run, {}, key, answers, reviews, {}, operator="A", run_id=run_id,
+                    recheck_seed=1, history=[])
+        self.assertIsNone(run.tally_digest)
+        with self.assertRaisesRegex(ValueError, "since validation"):
+            R.committed_record(run, clean)
         reviews.pop(next(q for q in view if key[q][0] == "real"))
         self.assertEqual(report()["status"], "matches under review")
         view.pop(next(iter(view)))

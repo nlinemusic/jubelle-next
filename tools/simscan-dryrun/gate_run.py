@@ -39,10 +39,15 @@ def preflight(cal, context, ix, today):
                 or context.get("kind") not in ("first", "remediation")
                 or context.get("prior_gates") != 0):
             raise ValueError("R-147 provisional scope")
-        if context["kind"] == "remediation" and not (
-                context.get("first_run") and context.get("finding") in context.get("first_flags", [])
-                and context.get("first_calibration") == cal["version"]):
-            raise ValueError("unlinked remediation")
+        if context["kind"] == "remediation":
+            first, finding = context.get("first_run"), context.get("finding")
+            flags = context.get("first_flags")
+            if not (isinstance(first, str) and ssreport.RE_RUN.fullmatch(first)
+                    and isinstance(finding, str) and ssreport.RE_FINDING.fullmatch(finding)
+                    and finding.startswith(f"F-{first}-") and not finding.endswith("-000")
+                    and isinstance(flags, list) and finding in flags
+                    and context.get("first_calibration") == cal["version"]):
+                raise ValueError("unlinked remediation")
         # Handle only the old binary result diagnostic. Keep every binding check.
         problems.remove("calibration did not pass")
     elif cal.get("result") != "pass" or cal.get("second_operator") != "passed":
@@ -63,7 +68,8 @@ def scan(ix, subject, digests, pool, seed, cal, context, today=None):
     run.split_canary, _ = sscalib.split_canary(ix, hasher, ix.commons, subject, pool, seed)
     if run.split_canary != "detected":
         run.errors.append("split canary missed")
-    run.tally_digest = None
+    run.calibration = deepcopy(cal)
+    run.queue_digest = run.tally_digest = run.report_digest = None
     run.context = deepcopy(context)
     run.date = today
     return run
@@ -79,10 +85,13 @@ def package_b(previous, caught, total, accused, controls):
 @boundary
 def finish(run, ix, subject, reduction, *, run_id, gate_id, commit, manifest, manifest_sha256,
            previous_report_sha256=None):
+    run.report_digest = None
     if run.tally_digest != gate.digest(reduction):
         raise ValueError("unbound review tally")
     cal, context = run.calibration, run.context
     preflight(cal, context, ix, run.date)
+    if context["kind"] == "remediation" and context.get("first_run") == run_id:
+        raise ValueError("remediation requires a distinct run")
     provisional = cal["result"] == "provisional"
     real = {c["id"] for c in ssrun.candidates_record(run, ix)}
     if (reduction["run_id"] != run_id or reduction["first"] != (context["kind"] == "first")
@@ -114,7 +123,13 @@ def finish(run, ix, subject, reduction, *, run_id, gate_id, commit, manifest, ma
     line = f'{run_id} {report["status"]}' + (" — " + LABEL if provisional else "")
     expected = ssreport.expected_values(subject, ix.params, manifest_sha256, ix.filter_version)
     validate(report, cal, counts, subject.line_counts(), manifest["projects"], expected)
+    run.report_digest = _report_binding(run, report)
     return report, line
+
+
+def _report_binding(run, report):
+    """VE-only link to the latest successful validation, never part of the export."""
+    return gate.digest([report, run.calibration, run.context, run.tally_digest])
 
 
 @boundary
@@ -154,8 +169,12 @@ def validate(report, cal, counts, lines, projects, expected):
 
 
 @boundary
-def committed_record(report, cal, context, *, merge_decision=None):
+def committed_record(run, report, *, merge_decision=None):
     """Coordinator side only, after R-80. Attach no VE text or candidate identifiers."""
+    report = deepcopy(report)
+    if not getattr(run, "report_digest", None) or run.report_digest != _report_binding(run, report):
+        raise ValueError("report or coordinator evidence changed since validation")
+    cal, context = run.calibration, run.context
     if report["calibration"]["result"] != cal["result"]:
         raise ValueError("wrong calibration")
     clean = report["status"] == "no match"
@@ -179,6 +198,7 @@ def prepare(run, ix, subject, probes, packet_for, previous, seed):
     the pinned unit metadata and matched block coordinates from the VE.
     Never serialize this return value as one object for the operator.
     """
+    run.queue_digest = run.tally_digest = run.report_digest = None
     if run.errors or run.split_canary != "detected":
         raise ValueError("cannot triage a failed run")
     real = {}
@@ -202,6 +222,7 @@ def prepare(run, ix, subject, probes, packet_for, previous, seed):
 
 @boundary
 def tally(run, view, key, answers, reviews, rewrites, *, operator, run_id, recheck_seed, history):
+    run.tally_digest = run.report_digest = None
     if gate.digest([view, key]) != run.queue_digest:
         raise ValueError("changed queue or key")
     result = gate.reduce_gate(view, key, answers, reviews, rewrites, operator=operator,

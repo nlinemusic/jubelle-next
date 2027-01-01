@@ -39,8 +39,11 @@ does not run this procedure or authorize a merge.
    decision fields from the trusted run, original measured candidate, dates,
    ledger IDs and evidence. Never export packets, free text, or the private tally.
    Keep decisions in provenance/scan/findings.json (schema 1.0, findings array)
-   and validated reports with `gate_run.committed_record` evidence under their
-   gate. Record OD-940 explicitly for provisional merge eligibility.
+   and validated reports with `gate_run.committed_record(run, report)` evidence
+   under their gate. Use the same in-memory run and the report returned by
+   its latest successful finish. Changing coordinator evidence requires a new
+   finish. Preparing again invalidates the tally. Retallying invalidates the
+   old export, even when the new attempt fails. Record OD-940 explicitly for provisional merge eligibility.
    Run PV-16 at milestone or release tier. A green PR tier alone is insufficient.
 5. When B finishes, `gate_run.package_b` expects caught and total vectors
    ordered by copy type, plus accused and control counts. On failure invalidate
