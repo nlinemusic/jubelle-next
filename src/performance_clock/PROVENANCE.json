@@ -81,6 +81,21 @@
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]
+    },
+    {
+      "session": "T-M09-ASTRA-INDEX-005",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continued playback development. Astra added reusable tempo step indexing, differential tests and a synthetic offline benchmark.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
     }
   ],
   "notes": "Provisional standalone FS-1 arithmetic. Awaiting coordinator interface integration."

@@ -59,9 +59,9 @@ std::optional<Q> quantize(Q bpm) noexcept {
     }
     return *Q::make(units, grid);
 }
-} // namespace
 
-Position ramp_visit(Tick start, const Ramp& ramp, Q enter, Q leave) noexcept {
+Position evaluate(Tick start, const Ramp& ramp, Q enter, Q leave,
+                  std::span<TempoStep>* buffer) noexcept {
     if (ramp.length.sign() <= 0 || ramp.initial.sign() <= 0 || ramp.target.sign() <= 0 ||
         enter.sign() < 0 || enter > leave || leave > ramp.length ||
         ramp.curve < Curve::linear || ramp.curve > Curve::power || !ramp.exponent)
@@ -75,6 +75,7 @@ Position ramp_visit(Tick start, const Ramp& ramp, Q enter, Q leave) noexcept {
     const Q step = *Q::make(1, 64);
     const Q quarter = *Q::make(1, 4);
     while (left < leave) {
+        if (buffer && buffer->empty()) return overflow;
         const auto next = left.add(step);
         if (!next) return overflow;
         const Q right = std::min(*next, ramp.length);
@@ -96,9 +97,37 @@ Position ramp_visit(Tick start, const Ramp& ramp, Q enter, Q leave) noexcept {
         if (!speed || !span) return overflow;
         const auto end = position(start, *span, *speed, quarter);
         if (end.failure != Failure::none) return end;
+        if (buffer) {
+            buffer->front() = {std::max(left, enter), *speed, start};
+            *buffer = buffer->subspan(1);
+        }
         start = end.time;
         left = right;
     }
     return {start, Failure::none};
+}
+} // namespace
+
+Position ramp_visit(Tick start, const Ramp& ramp, Q enter, Q leave) noexcept {
+    return evaluate(start, ramp, enter, leave, nullptr);
+}
+
+RampIndex index_ramp(Tick start, const Ramp& ramp, Q enter, Q leave,
+                     std::span<TempoStep> storage) noexcept {
+    auto unused = storage;
+    const auto end = evaluate(start, ramp, enter, leave, &unused);
+    if (end.failure != Failure::none) return {{}, leave, end};
+    return {storage.first(storage.size() - unused.size()), leave, end};
+}
+
+Position RampIndex::at(Q offset) const noexcept {
+    if (end.failure != Failure::none || offset == leave) return end;
+    if (offset > leave || steps.empty() || offset < steps.front().begin) return invalid;
+    const auto next = std::upper_bound(steps.begin(), steps.end(), offset,
+        [](Q t, const TempoStep& step) { return t < step.begin; });
+    const auto& origin = *(next - 1);
+    const auto distance = offset.subtract(origin.begin);
+    if (!distance) return overflow;
+    return position(origin.time, *distance, origin.quarter_bpm, *Q::make(1, 4));
 }
 } // namespace jubelle::perform::clock

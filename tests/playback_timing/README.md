@@ -79,3 +79,20 @@ with strict warnings and undefined behavior checks, then runs all probes.
 - Outstanding work includes the shared score adapter, written-position
   index, recorded tempo source, unstored breath shortening, fractional
   powers and device tests. No listening defaults are certified here.
+
+### Repeated queries in a gradual tempo change
+
+For multiple events use index_ramp once per visit and RampIndex::at for
+each offset. The caller retains one TempoStep per intersected written
+step. Failure publishes no partial index. Construction is linear in
+the step count, each subsequent lookup logarithmic. Test locally with
+
+```sh
+g++ -std=c++20 -O3 -Wall -Wextra -Werror -Wconversion -Wsign-conversion -ffp-contract=off -fno-fast-math -Isrc/core/include -Isrc/performance_clock src/core/result.cpp src/core/rational.cpp src/performance_clock/clock.cpp src/performance_clock/tempo.cpp tests/playback_timing/bench_ramp.cpp -o /tmp/bench_ramp
+/tmp/bench_ramp
+```
+
+The benchmark compares 4,096 shuffled lookups across an eight-bar slowdown
+against repeated direct evaluation. Indexed timing includes building the
+512-step index and comparing every result. It measures one offline operation
+only, with no device, renderer or plug-in.
