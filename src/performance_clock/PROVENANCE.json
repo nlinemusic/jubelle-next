@@ -170,6 +170,21 @@
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]
+    },
+    {
+      "session": "T-M09-ASTRA-ANCHORS-010",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continued development. Astra added automatic segment splitting at wait offsets and exact rounding regressions.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
     }
   ],
   "notes": "Provisional standalone FS-1 arithmetic. Awaiting coordinator interface integration."

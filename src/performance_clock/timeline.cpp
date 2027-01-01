@@ -33,8 +33,14 @@ std::span<const WrittenSegment> PrintedTempo::segments_for(PlayedRange visit) co
     return {begin, end};
 }
 
-Failure Timeline::append_visit(PlayedRange visit, const TempoSource& source) noexcept {
+Failure Timeline::append_visit(PlayedRange visit, const TempoSource& source,
+        std::span<const core::Rational> anchors) noexcept {
     if (!visit.bar.is_valid() || visit.from.sign() < 0 || visit.from >= visit.to)
+        return Failure::invalid;
+    // Anchors are written offsets for this visit. Coincident marks share
+    // one boundary. Endpoint waits already coincide with visit boundaries.
+    if (!std::is_sorted(anchors.begin(), anchors.end()) ||
+        (!anchors.empty() && (anchors.front() < visit.from || anchors.back() > visit.to)))
         return Failure::invalid;
     const auto before = count_;
     const auto index = count_ ? storage_[count_ - 1].begin.visit + 1 : 0;
@@ -46,6 +52,17 @@ Failure Timeline::append_visit(PlayedRange visit, const TempoSource& source) noe
             return Failure::invalid;
         }
         const auto end = std::min(visit.to, r.to);
+        while (!anchors.empty() && anchors.front() <= end) {
+            const auto split = anchors.front();
+            anchors = anchors.subspan(1);
+            if (split == cursor || split == end) continue;
+            const auto part = append({index, cursor}, split, row.quarter_bpm);
+            if (part != Failure::none) {
+                count_ = before;
+                return part;
+            }
+            cursor = split;
+        }
         const auto status = append({index, cursor}, end, row.quarter_bpm);
         if (status != Failure::none) {
             count_ = before;

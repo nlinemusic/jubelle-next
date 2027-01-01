@@ -51,7 +51,8 @@ public:
     [[nodiscard]] Failure append(Beat begin, core::Rational limit,
                                  core::Rational quarter_bpm) noexcept;
     // Append a complete visit or leave the timeline unchanged.
-    [[nodiscard]] Failure append_visit(PlayedRange visit, const TempoSource& source) noexcept;
+    [[nodiscard]] Failure append_visit(PlayedRange visit, const TempoSource& source,
+        std::span<const core::Rational> anchors = {}) noexcept;
     // Translate spanner-relative step offsets into the current written bar.
     [[nodiscard]] Failure append_ramp(Beat landing, const RampIndex& ramp) noexcept;
     [[nodiscard]] std::span<const Segment> segments() const noexcept {

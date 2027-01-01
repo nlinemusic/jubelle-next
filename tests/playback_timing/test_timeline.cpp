@@ -84,6 +84,32 @@ int main() {
     assert(source.bind(printed) == Failure::invalid);
     assert(source.segments_for(plan[0]).empty());
 
+    // SPEC-060-R-19. Fresh rounding origins inside a constant tempo.
+    const auto third = *Q::make(1, 3);
+    const auto two_thirds = *Q::make(2, 3);
+    const auto odd = Q::integer(121);
+    const WrittenSegment constant{{bar, {}, one}, odd};
+    assert(source.bind({&constant, 1}) == ok);
+    const Q breaks[]{{}, third, third, two_thirds, one};
+    Segment split_rows[3]{};
+    Timeline split(split_rows);
+    const Q unordered[]{two_thirds, third};
+    assert(split.append_visit(plan[0], source, unordered) == Failure::invalid);
+    assert(split.append_visit(plan[1], source, breaks) == Failure::invalid);
+    assert(split.append_visit(plan[0], source, breaks) == ok);
+    const Tick step = position(0, third, odd, quarter).time;
+    assert(step * 3 == 1399537191 && position(0, one, odd, quarter).time == 1399537190);
+    assert(split.segments().size() == 3 && split.segments().back().end == step * 3);
+    Wait pauses[]{{step, step, 0, 123}, {step * 2, step * 2, 0, 345}};
+    Boundary points[2]{};
+    auto paused = index_waits(pauses, points);
+    assert(split.times({0, one}, paused)->departure == step * 3 + 468);
+    const Beat middle{0, two_thirds};
+    assert(split.locate(step * 2 + 124, paused) == middle);
+    Timeline short_plan(std::span<Segment>(split_rows, 2));
+    assert(short_plan.append_visit(plan[0], source, breaks) == Failure::overflow);
+    assert(short_plan.segments().empty());
+
     // T-15. Random tempo maps and exact tick round trips.
     std::mt19937_64 random(6025);
     std::vector<Segment> rows(1000);

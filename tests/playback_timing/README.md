@@ -132,7 +132,8 @@ including on a return to a partial bar. Missing coverage or a capacity error
 rolls back that visit. The timeline stores numeric segments only. An adapter
 can later supply recorded intervals through TempoSource.
 
-Split source intervals at all wait anchors before building the timeline.
+Pass sorted wait offsets for each visit to append_visit. It splits source
+intervals at these anchors and combines duplicate boundaries.
 Compute wait durations from the resulting unheld times, then pass the same
 WaitIndex to times and locate. Use an empty successful index for no waits.
 The inverse chooses the next visit at a shared boundary, preserving the
