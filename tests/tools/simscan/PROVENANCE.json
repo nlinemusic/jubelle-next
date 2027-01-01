@@ -529,7 +529,7 @@
         "last": "2026-12-31"
       },
       "ai_involvement": "ai-authored",
-      "human_contribution": "Independent recheck. Bind uncertainty to the same clearance route and withhold adjacent content on shared lines.",
+      "human_contribution": "Independent recheck. Use the same uncertainty predicate in both decision records and withhold adjacent content on shared lines.",
       "spec_pins_used": [
         "SPEC-906@0.10"
       ]
