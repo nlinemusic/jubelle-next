@@ -91,3 +91,41 @@ L-TOK control (a) limit is 16.4 per 1,000 lines. Only the two pinned CAL-009
 L-HASH matches have an exception to the zero ceiling. Other historical
 rate tables remain historical. The coordinator supplies BS-004m results.
 A second GPT operator requires a fresh context with no Jubelle history.
+
+### Proposed SPEC-906 v0.11 changes for review (W6)
+
+The approved v0.10 pin remains in force. These are draft acceptance criteria.
+Only the sampled F0 escalation fix implements an existing rule, R-142(4).
+
+* Q-P6, R-139(2). Count an operator F2/F3 on a negative control once in
+  the numerator and all F0 through F3 control answers in the denominator.
+  Report both counts privately. No rate is defined for zero answers.
+  Keep independent review, including provisional review. A false alarm alone
+  does not trigger review of all low classifications. A missed plant does.
+  Require an investigation reference and independent confirmation of the
+  copy before closing that discrepancy. A second low decision leaves it open.
+  No calibration item becomes a real finding. Unfinished answers stay open.
+  Only synthetic calls to reduce_gate with preview_p6=True exercise this
+  option. The production tally cannot select it. The preview checks presence
+  of a record reference only. The coordinator must verify its contents.
+* Q-P15. Store the fixed ground for (b)/(c) and stable referral codes for
+  other triggers privately. Compare reviewer packets for identical input
+  with different automatic triggers. They must be indistinguishable.
+* Q-P16. When exclusions apply, record both the chosen class and the class
+  with all excluded features counted. A missing comparison blocks completion.
+  Test a class change routes to (l). Pin the OC rule version to the calibration
+  classification rules and record both version identifiers.
+* Q-P17. Proposed CT-4(a) requires the shared comment itself to qualify
+  under R-73. Test one below, exactly at and one above the threshold with
+  matching code. Preserve CT-3(a) consideration even below the threshold.
+* Q-T1 and Q-T2. Require scanner and independent recount to agree on one
+  header-name token in an include directive, ordinary comparison tokens
+  elsewhere, and comment text with pp-numbers, longest punctuation and
+  quotes treated as punctuation. Stop for R-135 review on divergence.
+* Q-906-23. Use the smallest enclosing complete block or function covering
+  the reported span consistently for CT-3 and CT-5 in all three roles.
+  Test nested blocks, cross-block spans and incomplete fragments. Refer
+  uncertain boundaries for review. Preserve R-88 deletion boundaries.
+  Validate independently before adoption.
+* Q-LOC. Keep rehearsals under tests/tools/simscan/dryrun-records.
+  Check that a rehearsal for the same subject cannot satisfy PV-16.

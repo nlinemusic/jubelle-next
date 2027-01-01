@@ -30,10 +30,10 @@ class DecisionTests(unittest.TestCase):
         self.reviews[q] = dict(person=reviewer(), blind=blind, final=evidence(c),
                                blind_sha256=G.digest(blind), answer_sha256=G.digest(self.answers[q]))
 
-    def result(self, provisional=False):
+    def result(self, provisional=False, **options):
         return G.reduce_gate(self.view, self.key, self.answers, self.reviews, self.rewrites,
                              operator="A", run_id="run", seed=9, first=True,
-                             provisional=provisional, history=[])
+                             provisional=provisional, history=[], **options)
 
     def test_repeats_and_neutrality(self):
         rows = {i: self.p for i in range(250)}
@@ -120,6 +120,66 @@ class DecisionTests(unittest.TestCase):
         self.assertIn("Q-P6", self.result()["reviews"][q])
         self.assertIn(q, self.result()["pending"])
         self.assertEqual(self.result()["discrepancies"], 0)
+
+    def test_changed_final_recheck_escalates_even_after_blind_f0(self):
+        self.answers[self.real] = evidence("F0")
+        self.review(self.real, "F0")
+        self.reviews[self.real]["final"] = evidence("F3")
+        result = self.result()
+        self.assertIn(self.real, result["pending"])
+        for q, (kind, _, _) in self.key.items():
+            if kind == "control":
+                self.assertIn("cascade", result["reviews"][q])
+
+    def test_disputed_sample_without_resolution_escalates(self):
+        self.answers[self.real] = evidence("F0")
+        self.answers[self.real]["triggers"]["a"] = True
+        self.review(self.real, "F0")
+        self.assertIn("cascade", self.result()["reviews"][self.real])
+
+    def test_rehearsal_control_rate_keeps_review_and_real_flags(self):
+        self.answers[self.real] = evidence("F2")
+        controls = [q for q, k in self.key.items() if k[0] == "control"]
+        for q, c in zip(controls, ("F2", "F3")):
+            self.answers[q] = evidence(c)
+            self.assertIn(q, self.result(preview_p6=True)["pending"])
+            self.review(q, c)
+        for provisional in (True, False):
+            r = self.result(provisional, preview_p6=True)
+            self.assertEqual(r["control_false_alarms"], dict(accused=2, classified=2))
+            self.assertEqual(r["discrepancies"], 0)
+            self.assertEqual(r["consistency"]["calibration_items_correct"], 2)
+            self.assertTrue(set(controls).isdisjoint(r["pending"]))
+            self.assertIn(self.real, r["pending"])
+            self.assertFalse(r["routes"])
+        self.assertNotIn("control_false_alarms", self.result())
+        self.reviews[controls[0]]["person"]["isolated"] = False
+        self.assertIn(controls[0], self.result(preview_p6=True)["pending"])
+
+    def test_rehearsal_unfinished_control_is_not_a_negative(self):
+        q = next(q for q, k in self.key.items() if k[0] == "control")
+        for c in ("pending", "unsure"):
+            self.answers[q] = evidence(c)
+            self.review(q, "F2")
+            r = self.result(preview_p6=True)
+            self.assertEqual(r["control_false_alarms"], dict(accused=0, classified=1))
+            self.assertIn(q, r["pending"])
+
+    def test_rehearsal_missed_copy_requires_investigation(self):
+        q = next(q for q, k in self.key.items() if k[0] == "plant")
+        for c in ("F0", "F1"):
+            self.answers[q] = evidence(c)
+            self.review(q, c)
+            r = self.result(preview_p6=True)
+            self.assertIn(q, r["pending"])
+            self.assertIn("cascade", r["reviews"][self.real])
+            self.review(q, "F3")
+            self.assertIn(q, self.result(preview_p6=True)["pending"])
+            self.reviews[q]["investigation"] = "fixture record"
+            r = self.result(preview_p6=True)
+            self.assertNotIn(q, r["pending"])
+            self.assertIn(self.real, r["pending"])
+            self.assertNotIn(q, r["decisions"])
 
     def test_automatic(self):
         self.view[self.real]["fields"]["type1_at_least_t"] = True

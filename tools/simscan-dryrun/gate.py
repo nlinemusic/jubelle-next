@@ -164,7 +164,11 @@ def rewritten(record, run_id, finding):
 
 @boundary
 def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed, first,
-                provisional, history):
+                provisional, history, preview_p6=False):
+    # Synthetic rehearsal only. Production tally never enables this draft.
+    if type(preview_p6) is not bool:
+        raise ValueError("invalid rehearsal mode")
+    accused = classified = 0
     if not operator or set(view) != set(key) or set(answers) - set(view):
         raise ValueError("invalid queue")
     kinds = Counter(k for k, _, _ in key.values())
@@ -198,9 +202,13 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
         if kind != "real":
             repeat = kind == "repeat"
             counts["represented" if repeat else "calibration_items"] += 1
+            if kind == "control" and c in ("F0", "F1", "F2", "F3"):
+                classified += 1
+                accused += int(c in ("F2", "F3"))
             if kind == "control" and c in ("F2", "F3"):
                 # Q-P6 has no approved answer. Neither score nor dismiss this case.
-                reasons.add("Q-P6")
+                if not preview_p6:
+                    reasons.add("Q-P6")
             elif (c == old if repeat else c in (LOW if kind == "control" else ("F2", "F3"))):
                 counts["represented_same" if repeat else "calibration_items_correct"] += 1
             else:
@@ -214,11 +222,17 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
     cascade = any(key[q][0] != "repeat" for q in discrepancies)
     for q in sample:
         needed[q].add("recheck")
-        blind = reviews.get(q, {}).get("blind", {}).get("class")
-        if blind and blind != "F0":
+        review = reviews.get(q, {})
+        blind = review.get("blind", {}).get("class")
+        final = review.get("final", {}).get("class")
+        # R-142(4) also applies when the reviewer changes a blind F0
+        # after disclosure, or another dispute remains unresolved.
+        if (blind and blind != "F0") or final in ("F2", "F3"):
             needed[q].add("f")
             discrepancies.add(q)
             cascade |= not cleared[q]
+        if (needed[q] - {"recheck"} and (not cleared[q] or "missing" in needed[q])):
+            cascade = True
         if cleared[q]:
             counts["f0_rechecked"] += 1
             counts["f0_recheck_changed"] += int(cleared[q] != "F0")
@@ -236,6 +250,14 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
         if kind != "real" and final in ("F2", "F3"):
             # A resolved calibration discrepancy never becomes a real finding.
             good = done and "missing" not in reasons
+        if preview_p6 and kind in ("plant", "control"):
+            if classes[q] in ("pending", "unsure"):
+                good = None
+            if kind == "plant" and classes[q] in LOW:
+                # A second dismissal cannot explain a missed known copy.
+                record = rv.get("investigation")
+                if final not in ("F2", "F3") or not isinstance(record, str) or not record.strip():
+                    good = None
         counts["disputes_opened"] += int(bool(reasons - {"recheck"}))
         counts["unsure_referrals"] += int("a" in reasons or classes[q] == "unsure")
         counts["reviewer_unsure"] += int(final == "unsure")
@@ -262,7 +284,10 @@ def reduce_gate(view, key, answers, reviews, rewrites, *, operator, run_id, seed
                 routes[i] = "cleared"
                 counts["f2f3_cleared"] += 1
     drift = bool(discrepancies and history and history[-1]["discrepancies"])
-    return dict(run_id=run_id, first=first, provisional=provisional, real_ids=sorted(real_ids),
+    result = dict(run_id=run_id, first=first, provisional=provisional, real_ids=sorted(real_ids),
                 consistency=counts, reviews={q: sorted(r) for q, r in needed.items() if r},
                 pending=sorted(pending), decisions=decisions, routes=routes, history=history,
                 discrepancies=len(discrepancies), notify_owner=drift)
+    if preview_p6:
+        result["control_false_alarms"] = dict(accused=accused, classified=classified)
+    return result
