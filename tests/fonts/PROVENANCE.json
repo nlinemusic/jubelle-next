@@ -35,7 +35,8 @@
         "SPEC-031-R-31",
         "SPEC-031-R-38",
         "SPEC-031-R-51",
-        "SPEC-031-R-97"
+        "SPEC-031-R-97",
+        "SPEC-031-R-24"
       ]
     }
   ],
@@ -85,6 +86,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Review A3-A6 and A9-A14. Recoverable metadata, immutable tables, narrowed claims and Catch2 registration.",
+      "spec_pins_used": [
+        "SPEC-031@0.4"
+      ]
+    },
+    {
+      "session": "M05-A4-LIGATURES-001",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2026-12-31",
+        "last": "2026-12-31"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested continued work. Review A4, explicit same-face placement with synthetic metrics only.",
       "spec_pins_used": [
         "SPEC-031@0.4"
       ]

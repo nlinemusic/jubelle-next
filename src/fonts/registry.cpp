@@ -1,9 +1,10 @@
 #include "jubelle/fonts/fonts.h"
+#include <utility>
 
 namespace jubelle::fonts {
 std::optional<ResolvedMetrics> resolve_metrics(const Hit& hit, const Face& face,
                                                const Metrics& outline, const Metrics& defaults) {
-    if (!hit.face || *hit.face != face.key) return {};
+    if (!hit.components.empty() || !hit.face || *hit.face != face.key) return {};
     ResolvedMetrics out;
     const auto fill = [&](const Metrics& source, MetricSource provenance) {
         if (!out.values.box && source.box) {
@@ -26,6 +27,11 @@ std::optional<ResolvedMetrics> resolve_metrics(const Hit& hit, const Face& face,
 
 Hit Registry::lookup(const std::string& name, const Face& primary, const Face* fallback,
                      const Face* reference, std::string_view style) const {
+    return lookup_impl(name, primary, fallback, reference, style, true);
+}
+
+Hit Registry::lookup_impl(const std::string& name, const Face& primary, const Face* fallback,
+                          const Face* reference, std::string_view style, bool expand) const {
     Hit hit;
     hit.requested = name;
     const std::array<const Face*,3> faces{&primary, fallback, reference};
@@ -59,6 +65,33 @@ Hit Registry::lookup(const std::string& name, const Face& primary, const Face* f
                                                attempt(n, symbol->second.alternate, equivalent));
         };
         if (direct(name, false)) return hit;
+        if (expand) {
+            // Borrow only names from the fallback. Never mix fonts within a run.
+            const auto compose = [&](const auto& table) {
+                const auto found = table.find(name);
+                if (found == table.end() || found->second.size() < 2) return false;
+                Hit run;
+                run.source = static_cast<Source>(i);
+                run.face = face->key;
+                run.requested = run.resolved = name;
+                for (const auto& part : found->second) {
+                    if (part == name) return false;
+                    const auto one = lookup_impl(part, *face, nullptr, nullptr, style, false);
+                    if (!one.glyph) return false;
+                    const auto metric = meta.metrics.find(one.resolved);
+                    if (metric == meta.metrics.end() || !metric->second.advance) return false;
+                    const auto width = *metric->second.advance;
+                    const auto end = run.total_advance.add(width);
+                    if (width.sign() < 0 || !end) return false;
+                    run.components.push_back({one.resolved, one.code, one.glyph, run.total_advance, width});
+                    run.total_advance = *end;
+                }
+                hit = std::move(run);
+                return true;
+            };
+            if (compose(components) || (fallback && compose(fallback->metadata.components)))
+                return hit;
+        }
         auto options = equivalents.find(name);
         if (options != equivalents.end())
             for (const auto& n : options->second) if (direct(n, true)) return hit;

@@ -132,6 +132,42 @@ TEST_CASE("SPEC-031-R-21 glyph resolution and drawing face metrics") {
     REQUIRE((!resolve_metrics(r.lookup("missing",a),a,outline,defaults)));
 }
 } // namespace
+TEST_CASE("SPEC-031-R-24 explicit combinations prefer complete same-face placements") {
+    auto a = make_face(1), b = make_face(2);
+    Registry r;
+    r.symbols["left"] = {0xe001,0};
+    r.symbols["right"] = {0xe002,0};
+    b.metadata.ligatures["pair"] = 0xe003;
+    b.metadata.components["pair"] = {"left","right","left"};
+    a.metadata.metrics["left"].advance = rat(1,3);
+    a.metadata.metrics["right"].advance = rat(1,2);
+    b.metadata.metrics["left"].advance = rat(9);
+    const auto run = r.lookup("pair",a,&b);
+    REQUIRE(run.face == a.key);
+    REQUIRE(run.glyph == 0);
+    REQUIRE(run.components.size() == 3);
+    REQUIRE(run.components[0].glyph == 101);
+    REQUIRE(run.components[1].glyph == 102);
+    REQUIRE(run.components[0].x == rat(0));
+    REQUIRE(run.components[1].x == rat(1,3));
+    REQUIRE(run.components[2].x == rat(5,6));
+    REQUIRE(run.total_advance == rat(7,6));
+    REQUIRE(!resolve_metrics(run,a,{},{}));
+    REQUIRE(r.lookup("left",a,&b).components.empty());
+    a.metadata.ligatures["pair"] = 0xe004;
+    REQUIRE(r.lookup("pair",a,&b).glyph == 104);
+    a.cmap.erase(0xe004);
+    r.components["pair"] = {"left","right"};
+    REQUIRE(r.lookup("pair",a).components.size() == 2);
+    a.metadata.metrics.erase("right");
+    REQUIRE(r.lookup("pair",a,&b).glyph == 203);
+    a.metadata.metrics["right"].advance = rat(1);
+    a.cmap.erase(0xe002);
+    REQUIRE(r.lookup("pair",a,&b).components.empty());
+    REQUIRE(r.lookup("pair",a).source == Source::missing);
+    r.components["pair"] = {"pair","left"};
+    REQUIRE(r.lookup("pair",a).source == Source::missing);
+}
 TEST_CASE("SPEC-031-R-51 deterministic synthetic measurements") {
     TextStyle style{};
     style.face.family="Fixture";

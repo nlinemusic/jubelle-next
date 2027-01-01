@@ -43,8 +43,10 @@ text faces and shipping permissions remain open.
 
 R-08 last-resolved records and production text validation under R-73 are
 open. The test double is only a fixture. Lookup and metrics are partial
-for R-22 through R-28. Missing ligature component placement (R-24),
-per-face caching and font-report diagnostics are not claimed. Invalid
+for R-22 through R-28. Explicit ligatures (R-24) try registry components then fallback metadata
+components before switching faces. Read Hit.components and total_advance
+for a composite. Resolve individual metrics separately. Missing metadata
+advances or incomplete runs continue normal fallback. Per-face caching and font-report diagnostics are not claimed. Invalid
 section types and conflicting alternates now produce bounded issue labels.
 Decimal versions ignore trailing fractional zeroes. Only the standard
 tables are shared immutable data. Test with the linux-clang-debug preset

@@ -92,6 +92,12 @@ struct ResolvedMetrics {
     MetricSource box = MetricSource::absent, advance = MetricSource::absent;
     std::map<std::string,MetricSource> anchors;
 };
+struct PlacedGlyph {
+    std::string name;
+    Code code;
+    std::uint32_t glyph;
+    Rational x, advance;
+};
 struct Hit {
     Source source = Source::missing;
     std::optional<FaceKey> face;
@@ -99,6 +105,9 @@ struct Hit {
     Code code{};
     std::uint32_t glyph{};
     bool equivalent{};
+    // A composite has no single glyph. All placements use this hit's face.
+    std::vector<PlacedGlyph> components{};
+    Rational total_advance{};
 };
 // Supply metrics for the drawing face, never the requested face on fallback.
 std::optional<ResolvedMetrics> resolve_metrics(const Hit&, const Face&, const Metrics& outline,
@@ -106,7 +115,11 @@ std::optional<ResolvedMetrics> resolve_metrics(const Hit&, const Face&, const Me
 struct Registry {
     Symbols symbols;
     std::unordered_map<std::string,std::vector<std::string>> equivalents;
+    std::unordered_map<std::string,std::vector<std::string>> components;
     Hit lookup(const std::string& name, const Face& primary, const Face* fallback = nullptr,
                const Face* reference = nullptr, std::string_view style = {}) const;
+private:
+    Hit lookup_impl(const std::string&, const Face&, const Face*, const Face*,
+                    std::string_view, bool expand) const;
 };
 } // namespace jubelle::fonts
