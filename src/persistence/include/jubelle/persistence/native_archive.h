@@ -101,12 +101,16 @@ struct ArchiveVerification {
     NativeManifest manifest;
     ManifestCompatibility compatibility;
     std::vector<ArchivePartDamage> damage;
+    // SPEC-010-R-13. Only when explicitly requested. Own the names,
+    // never the unlisted bytes, even if the source archive goes away.
+    std::vector<std::string> foreign_names{};
 };
 
 struct ArchiveVerifyLimits {
     ManifestReadLimits manifest;
     std::uint64_t total_bytes = max_content_bytes; // all entries, even foreign
     std::size_t part_bytes = static_cast<std::size_t>(max_part_bytes);
+    bool include_foreign_names{};
 };
 
 // SPEC-010-R-58 through integrity checks only. Result owns all metadata.

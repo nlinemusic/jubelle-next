@@ -148,6 +148,13 @@ void verification() {
     auto good = verify_native_archive(package(json).bytes);
     CHECK(good && good.value().damage.empty());
     CHECK(good.value().manifest.document_id == m.document_id);
+    CHECK(good->foreign_names.empty());
+    ArchiveVerifyLimits details;
+    details.include_foreign_names = true;
+    const auto detailed = load_native_payloads(package(json).bytes, {}, {}, details);
+    CHECK(detailed && detailed->report.foreign_names == std::vector<std::string>{"extra"});
+    CHECK(detailed->integrity == PartIntegrity::intact && detailed->parts.size() == 2);
+    CHECK(detailed->parts[0] == "x" && detailed->parts[1] == "AAAA");
     CHECK(good.value().compatibility.access == ManifestAccess::read_write);
     // SPEC-010-R-13, R-58, R-59. Temporary ZIP dies before either
     // payload is read. Foreign bytes never appear in the result.

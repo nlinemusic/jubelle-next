@@ -1,7 +1,7 @@
 // SPEC-010-R-08, R-13, R-14, R-37, R-58, R-59.
 #include "jubelle/persistence/native_archive.h"
 
-#include <map>
+#include <algorithm>
 #include <new>
 #include <stdexcept>
 #include <utility>
@@ -50,16 +50,20 @@ core::Result<ArchiveVerification, NativeVerificationError> inspect_archive(
     if (!opened) return Failure(opened.error());
     const auto& reader = opened.value();
     const auto& entries = reader.index().entries;
-    std::map<std::string_view, std::size_t> by_name;
+    // One contiguous index rather than a separate tree node per ZIP entry.
+    std::vector<std::size_t> by_name;
+    by_name.reserve(entries.size());
+    std::size_t mime_index = entries.size();
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const auto& header = entries[i].local;
         if (header.size > limits.part_bytes || header.size > limits.total_bytes)
             return Failure(ArchiveError::limit_exceeded);
         limits.total_bytes -= header.size;
-        by_name.emplace(header.name, i);
+        if (header.name == "mimetype") mime_index = i;
+        else if (i != reader.index().manifest_index) by_name.push_back(i);
     }
     // Preflight established exact mimetype bytes and a unique name.
-    auto mime = reader.stored(by_name.at("mimetype"));
+    auto mime = reader.stored(mime_index);
     if (!mime) return Failure(mime.error());
     auto parsed = read_manifest(reader, limits.manifest);
     if (!parsed) return Failure(parsed.error());
@@ -70,6 +74,11 @@ core::Result<ArchiveVerification, NativeVerificationError> inspect_archive(
     if (auto status = validate_manifest(parsed.value()); !status)
         return Failure(status.error());
 
+    std::sort(by_name.begin(), by_name.end(), [&](auto a, auto b) {
+        return entries[a].local.name < entries[b].local.name;
+    });
+    std::vector<bool> listed;
+    if (limits.include_foreign_names) listed.resize(entries.size());
     ArchiveVerification report{std::move(parsed.value()), compatibility, {}};
     if (payloads) {
         if (report.manifest.role == NativeRole::fragment) return Failure(ManifestError::invalid_role);
@@ -77,12 +86,14 @@ core::Result<ArchiveVerification, NativeVerificationError> inspect_archive(
     }
     for (std::size_t i = 0; i < report.manifest.parts.size(); ++i) {
         const auto& part = report.manifest.parts[i];
-        const auto found = by_name.find(part.name);
-        if (found == by_name.end()) {
+        const auto found = std::lower_bound(by_name.begin(), by_name.end(), part.name,
+            [&](std::size_t entry, std::string_view name) { return entries[entry].local.name < name; });
+        if (found == by_name.end() || entries[*found].local.name != part.name) {
             report.damage.push_back({i, ManifestError::missing_listed_part});
             continue;
         }
-        auto status = check_entry(reader, found->second, part, limits.part_bytes,
+        if (limits.include_foreign_names) listed[*found] = true;
+        auto status = check_entry(reader, *found, part, limits.part_bytes,
                                   payloads ? &(*payloads)[i] : nullptr);
         if (!status) {
             // R-08 output overrun cannot be downgraded to recoverable damage.
@@ -90,6 +101,10 @@ core::Result<ArchiveVerification, NativeVerificationError> inspect_archive(
             if (error && *error != ArchiveError::crc_mismatch) return Failure(*error);
             report.damage.push_back({i, status.error()});
         }
+    }
+    if (limits.include_foreign_names) {
+        for (auto i : by_name)
+            if (!listed[i]) report.foreign_names.emplace_back(entries[i].local.name);
     }
     return report;
 } catch (const std::length_error&) {

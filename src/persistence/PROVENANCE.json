@@ -29,6 +29,7 @@
         "SPEC-010-R-103",
         "SPEC-010-R-108",
         "SPEC-010-R-11",
+        "SPEC-010-R-117",
         "SPEC-010-R-12",
         "SPEC-010-R-13",
         "SPEC-010-R-14",
@@ -43,10 +44,9 @@
         "SPEC-010-R-59",
         "SPEC-010-R-63",
         "SPEC-010-R-64",
-        "SPEC-010-R-66",
-        "SPEC-010-R-68",
         "SPEC-010-R-65",
-        "SPEC-010-R-117"
+        "SPEC-010-R-66",
+        "SPEC-010-R-68"
       ]
     }
   ],
@@ -286,6 +286,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested coding first. GPT selected verified backup creation on provisional base ef31efa0a355e1551b9a6e7e1600c4314cda8e99.",
+      "spec_pins_used": [
+        "SPEC-010@0.6"
+      ]
+    },
+    {
+      "session": "T-M03-ASTRA-INTEGRITY-001",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra implemented optional foreign entry names and a contiguous ZIP verification index.",
       "spec_pins_used": [
         "SPEC-010@0.6"
       ]
