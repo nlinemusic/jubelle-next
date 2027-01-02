@@ -35,3 +35,10 @@ score. It also transfers 250000 ordered records between two threads.
 Wall and CPU seconds, deadline counts, maximum and mean load and limiter
 latency are observations only. Scheduling noise and one-frame requests
 can exceed the nominal period. These are not SPEC-900 reference benchmarks.
+
+Device tests exercise refusal, loss and format change at the synthetic
+driver boundary. No system device is opened. NullDevice paces against
+absolute deadlines on a worker and accepts a caller stop check. The
+injected wait checks one second of deadlines exactly per rate, followed
+by a 10 ms real clock smoke test. A public AudioDevice adapter and CLI
+registration depend on FS-0.

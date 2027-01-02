@@ -46,8 +46,10 @@
         "SPEC-070-R-48",
         "SPEC-070-R-49",
         "SPEC-070-R-50",
+        "SPEC-070-R-52",
         "SPEC-070-R-54",
         "SPEC-070-R-55",
+        "SPEC-070-R-56",
         "SPEC-070-R-57",
         "SPEC-070-R-58",
         "SPEC-070-R-63",
@@ -119,6 +121,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested checklist development. Astra added deterministic multi-channel stress, CPU timing and ring handover checks.",
+      "spec_pins_used": [
+        "SPEC-070@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-DEVICE-028",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra implemented silent paced rendering and fake device checks.",
       "spec_pins_used": [
         "SPEC-070@0.2"
       ]
