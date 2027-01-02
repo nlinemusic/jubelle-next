@@ -325,15 +325,32 @@ void navigation() {
         f.alto.low_to_high.back(),f.bari.low_to_high.back(),f.trumpet_second.low_to_high.back(),
         f.trumpet_single.low_to_high.back(),f.trumpet_double.low_to_high.back()};
     expect(idx.evaluate(q,clear),expected,true);
+    const auto prepared=idx.prepare_search(q,clear);
+    expect(prepared.report(),expected,true);
     for(auto direction:{Direction::next,Direction::previous}) {
         std::optional<Id> cursor;
         for(std::size_t i=0;i<expected.size();++i) {
             const auto wanted=expected[direction==Direction::next?i:expected.size()-1-i];
-            expect(idx.find_next(q,clear,direction,cursor),{wanted});
+            const auto live=idx.find_next(q,clear,direction,cursor);
+            const auto cached=idx.step_search(prepared,direction,cursor);
+            expect(live,{wanted});
+            expect(cached,{wanted});
+            CHECK(cached.per_player==live.per_player && cached.hidden==live.hidden);
             cursor=wanted;
         }
         expect(idx.find_next(q,clear,direction,cursor),{});
+        expect(idx.step_search(prepared,direction,cursor),{});
+        auto middle=f.trumpet.low_to_high.front();
+        CHECK(idx.step_search(prepared,direction,middle).matches==idx.find_next(q,clear,direction,middle).matches);
     }
+    CHECK(!idx.step_search(prepared,Direction::next,Id{}).valid());
+    auto scoped=q;
+    scoped.scope.staves={f.b.sections[0].staff,f.b.sections[2].staff,f.b.sections[2].staff};
+    scoped.criteria.push_back({VoiceCriterion{{1}}});
+    scoped.criteria.push_back({ValueCriterion{{{B::eighth,0}}},true});
+    auto filtered=idx.prepare_search(scoped,clear);
+    CHECK(filtered.report().valid() && filtered.report().count()>0);
+    CHECK(filtered.report().matches==idx.evaluate(scoped,clear).matches);
     auto result=idx.apply(q,clear,Combination::replace);
     CHECK(result.report.valid());
     CHECK(std::vector<Id>(result.selection.ids().begin(),result.selection.ids().end())==expected);
@@ -377,6 +394,17 @@ void large() {
     const auto next=take(Index::build(score,10,b.view()));
     expect(next.evaluate(position(ChordEdge::top),next.clear()),tops,true);
     CHECK(!next.evaluate(position(ChordEdge::top),clear).valid());
+    auto search=position(ChordEdge::top);
+    search.scope.bars.assign(b.bars.begin(),b.bars.end());
+    auto prepared=idx.prepare_search(search,clear);
+    CHECK(!next.step_search(prepared,Direction::next).valid());
+    std::optional<Id> cursor;
+    for (auto id:tops) {
+        auto match=idx.step_search(prepared,Direction::next,cursor);
+        CHECK(match.valid() && match.count()==1 && match.matches.front()==id);
+        cursor=id;
+    }
+    CHECK(idx.step_search(prepared,Direction::next,cursor).matches.empty());
     CHECK(before==take(canonical_dump(score)));
     std::cout<<bars<<" bars, "<<tops.size()<<" chord events, "<<(tops.size()*2+inners.size())
              <<" notes, "<<std::chrono::duration_cast<std::chrono::milliseconds>(clock::now()-start).count()<<" ms total fixture/build/check\n";

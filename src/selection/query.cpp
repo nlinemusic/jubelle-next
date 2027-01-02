@@ -295,6 +295,54 @@ Evaluation Index::find_next(const Query& q, const Selection& current, Direction 
     return scan(q, current, direction, from);
 }
 
+SearchResults Index::prepare_search(const Query& query, const Selection& selection) const {
+    SearchResults search(clear());
+    search.report_ = evaluate(query, selection);
+    search.positions_.reserve(search.report_.matches.size());
+    for (Id id : search.report_.matches) search.positions_.push_back(locations_.at(id).ordinal);
+    return search;
+}
+
+Evaluation Index::step_search(const SearchResults& search, Direction direction, std::optional<Id> from) const {
+    Evaluation result;
+    result.revision = revision_;
+    if (!fresh(search.identity_)) {
+        result.errors.push_back("The search belongs to a different revision or view.");
+        return result;
+    }
+    if (direction != Direction::next && direction != Direction::previous) {
+        result.errors.push_back("Unknown search direction.");
+        return result;
+    }
+    if (!search.report_.valid() || !search.report_.unmatched_names.empty()) return search.report_;
+    const auto& positions = search.positions_;
+    const bool backwards = direction == Direction::previous;
+    auto it = backwards ? positions.end() : positions.begin();
+    if (from) {
+        const auto* cursor = location(*from);
+        if (!cursor || !cursor->ordinal) {
+            result.errors.push_back("Search position is outside this score view.");
+            return result;
+        }
+        it = backwards ? std::lower_bound(positions.begin(), positions.end(), cursor->ordinal)
+                       : std::upper_bound(positions.begin(), positions.end(), cursor->ordinal);
+    }
+    if (backwards) {
+        if (it == positions.begin()) return result;
+        --it;
+    } else if (it == positions.end()) return result;
+    const auto id = search.report_.matches[static_cast<std::size_t>(it - positions.begin())];
+    const auto& loc = locations_.at(id);
+    result.matches.push_back(id);
+    if (loc.player.is_valid()) ++result.per_player[loc.player];
+    if (!visible(loc.staff) || (loc.instrument.is_valid() &&
+        std::none_of(view_.visible_staves.begin(), view_.visible_staves.end(), [&](Id staff) {
+            ObjectRef obj = score_.find(staff);
+            return obj && obj->parent == loc.instrument;
+        }))) result.hidden = 1;
+    return result;
+}
+
 Evaluation Index::scan(const Query& q, const Selection& current, std::optional<Direction> step,
                        std::optional<Id> from) const {
     Evaluation result; result.revision = revision_;
@@ -493,6 +541,10 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
                 dynamics.emplace(Onset{loc.flow, loc.staff, loc.start}, std::pair{loc.voice, d->kind});
         }
     }
+    // Avoid rescanning long bar and staff lists for every candidate.
+    const std::set<Id> bar_ids(q.scope.bars.begin(), q.scope.bars.end());
+    const std::set<Id> staff_ids(q.scope.staves.begin(), q.scope.staves.end());
+    const std::set<Id> flow_ids(q.scope.flows.begin(), q.scope.flows.end());
     // Walk the same score order in either direction, including distinct
     // notes at the same onset. The cursor need not satisfy the query.
     std::size_t first = 0, last = ordered_.size();
@@ -533,11 +585,11 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
         const auto instrument_has_staff = [&](Id staff) {
             ObjectRef o = score_.find(staff); return o && o->parent == l.instrument;
         };
-        const bool explicitly_scoped_staff = has(q.scope.staves, l.staff) ||
+        const bool explicitly_scoped_staff = staff_ids.contains(l.staff) ||
             (l.instrument.is_valid() && std::any_of(q.scope.staves.begin(), q.scope.staves.end(), instrument_has_staff));
         if (!target || !l.shown_in_layout || (musical_target(q.target) && l.grace && !positive_grace) ||
             (l.layout.is_valid() && l.layout != view_.layout) ||
-            (!q.scope.flows.empty() && !has(q.scope.flows, l.flow)) ||
+            (!q.scope.flows.empty() && !flow_ids.contains(l.flow)) ||
             (!players.empty() && !players.contains(l.player)) ||
             (!q.scope.staves.empty() && !explicitly_scoped_staff) ||
             (q.scope.current_selection && !in_selection.contains(id))) continue;
@@ -547,11 +599,11 @@ Evaluation Index::scan(const Query& q, const Selection& current, std::optional<D
             // the following bar. The content index retains the owning cell.
             if (l.grace) {
                 const auto* place = content_.find(l.event);
-                if (!place || !has(q.scope.bars, place->bar)) continue;
+                if (!place || !bar_ids.contains(place->bar)) continue;
             } else {
                 const auto& map = bars_.at(l.flow);
                 const auto pos = map.position_at(l.start.flow_time);
-                if (!pos || !has(q.scope.bars, pos->bar)) continue;
+                if (!pos || !bar_ids.contains(pos->bar)) continue;
             }
         }
         const bool hidden = !visible(l.staff) || (l.instrument.is_valid() &&

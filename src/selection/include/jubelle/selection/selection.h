@@ -158,6 +158,18 @@ struct Evaluation {
     std::size_t count() const { return matches.size(); }
     bool valid() const { return errors.empty(); }
 };
+// Read-only, frozen query scope. Rebuild after changing the query or its
+// input selection. The index rejects navigation across revisions or views.
+class SearchResults {
+public:
+    const Evaluation& report() const { return report_; }
+private:
+    friend class Index;
+    explicit SearchResults(Selection identity) : identity_(std::move(identity)) {}
+    Selection identity_;
+    Evaluation report_;
+    std::vector<std::size_t> positions_;
+};
 struct Applied {
     Selection selection;
     Evaluation report;
@@ -199,6 +211,8 @@ public:
     // cursor start at the corresponding edge. Return at most one match.
     Evaluation find_next(const Query& query, const Selection& current, Direction direction,
                          std::optional<Id> from = {}) const;
+    SearchResults prepare_search(const Query&, const Selection&) const;
+    Evaluation step_search(const SearchResults&, Direction, std::optional<Id> from = {}) const;
     Applied apply(const Query& query, const Selection& current, Combination mode = Combination::replace) const;
 private:
     Evaluation scan(const Query&, const Selection&, std::optional<Direction>, std::optional<Id>) const;

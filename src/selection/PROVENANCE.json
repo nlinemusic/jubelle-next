@@ -29,6 +29,9 @@
         "SPEC-023-R-10",
         "SPEC-023-R-12",
         "SPEC-023-R-13",
+        "SPEC-023-R-164",
+        "SPEC-023-R-165",
+        "SPEC-023-R-166",
         "SPEC-023-R-17",
         "SPEC-023-R-19",
         "SPEC-023-R-20",
@@ -79,10 +82,7 @@
         "SPEC-023-R-86",
         "SPEC-023-R-87",
         "SPEC-023-R-89",
-        "SPEC-023-R-90",
-        "SPEC-023-R-164",
-        "SPEC-023-R-165",
-        "SPEC-023-R-166"
+        "SPEC-023-R-90"
       ]
     },
     {
@@ -274,6 +274,21 @@
       "spec_pins_used": [
         "SPEC-023@0.4",
         "SPEC-001@0.5"
+      ]
+    },
+    {
+      "session": "T-M02-ASTRA-QUERY-001",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra implemented prepared navigation and indexed query scopes.",
+      "spec_pins_used": [
+        "SPEC-023@0.4"
       ]
     }
   ],
