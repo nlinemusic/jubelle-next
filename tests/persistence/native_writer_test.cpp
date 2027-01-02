@@ -2,6 +2,7 @@
 // SPEC-010-R-06, R-07, R-08, R-09, R-10, R-12, R-14, R-58
 #include "jubelle/persistence/native_archive.h"
 
+#include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <utility>
@@ -166,7 +167,47 @@ void image_assets() {
 }
 } // namespace
 
+// SPEC-010-R-13, R-14, R-58. Unique payloads expose any mix-up between
+// physical ZIP order and the independent lexical order of the manifest.
+static void bulk_readback(unsigned count) {
+    Fixture f;
+    f.add("score/score.json","score","{}");
+    std::vector<std::string> payloads;
+    payloads.reserve(count);
+    f.manifest.parts.reserve(count+1);
+    for (unsigned i=1; i<count; ++i) {
+        payloads.emplace_back("[" + std::to_string(i) + "]");
+        const auto bytes=std::as_bytes(std::span(payloads.back()));
+        auto part=make_part_record("score/layouts/"+std::to_string(i)+".json","layout","json",false,bytes);
+        CHECK(part);
+        f.manifest.parts.push_back(std::move(*part));
+    }
+    for (std::size_t i=1; i<f.manifest.parts.size(); ++i)
+        f.parts.push_back({f.manifest.parts[i].name,std::as_bytes(std::span(payloads[i-1]))});
+    f.manifest.content_digest=compute_content_digest(f.manifest.parts).value();
+    const auto bytes=f.write(16000000);
+    CHECK(bytes);
+    using Clock=std::chrono::steady_clock;
+    const auto start=Clock::now();
+    auto report=verify_native_archive(*bytes);
+    const auto middle=Clock::now();
+    auto opened=load_native_payloads(*bytes);
+    const auto stop=Clock::now();
+    CHECK(report && report->damage.empty() && opened && opened->integrity==PartIntegrity::intact);
+    CHECK(opened->parts.size()==count && opened->report.manifest.content_digest==f.manifest.content_digest);
+    for (std::size_t i=0; i<count; ++i) {
+        const auto& name=opened->report.manifest.parts[i].name;
+        CHECK(opened->parts[i]);
+        if (name=="score/score.json") CHECK(*opened->parts[i]=="{}");
+        else CHECK(*opened->parts[i]=="["+name.substr(14,name.size()-19)+"]");
+    }
+    using Millis=std::chrono::duration<double,std::milli>;
+    std::cout<<count<<" parts, verify "<<Millis(middle-start).count()
+             <<" ms, load "<<Millis(stop-middle).count()<<" ms\n";
+}
+
 int main() {
+    for (auto count : {10u,1000u,10000u}) bulk_readback(count);
     image_assets();
     blob_limits();
     CHECK(pack_blobs(false) == pack_blobs(true));
