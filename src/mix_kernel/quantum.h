@@ -5,7 +5,7 @@
 namespace jubelle::mix {
 using Frame = std::int64_t;
 struct Stamp { Frame frame; unsigned token; };
-enum class Action { play, stop, lost };
+enum class Action { play, stop, lost, pause, resume };
 struct Request {
     Action action;
     std::uint64_t serial;
@@ -16,7 +16,7 @@ struct Report {
     Frame head{};
     std::uint64_t serial{}, calls{}, underruns{}, late{}, dropped{};
     double meanLoad{}, maxLoad{};
-    bool running{}, lost{};
+    bool running{}, lost{}, paused{};
     unsigned buffered{}; // rendered but not yet delivered to the device
 };
 
@@ -29,10 +29,11 @@ class Quantum {
     audio::Ring<Report,Capacity> reports;
     std::span<const Stamp> events;
     Command current{}, pending{};
-    bool changed{};
+    bool changed{}, hold{};
     Report state{};
     std::size_t next{};
     std::array<Pair,64> block{};
+    std::uint64_t controlSerial{};
     unsigned read{}, filled{}, rate{};
 
     // Snapshot commands once per callback. Keep them pending through
@@ -41,6 +42,14 @@ class Quantum {
         Command cmd{};
         for (std::size_t n=0; n<Capacity && requests.pop(cmd); ++n) {
             if (state.lost || (changed && pending.request.action==Action::lost)) continue;
+            if (cmd.request.action==Action::pause || cmd.request.action==Action::resume) {
+                if (changed && pending.request.action==Action::stop) continue;
+                hold=cmd.request.action==Action::pause;
+                controlSerial=cmd.request.serial;
+                continue;
+            }
+            hold=false;
+            controlSerial=cmd.request.serial;
             pending = cmd;
             changed = true;
         }
@@ -53,8 +62,9 @@ class Quantum {
         if (changed) {
             changed = false;
             state.lost = req.action==Action::lost;
-            state.serial = req.serial;
+            state.serial = controlSerial;
             state.running = req.action==Action::play;
+            state.paused=false;
             if (state.running) {
                 state.head = req.start;
                 next = current.first;
@@ -115,12 +125,30 @@ public:
             return;
         }
         const auto begin = clockNs();
+        const auto requested=buffer.size();
         receive();
-        for (auto& frame : buffer) {
-            if (read==filled) render(source);
-            frame = block[read++];
+        // Drain old frames before applying a command. Freeze the source
+        // between quanta so resume preserves oscillator and effect state.
+        while (!buffer.empty()) {
+            if (read==filled) {
+                if (hold && (state.running || changed)) {
+                    state.paused=true;
+                    state.serial=controlSerial;
+                    std::fill(buffer.begin(),buffer.end(),Pair{});
+                    break;
+                }
+                if (state.paused) {
+                    state.paused=false;
+                    state.serial=controlSerial;
+                }
+                render(source);
+            }
+            const auto n=std::min<std::size_t>(buffer.size(),filled-read);
+            std::copy_n(block.data()+read,n,buffer.data());
+            read+=static_cast<unsigned>(n);
+            buffer=buffer.subspan(n);
         }
-        const auto load = double(clockNs()-begin)*rate/(1e9*double(buffer.size()));
+        const auto load = double(clockNs()-begin)*rate/(1e9*double(requested));
         state.buffered = filled-read;
         ++state.calls;
         state.late += load>1;
