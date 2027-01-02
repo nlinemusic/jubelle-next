@@ -1,0 +1,74 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-midi",
+  "kind": "module",
+  "title": "MIDI and print export calculations",
+  "scope": {
+    "dir": "src/midi",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-013",
+      "version": "0.5",
+      "sha256": "16073a5cd7316067707f0a297054d15037ed689db3b70adf7a290003b3d2d7c9",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-013-R-11",
+        "SPEC-013-R-12",
+        "SPEC-013-R-13",
+        "SPEC-013-R-16",
+        "SPEC-013-R-106",
+        "SPEC-013-R-107",
+        "SPEC-013-R-109",
+        "SPEC-013-R-110",
+        "SPEC-013-R-112",
+        "SPEC-013-R-114",
+        "SPEC-013-R-118",
+        "SPEC-013-R-119",
+        "SPEC-013-R-127"
+      ]
+    },
+    {
+      "spec": "SPEC-051",
+      "version": "0.2",
+      "sha256": "4a6088d84154d1b21fef06994f2538fb55087cdfe6682fed25c594ee3271f858",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-051-R-15",
+        "SPEC-051-R-81",
+        "SPEC-051-R-101",
+        "SPEC-051-R-103"
+      ]
+    }
+  ],
+  "uses_units": [],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M04-ASTRA-MIDI-001",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra wrote the standalone export calculations and synthetic checks.",
+      "spec_pins_used": [
+        "SPEC-013@0.5",
+        "SPEC-051@0.2"
+      ]
+    }
+  ],
+  "notes": "Provisional standalone calculations with synthetic metrics only."
+}
