@@ -47,3 +47,11 @@ Requests are collected at callback entry and held until the first new
 quantum. Device loss wins over pending seeks. Report.buffered counts
 rendered frames still awaiting delivery. Disconnected routes remain in
 cycle checks, but do not consume delay storage or process samples.
+
+Run `sh tests/mix_kernel/audition.sh demo.wav` with Python 3 and a
+C++20 compiler on Linux. The fixture synthesizes original stems at 48 kHz
+for a left lead, right response and both together. The arrangement and
+gestures are scripted, independent of the production score model, plug-ins
+and FS-0. The actual Router and Master process the stems. The Python wave
+writer is test-only. Paused means a running plan is frozen between quanta.
+Rendering resumes without reinitializing its source. Loss supersedes pause.

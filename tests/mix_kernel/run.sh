@@ -13,3 +13,4 @@ ${CXX:-c++} -std=c++20 -Wall -Wextra -Wconversion -Werror -pedantic -O2 -pthread
 "$dir/stress"
 ${CXX:-c++} -std=c++20 -Wall -Wextra -Wconversion -Wsign-conversion -Werror -pedantic -O2 -pthread -fsanitize=undefined -fno-sanitize-recover=all -Isrc/mix_kernel -Isrc/audio_boundary tests/mix_kernel/device.cpp src/audio_boundary/boundary.cpp -o "$dir/device"
 "$dir/device"
+sh tests/mix_kernel/audition.sh

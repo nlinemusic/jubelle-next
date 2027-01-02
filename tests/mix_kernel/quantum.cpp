@@ -105,4 +105,21 @@ int main() {
     seek.process(a,source,false,now);
     assert(a[61].left!=0 && a[62].left==0 && a[63].left==0);
     assert(seek.poll(report) && seek.poll(report) && report.lost && report.serial==3);
+    Quantum<8> player;
+    assert(player.prepare(48000,timeline));
+    assert(player.send({Action::play,1,-2,66,true}));
+    player.process(a,source,false,now);
+    assert(player.send({Action::pause,2}));
+    player.process(a,source,false,now);
+    for(auto x:a) assert(x.left==0);
+    assert(player.poll(report) && player.poll(report) && report.paused && report.head==62);
+    assert(player.send({Action::resume,3}));
+    player.process(a,source,false,now);
+    for(unsigned i=0;i<64;++i) assert(a[i].left==reference[64+i].left);
+    assert(player.poll(report) && !report.paused && report.serial==3);
+    assert(player.send({Action::pause,4}));
+    player.process(a,source,false,now);
+    assert(player.send({Action::lost,5}));
+    player.process(a,source,false,now);
+    assert(player.poll(report) && player.poll(report) && report.lost && !report.paused);
 }
