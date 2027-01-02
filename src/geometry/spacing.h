@@ -60,20 +60,20 @@ inline std::optional<Q> rhythmic(int num,int den,int quarter=3500,int ratio=1414
     Q factor=1000*b+(ratio-1000)*(a-b);
     Product top=Product{}.times(1024).times(unsigned(quarter));
 
-    top=top.times(factor);
-    auto bottom=Product{}.times(1000).times(1000).times(b);
+    top=top.times(static_cast<std::uint64_t>(factor));
+    auto bottom=Product{}.times(1000).times(1000).times(static_cast<std::uint64_t>(b));
     for (int i=0; i<std::abs(e); ++i) {
         top=top.times(unsigned(e>0 ? ratio : 1000));
         bottom=bottom.times(unsigned(e>0 ? 1000 : ratio));
     }
     Q lo=0,hi=1LL<<32;
-    if (bottom.times(hi)<=top) return {};
+    if (bottom.times(static_cast<std::uint64_t>(hi))<=top) return {};
     while (lo+1<hi) {
         Q mid=(lo+hi)/2;
-        if (bottom.times(mid)<=top) lo=mid;
+        if (bottom.times(static_cast<std::uint64_t>(mid))<=top) lo=mid;
         else hi=mid;
     }
-    auto twice=top.times(2), split=bottom.times(2*lo+1);
+    auto twice=top.times(2), split=bottom.times(static_cast<std::uint64_t>(2*lo+1));
     return lo+(twice>split || (twice==split && lo%2));
 }
 

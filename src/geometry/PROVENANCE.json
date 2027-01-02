@@ -96,6 +96,21 @@
         "SPEC-034@0.3",
         "SPEC-035@0.4"
       ]
+    },
+    {
+      "session": "T-M06-ASTRA-GEOMETRY-002",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra made conversions of positive exact product factors explicit and enabled sign warnings.",
+      "spec_pins_used": [
+        "SPEC-034@0.3"
+      ]
     }
   ],
   "notes": "Provisional standalone calculations with synthetic metrics only."
