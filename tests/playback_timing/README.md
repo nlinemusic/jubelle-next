@@ -328,3 +328,11 @@ frame, exclusive end, key, start and end velocity, and mark enum.
 Playback range tests restore phase inside a note and use 5 ms fades.
 Only this fixed-tempo example is supported. No project reader, plug-in,
 audio device or shipping sound library is involved.
+
+test_phrase exercises ramp visits in both directions, a sustained fermata,
+voice-specific slur ends, grace placements and a latency-corrected cursor.
+phrase.h consumes resolved played visits. Grace offsets are relative to
+the original attack. The caller retains deferred ornament IDs and owns
+their storage. Cursor frames are relative to playback start. Supply the
+latency once and reset the delivered counter on a seek. This standalone
+path introduces no new score fields or device dependencies.

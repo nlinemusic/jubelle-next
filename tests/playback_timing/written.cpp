@@ -1,5 +1,6 @@
 // Original offline test fixture. No score editor or hardware required.
 #include "passes.h"
+#include "phrase.h"
 #include "dynamics.h"
 #include "router.h"
 #include <cassert>
@@ -41,7 +42,6 @@ std::vector<Event> plan(std::span<const Written> score,std::span<const unsigned>
             if(n.bar!=bar.range.bar.value() || !(masks[n.part]&(1u<<(bar.pass-1)))) continue;
             auto offset=Q::make(n.slot,8).value();
             auto length=Q::make(n.length,8).value();
-            auto w=note_window(line,{{},Failure::none},bar.range,{i,offset},length).value();
             auto instrument=id(10+n.part);
             DynamicMark marks[]{{{},instrument,id(50),0,Dynamic::p},
                                  {one,instrument,id(50),0,Dynamic::f}};
@@ -50,13 +50,14 @@ std::vector<Event> plan(std::span<const Written> score,std::span<const unsigned>
             Hairpin hp{{},one,n.bar==1?p:f,n.bar==1?f:p};
             int level=hp.level(offset).value();
             MarkSettings mark{n.mark};
-            auto style=resolve_marks({&mark,1},level).value();
-            auto stop=sounding_end(w,w.start,style,false,w.end);
-            assert(stop.failure==Failure::none);
-            auto elapsed=Q::make(stop.time-w.start,2*frequency).value();
+            PhraseInput input{id(50),bar.range,{i,offset},length,{},{&mark,1},level,{}};
+            auto played=phrase(line,{{},Failure::none},input,{},{},{},{}).value();
+            auto w=played.principal;
+            auto style=played.style;
+            auto elapsed=Q::make(w.end-w.start,2*frequency).value();
             auto last=hp.level(offset.add(elapsed).value()).value();
             const int accent=style.addition ? style.addition->value : 0;
-            result.push_back({n.part,frame(w.start,rate).value(),frame(stop.time,rate).value(),
+            result.push_back({n.part,frame(w.start,rate).value(),frame(w.end,rate).value(),
                               n.key,level+accent,last+accent,n.mark});
         }
     }

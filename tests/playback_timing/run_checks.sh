@@ -17,7 +17,7 @@ done
 "$work/pipeline"
 "${CXX:-g++}" "${flags[@]}" -Isrc/mix_kernel "$tests/written.cpp" "$work"/*.o -o "$work/written"
 "$work/written"
-for name in probe ramp_probe wait_probe test_marks test_occurrences test_timeline test_grace grace_probe test_flows test_passes test_navigation test_voltas test_range test_notes test_articulation test_chains test_dynamics test_projection test_chunks; do
+for name in probe ramp_probe wait_probe test_marks test_occurrences test_timeline test_grace grace_probe test_flows test_passes test_navigation test_voltas test_range test_notes test_articulation test_chains test_dynamics test_projection test_chunks test_phrase; do
     "${CXX:-g++}" "${flags[@]}" "$tests/$name.cpp" "$work"/*.o -o "$work/$name"
 done
 "$work/test_marks"
@@ -35,6 +35,7 @@ done
 "$work/test_dynamics"
 "$work/test_projection"
 "$work/test_chunks"
+"$work/test_phrase"
 echo "Tempo marks and integrated hold checks passed"
 python3 -B "$tests/check_clock.py" "$work/probe"
 python3 -B "$tests/check_ramp.py" "$work/ramp_probe"
