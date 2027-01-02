@@ -40,4 +40,35 @@ int main() {
     assert(disjoint(a,b) && followerVoice(a,b,1)==2);
     b.voices={2,2};
     assert(!disjoint(a,b));
+    // Compare every output with independent single-segment previews.
+    for (unsigned staves:{18u,40u,96u}) {
+        std::vector<std::vector<Slice>> rows;
+        for (int i=0;i<512;++i) {
+            auto& row=rows.emplace_back();
+            for (unsigned j=0;j<staves;++j) {
+                row.push_back({q(i),q(i+1),{},j%2 ? Chord{c,g} : Chord{d,e}});
+                if (i%2) row.back().tuplets.push_back({q(2),q(i)});
+            }
+            if (i==255) row.back().concert.clear();
+        }
+        auto distributed=planRows(rows,Operation::distribute,staves);
+        assert(!distributed.failed && distributed.reused==509);
+        auto combined=planRows(distributed.rows,Operation::combine);
+        assert(!combined.failed && combined.rows.size()==rows.size());
+        for (std::size_t i=0;i<rows.size();++i) {
+            auto expected=explode(rows[i],staves,Fewer::lowest);
+            assert(expected && combined.rows[i].size()==1);
+            assert(combined.rows[i][0].concert==Chord({g,e,d,c}));
+            for (unsigned j=0;j<staves;++j) {
+                auto& s=distributed.rows[i][j];
+                assert(s.sameRhythm(rows[i][j]) && s.concert==(*expected)[j]);
+            }
+        }
+        rows[300].back().tuplets.push_back({q(2),{}});
+        auto bad=planRows(rows,Operation::distribute,staves);
+        assert(bad.failed==300 && bad.rows.empty());
+        assert(planRows(rows,Operation::combine).rows[300].size()==2);
+        rows[2].front().from=q(1);
+        assert(planRows(rows,Operation::combine).failed==2);
+    }
 }

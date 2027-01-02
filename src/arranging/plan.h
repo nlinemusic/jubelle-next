@@ -112,3 +112,56 @@ inline std::optional<unsigned> followerVoice(const Passage& a,const Passage& b,u
     return {};
 }
 }
+
+namespace jubelle::arranging {
+// Segment-major preview. Rows contain one slice per source in score order.
+// Failure returns only the first bad row, never a partially writable edit.
+enum class Operation { distribute, combine };
+struct Preview {
+    std::vector<std::vector<Slice>> rows;
+    std::optional<std::size_t> failed;
+    std::size_t reused{};
+};
+inline Preview planRows(std::span<const std::vector<Slice>> rows,Operation op,
+                        std::size_t destinations=1,Fewer fewer=Fewer::lowest) {
+    if (rows.empty() || !destinations || rows.front().empty()) return {{},0};
+    Preview plan;
+    plan.rows.reserve(rows.size());
+    for (std::size_t i=0;i<rows.size();++i) {
+        const auto& row=rows[i];
+        if (row.size()!=rows.front().size()) return {{},i};
+        bool reuse=i && op==Operation::distribute;
+        for (std::size_t j=0;j<row.size();++j) {
+            const auto& s=row[j];
+            if (s.from.sign()<0 || s.from>=s.to ||
+                (i && rows[i-1][j].to!=s.from)) return {{},i};
+            if (op==Operation::distribute && !s.sameRhythm(row.front())) return {{},i};
+            if (reuse && s.concert!=rows[i-1][j].concert) reuse=false;
+        }
+        if (op==Operation::combine) {
+            auto voices=implode(row);
+            if (!voices) return {{},i};
+            plan.rows.push_back(std::move(*voices));
+            continue;
+        }
+        // Only the pitch distribution is reusable. Rebuild boundaries
+        // and tuplet context from this row, even when the chord repeats.
+        std::vector<Slice> output;
+        output.reserve(destinations);
+        auto append=[&](Chord notes) {
+            const auto& s=row.front();
+            output.push_back({s.from,s.to,s.tuplets,std::move(notes)});
+        };
+        if (reuse) {
+            ++plan.reused;
+            for (const auto& prior:plan.rows.back()) append(prior.concert);
+        } else {
+            auto chords=explode(row,destinations,fewer);
+            if (!chords) return {{},i};
+            for (auto& chord:*chords) append(std::move(chord));
+        }
+        plan.rows.push_back(std::move(output));
+    }
+    return plan;
+}
+}

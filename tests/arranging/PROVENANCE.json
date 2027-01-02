@@ -63,6 +63,21 @@
         "SPEC-021@0.8",
         "SPEC-141@0.4"
       ]
+    },
+    {
+      "session": "T-M02-ASTRA-ARRANGE-004",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested further standalone development and tests. AI scope: Preview contiguous arrangement rows with reuse and atomic rhythm diagnostics.",
+      "spec_pins_used": [
+        "SPEC-021@0.8"
+      ]
     }
   ],
   "notes": "Provisional standalone calculations with synthetic inputs only."
