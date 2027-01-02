@@ -15,6 +15,12 @@ Horizontal justification covers k=1. The duration function accepts positive
 32-bit fractions and returns no value for unsupported width or style inputs.
 The page break helper expects a feasible prefix respecting all mandatory breaks.
 It does not perform pagination by itself. Font lookup, multi-voice head sharing,
-accidental trimming, final beam search, grouped rests, text shaping, final
+accidental trimming, cross-staff beam search, grouped rests, text shaping, final
 articulation placement, total-fit breaking and page emission still need their
 respective stages. No drawing, model mutation or shared interface changes.
+
+placeBeam searches single-staff positions after slant calculation. Pass
+the primary run first and all secondary runs, including hooks. Expand
+rest rectangles by the required clearance before calling. Site positions
+are stem centres. The caller supplies validated lengths and line geometry.
+An empty result indicates invalid input or exhausted bounded search.
