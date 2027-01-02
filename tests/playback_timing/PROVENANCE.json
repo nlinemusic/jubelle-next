@@ -50,11 +50,13 @@
         "SPEC-060-R-33",
         "SPEC-060-R-34",
         "SPEC-060-R-35",
+        "SPEC-060-R-36",
         "SPEC-060-R-37",
         "SPEC-060-R-38",
         "SPEC-060-R-39",
         "SPEC-060-R-40",
         "SPEC-060-R-43",
+        "SPEC-060-R-44",
         "SPEC-060-R-45",
         "SPEC-060-R-46",
         "SPEC-060-R-47",
@@ -480,6 +482,21 @@
       "spec_pins_used": [
         "SPEC-060@0.2",
         "SPEC-070@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-PHRASE-032",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-02",
+        "last": "2027-01-02"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested playback integration. AI authored standalone phrase and cursor calculations and regressions.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
       ]
     }
   ],
