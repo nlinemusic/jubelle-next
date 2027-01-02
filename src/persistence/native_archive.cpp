@@ -36,8 +36,11 @@ core::Result<std::size_t, ArchiveError> preflight_native_archive(NativeDirectory
         return fail(Error::invalid_directory);
     }
 
-    std::vector<const ArchiveEntry*> index;
-    index.reserve(d.entries.size());
+    // Native writer order needs no auxiliary pointer array. Check it
+    // during validation, retaining the general path for other producers.
+    bool ordered = d.entries.front().central.name == "mimetype" &&
+                   d.entries.back().central.name == manifest_name;
+    std::size_t ordinal = 0;
     std::uint64_t remaining = max_content_bytes;
     for (const auto& entry : d.entries) {
         const auto& h = entry.central;
@@ -58,24 +61,39 @@ core::Result<std::size_t, ArchiveError> preflight_native_archive(NativeDirectory
             (h.method == 8 && h.compressed_size == 0)) {
             return fail(Error::invalid_extent);
         }
-        index.push_back(&entry);
+        if (ordered && ordinal && d.entries[ordinal - 1].local_offset >= entry.local_offset)
+            ordered = false;
+        if (ordered && ordinal && ordinal + 1 < d.entries.size()) {
+            // is_native_part_name excludes case variants of reserved names.
+            ordered = h.name != "mimetype" && h.name != manifest_name &&
+                      (ordinal == 1 || detail::ascii_name_less(d.entries[ordinal - 1].central.name, h.name));
+        }
+        ++ordinal;
     }
 
-    // Reuse one bounded pointer array for both orderings.
-    std::sort(index.begin(), index.end(), [](auto a, auto b) {
-        return detail::ascii_name_less(a->central.name, b->central.name);
-    });
-    for (std::size_t i = 1; i < index.size(); ++i) {
-        if (!detail::ascii_name_less(index[i - 1]->central.name, index[i]->central.name)) {
-            return fail(Error::duplicate_name);
+    std::vector<const ArchiveEntry*> index;
+    if (!ordered) {
+        index.reserve(d.entries.size());
+        for (const auto& entry : d.entries) index.push_back(&entry);
+        // Reuse one bounded pointer array for both orderings.
+        std::sort(index.begin(), index.end(), [](auto a, auto b) {
+            return detail::ascii_name_less(a->central.name, b->central.name);
+        });
+        for (std::size_t i = 1; i < index.size(); ++i) {
+            if (!detail::ascii_name_less(index[i - 1]->central.name, index[i]->central.name)) {
+                return fail(Error::duplicate_name);
+            }
         }
+        std::sort(index.begin(), index.end(), [](auto a, auto b) {
+            return a->local_offset < b->local_offset;
+        });
     }
-    std::sort(index.begin(), index.end(), [](auto a, auto b) {
-        return a->local_offset < b->local_offset;
-    });
+    const auto at = [&](std::size_t pos) {
+        return ordered ? &d.entries[pos] : index[pos];
+    };
     auto boundary = d.directory_offset;
-    for (auto it = index.rbegin(); it != index.rend(); ++it) {
-        const auto& e = **it;
+    for (auto pos = d.entries.size(); pos > 0; --pos) {
+        const auto& e = *at(pos - 1);
         const auto header = 30U + e.local.name.size() + e.local_extra_bytes;
         if (e.local_offset > boundary || header > boundary - e.local_offset ||
             e.local.compressed_size > boundary - e.local_offset - header) {
@@ -91,13 +109,13 @@ core::Result<std::size_t, ArchiveError> preflight_native_archive(NativeDirectory
         boundary = e.local_offset;
     }
 
-    const auto& first = *index.front();
+    const auto& first = *at(0);
     if (first.local_offset != 0 || first.local.name != "mimetype" || first.local.method != 0 ||
         first.local_extra_bytes || first.central_extra_bytes ||
         first.local.size != native_mime_type.size() || d.mime_bytes != native_mime_type) {
         return fail(Error::invalid_mimetype);
     }
-    const auto* last = index.back();
+    const auto* last = at(d.entries.size() - 1);
     if (last->local.name != manifest_name || last->local.method != 8) {
         return fail(Error::invalid_manifest_entry);
     }

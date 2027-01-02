@@ -36,6 +36,27 @@ int main() {
     NativeDirectory d{entries, 558, 3, false, native_mime_type};
     auto valid = preflight_native_archive(d);
     CHECK(valid && valid.value() == 0);
+    // Ordered fast path, including rejection of overlapping physical
+    // payloads and the fallback for reserved or case-folded duplicates.
+    {
+        std::vector<ArchiveEntry> sorted{mime, score, entry("z", 200, 1, 1), manifest};
+        NativeDirectory normal{sorted, 558, 4, false, native_mime_type};
+        auto result = preflight_native_archive(normal);
+        CHECK(result && result.value() == 3);
+        sorted[2].local_offset = score.local_offset + 1;
+        rejects(normal, E::invalid_extent);
+        sorted[2] = entry("SCORE/score.json", 200, 1, 1);
+        rejects(normal, E::duplicate_name);
+        sorted[2] = entry("mimetype", 200, 1, 1);
+        rejects(normal, E::duplicate_name);
+        sorted[2] = entry(manifest_name, 200, 1, 1);
+        rejects(normal, E::duplicate_name);
+        sorted[2] = entry("a", 200, 1, 1);
+        CHECK(preflight_native_archive(normal));
+        sorted[2] = entry("z", 200, 1, 1);
+        normal.require_contiguous = true;
+        rejects(normal, E::invalid_extent);
+    }
     d.mime_bytes = "other";
     rejects(d, E::invalid_mimetype);
     d.mime_bytes = native_mime_type;
