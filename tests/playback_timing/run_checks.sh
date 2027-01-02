@@ -15,6 +15,8 @@ for src in src/core/{result,rational}.cpp src/performance_clock/{clock,tempo,wai
 done
 "${CXX:-g++}" "${flags[@]}" -Isrc/audio_boundary -Isrc/mix_kernel "$tests/test_pipeline.cpp" src/audio_boundary/boundary.cpp "$work"/*.o -o "$work/pipeline"
 "$work/pipeline"
+"${CXX:-g++}" "${flags[@]}" -Isrc/mix_kernel "$tests/written.cpp" "$work"/*.o -o "$work/written"
+"$work/written"
 for name in probe ramp_probe wait_probe test_marks test_occurrences test_timeline test_grace grace_probe test_flows test_passes test_navigation test_voltas test_range test_notes test_articulation test_chains test_dynamics test_projection test_chunks; do
     "${CXX:-g++}" "${flags[@]}" "$tests/$name.cpp" "$work"/*.o -o "$work/$name"
 done
