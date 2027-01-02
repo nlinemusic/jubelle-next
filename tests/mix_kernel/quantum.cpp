@@ -85,4 +85,24 @@ int main() {
     assert(q.send({Action::stop,5}));
     q.process(a,source,false,now);
     assert(a[1].left==0);
+
+    // One short host read leaves 63 old frames. Seek starts exactly
+    // at the next render boundary, including events at the landing.
+    Quantum<8> seek;
+    assert(seek.prepare(48000,timeline));
+    assert(seek.send({Action::play,1,-2,100}));
+    auto one=std::span(a).first(1);
+    seek.process(one,source,false,now);
+    Report report;
+    assert(seek.poll(report) && report.buffered==63);
+    assert(seek.send({Action::play,2,62,200}));
+    seek.process(a,source,false,now);
+    assert(a[62].left==132 && a[63].left==4);
+    assert(seek.poll(report) && report.serial==2 && report.buffered==63);
+    assert(seek.send({Action::lost,3}));
+    seek.process(one,source,false,now);
+    assert(seek.send({Action::play,4,0,2}));
+    seek.process(a,source,false,now);
+    assert(a[61].left!=0 && a[62].left==0 && a[63].left==0);
+    assert(seek.poll(report) && seek.poll(report) && report.lost && report.serial==3);
 }

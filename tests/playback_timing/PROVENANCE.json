@@ -80,11 +80,24 @@
       "requirements": [
         "SPEC-002-R-118"
       ]
+    },
+    {
+      "spec": "SPEC-070",
+      "version": "0.2",
+      "sha256": "eb2f1f06dc7ef55a6ad776ef7dec54e6548dd6e3c4dccbc3ace5ab559737fd89",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-070-R-05",
+        "SPEC-070-R-06"
+      ]
     }
   ],
   "uses_units": [
     "U-mod-core",
-    "U-mod-performance-clock"
+    "U-mod-performance-clock",
+    "U-mod-mix-kernel",
+    "U-mod-audio-boundary"
   ],
   "dependencies": [],
   "licence": "LicenseRef-JubelleNext-Proprietary",
@@ -435,6 +448,22 @@
       "human_contribution": "Owner requested checklist implementation. Astra retained unserved pass numbers in repeat group diagnostics.",
       "spec_pins_used": [
         "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-PIPELINE-029",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested further standalone development and tests. AI scope: Connect repeat playback to stereo mix probes and latch transport commands.",
+      "spec_pins_used": [
+        "SPEC-060@0.2",
+        "SPEC-070@0.2"
       ]
     }
   ],

@@ -87,4 +87,23 @@ void exhaustive() {
         }
     }
 }
-int main() { routes(); sends(); exhaustive(); }
+int main() { routes(); sends(); exhaustive();
+    {
+        Channel channels[96]{};
+        Pair signals[96]{};
+        Route edges[96]{};
+        for (unsigned i=0;i<96;++i) {
+            edges[i]={i,i<18 ? 96u : 95u};
+            signals[i]={1,-1};
+        }
+        edges[95]={95,94};
+        Router graph;
+        assert(graph.prepare({1,1},48000,channels,edges).error==Error::feedback);
+        assert(graph.prepare({1,2},48000,channels,std::span(edges).first(95)).error==Error::none);
+        assert(graph.sequence().size()==97);
+        for (int i=0;i<4096;++i) {
+            auto sample=graph.process(signals);
+            assert(sample.left==18 && sample.right==-18);
+        }
+    }
+}

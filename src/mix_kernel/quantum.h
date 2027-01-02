@@ -17,6 +17,7 @@ struct Report {
     std::uint64_t serial{}, calls{}, underruns{}, late{}, dropped{};
     double meanLoad{}, maxLoad{};
     bool running{}, lost{};
+    unsigned buffered{}; // rendered but not yet delivered to the device
 };
 
 // One producer, one callback thread. Owner pins the timeline and source
@@ -27,24 +28,31 @@ class Quantum {
     audio::Ring<Command,Capacity> requests;
     audio::Ring<Report,Capacity> reports;
     std::span<const Stamp> events;
-    Command current{};
+    Command current{}, pending{};
+    bool changed{};
     Report state{};
     std::size_t next{};
     std::array<Pair,64> block{};
     unsigned read{}, filled{}, rate{};
 
-    template<class Source>
-    void render(Source& source) noexcept {
+    // Snapshot commands once per callback. Keep them pending through
+    // short reads, and never let a later play conceal a device loss.
+    void receive() noexcept {
         Command cmd{};
-        bool changed = false;
         for (std::size_t n=0; n<Capacity && requests.pop(cmd); ++n) {
-            if (state.lost) continue;
-            current = cmd;
-            state.lost = cmd.request.action==Action::lost;
+            if (state.lost || (changed && pending.request.action==Action::lost)) continue;
+            pending = cmd;
             changed = true;
         }
+    }
+
+    template<class Source>
+    void render(Source& source) noexcept {
+        if (changed) current = pending;
         const auto& req = current.request;
         if (changed) {
+            changed = false;
+            state.lost = req.action==Action::lost;
             state.serial = req.serial;
             state.running = req.action==Action::play;
             if (state.running) {
@@ -107,11 +115,13 @@ public:
             return;
         }
         const auto begin = clockNs();
+        receive();
         for (auto& frame : buffer) {
             if (read==filled) render(source);
             frame = block[read++];
         }
         const auto load = double(clockNs()-begin)*rate/(1e9*double(buffer.size()));
+        state.buffered = filled-read;
         ++state.calls;
         state.late += load>1;
         state.underruns += underrun;

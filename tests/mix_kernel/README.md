@@ -42,3 +42,8 @@ absolute deadlines on a worker and accepts a caller stop check. The
 injected wait checks one second of deadlines exactly per rate, followed
 by a 10 ms real clock smoke test. A public AudioDevice adapter and CLI
 registration depend on FS-0.
+
+Requests are collected at callback entry and held until the first new
+quantum. Device loss wins over pending seeks. Report.buffered counts
+rendered frames still awaiting delivery. Disconnected routes remain in
+cycle checks, but do not consume delay storage or process samples.

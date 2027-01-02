@@ -42,6 +42,7 @@ class Router {
                 std::swap(x,delay[pos]);
                 if (++pos==delay.size()) pos=0;
             }
+            if (tap==Tap::output) return x;
             const auto gain = weight.next();
             return {float(x.left*gain),float(x.right*gain)};
         }
@@ -65,7 +66,7 @@ class Router {
         }
     };
     std::vector<Node> nodes;
-    std::vector<std::size_t> order;
+    std::vector<std::size_t> order, renderOrder;
     std::vector<std::pair<std::size_t,std::size_t>> slots;
     Revision stamp{};
     unsigned rate{};
@@ -135,14 +136,18 @@ class Router {
             }
         }
         for (auto i:order) {
+            // Keep the full graph for validation and diagnostics. A stopped
+            // stream rebuilds its graph before any disconnected bus can
+            // become audible, so no delay history is needed for that bus.
+            if (reachesMain[i]) renderOrder.push_back(i);
             auto& node=nodes[i];
             for (auto& f:node.inputs) {
                 node.arrival=std::max(node.arrival,nodes[f.from].arrival);
                 if (downstream[f.from]) downstream[i]=true;
             }
-            for (auto& f:node.inputs) f.delay.resize(node.arrival-nodes[f.from].arrival);
+            if (reachesMain[i]) for (auto& f:node.inputs) f.delay.resize(node.arrival-nodes[f.from].arrival);
             if (i==main) continue;
-            node.direct.resize(node.arrival);
+            if (reachesMain[i]) node.direct.resize(node.arrival);
             auto c=channels[i];
             // No hosted inserts here. Only leaf sources may declare latency.
             if (c.latency && !node.inputs.empty()) return {Error::invalid,{}};
@@ -184,7 +189,7 @@ public:
     }
     Pair process(std::span<const Pair> sources) noexcept {
         if (!rate || sources.size()!=nodes.size()-1) return {};
-        for (auto i:order) {
+        for (auto i:renderOrder) {
             auto& n=nodes[i];
             auto v=n.sum(nodes);
             if (i==sources.size()) return v;

@@ -310,3 +310,11 @@ such a tracker pass nullopt for every visit. Mark navigation edits with
 changedOrder. The test changes velocities without changing hold lengths,
 and moves a repeated section in time. It compares all emitted fields to
 forced rebuilds. The shared FS-0 adapter and model change tracker are pending.
+
+Run all five standalone suites from this checkout with
+`sh tests/playback_timing/check_components.sh GEOMETRY_ROOT MIDI_ROOT ARRANGING_ROOT`.
+Supply trusted local checkout paths. Omit them once the modules coexist.
+The pipeline uses projected tied eighths, three visits and six synthetic
+parts, then checks separate binary amplitude contributions in every frame
+after the master delay. Pass choices are a PLY-184 test fixture only.
+The test does not implement stored selection rules or device playback.
