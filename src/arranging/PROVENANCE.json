@@ -1,0 +1,68 @@
+{
+  "schema": "1.0",
+  "unit": "U-mod-arranging",
+  "kind": "module",
+  "title": "Arrangement preview calculations",
+  "scope": {
+    "dir": "src/arranging",
+    "include": [
+      "**"
+    ],
+    "exclude": []
+  },
+  "build_targets": [],
+  "implements": [
+    {
+      "spec": "SPEC-021",
+      "version": "0.8",
+      "sha256": "02a57e340342818ae65e512741e841c2664facefc8a214cb4b74ada6cc047e58",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-021-R-009",
+        "SPEC-021-R-129",
+        "SPEC-021-R-133",
+        "SPEC-021-R-138",
+        "SPEC-021-R-139"
+      ]
+    },
+    {
+      "spec": "SPEC-141",
+      "version": "0.4",
+      "sha256": "33d068bec66d6bc7cc25fdc2fa6b83f77606d0c47a38181b3acb061a1aef8bd5",
+      "status_at_implementation": "Reviewed (agent)",
+      "dn03_provisional": true,
+      "requirements": [
+        "SPEC-141-R-04",
+        "SPEC-141-R-05",
+        "SPEC-141-R-10"
+      ]
+    }
+  ],
+  "uses_units": [
+    "U-mod-core",
+    "U-mod-model"
+  ],
+  "dependencies": [],
+  "licence": "LicenseRef-JubelleNext-Proprietary",
+  "references": [],
+  "history": [
+    {
+      "session": "T-M02-ASTRA-ARRANGE-003",
+      "env": "ENV-I",
+      "role": "author",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra wrote the standalone arranging calculations and synthetic checks.",
+      "spec_pins_used": [
+        "SPEC-021@0.8",
+        "SPEC-141@0.4"
+      ]
+    }
+  ],
+  "notes": "Provisional standalone calculations with synthetic inputs only."
+}
