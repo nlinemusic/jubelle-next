@@ -318,3 +318,13 @@ The pipeline uses projected tied eighths, three visits and six synthetic
 parts, then checks separate binary amplitude contributions in every frame
 after the master delay. Pass choices are a PLY-184 test fixture only.
 The test does not implement stored selection rules or device playback.
+
+written.cpp is an offline listening fixture with three synthetic parts
+and two written bars, using the clock, note windows, articulation rules,
+hairpins, router and master. It tests PLY-184 locally. The optional first
+argument to the test executable is a destination for signed little-endian
+stereo 16-bit PCM at 48 kHz. A sibling .events file records part, start
+frame, exclusive end, key, start and end velocity, and mark enum.
+Playback range tests restore phase inside a note and use 5 ms fades.
+Only this fixed-tempo example is supported. No project reader, plug-in,
+audio device or shipping sound library is involved.
