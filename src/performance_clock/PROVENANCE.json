@@ -65,6 +65,9 @@
         "SPEC-060-R-52",
         "SPEC-060-R-53",
         "SPEC-060-R-54",
+        "SPEC-060-R-60",
+        "SPEC-060-R-61",
+        "SPEC-060-R-62",
         "SPEC-060-R-66"
       ]
     },
@@ -369,6 +372,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested checklist implementation. Astra projected staff bar repeats through chord assembly and integrated grace shifts and passage lookup.",
+      "spec_pins_used": [
+        "SPEC-060@0.2"
+      ]
+    },
+    {
+      "session": "T-M09-ASTRA-CHUNKS-026",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist implementation. Astra added relative attack storage with conservative reuse and forced rebuild comparisons.",
       "spec_pins_used": [
         "SPEC-060@0.2"
       ]

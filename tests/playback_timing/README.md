@@ -301,3 +301,12 @@ previous and principal limits to sounding ends. Discard scratch on failure.
 apply_passage chooses a matching override per instrument and articulation
 at the played written coordinate. Equal starts use the larger ID as a
 provisional tie break. The passage layer can be disabled independently.
+
+SPEC-060-R-60 to R-62. Chunks keeps attack times relative to a visit origin.
+A caller may reuse a dependency revision only if all input dependencies are
+unchanged, including sustained attacks, ties, slurs, grace groups, written
+tempo and dynamic state, and earlier ramps with changed targets. Without
+such a tracker pass nullopt for every visit. Mark navigation edits with
+changedOrder. The test changes velocities without changing hold lengths,
+and moves a repeated section in time. It compares all emitted fields to
+forced rebuilds. The shared FS-0 adapter and model change tracker are pending.
