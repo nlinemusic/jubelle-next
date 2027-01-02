@@ -338,6 +338,21 @@
       "spec_pins_used": [
         "SPEC-023@0.4"
       ]
+    },
+    {
+      "session": "T-M02-ASTRA-QUERY-002",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra made the bounded rotation distance explicit under sign conversion diagnostics.",
+      "spec_pins_used": [
+        "SPEC-023@0.4"
+      ]
     }
   ],
   "notes": "Provisional partial implementation and targeted tests, not full satisfaction of all cited requirement IDs. See src/selection/README.md for the supported subsets, explicit omissions, and unqualified performance requirements. Pinned implementation base cf0a9b4d27232328b6662bd299974b7afe7701b7. T-M02-DOT-selection-filters: structured C10 notehead kinds and parenthesized flag, C19 stored element visibility, C11 grace kind/before-after (positive grace gate, owning-bar scope across barlines), C13 explicit one-based assigned string in actual tuning, C22 unpitched percussion component literal name resolved through owning kit, no MIDI/variant conflation. Inapplicable properties never match negation. Exact SMuFL glyph or stable families; no rendering/layout-specific derived notehead, unassigned-string derivation or complete text/saved query registry. Unicode component names exact UTF-8, no new dependency. Existing query and independent chord-position runners checked. Owner authorized provisional implementation; Claude retains review/integration/copying scan. T-M02-DOT-chord-selection-regression: independent synthetic four-note brass and five-note sax voicings, all 144 entry permutations, concert and written pitches for Bb trumpet/Eb alto/Eb baritone, octave doubling, enharmonic equal semitones and cross-voice unisons (same spelled pitch prohibited within one chord by SPEC-001 INV-018), partial scopes, articulations, notated/logical length, overlapping voices, grace, tuplets and tied adjacent notes; bidirectional exclusive navigation, canonical snapshot nonmutation and large deterministic synthetic score. Dedicated specification-order case checks R-81/R-87 against SPEC-021 R-018; intentionally no implementation change or masking of a failing assertion. No dependency, legacy/competitor source or scanner package."

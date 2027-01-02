@@ -370,7 +370,7 @@ void large() {
             const std::vector<SpelledPitch> pitches{p(L::C,oct),p(L::E,oct),p(L::G,oct),p(L::B,oct,-1),p(L::D,oct+1)};
             std::vector<SpelledPitch> used=pitches; if(staff==0) used.pop_back();
             std::vector<unsigned> entry(used.size()); std::iota(entry.begin(),entry.end(),0u);
-            std::rotate(entry.begin(),entry.begin()+((bar+beat+staff)%entry.size()),entry.end());
+            std::rotate(entry.begin(),entry.begin()+static_cast<std::ptrdiff_t>((bar+beat+staff)%entry.size()),entry.end());
             if(beat%2) std::reverse(entry.begin(),entry.end());
             auto chord=b.chord(voice,Slot::voice_items,B::quarter,used,entry);
             expected[bar*4+beat][staff]=chord.low_to_high;
