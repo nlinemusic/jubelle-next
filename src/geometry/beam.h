@@ -11,6 +11,16 @@ struct BeamRun { int left,right,offset,thickness; };
 struct RestInk { int left,right,top,bottom; };
 struct BeamFit { Q first,last,cost; bool extended; };
 
+// R-130. The grid origin is always even. Round the displacement
+// once, without bias for either slope direction. Width is positive.
+inline Q beamDelta(int slant,Q distance,Q width) noexcept {
+    const Q n=slant*distance;
+    const Q whole=n/width;
+    const Q twice=2*std::abs(n%width);
+    if (twice<width || (twice==width && whole%2==0)) return whole;
+    return whole+(n<0 ? -1 : 1);
+}
+
 inline std::optional<BeamFit> placeBeam(Side side,int desired,
     std::span<const StemSite> sites,std::span<const BeamRun> runs,
     std::span<const RestInk> rests,std::span<const int> lines,
@@ -55,8 +65,7 @@ inline std::optional<BeamFit> placeBeam(Side side,int desired,
                 const Q slope=desired<0 ? -mag : mag;
                 if (!grid(y+slope)) continue;
                 auto at=[&](int x) {
-                    Q n=slope*(Q(x)-origin);
-                    return y+(n<0 ? -1 : 1)*((std::abs(n)+width/2)/width);
+                    return y+beamDelta(int(slope),Q(x)-origin,width);
                 };
                 Q cost=4*std::abs(slope-desired);
                 bool legal=true;

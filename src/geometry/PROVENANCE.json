@@ -20,6 +20,7 @@
       "dn03_provisional": true,
       "requirements": [
         "SPEC-033-R-10",
+        "SPEC-033-R-130",
         "SPEC-033-R-14",
         "SPEC-033-R-16",
         "SPEC-033-R-20",
@@ -124,6 +125,21 @@
       },
       "ai_involvement": "ai-authored",
       "human_contribution": "Owner requested further standalone development and tests. AI scope: Search single-staff beam positions against stems, rests and line gaps.",
+      "spec_pins_used": [
+        "SPEC-033@0.3"
+      ]
+    },
+    {
+      "session": "T-M06-ASTRA-GEOMETRY-004",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra applied exact tie-to-even rounding at beam contacts.",
       "spec_pins_used": [
         "SPEC-033@0.3"
       ]

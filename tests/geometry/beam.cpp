@@ -2,6 +2,13 @@
 #include <cassert>
 using namespace jubelle::geometry;
 int main() {
+    for (int direction:{-1,1}) {
+        assert(beamDelta(direction*128,1,256)==0);
+        assert(beamDelta(direction*128,3,256)==2*direction);
+        assert(beamDelta(direction*128,5,256)==2*direction);
+        assert(beamDelta(direction*128,5,255)==3*direction);
+        assert(beamDelta(direction*128,-5,255)==-3*direction);
+    }
     int lines[]{-2048,-1024,0,1024,2048};
     BeamRun runs[]{{0,4096,0,512},{1024,2048,768,512}};
     StemSite stems[]{{0,0,2560,3584},{2048,-256,2560,3584},{4096,-512,2560,3584}};
