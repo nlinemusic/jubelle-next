@@ -27,3 +27,11 @@ latency, already incurred before entry. The caller supplies zeroes on buses
 and runs the final sum through Master. Keep a Router on one stream and
 document. Never run prepare concurrently with process. Live graph exchange,
 node reclamation, plug-in paths and full SPEC-077 policy await integration.
+
+The stress runner uses 18 × 200 and 40 × 300 synthetic channel/bar grids
+compressed to 1024 frames per bar. It verifies every stereo sample across
+4096-frame, variable and 256-frame pulls, with no hardware, voices or real
+score. It also transfers 250000 ordered records between two threads.
+Wall and CPU seconds, deadline counts, maximum and mean load and limiter
+latency are observations only. Scheduling noise and one-frame requests
+can exceed the nominal period. These are not SPEC-900 reference benchmarks.

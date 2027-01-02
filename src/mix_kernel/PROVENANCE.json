@@ -106,6 +106,21 @@
       "spec_pins_used": [
         "SPEC-070@0.2"
       ]
+    },
+    {
+      "session": "T-M09-ASTRA-STRESS-025",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested checklist development. Astra added deterministic multi-channel stress, CPU timing and ring handover checks.",
+      "spec_pins_used": [
+        "SPEC-070@0.2"
+      ]
     }
   ],
   "notes": "Provisional independent calculations pending shared FS-0 interfaces. Synthetic inputs only."
