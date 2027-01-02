@@ -19,19 +19,20 @@
       "status_at_implementation": "Reviewed (agent)",
       "dn03_provisional": true,
       "requirements": [
-        "SPEC-013-R-11",
-        "SPEC-013-R-12",
-        "SPEC-013-R-13",
-        "SPEC-013-R-16",
         "SPEC-013-R-106",
         "SPEC-013-R-107",
         "SPEC-013-R-109",
+        "SPEC-013-R-11",
         "SPEC-013-R-110",
         "SPEC-013-R-112",
+        "SPEC-013-R-113",
         "SPEC-013-R-114",
         "SPEC-013-R-118",
         "SPEC-013-R-119",
-        "SPEC-013-R-127"
+        "SPEC-013-R-12",
+        "SPEC-013-R-127",
+        "SPEC-013-R-13",
+        "SPEC-013-R-16"
       ]
     },
     {
@@ -67,6 +68,21 @@
       "spec_pins_used": [
         "SPEC-013@0.5",
         "SPEC-051@0.2"
+      ]
+    },
+    {
+      "session": "T-M04-ASTRA-MIDI-002",
+      "env": "ENV-I",
+      "role": "reviser",
+      "commits": [],
+      "dates": {
+        "first": "2027-01-01",
+        "last": "2027-01-01"
+      },
+      "ai_involvement": "ai-authored",
+      "human_contribution": "Owner requested further standalone development and tests. AI scope: Allocate optional MIDI ports and merge conductor meter and key changes.",
+      "spec_pins_used": [
+        "SPEC-013@0.5"
       ]
     }
   ],

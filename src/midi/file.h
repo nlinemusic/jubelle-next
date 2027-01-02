@@ -85,6 +85,32 @@ struct Part {
     std::vector<Note> notes;
 };
 struct Change { Tick at; unsigned micros; };
+struct Meter { Tick at; unsigned numerator,denominator,clocks; };
+struct Key { Tick at; int sharps; bool minor; };
+struct Options {
+    bool morePorts{};
+    std::span<const Meter> meters{};
+    std::span<const Key> keys{};
+};
+struct Address { unsigned port,channel; };
+inline std::optional<std::vector<Address>> allocate(std::span<const Part> parts,bool morePorts) {
+    std::vector<Address> result;
+    unsigned pitched=0;
+    bool drums=false;
+    for (auto& p:parts) {
+        if (p.percussion) {
+            if (drums) return {}; // shared-key reconciliation still required
+            drums=true;
+            result.push_back({0,9});
+        } else {
+            unsigned port=pitched/15, slot=pitched%15;
+            if (port>=128 || (port && !morePorts)) return {};
+            result.push_back({port,slot+(slot>=9)});
+            ++pitched;
+        }
+    }
+    return result;
+}
 struct File { Bytes bytes; unsigned restrikes{}; };
 
 namespace detail {
@@ -142,11 +168,13 @@ inline bool notes(Bytes& track,const Part& part,unsigned channel,Tick end,unsign
 }
 }
 
-// Format 1 subset. One fixed General MIDI instrument per part, one port,
+// Format 1 subset. One fixed General MIDI instrument per part, optional extra ports,
 // no shared channels. No route for host-specific setup or keyswitch data.
 inline std::optional<File> encode(const std::string& title,unsigned ppqn,Tick end,
-                                  std::span<const Change> tempoMap,std::span<const Part> parts) {
-    if (parts.size()>16 || !ppqn || ppqn>32640 || ppqn%960) return {};
+                                  std::span<const Change> tempoMap,std::span<const Part> parts,
+                                  Options options={}) {
+    auto addresses=allocate(parts,options.morePorts);
+    if (!addresses || !ppqn || ppqn>32640 || ppqn%960) return {};
     File file;
     auto& out=file.bytes;
     out={'M','T','h','d',0,0,0,6,0,1};
@@ -155,23 +183,48 @@ inline std::optional<File> encode(const std::string& title,unsigned ppqn,Tick en
     Bytes track;
     if (!detail::label(track,3,title)) return {};
     Tick cursor=0;
-    for (auto c:tempoMap) {
-        if (!c.micros || c.micros>0xffffff || c.at<cursor || c.at>end ||
-            !vlq(track,c.at-cursor)) return {};
-        track.insert(track.end(),{255,81,3});
-        detail::big(track,c.micros,3);
-        cursor=c.at;
+    // Merge already ordered lanes without expanding the full conductor track.
+    auto meters=options.meters;
+    auto keys=options.keys;
+    if ((!keys.empty() && keys.front().at) || (!meters.empty() && meters.front().at)) return {};
+    while (!meters.empty() || !keys.empty() || !tempoMap.empty()) {
+        Tick at=end;
+        if (!meters.empty()) at=std::min(at,meters.front().at);
+        if (!keys.empty()) at=std::min(at,keys.front().at);
+        if (!tempoMap.empty()) at=std::min(at,tempoMap.front().at);
+        if (at<cursor || !vlq(track,at-cursor)) return {};
+        if (!meters.empty() && meters.front().at==at) {
+            auto m=meters.front();
+            if (!m.numerator || m.numerator>255 || !m.denominator || m.denominator>64 ||
+                (m.denominator&(m.denominator-1)) || !m.clocks || m.clocks>255) return {};
+            std::uint8_t power=0;
+            while (m.denominator>1) { m.denominator/=2; ++power; }
+            track.insert(track.end(),{255,88,4,std::uint8_t(m.numerator),power,std::uint8_t(m.clocks),8});
+            meters=meters.subspan(1);
+            if (!meters.empty() && meters.front().at<=at) return {};
+        } else if (!keys.empty() && keys.front().at==at) {
+            auto k=keys.front();
+            if (k.sharps < -7 || k.sharps>7) return {};
+            track.insert(track.end(),{255,89,2,std::uint8_t(k.sharps),std::uint8_t(k.minor)});
+            keys=keys.subspan(1);
+            if (!keys.empty() && keys.front().at<=at) return {};
+        } else {
+            if (tempoMap.empty() || tempoMap.front().at!=at) return {};
+            auto c=tempoMap.front();
+            if (!c.micros || c.micros>0xffffff) return {};
+            track.insert(track.end(),{255,81,3});
+            detail::big(track,c.micros,3);
+            tempoMap=tempoMap.subspan(1);
+        }
+        cursor=at;
     }
     if (!detail::finish(out,track,end-cursor)) return {};
-    unsigned next=0;
-    bool drum=false;
+    std::size_t index=0;
     for (const auto& p:parts) {
+        auto [port,ch]=(*addresses)[index++];
+        if (options.morePorts) track.insert(track.end(),{0,255,33,1,std::uint8_t(port)});
         if (p.program>127 || p.pan>127 || p.volume>127 ||
             !detail::label(track,3,p.player) || !detail::label(track,4,p.instrument)) return {};
-        if (next==9) ++next;
-        unsigned ch=p.percussion ? 9 : next++;
-        if (ch>15 || (p.percussion && drum)) return {};
-        drum|=p.percussion;
         track.insert(track.end(),{0,std::uint8_t(192+ch),std::uint8_t(p.program),
             0,std::uint8_t(176+ch),7,std::uint8_t(p.volume),
             0,std::uint8_t(176+ch),10,std::uint8_t(p.pan)});

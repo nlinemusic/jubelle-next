@@ -10,8 +10,15 @@ are embedded.
 
 Unsupported inputs return no value, including shared channels, exact
 simultaneous same-key attacks and deltas exceeding four bytes. Full export
-still requires score traversal, meters, key signatures, tempo sampling,
-ports and sharing, reporting, pitch curves with channel isolation and RPN,
+still requires score traversal, extraction of score maps, tempo sampling,
+channel sharing, reporting, pitch curves with channel isolation and RPN,
 safe file output and external interoperability checks. Only VLQ decoding
 is provided for import. PDF, SVG and PNG calculations accept physical
 dimensions plus the layout's own page quanta. No actual graphics writers.
+
+Options accepts global concert keys and resolved meters at tick zero
+and subsequent changes. Supply clocks per grouped beat explicitly.
+Equal-tick order is meter, key, tempo. Empty lanes omit these events.
+Additional ports are opt-in. Each block of 15 pitched parts reserves
+channel 10. One percussion track uses channel 10 on the first port.
+Players ignoring port metadata may combine different instruments.

@@ -56,6 +56,37 @@ int main() {
     assert(!encode("T",960,128,map,band));
     band.back().percussion=true;
     assert(encode("T",960,128,map,band));
+    // SPEC-013-R-107, R-113. Thirty pitched parts plus a kit.
+    band.resize(31);
+    auto routes=allocate(band,true);
+    assert(routes && routes->at(15).channel==9 && routes->at(15).port==0);
+    for (unsigned i=0;i<30;++i) {
+        auto a=routes->at(i+(i>=15));
+        assert(a.port==i/15 && a.channel==i%15+(i%15>=9));
+    }
+    Meter meters[]={{0,6,8,36},{96,4,4,24}};
+    Key keys[]={{0,-3,true},{100,2,false}};
+    Options options{true,meters,keys};
+    auto large=encode("T",960,128,map,band,options);
+    assert(large);
+    auto has=[&](Bytes pattern) {
+        auto& bytes=large->bytes;
+        return std::search(bytes.begin(),bytes.end(),pattern.begin(),pattern.end())!=bytes.end();
+    };
+    assert(has({0,255,88,4,6,3,36,8,0,255,89,2,253,1,0,255,81,3,7,161,32,
+                96,255,88,4,4,2,24,8,4,255,89,2,2,0,28,255,47,0}));
+    assert(has({0,255,33,1,1,0,255,3}));
+    meters[1].denominator=3;
+    assert(!encode("T",960,128,map,band,options));
+    meters[1].denominator=4;
+    keys[1].at=129;
+    assert(!encode("T",960,128,map,band,options));
+    keys[1].at=0;
+    assert(!encode("T",960,128,map,band,options));
+    band.resize(1921);
+    assert(allocate(band,true));
+    band.emplace_back();
+    assert(!allocate(band,true));
     // SPEC-051-R-15, R-81, R-101, R-103
     using namespace jubelle::output;
     auto letter=dimensions(215900,279400,102400,132500,300);
