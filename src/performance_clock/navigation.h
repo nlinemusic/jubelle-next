@@ -44,6 +44,7 @@ struct SectionState {
     bool ignored_count = false;
     bool group_heard = false;
     std::size_t group_start = 0;
+    std::optional<Number> unserved{}; // structural diagnostic at the group start
 };
 enum class NavigationError { none, invalid, capacity, too_long };
 struct Route {

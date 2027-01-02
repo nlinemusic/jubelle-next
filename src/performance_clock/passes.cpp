@@ -77,7 +77,10 @@ PassPlan resolve_passes(Number count, bool enabled, std::span<const Ending> endi
         out = 1;
     }
     storage[0].starts_inside_ending = landing.has_value();
-    return {storage.first(out), Failure::none};
+    PassPlan result{storage.first(out), Failure::none};
+    if (skip && prefix < std::numeric_limits<Number>::max())
+        result.unserved = static_cast<Number>(prefix + 1);
+    return result;
 }
 
 SectionOrder expand_section(PassPlan plan, std::span<const PlayedRange> body,

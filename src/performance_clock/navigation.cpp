@@ -126,6 +126,7 @@ Route navigate(std::span<const SignBar> bars, std::span<const Jump> jumps,
             if (plan.failure == Failure::overflow) return capacity;
             if (plan.failure != Failure::none) return invalid;
             order = plan.order;
+            state[section.group_start].unserved = plan.unserved;
             heard = true;
             turn = 0;
             new_group = false;

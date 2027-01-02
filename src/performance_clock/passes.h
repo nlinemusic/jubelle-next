@@ -24,6 +24,7 @@ struct Pass {
 struct PassPlan {
     std::span<const Pass> order;
     Failure failure;
+    std::optional<Number> unserved{};
 };
 // Supply the resolved endings in written order. Storage doubles as sorting
 // scratch and needs one slot per ending number plus one for a possible skip.

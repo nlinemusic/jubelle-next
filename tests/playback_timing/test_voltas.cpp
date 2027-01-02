@@ -42,6 +42,7 @@ int main() {
     bars[4].end_count = 0;
     v[1].numbers = third;
     check({1,2,3,4,1,2,6,7});
+    assert(states[0].unserved == 2); // SPEC-060-R-16
     // An inner repeat at the end of the first volta runs on BOTH outer passes.
     v[0].numbers = shared;
     bars[2].repeat_start = true;
@@ -49,6 +50,7 @@ int main() {
     assert(visits[8].outer_pass == 2 && visits[8].pass == 1);
     assert(visits[10].outer_pass == 2 && visits[10].pass == 2);
     assert(!states[3].ignored_count);
+    assert(!states[0].unserved);
     bars[2].repeat_start = false;
     // SPEC-060-R-13 to R-15. Jump only on the last use of a shared volta.
     Jump dc[]{{{3,one},{0,{}},Point{1,half}}};
